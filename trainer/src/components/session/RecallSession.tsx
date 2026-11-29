@@ -337,18 +337,22 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       setFlash({ sq: expected.to!, kind: 'good' });
       setTone('good');
       setPly(ask.at + 1);
+      // Another repertoire move is right too; the board goes on with the line this run replays.
+      const also = ask.also.find((a) => a.move === from + to);
+      const aside = also ? `Also in your repertoire. This line goes on with ${expected.num}.` : '';
+      const title = `${also?.num ?? expected.num} ✓`;
       if (first === null) {
         say({
           kind: 'yours',
-          title: `${expected.num} ✓`,
-          text: misses ? 'Found it on the second try. It comes back once more this round.' : 'Found it this time.',
+          title,
+          text: `${aside ? `${aside} ` : ''}${misses ? 'Found it on the second try. It comes back once more this round.' : 'Found it this time.'}`,
           link: misses ? rewind : undefined,
         });
       } else {
         const streak = combo + 1;
         setCombo(streak);
         setBest((b) => Math.max(b, streak));
-        const id = say({ kind: 'yours', title: `${expected.num} ✓`, html: expected.note, badge: 'Saving…' });
+        const id = say({ kind: 'yours', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
         grade(true, id);
         if (streak % 5 === 0) say({ kind: 'info', title: `${streak} in a row!`, text: streak >= 15 ? 'Unstoppable.' : streak >= 10 ? 'On fire.' : 'Keep it going.' });
       }

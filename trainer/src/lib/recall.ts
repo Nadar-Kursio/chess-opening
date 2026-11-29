@@ -46,6 +46,8 @@ export interface Ask {
   key: string;
   /** Every move the course teaches from here, as from+to. */
   accept: string[];
+  /** The taught moves the run doesn't go on with: right answers, after which the line still plays its own. */
+  also: { move: string; num: string }[];
   /** The authored moves the course chose against, with why. */
   alternatives: YourAlternative[];
   /** The learner's own game that left the course here, newest first. */
@@ -135,8 +137,10 @@ export function pathsFor(op: Opening, side: Colour): Paths {
       if (toMove(p) !== you) return;
       const key = positionKey(p);
       if (alternatives.has(key)) return;
+      // A move another chapter plays from here is part of the repertoire, not one it chose against.
+      const taught = new Set(tree.nodes[key]?.moves.map((e) => e.from + e.to));
       const alts = alternativesAt(op, line, i)
-        .filter((b) => b.plies[0].from && b.plies[0].to)
+        .filter((b) => b.plies[0].from && b.plies[0].to && !taught.has(b.plies[0].from + b.plies[0].to))
         .map((b) => ({ san: b.plies[0].num, from: b.plies[0].from!, to: b.plies[0].to!, sev: b.sev, why: b.why, name: b.name }));
       if (alts.length) alternatives.set(key, alts);
     });
@@ -311,14 +315,14 @@ function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[]): R
   const runLine = p.where.get(stops.at(-1)!.key)?.[0]?.slug;
   const asks = stops.map((s): Ask => {
     const at = s.path.length - 1;
-    const isLast = at === path.length - 1;
     const next = plies[at + 1];
     const met = p.where.get(s.key) ?? [];
+    const taught = p.tree.nodes[s.key].moves;
     return {
       at,
       key: s.key,
-      // Mid-run the line must continue the way it's going; at the end any taught move will do.
-      accept: isLast ? p.tree.nodes[s.key].moves.map((e) => e.from + e.to) : [next.from! + next.to!],
+      accept: taught.map((e) => e.from + e.to),
+      also: taught.filter((e) => e.from + e.to !== next.from! + next.to!).map((e) => ({ move: e.from + e.to, num: e.num })),
       alternatives: p.alternatives.get(s.key) ?? [],
       where: met.find((w) => w.slug === runLine) ?? met[0] ?? null,
     };

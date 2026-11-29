@@ -7,6 +7,7 @@ import {
   chapters,
   courseProgress,
   lineSide,
+  otherChapterMoves,
   positionKey,
   punishQuestions,
   quizFor,
@@ -124,4 +125,37 @@ test('a Drill opened partway saves as practice but leaves the step to a whole ru
   assert.ok(save(session).success, 'a save without the flag, as older clients send it');
   const parsed = save({ ...session, partial: true });
   assert.ok(parsed.success && parsed.data.kind === 'session' && parsed.data.session.partial === true);
+});
+
+test('a move another chapter plays from the same position is named with its chapter, and is never the line\'s own', () => {
+  for (const op of openings) {
+    for (const line of op.lines) {
+      const you = turnOf(lineSide(op, line));
+      line.plies.forEach((p, i) => {
+        if (toMove(p) !== you) return;
+        for (const m of otherChapterMoves(op, line, i)) {
+          const where = `${op.id}/${line.slug} ${m.num}`;
+          assert.ok(isLegal(p, m.from, m.to), `${where}: not legal here`);
+          assert.notEqual(m.from + m.to, line.plies[i + 1]?.from! + line.plies[i + 1]?.to!, `${where}: the line's own move`);
+          const chapter = op.lines[m.chapter - 1];
+          assert.ok(chapter && chapter !== line && chapter.name === m.name, `${where}: names the wrong chapter`);
+          assert.ok(chapter.plies.some((q, j) => positionKey(q) === positionKey(p) && chapter.plies[j + 1]?.from === m.from && chapter.plies[j + 1]?.to === m.to), `${where}: that chapter doesn't play it`);
+        }
+      });
+    }
+  }
+});
+
+test('the Caro-Kann chapters against the Advance name each other\'s third move, in Drill and in the quiz', () => {
+  const op = openings.find((o) => o.id === 'carokann')!;
+  const bySlug = (slug: string) => op.lines.find((l) => l.slug === slug)!;
+  const bf5 = bySlug('advance-quiet');
+  const c5 = bySlug('botvinnik-carls-c3');
+  assert.deepEqual(otherChapterMoves(op, bf5, 5).map((m) => m.num), ['3...c5']);
+  assert.deepEqual(otherChapterMoves(op, c5, 5).map((m) => [m.num, m.chapter]), [['3...Bf5', 1]]);
+  const key = positionKey(bf5.plies[5]);
+  for (const line of [bf5, c5]) {
+    const q = quizFor(op, line, 100).find((x) => x.kind === 'recall' && positionKey(x.position) === key);
+    if (q) assert.ok(q.also?.length, `${line.slug}: the quiz would mark the other third move wrong`);
+  }
 });

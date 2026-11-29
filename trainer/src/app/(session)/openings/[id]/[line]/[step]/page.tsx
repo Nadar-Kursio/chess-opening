@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import LineSession, { type Alternative } from '@/components/session/LineSession';
 import QuizSession from '@/components/session/QuizSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, alternativesAt, lineBySlug, lineSide, quizFor, sharedStart, sidelineLine, toMove, turnOf, type StepKind } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, alternativesAt, lineBySlug, lineSide, otherChapterMoves, quizFor, sharedStart, sidelineLine, toMove, turnOf, type ChapterMove, type StepKind } from '@/lib/course';
 import { narrationFor } from '@/lib/narration';
 import { getProgress, getSettings, learnedIn } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
@@ -53,8 +53,11 @@ export default async function StepPage({ params, searchParams }: Params) {
   }
 
   const alternatives: Record<number, Alternative[]> = {};
+  const repertoire: Record<number, ChapterMove[]> = {};
   line.plies.forEach((p, i) => {
     if (toMove(p) !== side) return;
+    const others = otherChapterMoves(op, line, i);
+    if (others.length) repertoire[i] = others;
     const alts = alternativesAt(op, line, i)
       .filter((b) => b.plies[0].from && b.plies[0].to)
       .map((b) => ({ san: b.plies[0].num, from: b.plies[0].from!, to: b.plies[0].to!, sev: b.sev, why: b.why, name: b.name }));
@@ -71,6 +74,7 @@ export default async function StepPage({ params, searchParams }: Params) {
       mode={found.step}
       line={line}
       alternatives={alternatives}
+      repertoire={repertoire}
       startAt={startAt}
       shared={found.step === 'learn' || sidelineLine(op, slug) ? null : sharedStart(op, line)}
       narration={Object.keys(clips).length ? { clips, on: settings.narration, rate: settings.speech_rate } : null}

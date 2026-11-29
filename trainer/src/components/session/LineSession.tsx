@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
-import { colourName, positionKey } from '@/lib/course';
+import { colourName, positionKey, type ChapterMove } from '@/lib/course';
 import { verdictOf, verdictWords } from '@/lib/engineView';
 import { QUEUED_NOTE, saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
@@ -35,6 +35,8 @@ interface Props {
   side: Turn;
   /** The authored alternatives to the learner's move, by the ply index the move is played from. */
   alternatives: Record<number, Alternative[]>;
+  /** Moves other chapters play from the same position, by the same ply index: right, just not this chapter's. */
+  repertoire: Record<number, ChapterMove[]>;
   closeHref: string;
   next: { href: string; label: string } | null;
   sound: SoundSet;
@@ -68,6 +70,7 @@ function Run({
   line,
   side,
   alternatives,
+  repertoire,
   closeHref,
   next,
   sound,
@@ -250,6 +253,19 @@ function Run({
       setWrongHere(0);
       setHintLevel(0);
       setPly(ply + 1);
+      return;
+    }
+    const yours = repertoire[ply]?.find((m) => m.from === from && m.to === to);
+    if (yours) {
+      setFlash({ sq: to, kind: 'hint' });
+      setTone('info');
+      say({
+        kind: 'info',
+        title: `${yours.num} is in your repertoire too`,
+        text: `Chapter ${yours.chapter}, “${yours.name}”, plays it. ${
+          mode === 'learn' ? `This chapter plays ${expected.num}.` : 'This chapter plays something else here. Try again.'
+        }`,
+      });
       return;
     }
     const alt = alternatives[ply]?.find((a) => a.from === from && a.to === to);

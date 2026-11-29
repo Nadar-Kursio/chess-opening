@@ -105,6 +105,39 @@ export function alternativesAt(op: Opening, line: Line, i: number): Branch[] {
   return (op.branchsets?.[bx] ?? []).filter((b) => b.san !== played);
 }
 
+/** A move another chapter plays from a position this line reaches: part of the repertoire too. */
+export interface ChapterMove {
+  num: string;
+  from: string;
+  to: string;
+  /** The chapter's number in the course. */
+  chapter: number;
+  name: string;
+}
+
+/**
+ * The moves other chapters from the same chair play where this line plays its move from ply `i`,
+ * so a session can tell a learner who plays one that it is right, and taught somewhere else.
+ */
+export function otherChapterMoves(op: Opening, line: Line, i: number): ChapterMove[] {
+  const side = lineSide(op, line);
+  const own = line.plies[i + 1];
+  if (!own) return [];
+  const key = positionKey(line.plies[i]);
+  const number = own.num.match(/^\d+\.+/)?.[0] ?? '';
+  const out: ChapterMove[] = [];
+  op.lines.forEach((other, index) => {
+    if (other === line || lineSide(op, other) !== side) return;
+    other.plies.forEach((p, j) => {
+      const next = other.plies[j + 1];
+      if (!next?.from || !next.to || positionKey(p) !== key) return;
+      if (next.from + next.to === own.from! + own.to! || out.some((m) => m.from === next.from && m.to === next.to)) return;
+      out.push({ num: number + next.san, from: next.from, to: next.to, chapter: index + 1, name: other.name });
+    });
+  });
+  return out;
+}
+
 /* ---------- progress ---------- */
 
 export interface LineProgress {
@@ -194,6 +227,8 @@ export interface Question {
   name?: string;
   /** The note on the answer move, when the line has one. */
   explain?: string | null;
+  /** Other chapters' moves from this position: not this question's answer, and not a mistake. */
+  also?: ChapterMove[];
 }
 
 function deviationQuestions(op: Opening, line: Line, side: Colour, onlyBlunders = false) {
@@ -225,9 +260,10 @@ function deviationQuestions(op: Opening, line: Line, side: Colour, onlyBlunders 
   return out;
 }
 
-function recallQuestions(line: Line, side: Colour) {
+function recallQuestions(op: Opening, line: Line, side: Colour) {
   return yourMoveIndexes(line, side).map(
     (i): Question => ({
+      also: otherChapterMoves(op, line, i - 1),
       id: `r:${positionKey(line.plies[i - 1])}`,
       kind: 'recall',
       prompt: `Your move after ${line.plies[i - 1].num || 'the start'}`,
@@ -257,7 +293,7 @@ function uniqueById(qs: Question[]) {
 export function quizFor(op: Opening, line: Line, size = 8): Question[] {
   const side = lineSide(op, line);
   const deviations = spread(uniqueById(deviationQuestions(op, line, side)), Math.ceil(size * 0.75));
-  const recall = spread(recallQuestions(line, side), size - deviations.length);
+  const recall = spread(recallQuestions(op, line, side), size - deviations.length);
   return uniqueById([...deviations, ...recall]);
 }
 
