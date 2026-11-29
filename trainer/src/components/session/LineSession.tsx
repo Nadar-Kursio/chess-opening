@@ -263,7 +263,7 @@ function Run({
         kind: 'info',
         title: `${yours.num} is in your repertoire too`,
         text: `Chapter ${yours.chapter}, “${yours.name}”, plays it. ${
-          mode === 'drill' ? 'This chapter plays something else here. Try again.' : `This chapter plays ${expected.num}.`
+          mode === 'learn' ? `This chapter plays ${expected.num}.` : 'This chapter plays something else here. Try again.'
         }`,
       });
       return;
