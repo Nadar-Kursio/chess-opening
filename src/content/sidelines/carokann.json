@@ -1,7 +1,7 @@
 {
  "engine": "Stockfish dev-20260726-23cf5d82",
  "depth": 20,
- "generated": "2026-11-26",
+ "generated": "2026-11-29",
  "source": "Lichess rated games, October 2026",
  "scanned": 42540254,
  "games": 2373295,
@@ -75,6 +75,96 @@
    "index": 4,
    "label": "7.c3",
    "leave": 51
+  },
+  {
+   "chapter": "botvinnik-carls-c3",
+   "index": 0,
+   "label": "3.e5",
+   "leave": 10
+  },
+  {
+   "chapter": "botvinnik-carls-c3",
+   "index": 1,
+   "label": "4.c3",
+   "leave": 13
+  },
+  {
+   "chapter": "botvinnik-carls-c3",
+   "index": 2,
+   "label": "5.Nf3",
+   "leave": 48
+  },
+  {
+   "chapter": "botvinnik-carls-c3",
+   "index": 3,
+   "label": "6.cxd4",
+   "leave": 5
+  },
+  {
+   "chapter": "botvinnik-carls-c3",
+   "index": 4,
+   "label": "7.Be2",
+   "leave": 60
+  },
+  {
+   "chapter": "botvinnik-carls-nf3",
+   "index": 0,
+   "label": "3.e5",
+   "leave": 10
+  },
+  {
+   "chapter": "botvinnik-carls-nf3",
+   "index": 1,
+   "label": "4.Nf3",
+   "leave": 13
+  },
+  {
+   "chapter": "botvinnik-carls-nf3",
+   "index": 2,
+   "label": "5.Nxd4",
+   "leave": 38
+  },
+  {
+   "chapter": "botvinnik-carls-nf3",
+   "index": 3,
+   "label": "6.Nxc6",
+   "leave": 62
+  },
+  {
+   "chapter": "botvinnik-carls-nf3",
+   "index": 4,
+   "label": "7.Bd3",
+   "leave": 72
+  },
+  {
+   "chapter": "botvinnik-carls-dxc5",
+   "index": 0,
+   "label": "3.e5",
+   "leave": 10
+  },
+  {
+   "chapter": "botvinnik-carls-dxc5",
+   "index": 1,
+   "label": "4.dxc5",
+   "leave": 13
+  },
+  {
+   "chapter": "botvinnik-carls-dxc5",
+   "index": 2,
+   "label": "5.Be3",
+   "leave": 70
+  },
+  {
+   "chapter": "botvinnik-carls-dxc5",
+   "index": 3,
+   "label": "6.Bb5",
+   "leave": 44
+  },
+  {
+   "chapter": "botvinnik-carls-dxc5",
+   "index": 4,
+   "label": "7.Nf3",
+   "leave": 65
   },
   {
    "chapter": "exchange-nc3",
@@ -352,16 +442,16 @@
   "leaves-3-f3": 0.5,
   "leaves-3-nc3-3": 0.16,
   "leaves-3-nd2": 0.35,
-  "leaves-4-bb5": 0.51,
-  "leaves-4-bb5-2": 0.13,
-  "leaves-4-bb5-3": 0.72,
-  "leaves-4-bb5-4": 0.08,
+  "leaves-4-bb5-2": 0.51,
+  "leaves-4-bb5-3": 0.13,
+  "leaves-4-bb5-4": 0.72,
+  "leaves-4-bb5-5": 0.08,
   "leaves-4-bc4": 0.17,
   "leaves-4-bd3-2": 0.9,
   "leaves-4-bd3-3": 0.07,
   "leaves-4-be2": 0.21,
   "leaves-4-c3": 0.59,
-  "leaves-4-c3-2": 0.1,
+  "leaves-4-c3-3": 0.1,
   "leaves-4-c4": 0.21,
   "leaves-4-c4-2": 0.04,
   "leaves-4-d3": 0.09,
@@ -378,35 +468,29 @@
   "leaves-4-nc3": 0.31,
   "leaves-4-nc3-2": 0.32,
   "leaves-4-nc3-3": 1.11,
-  "leaves-5-a3": 0.07,
-  "leaves-5-a3-2": 0.02,
-  "leaves-5-bb5": 0.4,
-  "leaves-5-bb5-2": 0.08,
-  "leaves-5-bb5-3": 0.08,
-  "leaves-5-bb5-4": 0.03,
-  "leaves-5-bb5-5": 0.02,
-  "leaves-5-bb5-6": 0.01,
+  "leaves-5-a3-2": 0.07,
+  "leaves-5-bb5-3": 0.4,
+  "leaves-5-bb5-4": 0.08,
+  "leaves-5-bb5-5": 0.08,
+  "leaves-5-bb5-6": 0.03,
+  "leaves-5-bb5-7": 0.02,
+  "leaves-5-bb5-8": 0.01,
   "leaves-5-bc4": 0.02,
   "leaves-5-bd3": 0.79,
   "leaves-5-bd3-3": 0.2,
   "leaves-5-bd3-4": 0.11,
-  "leaves-5-bd3-5": 0.09,
-  "leaves-5-bd3-6": 0.04,
   "leaves-5-be2": 0.25,
   "leaves-5-be2-2": 0.01,
   "leaves-5-bf4": 0.08,
-  "leaves-5-bf4-2": 0.01,
   "leaves-5-bg5": 0.09,
   "leaves-5-bg5-2": 0.21,
   "leaves-5-bg5-3": 0.15,
-  "leaves-5-bg5-4": 0.06,
   "leaves-5-c3-2": 0.31,
   "leaves-5-c3-3": 0.07,
   "leaves-5-c3-4": 0.05,
   "leaves-5-c4": 0.18,
   "leaves-5-c4-2": 0.46,
   "leaves-5-c4-3": 0.03,
-  "leaves-5-c4-4": 0.02,
   "leaves-5-c5": 0.03,
   "leaves-5-cxd5": 0.09,
   "leaves-5-d3": 0.09,
@@ -415,24 +499,20 @@
   "leaves-5-f3": 0.1,
   "leaves-5-gxf3": 0.02,
   "leaves-5-h3": 0.12,
-  "leaves-5-h3-2": 0.15,
-  "leaves-5-h3-3": 0.02,
-  "leaves-5-h3-4": 0.01,
-  "leaves-5-h3-5": 0.04,
+  "leaves-5-h3-3": 0.15,
+  "leaves-5-h3-4": 0.04,
   "leaves-5-nc3": 0.47,
   "leaves-5-nc3-3": 0.09,
   "leaves-5-nc3-4": 0.06,
   "leaves-5-nc3-5": 0.03,
   "leaves-5-nc3-6": 0.03,
-  "leaves-5-nd2": 0.02,
-  "leaves-5-nf3": 0.21,
-  "leaves-5-nf3-2": 0.08,
-  "leaves-5-nf3-3": 0.03,
+  "leaves-5-nf3-2": 0.21,
+  "leaves-5-nf3-3": 0.08,
   "leaves-5-nf3-4": 0.02,
   "leaves-5-ng5": 0.44,
   "leaves-5-nh4": 0.03,
-  "leaves-5-qe2": 0.07,
-  "leaves-5-qe2-2": 0.04,
+  "leaves-5-qe2-2": 0.07,
+  "leaves-5-qe2-3": 0.04,
   "leaves-5-qf3": 0.09,
   "panov": 3.42,
   "two-knights": 1.46
@@ -538,7 +618,7 @@
    "bestEv": 11,
    "line": "e5 dxe5 Nxe5 Nf3 Nxd3+",
    "authored": false,
-   "slug": "leaves-6-h3-5"
+   "slug": "leaves-6-h3-4"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6 Nf3 Bg4",
@@ -575,21 +655,21 @@
    "slug": "leaves-6-exd5"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6",
-   "reply": "Bd3",
-   "pct": 29,
-   "games": 6179,
-   "at": 21018,
-   "chapter": "advance-quiet",
-   "moment": 1,
+   "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6",
+   "reply": "Bb5",
+   "pct": 30,
+   "games": 797,
+   "at": 2651,
+   "chapter": "botvinnik-carls-nf3",
+   "moment": 3,
    "kind": "answer",
-   "auto": "c5",
-   "autoEv": 139,
-   "best": "Ne7",
+   "auto": null,
+   "autoEv": null,
+   "best": "Bd7",
    "bestEv": 22,
-   "line": "Ne7 Nf3 Bxd3 Qxd3 Nd7",
-   "authored": false,
-   "slug": "leaves-5-bd3-5"
+   "line": "Bd7 Bxc6 bxc6",
+   "authored": true,
+   "slug": "leaves-6-bb5"
   },
   {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4",
@@ -624,6 +704,23 @@
    "line": "cxd5 Nf3 Nc6 d4 Bf5",
    "authored": false,
    "slug": "leaves-3-exd5-4"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6",
+   "reply": "b4",
+   "pct": 23,
+   "games": 853,
+   "at": 3639,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 2,
+   "kind": "answer",
+   "auto": "Nd7",
+   "autoEv": 74,
+   "best": "a5",
+   "bestEv": -4,
+   "line": "a5 c3 axb4 cxb4 b6",
+   "authored": true,
+   "slug": "leaves-5-b4"
   },
   {
    "moves": "e4 c6 Nf3 d5",
@@ -674,7 +771,7 @@
    "bestEv": -7,
    "line": "Bxf3 Qxf3 e6 Bb5+ Nc6",
    "authored": false,
-   "slug": "leaves-5-h3-5"
+   "slug": "leaves-5-h3-4"
   },
   {
    "moves": "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Nc3 Nd7",
@@ -691,7 +788,7 @@
    "bestEv": -22,
    "line": "Qb6 b3 Bg4 a3 Ne7",
    "authored": false,
-   "slug": "leaves-6-bg5-6"
+   "slug": "leaves-6-bg5-7"
   },
   {
    "moves": "e4 c6 Nc3 d5 exd5 cxd5 d4 Nc6",
@@ -708,7 +805,7 @@
    "bestEv": -3,
    "line": "a6 Bxc6+ bxc6 Nf3 Bf5",
    "authored": false,
-   "slug": "leaves-5-bb5-6"
+   "slug": "leaves-5-bb5-8"
   },
   {
    "moves": "e4 c6 d4 d5 e5 Bf5 f4 e6 Nf3 c5",
@@ -726,23 +823,6 @@
    "line": "Nh6 c3 Nc6 O-O cxd4",
    "authored": false,
    "slug": "leaves-6-bd3-2"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 h4 h5",
-   "reply": "Bg5",
-   "pct": 17,
-   "games": 1639,
-   "at": 9611,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "dodge",
-   "auto": "Bxd3",
-   "autoEv": 704,
-   "best": "Qb6",
-   "bestEv": -27,
-   "line": "Qb6 Bd3 Qxd4 Nf3 Qg4",
-   "authored": false,
-   "slug": "leaves-5-bg5-4"
   },
   {
    "moves": "e4 c6 d4 d5 f3 e6",
@@ -793,24 +873,7 @@
    "bestEv": -47,
    "line": "Bxb5 Qxb5+ Qd7 Nc3 e6",
    "authored": false,
-   "slug": "leaves-5-qe2"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6 Nf3 c5",
-   "reply": "Be3",
-   "pct": 14,
-   "games": 1299,
-   "at": 9305,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "answer",
-   "auto": "Nc6",
-   "autoEv": 128,
-   "best": "Qb6",
-   "bestEv": 12,
-   "line": "Qb6 b3 Nh6 a3 Nd7",
-   "authored": false,
-   "slug": "leaves-6-be3-6"
+   "slug": "leaves-5-qe2-2"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Bb5+ Bd7",
@@ -827,7 +890,7 @@
    "bestEv": -18,
    "line": "Bxb5 Nxb5 e6 Bf4 Qa5+",
    "authored": false,
-   "slug": "leaves-6-nc3-3"
+   "slug": "leaves-6-nc3-4"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 Bb5+ Bd7",
@@ -844,7 +907,7 @@
    "bestEv": -25,
    "line": "e6 Ne5 Bxb5 Qxb5+ Nd7",
    "authored": false,
-   "slug": "leaves-5-qe2-2"
+   "slug": "leaves-5-qe2-3"
   },
   {
    "moves": "e4 c6 d4 d5 f3 e6",
@@ -912,24 +975,7 @@
    "bestEv": -23,
    "line": "Ne7 Bd3 Bxd3 Qxd3 c5",
    "authored": false,
-   "slug": "leaves-6-bf4-3"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 h4 h5",
-   "reply": "Nf3",
-   "pct": 10,
-   "games": 939,
-   "at": 9611,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "dodge",
-   "auto": "Bxd3",
-   "autoEv": 676,
-   "best": "e6",
-   "bestEv": 5,
-   "line": "e6 Bd3 Bg4 Bg5 Bxf3",
-   "authored": false,
-   "slug": "leaves-5-nf3-3"
+   "slug": "leaves-6-bf4-4"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 Bb5+ Bd7 Bxd7+ Qxd7",
@@ -997,7 +1043,7 @@
    "bestEv": -26,
    "line": "Nc6 Nf3 e6 Ne5 Qc7",
    "authored": false,
-   "slug": "leaves-4-bb5-4"
+   "slug": "leaves-4-bb5-5"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 Bb5+ Bd7",
@@ -1065,7 +1111,7 @@
    "bestEv": 0,
    "line": "Bd7 Bxd7+ Qxd7 O-O Nc6",
    "authored": true,
-   "slug": "leaves-4-bb5"
+   "slug": "leaves-4-bb5-2"
   },
   {
    "moves": "e4 c6 Nc3 d5 exd5 cxd5 d4 Nc6",
@@ -1082,7 +1128,7 @@
    "bestEv": -28,
    "line": "Bf5 Bd3 Bxd3 Qxd3 e6",
    "authored": false,
-   "slug": "leaves-5-be3"
+   "slug": "leaves-5-be3-2"
   },
   {
    "moves": "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6",
@@ -1116,7 +1162,7 @@
    "bestEv": -1,
    "line": "Nbd7 Nc3 a6 Ba4 b5",
    "authored": false,
-   "slug": "leaves-5-bb5-5"
+   "slug": "leaves-5-bb5-7"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6 d4 Nf6",
@@ -1167,7 +1213,7 @@
    "bestEv": -23,
    "line": "c5 Bb5 a6 Bxd7+ Qxd7",
    "authored": false,
-   "slug": "leaves-6-h3-4"
+   "slug": "leaves-6-h3-5"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb5+ Bd7 Bxd7+ Qxd7",
@@ -1184,7 +1230,7 @@
    "bestEv": -71,
    "line": "d4 Ne4 Nc6 Nf3 e5",
    "authored": false,
-   "slug": "leaves-6-nc3-4"
+   "slug": "leaves-6-nc3-5"
   },
   {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4 h3 Bxf3 Qxf3 e6",
@@ -1255,23 +1301,6 @@
    "slug": "leaves-5-bf4"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 Nc3 e6",
-   "reply": "a3",
-   "pct": 7,
-   "games": 1390,
-   "at": 20526,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "answer",
-   "auto": "Bg6",
-   "autoEv": 72,
-   "best": "c5",
-   "bestEv": -18,
-   "line": "c5 Nf3 Nc6 Bb5 Bg4",
-   "authored": false,
-   "slug": "leaves-5-a3-2"
-  },
-  {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Bd3 Nc6",
    "reply": "h3",
    "pct": 7,
@@ -1303,7 +1332,7 @@
    "bestEv": 4,
    "line": "Ne7 Bd3 Bxd3 Qxd3 c5",
    "authored": false,
-   "slug": "leaves-6-be3-5"
+   "slug": "leaves-6-be3-6"
   },
   {
    "moves": "e4 c6 Nf3 d5 d3 dxe4 Ng5 Nf6",
@@ -1337,7 +1366,7 @@
    "bestEv": -9,
    "line": "Bf5 Nf3 e6 Bb5 Bd6",
    "authored": false,
-   "slug": "leaves-5-bf4-3"
+   "slug": "leaves-5-bf4-2"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb5+ Bd7",
@@ -1357,23 +1386,6 @@
    "slug": "leaves-5-nc3-5"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 h4 h5",
-   "reply": "c4",
-   "pct": 6,
-   "games": 537,
-   "at": 9611,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "dodge",
-   "auto": "Bxd3",
-   "autoEv": 653,
-   "best": "e6",
-   "bestEv": 21,
-   "line": "e6 Nc3 dxc4 Bxc4 Nd7",
-   "authored": false,
-   "slug": "leaves-5-c4-4"
-  },
-  {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Bb5+ Bd7",
    "reply": "Qe2",
    "pct": 6,
@@ -1389,6 +1401,23 @@
    "line": "Bxb5 Qxb5+ Qd7 Nc3 a6",
    "authored": false,
    "slug": "leaves-6-qe2"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6",
+   "reply": "Nc3",
+   "pct": 6,
+   "games": 170,
+   "at": 2651,
+   "chapter": "botvinnik-carls-nf3",
+   "moment": 3,
+   "kind": "answer",
+   "auto": null,
+   "autoEv": null,
+   "best": "e6",
+   "bestEv": 20,
+   "line": "e6 Nxc6 bxc6 Bd3 Ne7",
+   "authored": false,
+   "slug": "leaves-6-nc3-2"
   },
   {
    "moves": "e4 c6 d4 d5 e5 Bf5",
@@ -1425,57 +1454,6 @@
    "slug": "leaves-3-e5-3"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 Nc3 e6",
-   "reply": "Bf4",
-   "pct": 5,
-   "games": 1094,
-   "at": 20526,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "answer",
-   "auto": "Bg6",
-   "autoEv": 49,
-   "best": "c5",
-   "bestEv": -30,
-   "line": "c5 Nf3 Nc6 Bb5 Bg4",
-   "authored": false,
-   "slug": "leaves-5-bf4-2"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 Nc3 e6",
-   "reply": "h3",
-   "pct": 5,
-   "games": 1068,
-   "at": 20526,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "answer",
-   "auto": "Bg6",
-   "autoEv": 55,
-   "best": "c5",
-   "bestEv": -11,
-   "line": "c5 Nf3 Nd7 Bb5 a6",
-   "authored": false,
-   "slug": "leaves-5-h3-4"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6 Nf3 c5",
-   "reply": "Bg5",
-   "pct": 5,
-   "games": 500,
-   "at": 9305,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "dodge",
-   "auto": "Nc6",
-   "autoEv": 733,
-   "best": "Qb6",
-   "bestEv": -41,
-   "line": "Qb6 b3 Bg4 Be3 Nc6",
-   "authored": false,
-   "slug": "leaves-6-bg5-8"
-  },
-  {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Bb5+ Bd7",
    "reply": "Qd3",
    "pct": 5,
@@ -1510,6 +1488,40 @@
    "slug": "leaves-6-nh3"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6",
+   "reply": "Bf4",
+   "pct": 5,
+   "games": 136,
+   "at": 2651,
+   "chapter": "botvinnik-carls-nf3",
+   "moment": 3,
+   "kind": "answer",
+   "auto": null,
+   "autoEv": null,
+   "best": "e6",
+   "bestEv": 0,
+   "line": "e6 Bb5 Bd7 O-O Nxd4",
+   "authored": false,
+   "slug": "leaves-6-bf4"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6",
+   "reply": "Nf3",
+   "pct": 5,
+   "games": 136,
+   "at": 2651,
+   "chapter": "botvinnik-carls-nf3",
+   "moment": 3,
+   "kind": "answer",
+   "auto": null,
+   "autoEv": null,
+   "best": "Bg4",
+   "bestEv": -34,
+   "line": "Bg4 Be2 Bxf3 Bxf3 e6",
+   "authored": false,
+   "slug": "leaves-6-nf3"
+  },
+  {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 Bb5+ Bd7 Bxd7+ Qxd7",
    "reply": "Nc3",
    "pct": 5,
@@ -1524,7 +1536,7 @@
    "bestEv": -27,
    "line": "Nc6 O-O d4 Ne4 Nf6",
    "authored": false,
-   "slug": "leaves-6-nc3-5"
+   "slug": "leaves-6-nc3-6"
   },
   {
    "moves": "e4 c6 d4 d5",
@@ -1629,6 +1641,23 @@
    "slug": "leaves-6-h3"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3 cxd4",
+   "reply": "Nxd4",
+   "pct": 4,
+   "games": 364,
+   "at": 8544,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 3,
+   "kind": "answer",
+   "auto": "Bg4",
+   "autoEv": 539,
+   "best": "Nxe5",
+   "bestEv": -51,
+   "line": "Nxe5 Bf4 Ng6 Bg3 e5",
+   "authored": false,
+   "slug": "leaves-6-nxd4"
+  },
+  {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6 Qf3 Nf6",
    "reply": "d4",
    "pct": 4,
@@ -1644,6 +1673,40 @@
    "line": "Nxd4 Qd3 e5 Ne2 Bf5",
    "authored": false,
    "slug": "leaves-6-d4"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6",
+   "reply": "Be3",
+   "pct": 4,
+   "games": 93,
+   "at": 2651,
+   "chapter": "botvinnik-carls-nf3",
+   "moment": 3,
+   "kind": "answer",
+   "auto": null,
+   "autoEv": null,
+   "best": "Nxe5",
+   "bestEv": -43,
+   "line": "Nxe5 Nc3 e6 Bb5+ Bd7",
+   "authored": false,
+   "slug": "leaves-6-be3-2"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 Bb5+ Bd7",
+   "reply": "Qe2",
+   "pct": 4,
+   "games": 67,
+   "at": 1583,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 1,
+   "kind": "set",
+   "auto": null,
+   "autoEv": null,
+   "best": "Qa5+",
+   "bestEv": -166,
+   "line": "Qa5+ Nc3 cxd4 Bxd7+ Nxd7",
+   "authored": false,
+   "slug": "leaves-5-qe2"
   },
   {
    "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Bd3 Qxd4",
@@ -1677,7 +1740,7 @@
    "bestEv": -13,
    "line": "Bd7 Bxd7+ Nxd7 Nf3 e6",
    "authored": false,
-   "slug": "leaves-4-bb5-2"
+   "slug": "leaves-4-bb5-3"
   },
   {
    "moves": "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6",
@@ -1803,7 +1866,19 @@
    "moment": 3,
    "kind": "chapter",
    "target": "classical-nf3",
-   "slug": "leaves-6-nf3"
+   "slug": "leaves-6-nf3-3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5",
+   "reply": "c3",
+   "pct": 54,
+   "games": 77018,
+   "at": 141390,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 1,
+   "kind": "chapter",
+   "target": "botvinnik-carls-c3",
+   "slug": "leaves-4-c3-2"
   },
   {
    "moves": "e4 c6",
@@ -1864,6 +1939,23 @@
    "slug": "leaves-6-oo-3"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4",
+   "reply": "Qxd4",
+   "pct": 34,
+   "games": 1839,
+   "at": 5412,
+   "chapter": "botvinnik-carls-nf3",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "Nc6",
+   "autoEv": 30,
+   "best": "Nc6",
+   "bestEv": 31,
+   "line": "Nc6 Bb5 e6 Bxc6+ bxc6",
+   "authored": true,
+   "slug": "leaves-5-qxd4"
+  },
+  {
    "moves": "e4 c6 f4 d5 exd5 cxd5",
    "reply": "d4",
    "pct": 33,
@@ -1890,7 +1982,7 @@
    "moment": 1,
    "kind": "chapter",
    "target": "exchange-nc3",
-   "slug": "leaves-4-nf3-2"
+   "slug": "leaves-4-nf3-3"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb5+ Bd7 Bxd7+ Qxd7",
@@ -1948,7 +2040,7 @@
    "bestEv": -39,
    "line": "Bd7 Bxd7+ Qxd7 Nf3 Nc6",
    "authored": true,
-   "slug": "leaves-4-bb5-3"
+   "slug": "leaves-4-bb5-4"
   },
   {
    "moves": "e4 c6 d4 d5",
@@ -2006,7 +2098,7 @@
    "bestEv": -19,
    "line": "Nc6 O-O Bg4 h3 Bxf3",
    "authored": false,
-   "slug": "leaves-5-bb5-3"
+   "slug": "leaves-5-bb5-5"
   },
   {
    "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6",
@@ -2064,7 +2156,7 @@
    "bestEv": -59,
    "line": "Bg4 c3 e6 d4 Nf6",
    "authored": true,
-   "slug": "leaves-5-nf3"
+   "slug": "leaves-5-nf3-2"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 Bb5+ Bd7 Bxd7+ Qxd7",
@@ -2142,6 +2234,18 @@
    "slug": "leaves-3-nc3"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5",
+   "reply": "Nf3",
+   "pct": 20,
+   "games": 27829,
+   "at": 141390,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 1,
+   "kind": "chapter",
+   "target": "botvinnik-carls-nf3",
+   "slug": "leaves-4-nf3-2"
+  },
+  {
    "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5",
    "reply": "Ng5",
    "pct": 20,
@@ -2157,6 +2261,23 @@
    "line": "e6 N1f3 h6 Nxf7 Kxf7 Ne5+ Ke8",
    "authored": true,
    "slug": "leaves-5-ng5"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 c3 Nc6",
+   "reply": "Bb5",
+   "pct": 20,
+   "games": 11529,
+   "at": 57465,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "cxd4",
+   "autoEv": 27,
+   "best": "Qa5",
+   "bestEv": 30,
+   "line": "Qa5 Bxc6+ bxc6 Nf3 cxd4",
+   "authored": true,
+   "slug": "leaves-5-bb5"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Nc3 Nc6",
@@ -2210,23 +2331,6 @@
    "slug": "leaves-4-bd3-2"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6 Nf3 c5",
-   "reply": "Bb5+",
-   "pct": 19,
-   "games": 1723,
-   "at": 9305,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "Nc6",
-   "autoEv": 44,
-   "best": "Nd7",
-   "bestEv": 12,
-   "line": "Nc6 O-O Rc8 Bg5 Qc7",
-   "authored": false,
-   "slug": "leaves-6-bb5-2"
-  },
-  {
    "moves": "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5",
    "reply": "O-O",
    "pct": 18,
@@ -2278,6 +2382,23 @@
    "slug": "leaves-6-c3-4"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7",
+   "reply": "b4",
+   "pct": 17,
+   "games": 77,
+   "at": 464,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 3,
+   "kind": "keep",
+   "auto": "Ne7",
+   "autoEv": 15,
+   "best": "a5",
+   "bestEv": -27,
+   "line": "Ne7 Nf3 a5 c3 Nc6",
+   "authored": false,
+   "slug": "leaves-6-b4"
+  },
+  {
    "moves": "e4 c6 d4 d5 e5 Bf5 Nf3 e6",
    "reply": "Nc3",
    "pct": 16,
@@ -2309,7 +2430,24 @@
    "bestEv": -9,
    "line": "Nf6 O-O Bg4 c3 Qc7",
    "authored": false,
-   "slug": "leaves-5-nf3-2"
+   "slug": "leaves-5-nf3-3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6",
+   "reply": "Nf3",
+   "pct": 16,
+   "games": 577,
+   "at": 3639,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "Nd7",
+   "autoEv": 62,
+   "best": "Bxc5",
+   "bestEv": 30,
+   "line": "Bxc5 Bd3 Ne7 O-O Nbc6",
+   "authored": true,
+   "slug": "leaves-5-nf3"
   },
   {
    "moves": "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5",
@@ -2346,6 +2484,23 @@
    "slug": "leaves-6-d3"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7",
+   "reply": "Nf3",
+   "pct": 15,
+   "games": 70,
+   "at": 464,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 3,
+   "kind": "keep",
+   "auto": "Ne7",
+   "autoEv": 54,
+   "best": "Bxc5",
+   "bestEv": 10,
+   "line": "Ne7 c4 dxc4 Bxc4 Nf5",
+   "authored": false,
+   "slug": "leaves-6-nf3-2"
+  },
+  {
    "moves": "e4 c6 d4 d5 e5 Bf5 Bd3 Bxd3 Qxd3 e6",
    "reply": "f4",
    "pct": 14,
@@ -2363,23 +2518,6 @@
    "slug": "leaves-6-f4"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 Nc3 e6",
-   "reply": "Bd3",
-   "pct": 14,
-   "games": 2788,
-   "at": 20526,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "Bg6",
-   "autoEv": 46,
-   "best": "Bxd3",
-   "bestEv": 10,
-   "line": "Bg6 Nf3 c5 Bxg6 hxg6",
-   "authored": false,
-   "slug": "leaves-5-bd3-6"
-  },
-  {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4 exd5 cxd5",
    "reply": "Bb5+",
    "pct": 14,
@@ -2394,7 +2532,7 @@
    "bestEv": -13,
    "line": "Nc6 h3 Bxf3 Qxf3 e6",
    "authored": false,
-   "slug": "leaves-5-bb5-4"
+   "slug": "leaves-5-bb5-6"
   },
   {
    "moves": "e4 c6 d4 d5 exd5 cxd5 Nc3 Nf6",
@@ -2412,6 +2550,18 @@
    "line": "Nc6 Nf3 h6 Bxf6 exf6",
    "authored": false,
    "slug": "leaves-5-bg5-3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5",
+   "reply": "dxc5",
+   "pct": 12,
+   "games": 17543,
+   "at": 141390,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 1,
+   "kind": "chapter",
+   "target": "botvinnik-carls-dxc5",
+   "slug": "leaves-4-dxc5"
   },
   {
    "moves": "e4 c6 d4 d5 exd5 cxd5 c4 Nf6",
@@ -2462,7 +2612,7 @@
    "bestEv": 0,
    "line": "Bd7 Bxd7+ Nbxd7 O-O e6",
    "authored": true,
-   "slug": "leaves-5-bb5"
+   "slug": "leaves-5-bb5-3"
   },
   {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4",
@@ -2496,7 +2646,7 @@
    "bestEv": -22,
    "line": "Nc6 O-O Rc8 Be3 c4",
    "authored": false,
-   "slug": "leaves-6-bb5"
+   "slug": "leaves-6-bb5-2"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6",
@@ -2598,7 +2748,7 @@
    "bestEv": -16,
    "line": "Bg4 Be2 e6 O-O Bd6",
    "authored": false,
-   "slug": "leaves-6-bf4"
+   "slug": "leaves-6-bf4-2"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Nc3 Nc6",
@@ -2615,7 +2765,24 @@
    "bestEv": 2,
    "line": "Bg4 Be2 e6 h3 Bxf3",
    "authored": false,
-   "slug": "leaves-6-be3-2"
+   "slug": "leaves-6-be3-3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6",
+   "reply": "a3",
+   "pct": 10,
+   "games": 359,
+   "at": 3639,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "Nd7",
+   "autoEv": 66,
+   "best": "Bxc5",
+   "bestEv": 33,
+   "line": "Bxc5 b4 Be7",
+   "authored": true,
+   "slug": "leaves-5-a3"
   },
   {
    "moves": "e4 c6 Nf3 d5",
@@ -2645,6 +2812,23 @@
    "line": "c5 Bd3 Bxd3 Qxd3 Nd7",
    "authored": false,
    "slug": "leaves-5-c3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 c3 Nc6",
+   "reply": "f4",
+   "pct": 9,
+   "games": 4954,
+   "at": 57465,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "cxd4",
+   "autoEv": -20,
+   "best": "cxd4",
+   "bestEv": -32,
+   "line": "cxd4 cxd4 Bf5",
+   "authored": true,
+   "slug": "leaves-5-f4"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6",
@@ -2678,7 +2862,7 @@
    "bestEv": -46,
    "line": "Bg4 f3 Bd7 Nge2 e6",
    "authored": false,
-   "slug": "leaves-6-nc3-2"
+   "slug": "leaves-6-nc3-3"
   },
   {
    "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 e6",
@@ -2747,6 +2931,23 @@
    "line": "e6 Nf3 c5 Be2 Nc6",
    "authored": true,
    "slug": "leaves-4-c3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 c3 Nc6",
+   "reply": "Be3",
+   "pct": 8,
+   "games": 4426,
+   "at": 57465,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "cxd4",
+   "autoEv": 44,
+   "best": "Nh6",
+   "bestEv": 0,
+   "line": "cxd4 cxd4 Bf5 Nc3 e6",
+   "authored": false,
+   "slug": "leaves-5-be3"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Nc3 Nc6",
@@ -2894,7 +3095,7 @@
    "bestEv": -15,
    "line": "Nc6 Nf3 Bg4 h3 Bxf3",
    "authored": false,
-   "slug": "leaves-5-bb5-2"
+   "slug": "leaves-5-bb5-4"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6",
@@ -2911,7 +3112,7 @@
    "bestEv": -68,
    "line": "Nf6 d3 e5 h3 Be6",
    "authored": false,
-   "slug": "leaves-5-a3"
+   "slug": "leaves-5-a3-2"
   },
   {
    "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6",
@@ -2929,23 +3130,6 @@
    "line": "Nf6 d4 Bg4 f3 Bf5",
    "authored": false,
    "slug": "leaves-5-c3-3"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6",
-   "reply": "h3",
-   "pct": 7,
-   "games": 1426,
-   "at": 21018,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "c5",
-   "autoEv": 36,
-   "best": "f6",
-   "bestEv": 8,
-   "line": "c5 Nf3 Nd7 Bd3 Bxd3",
-   "authored": false,
-   "slug": "leaves-5-h3-3"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5",
@@ -3081,7 +3265,24 @@
    "bestEv": -17,
    "line": "Bb4+ Nc3 h6 Bh4 Qa5",
    "authored": false,
-   "slug": "leaves-6-bg5-7"
+   "slug": "leaves-6-bg5-6"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6",
+   "reply": "Bb5+",
+   "pct": 6,
+   "games": 206,
+   "at": 3639,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "Nd7",
+   "autoEv": 40,
+   "best": "Bd7",
+   "bestEv": 0,
+   "line": "Bd7 Bxd7+ Nxd7 Nf3 Bxc5",
+   "authored": true,
+   "slug": "leaves-5-bb5-2"
   },
   {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4 h3 Bxf3 Qxf3 e6",
@@ -3099,6 +3300,23 @@
    "line": "Nf6 O-O Nbd7 d4 Nxe4",
    "authored": false,
    "slug": "leaves-6-be2-2"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7",
+   "reply": "f4",
+   "pct": 6,
+   "games": 30,
+   "at": 464,
+   "chapter": "botvinnik-carls-dxc5",
+   "moment": 3,
+   "kind": "keep",
+   "auto": "Ne7",
+   "autoEv": 0,
+   "best": "Bxc5",
+   "bestEv": -3,
+   "line": "Ne7 Nf3 Nf5 Bg1 Bxc5",
+   "authored": false,
+   "slug": "leaves-6-f4-2"
   },
   {
    "moves": "e4 c6 d4 d5 Nc3 dxe4",
@@ -3220,23 +3438,6 @@
    "slug": "leaves-6-ne2-3"
   },
   {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6",
-   "reply": "Nd2",
-   "pct": 5,
-   "games": 1092,
-   "at": 21018,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "c5",
-   "autoEv": 36,
-   "best": "c5",
-   "bestEv": 13,
-   "line": "c5 Ngf3 h6 Nb3 c4",
-   "authored": false,
-   "slug": "leaves-5-nd2"
-  },
-  {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 Nc3 Nf6",
    "reply": "d3",
    "pct": 5,
@@ -3252,23 +3453,6 @@
    "line": "Nc6 Bg5 h6 Bxf6 gxf6",
    "authored": false,
    "slug": "leaves-5-d3-2"
-  },
-  {
-   "moves": "e4 c6 d4 d5 e5 Bf5 c3 e6 Nf3 c5",
-   "reply": "Nbd2",
-   "pct": 5,
-   "games": 486,
-   "at": 9305,
-   "chapter": "advance-quiet",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "Nc6",
-   "autoEv": 33,
-   "best": "h6",
-   "bestEv": 14,
-   "line": "Nc6 Bb5 Qb6 Bxc6+ Qxc6",
-   "authored": false,
-   "slug": "leaves-6-nbd2"
   },
   {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4 h3 Bxf3",
@@ -3336,7 +3520,7 @@
    "bestEv": -4,
    "line": "Nf6 Nf3 a6 Bd3 Bg4",
    "authored": false,
-   "slug": "leaves-4-c3-2"
+   "slug": "leaves-4-c3-3"
   },
   {
    "moves": "e4 c6 d4 d5 e5 Bf5",
@@ -3356,6 +3540,23 @@
    "slug": "leaves-4-c4"
   },
   {
+   "moves": "e4 c6 d4 d5 e5 c5",
+   "reply": "Bb5+",
+   "pct": 4,
+   "games": 5723,
+   "at": 141390,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 1,
+   "kind": "keep",
+   "auto": "Nc6",
+   "autoEv": 31,
+   "best": "Bd7",
+   "bestEv": 14,
+   "line": "Bd7 Bxd7+ Qxd7 c3 e6",
+   "authored": true,
+   "slug": "leaves-4-bb5"
+  },
+  {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6",
    "reply": "h3",
    "pct": 4,
@@ -3370,7 +3571,7 @@
    "bestEv": 5,
    "line": "Nc6 Bd3 Nb4 Bb5+ Bd7",
    "authored": false,
-   "slug": "leaves-5-h3-2"
+   "slug": "leaves-5-h3-3"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Bd3 Nc6",
@@ -3387,7 +3588,7 @@
    "bestEv": -17,
    "line": "Bg4 Nbd2 e6 c3 Bd6",
    "authored": false,
-   "slug": "leaves-6-be3-3"
+   "slug": "leaves-6-be3-4"
   },
   {
    "moves": "e4 c6 Nf3 d5 exd5 cxd5 d4 Nf6 Bd3 Nc6",
@@ -3421,7 +3622,7 @@
    "bestEv": -43,
    "line": "Bg4 f3 Bf5 Nc3 e6",
    "authored": false,
-   "slug": "leaves-6-be3-4"
+   "slug": "leaves-6-be3-5"
   },
   {
    "moves": "e4 c6 Nf3 d5 Nc3 Bg4 h3 Bxf3 Qxf3 e6",
@@ -3439,6 +3640,23 @@
    "line": "Nf6 Bg2 d4 Ne2 e5",
    "authored": false,
    "slug": "leaves-6-g3"
+  },
+  {
+   "moves": "e4 c6 d4 d5 e5 c5 c3 Nc6",
+   "reply": "h3",
+   "pct": 3,
+   "games": 1808,
+   "at": 57465,
+   "chapter": "botvinnik-carls-c3",
+   "moment": 2,
+   "kind": "keep",
+   "auto": "cxd4",
+   "autoEv": 26,
+   "best": "Bf5",
+   "bestEv": 17,
+   "line": "cxd4 cxd4 Bf5 Nf3 e6",
+   "authored": false,
+   "slug": "leaves-5-h3-2"
   },
   {
    "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6",
@@ -3540,7 +3758,7 @@
    "bestEv": 13,
    "line": "Bg4 c3 e6 Nbd2 Nh5",
    "authored": false,
-   "slug": "leaves-6-bf4-2"
+   "slug": "leaves-6-bf4-3"
   },
   {
    "moves": "e4 c6",
