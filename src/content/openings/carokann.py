@@ -132,7 +132,7 @@ OPENING = {
                     "...Rc8 onto the open file, then ...f6 to hit e5 once the queen is out of the way.",
                     "If White plays Bg4 to take your knight on f5, take on e3 first: after ...Nxe3 fxe3 White's e-pawns are doubled on e3 and e5.",
                 ],
-                "endgame": "White's centre pawns stand on dark squares, d4 and e5, and so do the bishop on e3 and your bishop on e7. White keeps the light-squared bishop your bishop traded itself for, so guard d5 and trade knights for White's bishops when you can. The pawn on d4 is the weakness that lasts into the ending.",
+                "endgame": "White's centre pawns stand on dark squares, d4 and e5, and so do the bishop on e3 and your bishop on e7. White still has a light-squared bishop and you have given yours up, so guard d5 and trade knights for White's bishops when you can. The pawn on d4 is the weakness that lasts into the ending.",
             },
             "notes": {
                 1: "The king's pawn. The Caro-Kann is your answer to it.",
@@ -1140,7 +1140,7 @@ OPENING = {
                 28: "The knight jumps to f4, where it hits the bishop on d3 and the pawn on g2.",
                 30: "White's last move put the second knight on d4, where a pawn can hit it, and the engine rates the position two pawns better for Black. 15...e5 attacks it at once.",
                 34: "The knight takes the pawn in front of White's king. After 18.Kxg2 Qxf2+ the queen also hits the rook on e3.",
-                38: "The rook goes too. Black is the exchange and a pawn up, and White's king has no pawns left in front of it.",
+                38: "The rook goes too. Black is the exchange and a pawn up, and White's king has lost the f- and g-pawns that sheltered it.",
                 42: "The queens come off, and the rest is technique: two rooks and a bishop against a rook, a bishop and a knight. Mamedyarov won the ending on move 54.",
             },
         },
