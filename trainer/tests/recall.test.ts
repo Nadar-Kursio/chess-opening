@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
 import { alternativesAt, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, review, strengthOf, SLOW_MS } from '../src/lib/memory.ts';
-import { buildRuns, byLearned, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, TRIES, type Due } from '../src/lib/recall.ts';
+import { buildRuns, byLearned, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
 import { withWrongMoves } from '../src/lib/recallMoves.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
@@ -209,5 +209,42 @@ test('a wrong answer has its board, and only the asked positions carry verdicts'
       }
     }
     if (op.id === 'london') assert.ok(checked > 0, 'the London has alternatives to check against');
+  }
+});
+
+test('a card takes every move the course teaches there, and none of them is an alternative it chose against', () => {
+  for (const op of openings.values()) {
+    const runs = buildRuns([...courseCards(op)].map((key) => ({ openingId: op.id, key })), opening, Infinity);
+    for (const run of runs) {
+      const side = run.side === 'w' ? 'white' : 'black';
+      const tree = treeFor(op, side);
+      for (const ask of run.asks) {
+        const taught = tree.nodes[ask.key].moves.map((e) => e.from + e.to);
+        assert.deepEqual(new Set(ask.accept), new Set(taught), `${op.id}: ${ask.key} refuses a taught move`);
+        const shown = run.plies[ask.at + 1];
+        assert.deepEqual(
+          ask.also.map((a) => a.move).sort(),
+          taught.filter((m) => m !== shown.from! + shown.to!).sort(),
+          `${op.id}: ${ask.key} names the wrong other moves`,
+        );
+        for (const alt of yourAlternatives(op, side, ask.key)) {
+          assert.ok(!taught.includes(alt.from + alt.to), `${op.id}: ${alt.san} is taught and also chosen against`);
+        }
+      }
+    }
+  }
+});
+
+test('3...Bf5 and 3...c5 are both right at 3.e5 in the Caro-Kann, whichever chapter the run replays', () => {
+  const op = opening('carokann');
+  const advance = lineBySlug(op, 'advance-quiet')!;
+  const key = positionKey(advance.plies[5]);
+  for (const [slug, other] of [['advance-quiet', '3...c5'], ['botvinnik-carls-c3', '3...Bf5']]) {
+    const runs = buildRuns(lineCards(op, slug).map((k) => ({ openingId: op.id, key: k })), opening, Infinity);
+    const ask = runs.flatMap((r) => r.asks).find((a) => a.key === key)!;
+    assert.ok(ask, `${slug} asks the move after 3.e5`);
+    assert.ok(ask.accept.includes('c8f5') && ask.accept.includes('c6c5'), `${slug}: both moves are right`);
+    assert.ok(ask.also.some((a) => a.num === other), `${slug}: ${other} is named as the other repertoire move`);
+    assert.ok(!ask.alternatives.some((a) => a.san === '3...c5' || a.san === '3...Bf5'), `${slug}: a repertoire move shown as a mistake`);
   }
 });

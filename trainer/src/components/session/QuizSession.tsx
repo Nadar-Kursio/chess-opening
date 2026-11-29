@@ -125,6 +125,20 @@ function Run({
       ]);
       return;
     }
+    const yours = q.also?.find((m) => m.from === from && m.to === to);
+    if (yours) {
+      setFlash({ sq: to, kind: 'hint' });
+      setTone('info');
+      setMsgs((list) => [
+        ...list,
+        make({
+          kind: 'info',
+          title: `${yours.num} is in your repertoire too`,
+          text: `Chapter ${yours.chapter}, “${yours.name}”, plays it. This question asks for the move this chapter plays. Have another look.`,
+        }),
+      ]);
+      return;
+    }
     const verdict = verdictOf(q.position, from, to);
     const words = verdict && verdictWords(verdict, q.position, q.answer.num);
     const fine = verdict?.sev === 'good';
