@@ -7,16 +7,17 @@ OPENING = {
     "tagline": "The French centre without the French bishop. A sound, patient answer to 1.e4 that club players rarely know how to attack.",
     "level": "Club → Master",
     "theory": {
-        "big_idea": "1...c6 prepares ...d5 with a pawn behind it, the job 1...e6 does in the French, with one difference that decides the opening: your light-squared bishop gets out to f5 or g4 before ...e6 closes its diagonal. You reach French-style centres with the French's oldest problem already solved. The price is a tempo, because the c-pawn needs two moves to reach c5, and a little less space. It suits players who want a healthy pawn structure, few weaknesses and endings they understand.",
-        "structure": "Three structures cover almost every game in this course. Against the Advance (3.e5) the centre locks: White's pawns on d4 and e5, yours on d5 and e6, and your bishop already outside on f5. The break is ...c5, at the base of White's chain. After the Exchange (3.exd5 cxd5) the c-file is half-open for you and the e-file for White. With Bd3 and c3 it is a Carlsbad with the colours reversed: White has three queenside pawns to your two, so the minority attack with ...b5 and ...b4 is yours. With 4.c4 it becomes the Panov, and White takes an isolated pawn on d4. After the Classical (3.Nc3 dxe4 4.Nxe4) White keeps the d-pawn and you keep the e-pawn: three pawns each on the queenside, three each on the kingside, and no weakness anywhere.",
+        "big_idea": "1...c6 prepares ...d5 with a pawn behind it, the job 1...e6 does in the French, with one difference that decides the opening: your light-squared bishop gets out to f5 or g4 before ...e6 closes its diagonal. You reach French-style centres with the French's oldest problem already solved. The price is a tempo, because the c-pawn needs two moves to reach c5, and a little less space. It suits players who want a healthy pawn structure, few weaknesses and endings they understand. Against the Advance, the commonest answer at club level, the course gives you two weapons: 3...Bf5, which puts the bishop outside the chain first, and 3...c5, the Botvinnik-Carls Defence, which hits d4 before White is ready to hold it.",
+        "structure": "Three structures cover almost every game in this course. Against the Advance (3.e5) the centre locks: White's pawns on d4 and e5, yours on d5 and e6, and your bishop already outside on f5. The break is ...c5, at the base of White's chain. With 3...c5 at once the c-file opens within a few moves and the pawn on d4 becomes the target, or after 4.dxc5 e6 you win the c5-pawn back. After the Exchange (3.exd5 cxd5) the c-file is half-open for you and the e-file for White. With Bd3 and c3 it is a Carlsbad with the colours reversed: White has three queenside pawns to your two, so the minority attack with ...b5 and ...b4 is yours. With 4.c4 it becomes the Panov, and White takes an isolated pawn on d4. After the Classical (3.Nc3 dxe4 4.Nxe4) White keeps the d-pawn and you keep the e-pawn: three pawns each on the queenside, three each on the kingside, and no weakness anywhere.",
         "white_plans": [
-            "Advance (3.e5): hold the chain with c3 and Nf3, then trade your bishop off with Bd3 or chase it with h4 and g4.",
+            "Advance (3.e5): hold the chain with c3 and Nf3, then trade your bishop off with Bd3 or chase it with h4 and g4. Against 3...c5, hold d4 with c3 or take on c5 and try to keep the pawn.",
             "Exchange (3.exd5 cxd5): develop with Bd3, c3 and Nf3 and use e5 for a knight, or play c4 for the Panov and an open, tactical game.",
             "Classical (3.Nc3 dxe4 4.Nxe4): gain time on your bishop with Ng3, h4 and Bd3, then castle long behind the extra space.",
             "Sidelines (2.Nf3 with 3.Nc3, 2.Bc4, 2.d3): keep the centre fluid and hope you play ...e6 before the bishop is out.",
         ],
         "black_plans": [
-            "Develop the light-squared bishop first, then play ...e6. That is the one rule of the opening: once the pawn is on e6, the bishop has no road out.",
+            "Develop the light-squared bishop first, then play ...e6. That is the one rule of the opening: once the pawn is on e6, the bishop has no road out. The Botvinnik-Carls lines bend it: the c-pawn moves first, and against 4.Nf3 the bishop finds a6 instead.",
+            "Against the Advance, choose your weapon: 3...Bf5 for the quiet chapters, 3...c5 to hit d4 at once. Learn one well first; both are in this course.",
             "Trade pieces when White has more space. There is no weakness in your structure, so every exchange takes something from White and nothing from you.",
             "Break with ...c5: in the Advance straight away, in the Classical once your pieces are out.",
             "In the Exchange, play on the queenside: ...Rc8, ...b5 and ...b4 against a pawn on c3.",
@@ -25,6 +26,7 @@ OPENING = {
             "In the Advance after 3.e5 Bf5 4.h4, the automatic 4...e6? loses the bishop: 5.g4 Be4 6.f3 Bg6 7.h5, and it has no square left. Answer 4...h5, and the position is level. The trap course plays it from both chairs.",
             "After 2.Nf3 d5 3.d3 dxe4 4.Ng5 exd3 5.Bxd3, the natural 5...Nf6? loses to 6.Nxf7!, and 6...Kxf7 7.Bg6+ wins the queen down the d-file. 5...Nd7 is the move. The trap course has the details.",
             "Club players sacrifice on f7 in the Classical: 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng5 e6 6.N1f3 h6 7.Nxf7? Kxf7 8.Ne5+ Ke8. Nine in ten play it, and it is unsound. Take the knight and walk the king back.",
+            "In the Botvinnik-Carls after 4.c3 Nc6 5.Nf3 cxd4 6.cxd4 Bg4 7.Be2 e6 8.O-O Nge7, the natural 9.h3? Bxf3 10.Bxf3 Qb6 wins a pawn: the queen hits d4 and b2 together. One club player in four plays 9.h3.",
             "In the Panov after 5...e6 6.Nf3 Bb4 7.cxd5 Nxd5, the natural 8.Bd3? drops the exchange to 8...Nxc3 9.bxc3 Bxc3+ 10.Bd2 Bxa1. The bishop on b4 has been looking at that rook since move six.",
         ],
         "who": "Play it if you want a sound, low-risk answer to 1.e4 that still gives you winning chances in the ending. Karpov made it a world championship weapon, and Anand, Carlsen and Ding have all relied on it. At club level it has one more virtue: almost every attacking try White has needs you to make a mistake first, and this course shows you where those mistakes are.",
@@ -54,7 +56,7 @@ OPENING = {
                 3: "White takes the second centre square, the most common move by far.",
                 4: "The point of 1...c6: you challenge e4 with a pawn that another pawn defends.",
                 5: "The Advance, the most common answer in club games. White locks the centre and takes space, exactly as in the French.",
-                6: "The move the Caro-Kann exists for. The bishop leaves before ...e6 can shut it in, and from f5 it controls the b1–h7 diagonal.",
+                6: "The move the Caro-Kann exists for. The bishop leaves before ...e6 can shut it in, and from f5 it controls the b1–h7 diagonal. Your other answer to the Advance, 3...c5, has its own chapters.",
                 7: "The quiet development. White defends d4 and plans Be2, castling and c3.",
                 8: "Now ...e6. The bishop is already outside, the pawn backs up d5, and the f8-bishop's diagonal opens.",
                 9: "Modest and solid. Nigel Short made this the top-level main line: the bishop prepares castling and keeps out of reach of your pieces.",
@@ -112,6 +114,137 @@ OPENING = {
                 18: "To e7, because the pawn on e5 covers f6. The knight is on its way to f5.",
                 19: "White develops the last knight. It attacks d5, which is defended three times.",
                 20: "The knight lands on f5 and hits d4 with the other one. Only g2–g4 can drive it away, and that weakens White's king.",
+            },
+        },
+        {
+            "name": "Botvinnik-Carls Defence, 4.c3: trade on d4, then pin",
+            "slug": "botvinnik-carls-c3",
+            "note": "Your second answer to the Advance. 3...c5 hits the base of White's chain before the bishop moves. Against 4.c3, the club's main reply, take on d4 first, then pin the knight with ...Bg4, and your knights go to c6 and f5 to aim at the pawn on d4. More than half of club players meet 3...c5 this way.",
+            "moves": "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3 cxd4 cxd4 Bg4 Be2 e6 O-O Nge7 Nc3 Nf5 Be3 Be7 h3 Bxf3 Bxf3 O-O",
+            "tier": "Foundation",
+            "drill": True,
+            "record": {"at": 7, "games": 421, "white": 32, "draw": 36, "black": 32},
+            "plan": {
+                "tier": "Structure",
+                "point": "Material is level, seven pawns each, and your light-squared bishop has gone for the knight on f3. The centre is a French Advance with the c-pawns traded: White's pawns on d4 and e5, yours on d5 and e6, and the c-file open. Count d4: your knights on c6 and f5 attack it, and the bishop on e3 and the queen on d1 defend it. White has the two bishops; you have the target.",
+                "next": [
+                    "...Qb6, a third attacker on d4 that also looks at b2.",
+                    "...Rc8 onto the open file, then ...f6 to hit e5 once the queen is out of the way.",
+                    "If White plays Bg4 to take your knight on f5, take on e3 first: after ...Nxe3 fxe3 White's e-pawns are doubled on e3 and e5.",
+                ],
+                "endgame": "White's centre pawns stand on dark squares, d4 and e5, and so do the bishop on e3 and your bishop on e7. White keeps the light-squared bishop your bishop traded itself for, so guard d5 and trade knights for White's bishops when you can. The pawn on d4 is the weakness that lasts into the ending.",
+            },
+            "notes": {
+                1: "The king's pawn. The Caro-Kann is your answer to it.",
+                2: "The Caro-Kann. The pawn on c6 supports ...d5 and leaves the c8-bishop free.",
+                3: "White takes the second centre square.",
+                4: "You challenge e4 with a pawn that another pawn defends.",
+                5: "The Advance. White locks the centre and takes space.",
+                6: "The Botvinnik-Carls Defence, your second weapon against the Advance. The c-pawn goes on to c5 and hits d4, the base of White's chain, and the bishop waits until the centre opens. The Advance chapters play 3...Bf5 here; both moves are yours.",
+                7: "Club players hold d4 with a pawn more than half the time.",
+                8: "The knight develops and adds a second attacker on d4.",
+                9: "White develops and defends d4 with a piece as well.",
+                10: "Take first. The natural 5...Bg4 runs into 6.dxc5, and you spend the next moves winning the pawn back. After the trade the c-file is open and the pawn on d4 has no pawn beside it.",
+                11: "White recaptures with the pawn, as nineteen club players in twenty do.",
+                12: "Now the bishop comes out, outside the pawn chain, and pins the knight on f3 to the queen. That knight is one of d4's defenders.",
+                13: "White breaks the pin by putting the bishop on e2, the most common move here.",
+                14: "Now ...e6, with the bishop already outside. The pawn backs up d5 and opens the f8-bishop's diagonal.",
+                15: "White castles.",
+                16: "To e7, because the pawn on e5 covers f6. The knight is on its way to f5.",
+                17: "White develops the last knight, the most common club move here.",
+                18: "The knight lands on f5 and hits d4. Count it: your knights on c6 and f5 attack it, and White's knight on f3 and queen on d1 defend it.",
+                19: "White adds a third defender, and the bishop on e3 is now the piece that holds d4.",
+                20: "Develop and get ready to castle. The bishop on e3 has to stay where it is to hold d4, so there is no hurry to take it.",
+                21: "White asks the bishop to decide. Nearly six club players in ten play this.",
+                22: "Take. The knight on f3 was one of d4's defenders, and the bishop that recaptures on f3 cannot guard d4.",
+                23: "White recaptures with the bishop, which now looks at your pawn on d5 down the long diagonal.",
+                24: "Castle. Your king is safe, and the pawn on d4 is still the one under fire. The plan card says what comes next.",
+            },
+        },
+        {
+            "name": "Botvinnik-Carls Defence, 4.Nf3: take, recapture with the b-pawn",
+            "slug": "botvinnik-carls-nf3",
+            "note": "One club player in five answers 3...c5 with 4.Nf3. Take on d4, and when White swaps knights on c6 recapture with the b-pawn: the pawns on c6 and d5 hold the centre, and the bishop that cannot come out to f5 goes to a6 instead.",
+            "moves": "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6 Nxc6 bxc6 Bd3 e6 O-O Ne7 Nd2 a5 Nf3 Ba6",
+            "tier": "Structure",
+            "drill": True,
+            "record": {"at": 7, "games": 2132, "white": 33, "draw": 52, "black": 15},
+            "plan": {
+                "tier": "Structure",
+                "point": "Material is level and so are the pieces: two bishops, a knight, two rooks and a queen each, and seven pawns a side. White's pawn on e5 has no pawn behind it, because the d-pawn has gone. Your pawns on c6, d5 and e6 hold the centre, and the bishop on a6 offers to trade off White's best attacking piece, the bishop on d3. The masters' results lean to White in this line, so it is a position to play carefully rather than one that plays itself.",
+                "next": [
+                    "If White takes on a6, recapture with the rook, then ...Ng6 to hit e5 and ...Be7 to castle.",
+                    "...c5 when it suits you, so the pawns on c5 and d5 stand side by side and the knight can come to c6.",
+                    "...Qc7, a second attacker on e5 once the knight is on g6.",
+                ],
+                "endgame": "White's e5-pawn is the only one of White's that stands past the fourth rank, and with no d-pawn behind it only pieces can defend it. Trade the pieces that guard it and it becomes a target.",
+            },
+            "notes": {
+                1: "The king's pawn. The Caro-Kann is your answer to it.",
+                2: "The Caro-Kann. The pawn on c6 supports ...d5 and leaves the c8-bishop free.",
+                3: "White takes the second centre square.",
+                4: "You challenge e4 with a pawn that another pawn defends.",
+                5: "The Advance. White locks the centre and takes space.",
+                6: "The Botvinnik-Carls Defence, your second answer to the Advance after the 3...Bf5 chapters. The c-pawn hits d4, the base of White's chain.",
+                7: "White develops and leaves d4 to be defended by pieces.",
+                8: "Take. The pawn on d4 is gone, and White has to recapture with a piece.",
+                9: "The knight recaptures, as six club players in ten do. 5.Qxd4 is the other try.",
+                10: "The knight develops and attacks the one on d4.",
+                11: "White trades knights, the most common move here.",
+                12: "Recapture with the b-pawn, toward the centre. The pawns on c6 and d5 hold the middle, and the b-file opens for your rook.",
+                13: "White's bishop takes the b1–h7 diagonal toward your king.",
+                14: "Now ...e6. The pawn holds d5 and opens the way for the f8-bishop.",
+                15: "White castles, as seven club players in ten do.",
+                16: "To e7, because the pawn on e5 covers f6. From e7 the knight can go to g6 to hit e5, or to f5.",
+                17: "The masters' move. The knight heads for f3 to defend e5.",
+                18: "Space on the queenside. The pawn on a5 takes b4 away from White's pawns and pieces.",
+                19: "The knight arrives on f3 and defends e5.",
+                20: "The bishop comes out on a6 and offers to trade itself for the bishop on d3, White's best attacking piece. The plan card says what comes next.",
+            },
+        },
+        {
+            "name": "Botvinnik-Carls Defence, 4.dxc5: ...e6, and the pawn comes back",
+            "slug": "botvinnik-carls-dxc5",
+            "note": "One club player in eight takes on c5. The pawn is White's for now, but it cannot be held: ...e6 frees the f8-bishop to aim at it, and after ...Nd7 and ...Ne7-f5 your knights chase away the bishop that defends it. The masters take on c5 more than anything else.",
+            "moves": "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7 Bb5 Ne7 Nf3 Nf5 Bd4 Qa5+ Nc3 a6 Bxd7+ Bxd7 O-O Nxd4 Nxd4 Qxc5",
+            "tier": "Structure",
+            "drill": True,
+            "record": {"at": 7, "games": 4619, "white": 35, "draw": 43, "black": 22},
+            "plan": {
+                "tier": "Structure",
+                "point": "The pawn is back, so material is level: seven pawns each. You have the bishop pair, and White has two knights for them. The centre is French-shaped, White's pawn on e5 against yours on d5 and e6, but White has no d-pawn behind e5, so only pieces can defend it. Your queen on c5 looks at the knight on d4.",
+                "next": [
+                    "...Be7 and castle short. The king is the last piece still in the middle.",
+                    "...Qb6, which hits b2 and the knight on d4 at once, then ...Bc5 to add a second attacker on d4.",
+                    "...Rc8 once the queen has left c5: the c-file is half-open for you.",
+                ],
+                "endgame": "Two bishops against two knights is the advantage that lasts into an ending. Open the position with ...f6 when you can, because bishops want open lines.",
+            },
+            "notes": {
+                1: "The king's pawn. The Caro-Kann is your answer to it.",
+                2: "The Caro-Kann. The pawn on c6 supports ...d5 and leaves the c8-bishop free.",
+                3: "White takes the second centre square.",
+                4: "You challenge e4 with a pawn that another pawn defends.",
+                5: "The Advance. White locks the centre and takes space.",
+                6: "The Botvinnik-Carls Defence, your second answer to the Advance after the 3...Bf5 chapters. The c-pawn hits d4 at once.",
+                7: "White takes the pawn. The masters choose this more than any other move here.",
+                8: "The masters' reply. The pawn on e6 opens the diagonal for the f8-bishop, which can take on c5. Seven club players in ten play 4...Nc6 instead, and the engine rates it a little worse.",
+                9: "White defends the pawn with the bishop, the most common club move.",
+                10: "The knight goes to d7, from where it hits c5 a second time.",
+                11: "White pins the knight, and more than half of club players choose it.",
+                12: "To e7, on the way to f5, where it will attack the bishop that defends c5.",
+                13: "White develops, the club's most common move here.",
+                14: "The knight lands on f5 and hits the bishop on e3, the piece that holds c5.",
+                15: "The bishop steps to d4, still guarding c5.",
+                16: "Check, and the queen also attacks the bishop on b5. Only a block on c3 with the knight keeps it: after 9.c3? the queen takes on b5.",
+                17: "The knight blocks the check and guards b5.",
+                18: "The pawn hits the bishop on b5, which has to decide.",
+                19: "White trades the bishop for your knight.",
+                20: "Recapture with the bishop. You now have the bishop pair.",
+                21: "White castles.",
+                22: "Take the bishop that guards c5.",
+                23: "White recaptures with the knight.",
+                24: "And the pawn is back. The plan card says what comes next.",
             },
         },
         {
@@ -468,10 +601,15 @@ OPENING = {
 
         # ── your third move against the Advance ────────────────────────────
         "e4 c6 d4 d5 e5": [
-            {"san": "c5", "severity": "playable", "tier": "Mastery",
+            {"san": "c5", "severity": "playable", "tier": "Foundation",
              "name": "Botvinnik-Carls Defence",
-             "why": "Playable, and a third of club players choose it. Black hits d4 at once and lets the c8-bishop wait. The course plays 3...Bf5, because the bishop outside the chain is the reason to play the Caro-Kann at all.",
-             "line": "dxc5 e6 Be3 Nd7"},
+             "why": "Your second weapon against the Advance, and a third of club players choose it. You hit d4 at once and let the c8-bishop wait until the centre opens. The engine rates it close to 3...Bf5, and its three chapters start with 4.c3, 4.Nf3 and 4.dxc5.",
+             "line": "c3 Nc6 Nf3 cxd4 cxd4 Bg4",
+             "see": "carokann#botvinnik-carls-defence-4-c3"},
+            {"san": "Bf5", "severity": "playable", "tier": "Foundation",
+             "why": "Your other weapon against the Advance: the bishop goes outside the chain before ...e6 shuts it in. The first two chapters play it.",
+             "line": "Nf3 e6 Be2 c5",
+             "see": "carokann#advance-4-nf3"},
             {"san": "e6", "severity": "playable", "tier": "Foundation",
              "why": "The engine rates it close to 3...Bf5, and it gives away the reason you chose the Caro-Kann. It is a French Advance with the pawn on c6 instead of c5: the c8-bishop is shut in behind e6, and the ...c5 break now takes two moves instead of one.",
              "line": "c3 c5 Nf3 Nc6 Bd3"},
@@ -536,6 +674,136 @@ OPENING = {
             {"san": "Be3", "severity": "playable", "tier": "Plans",
              "why": "The bishop defends d4 and covers c5. Take the tension away with 8...cxd4 9.cxd4 and put a knight on f5 to hit the bishop and d4 together.",
              "line": "cxd4 cxd4 Nge7 O-O Nf5"},
+        ],
+
+        # ── White's fourth move against 3...c5 ─────────────────────────────
+        "e4 c6 d4 d5 e5 c5": [
+            {"san": "Bb5+", "severity": "playable", "tier": "Structure",
+             "why": "One club player in twenty-five checks first. Block with 4...Bd7, and after 5.Bxd7+ Qxd7 the light-squared bishops are off, so the one you would have had trouble developing is gone. Then ...e6 and ...Nc6, and the pressure on d4 starts again.",
+             "line": "Bd7 Bxd7+ Qxd7 c3 e6"},
+            {"san": "Be3", "severity": "playable", "tier": "Structure",
+             "why": "The bishop holds d4 with a piece. Take anyway: 4...cxd4 5.Bxd4 Nc6, and the knight hits the bishop with gain of time.",
+             "line": "cxd4 Bxd4 Nc6"},
+        ],
+
+        # ── White's fifth move after 4.c3 Nc6 ──────────────────────────────
+        "e4 c6 d4 d5 e5 c5 c3 Nc6": [
+            {"san": "Bb5", "severity": "playable", "tier": "Structure",
+             "why": "One club player in five pins the knight. 5...Qa5 breaks the pin with an attack on the bishop, and most club players then trade on c6: 6.Bxc6+ bxc6 7.Nf3 cxd4, and you have the bishop pair.",
+             "line": "Qa5 Bxc6+ bxc6 Nf3 cxd4"},
+            {"san": "f4", "severity": "inaccuracy", "tier": "Plans",
+             "why": "Propping up e5 with a second pawn costs White about half a pawn. Take on d4 and develop the bishop at once: 5...cxd4 6.cxd4 Bf5. White's pawn on f4 has shut in the c1-bishop and left e3 with no pawn to guard it.",
+             "line": "cxd4 cxd4 Bf5"},
+        ],
+
+        # ── your fifth move against 5.Nf3 ──────────────────────────────────
+        "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3": [
+            {"san": "Bg4", "severity": "playable", "tier": "Foundation",
+             "why": "Playable, and seven club players in ten pin at once, but it lets White take on c5: 6.dxc5 and the pawn is White's for a while, with b4 coming to hold it. The course trades on d4 first, 5...cxd4 6.cxd4, and only then plays 6...Bg4.",
+             "line": "dxc5 e6 Be3"},
+        ],
+
+        # ── White's seventh move after 6...Bg4 ─────────────────────────────
+        "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3 cxd4 cxd4 Bg4": [
+            {"san": "Bb5", "severity": "playable", "tier": "Structure",
+             "why": "One club player in five pins your knight back. 7...e6 8.O-O Ne7, and the knight goes to f5 as in the chapter. If White takes on c6, recapture with the b-pawn toward the centre.",
+             "line": "e6 O-O Ne7 h3 Bxf3"},
+        ],
+
+        # ── White's eighth move after 7...e6 ───────────────────────────────
+        "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3 cxd4 cxd4 Bg4 Be2 e6": [
+            {"san": "h3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "Asking the bishop before castling costs White more than half a pawn. 8...Bxf3 9.Bxf3, and the knight that defended d4 is gone. Then 9...Nge7 and ...Qb6, with d4 and b2 both under attack.",
+             "line": "Bxf3 Bxf3 Nge7"},
+        ],
+
+        # ── White's ninth move in the 4.c3 chapter ─────────────────────────
+        "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3 cxd4 cxd4 Bg4 Be2 e6 O-O Nge7": [
+            {"san": "h3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "One club player in four plays it, and it drops a pawn. 9...Bxf3 10.Bxf3 Qb6: the queen hits d4 and b2 together, and after 11.Be3 Qxb2 you are a pawn up.",
+             "line": "Bxf3 Bxf3 Qb6 Be3 Qxb2"},
+            {"san": "Bg5", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The bishop pins your knight on e7 and does nothing for d4 or b2. 9...Bxf3 10.Bxf3 Qb6 11.Be3 Qxb2 wins a pawn. Don't play 9...Nf5? here: the knight on e7 is the only thing between the bishop and your queen, and 10.Bxd8 takes it.",
+             "line": "Bxf3 Bxf3 Qb6 Be3 Qxb2"},
+        ],
+
+        # ── White's tenth move in the 4.c3 chapter ─────────────────────────
+        "e4 c6 d4 d5 e5 c5 c3 Nc6 Nf3 cxd4 cxd4 Bg4 Be2 e6 O-O Nge7 Nc3 Nf5": [
+            {"san": "h3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "Every club player who meets this takes on f3, and it wins the pawn White forgot to defend. 10...Bxf3 11.Bxf3 Nfxd4: the knight on f3 was one of d4's two defenders, and with it gone your two knights beat the queen.",
+             "line": "Bxf3 Bxf3 Nfxd4"},
+        ],
+
+        # ── White's fifth move after 4.Nf3 cxd4 ────────────────────────────
+        "e4 c6 d4 d5 e5 c5 Nf3 cxd4": [
+            {"san": "Qxd4", "severity": "playable", "tier": "Structure",
+             "why": "A third of club players recapture with the queen. 5...Nc6 hits it with gain of time. Almost every master answers with 6.Qf4, and 6...e6 is the reply. Club players mostly pin with 6.Bb5 instead: 6...e6, and if 7.Bxc6+ bxc6 you have the centre and White has given up the bishop pair.",
+             "line": "Nc6 Bb5 e6 Bxc6+ bxc6"},
+        ],
+
+        # ── White's sixth move after 5.Nxd4 Nc6 ───────────────────────────
+        "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6": [
+            {"san": "Bb5", "severity": "playable", "tier": "Structure",
+             "why": "Three club players in ten pin the knight. Unpin with 6...Bd7; if 7.Bxc6, recapture with the pawn. The tempting 6...Qb6? hits the knight on d4 and runs into 7.Be3, and one club player in six falls for it.",
+             "line": "Bd7 Bxc6 bxc6"},
+        ],
+
+        # ── White's seventh move after 6...bxc6 ───────────────────────────
+        "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6 Nxc6 bxc6": [
+            {"san": "Nc3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "Development that forgets e5. With the d-pawn and the knight on f3 both gone, no White piece defends it. 7...Qc7 hits it at once, and 8.f4 e6 leaves White with a loose pawn on e5 and a bishop on c1 shut in behind f4.",
+             "line": "Qc7 f4 e6"},
+        ],
+
+        # ── White's ninth move in the 4.Nf3 chapter ───────────────────────
+        "e4 c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6 Nxc6 bxc6 Bd3 e6 O-O Ne7": [
+            {"san": "f4", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The f-pawn holds e5, and it opens the diagonal to White's king. 9...Qb6+ 10.Kh1 Ba6, and your bishop offers to trade off the one on d3, White's best attacking piece.",
+             "line": "Qb6+ Kh1 Ba6"},
+        ],
+
+        # ── your fourth move against 4.dxc5 ───────────────────────────────
+        "e4 c6 d4 d5 e5 c5 dxc5": [
+            {"san": "Nc6", "severity": "playable", "tier": "Structure",
+             "why": "Playable, and seven club players in ten choose it. The course plays 4...e6, the masters' move, because it frees the f8-bishop to take on c5 straight away. After 4...Nc6 5.Nf3 e6 6.a3 Bxc5 7.b4 White gains time on the bishop.",
+             "line": "Nf3 e6 a3 Bxc5"},
+        ],
+
+        # ── White's fifth move after 4...e6 ───────────────────────────────
+        "e4 c6 d4 d5 e5 c5 dxc5 e6": [
+            {"san": "b4", "severity": "playable", "tier": "Plans",
+             "why": "A quarter of club players hold the pawn with another pawn. Undermine it: 5...a5 6.c3 axb4 7.cxb4 b6, and the pawn on c5 has to go, leaving White's queenside pawns scattered.",
+             "line": "a5 c3 axb4 cxb4 b6"},
+            {"san": "Nf3", "severity": "playable", "tier": "Structure",
+             "why": "Development, and the pawn comes straight back: 5...Bxc5 6.Bd3 Ne7 7.O-O Nbc6, with the knight heading for g6 to hit e5. The model game, Yu Yangyi against Mamedyarov, went this way.",
+             "line": "Bxc5 Bd3 Ne7 O-O Nbc6"},
+            {"san": "a3", "severity": "playable", "tier": "Structure",
+             "why": "White plans b4 to gain time on your bishop. Take anyway: 5...Bxc5 6.b4 Be7, and the pawn is back with the bishop safe on e7.",
+             "line": "Bxc5 b4 Be7"},
+            {"san": "Bb5+", "severity": "playable", "tier": "Structure",
+             "why": "A check to trade bishops. 5...Bd7, and after 6.Bxd7+ Nxd7 7.Nf3 Bxc5 the pawn is back. Taking on d7 is a small mistake by White, because your knight recaptures toward c5.",
+             "line": "Bd7 Bxd7+ Nxd7 Nf3 Bxc5"},
+        ],
+
+        # ── White's seventh move in the 4.dxc5 chapter ────────────────────
+        "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7 Bb5 Ne7": [
+            {"san": "f4", "severity": "inaccuracy", "tier": "Plans",
+             "why": "Club players with White score well with it, and the engine says it costs nearly a pawn. 7...Nf5 hits the bishop on e3, and after 8.Bf2 Qa5+ 9.Nc3 a6 the bishop on b5 has to decide while your pieces take aim at c5.",
+             "line": "Nf5 Bf2 Qa5+ Nc3 a6"},
+        ],
+
+        # ── White's eighth move in the 4.dxc5 chapter ─────────────────────
+        "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7 Bb5 Ne7 Nf3 Nf5": [
+            {"san": "b4", "severity": "playable", "tier": "Plans",
+             "why": "The engine's choice: White holds c5 with a pawn. 8...a6 9.Ba4 Nxe3 10.fxe3 a5, and the b4-pawn is the next target. You have the bishop pair, and White's e-pawns are doubled.",
+             "line": "a6 Ba4 Nxe3 fxe3 a5"},
+        ],
+
+        # ── White's ninth move after 8...Qa5+ ─────────────────────────────
+        "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7 Bb5 Ne7 Nf3 Nf5 Bd4 Qa5+": [
+            {"san": "c3", "severity": "blunder", "tier": "Foundation",
+             "why": "The pawn blocks the check and leaves the bishop on b5 with no defender. 9...Qxb5 wins a piece.",
+             "line": "Qxb5"},
         ],
 
         # ── White's fourth move after 2.Nf3 d5 3.exd5 cxd5 ─────────────────
@@ -853,6 +1121,29 @@ OPENING = {
                 50: "The position repeats, and the game was drawn here. Carlsen went on to win the match and the title, and in this game White's attack never got going.",
             },
         },
+        {
+            "id": "yuyangyi-mamedyarov-2019",
+            "name": "Yu Yangyi vs Mamedyarov, Norway Blitz, Stavanger 2019: the f-file",
+            "tier": "Plans",
+            "note": "The 4.dxc5 chapter's 5.Nf3 road between two 2700 players. Mamedyarov wins the pawn back at once, breaks with ...f6, and when a White knight wanders to d4 the f-file and the knight on f4 do the rest. The score stops when the queens come off, with Black the exchange and a pawn up.",
+            "moves": (
+                "e4 c6 d4 d5 e5 c5 dxc5 e6 Nf3 Bxc5 Bd3 Ne7 O-O Nbc6 Nbd2 Ng6 Nb3 Bb6 Re1 O-O "
+                "c3 f6 exf6 Qxf6 Be3 Bxe3 Rxe3 Nf4 Nbd4 e5 Nxc6 bxc6 Nxe5 Nxg2 Kxg2 Qxf2+ Kh1 Qxe3 "
+                "Qh5 Qh6 Qxh6 gxh6"
+            ),
+            "notes": {
+                10: "The pawn comes back at once. This is the 5.Nf3 deviation in the 4.dxc5 chapter, and the bishop lands on c5, on the diagonal toward White's king.",
+                12: "To e7 and then g6, to hit the pawn on e5. No White pawn can defend it any more.",
+                16: "The knight arrives on g6 and attacks e5.",
+                22: "The break. Only pieces defend e5 now, the knight on f3 and the rook on e1, and ...f6 opens the f-file for the rook on f8.",
+                24: "The queen recaptures, and queen and rook stand together on the f-file, aimed at the knight on f3.",
+                28: "The knight jumps to f4, where it hits the bishop on d3 and the pawn on g2.",
+                30: "White's last move put the second knight on d4, where a pawn can hit it, and the engine rates the position two pawns better for Black. 15...e5 attacks it at once.",
+                34: "The knight takes the pawn in front of White's king. After 18.Kxg2 Qxf2+ the queen also hits the rook on e3.",
+                38: "The rook goes too. Black is the exchange and a pawn up, and White's king has no pawns left in front of it.",
+                42: "The queens come off, and the rest is technique: two rooks and a bishop against a rook, a bishop and a knight. Mamedyarov won the ending on move 54.",
+            },
+        },
     ],
     "progression": {
         "arc": "The Caro-Kann is the French with its main problem removed. It costs a tempo and gives you healthy positions for the rest of your chess life.",
@@ -863,7 +1154,7 @@ OPENING = {
                 "goal": "Learn the one rule and White's four main roads.",
                 "learn": [
                     "The rule: develop the light-squared bishop before you play ...e6.",
-                    "White's roads: the Advance 3.e5, the Exchange 3.exd5 (and 2.Nf3 d5 3.exd5), the Classical 3.Nc3 or 3.Nd2, and the sidelines 2.Bc4 and 2.Nf3 d5 3.Nc3.",
+                    "White's roads: the Advance 3.e5 (with 3...Bf5 or 3...c5), the Exchange 3.exd5 (and 2.Nf3 d5 3.exd5), the Classical 3.Nc3 or 3.Nd2, and the sidelines 2.Bc4 and 2.Nf3 d5 3.Nc3.",
                     "The two traps against you: 3.e5 Bf5 4.h4 needs 4...h5, and 2.Nf3 d5 3.d3 dxe4 4.Ng5 needs care with f7.",
                 ],
                 "drill": "Play every chapter in Learn and Drill until the first ten moves come without thinking.",
@@ -875,7 +1166,7 @@ OPENING = {
                 "when": "Weeks two to six",
                 "goal": "Know what you are aiming for in each structure.",
                 "learn": [
-                    "In the Advance, ...c5 at the base of the chain and knights on f5 and g6 against d4 and e5.",
+                    "In the Advance, ...c5 at the base of the chain and knights on f5 and g6 against d4 and e5. In the Botvinnik-Carls, knights on c6 and f5 against d4 with the c-file open.",
                     "In the Exchange with Bd3 and c3, the minority attack ...b5 and ...b4.",
                     "In the Panov, blockade the isolated pawn with a knight on d5 and trade pieces.",
                 ],
@@ -901,8 +1192,8 @@ OPENING = {
                 "when": "Ongoing",
                 "goal": "Play the middlegames the way the masters do.",
                 "learn": [
-                    "The model games: Karpov against Polgar for the minority attack, Carlsen against Anand for the trades that end an attack.",
-                    "The other systems: 4...Nd7 and 4...Nf6 in the Classical and 3...c5 against the Advance.",
+                    "The model games: Karpov against Polgar for the minority attack, Carlsen against Anand for the trades that end an attack, Mamedyarov against Yu Yangyi for the ...f6 break.",
+                    "The other systems: 4...Nd7 and 4...Nf6 in the Classical, and whichever answer to the Advance you learned second.",
                     "Endings with three pawns each on both wings, where Caro-Kann players score their points.",
                 ],
                 "drill": "Spar against club opponents from the Play page until you reach the end of your preparation more often than you leave it.",
