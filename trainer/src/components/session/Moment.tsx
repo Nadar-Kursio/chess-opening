@@ -161,7 +161,7 @@ export function Moment({
           </svg>
         </Link>
         <button type="button" className="moment__look" onClick={onLook}>
-          <Board size={18} /> See the board
+          <Board size={18} /> Look back
         </button>
       </div>
 

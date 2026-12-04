@@ -71,6 +71,10 @@
   background: var(--brand-wash);
   color: var(--brand-ink);
 }
+/* Beside the board an ordinary finish needs no emblem; the room goes to what comes back. */
+.moment__badge:not(.moment__badge--gold) {
+  display: none;
+}
 .moment__badge--gold {
   background: var(--gold);
   color: var(--brand);
@@ -316,9 +320,12 @@
   .moment__close {
     display: grid;
   }
+  .moment__badge:not(.moment__badge--gold) {
+    display: grid;
+  }
 }
 @media (max-height: 640px) {
-  .moment__badge {
+  .moment .moment__badge {
     display: none;
   }
 }
