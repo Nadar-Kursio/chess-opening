@@ -10,13 +10,19 @@ import { fillForecast, stabilityCounts, type ModeRow } from './stats';
    tables already have: practice_sessions (user_id, day), review_cards' primary key,
    review_log (user_id, reviewed_at). */
 
-/** Each practised day's sessions by mode, back `days` days from `today`. */
+/**
+ * Each practised day's sessions by mode, back `days` days from `today`. A Rush run saves a session
+ * per course it touched, so its runs are counted from rush_runs instead.
+ */
 export async function practiceByMode(userId: string, today: string, days: number) {
   return query<ModeRow>(
-    `select day, mode, count(*)::int as sessions,
+    `select day, mode,
+            (case when mode = 'rush'
+                  then greatest(1, (select count(*) from rush_runs r where r.user_id = $1 and r.day = ps.day))
+                  else count(*) end)::int as sessions,
             count(distinct opening_id || '/' || line_slug)::int as lines,
             sum(correct)::int as correct, sum(wrong)::int as wrong
-       from practice_sessions
+       from practice_sessions ps
       where user_id = $1 and day > $2::date - $3::int
       group by day, mode`,
     [userId, today, days],
