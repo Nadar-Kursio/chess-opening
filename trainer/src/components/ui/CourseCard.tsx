@@ -28,7 +28,7 @@ export default function CourseCard({
       <span className="cover__field">
         <span className="cover__side">{o.orientation === 'white' ? 'As White' : 'As Black'}</span>
         <span className="cover__name">{o.name}</span>
-        <span className={`cover__glyph cover__glyph--${movedPiece(hero.san)}`} aria-hidden="true" />
+        <span className={`cover__glyph glyph--${movedPiece(hero.san)}`} aria-hidden="true" />
       </span>
       <span className="cover__body">
         <Ring pct={progress.pct} />
