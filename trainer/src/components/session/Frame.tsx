@@ -10,6 +10,7 @@ import { Speaker, SpeakerOff } from '@/components/ui/icons';
 import type { Grade } from '@/lib/engineView';
 import { stageFor } from '@/lib/mascots';
 import { ComboMeter, type ComboCount } from './Combo';
+import { Moment, type Ending } from './Moment';
 import '@/app/session-feel.css';
 
 /* The session screen every mode shares: a top bar with the way out and the progress, the board,
@@ -55,6 +56,8 @@ export function SessionFrame({
   tone,
   grade,
   cheer,
+  end,
+  celebrate,
   onFlip,
 }: {
   onFlip: () => void;
@@ -70,8 +73,12 @@ export function SessionFrame({
   tone: Tone;
   /** How the move just tried was graded, while the footer is about it. */
   grade?: Grade | null;
-  /** How the learner's companion takes the session, once it's over. */
+  /** How the learner's companion takes the session, once it's over, when it has no end screen. */
   cheer?: 'good' | 'mixed';
+  /** The session is over: its end screen takes the side panel, or the whole screen on a phone. */
+  end?: Ending;
+  /** Confetti for a milestone a session without an end screen reaches. */
+  celebrate?: boolean;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,8 +92,11 @@ export function SessionFrame({
   // Each new verdict slides the footer in again: on a phone it is the sheet that answers the move.
   const [beat, setBeat] = useState({ tone, grade, n: 0 });
   if (beat.tone !== tone || beat.grade !== grade) setBeat({ tone, grade, n: beat.n + 1 });
+  // The end screen can be put aside to look back at the board and the coach's last words.
+  const [looking, setLooking] = useState(false);
+  const ended = !!end && !looking;
   return (
-    <div className={`session session--${tone}`}>
+    <div className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}`}>
       <header className="session__top">
         <Link href={closeHref} className="icon-btn" aria-label="Leave this session">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -113,15 +123,31 @@ export function SessionFrame({
       </header>
       <main className="session__body">
         <div className="session__board">{board}</div>
-        <aside className="session__side">{side}</aside>
+        <aside className="session__side">
+          {ended ? <Moment end={end} bestRun={combo?.best} closeHref={closeHref} onLook={() => setLooking(true)} /> : side}
+        </aside>
       </main>
-      {tone === 'done' ? <Burst /> : null}
-      <footer className={`session__foot session__foot--${tone}`} data-grade={grade ?? undefined} aria-live="polite">
-        {cheer ? <MascotCheer result={cheer} /> : null}
-        <div key={beat.n} className="session__foot-inner">
-          {footer}
-        </div>
-      </footer>
+      {celebrate ? <Burst /> : null}
+      {ended ? null : (
+        <footer className={`session__foot session__foot--${tone}`} data-grade={grade ?? undefined} aria-live="polite">
+          {cheer && !end ? <MascotCheer result={cheer} /> : null}
+          <div key={beat.n} className="session__foot-inner">
+            {end ? (
+              <>
+                <div className="foot__text">
+                  <strong>{end.title}</strong>
+                  <span>{end.eyebrow}</span>
+                </div>
+                <button type="button" className="btn btn--primary" onClick={() => setLooking(false)}>
+                  See results
+                </button>
+              </>
+            ) : (
+              footer
+            )}
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

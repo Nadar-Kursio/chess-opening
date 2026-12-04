@@ -1,17 +1,18 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
-import { colourName, positionKey, type ChapterMove } from '@/lib/course';
+import { colourName, positionKey, stepPassed, type ChapterMove } from '@/lib/course';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
-import { QUEUED_NOTE, saveSession } from '@/lib/outbox';
+import { saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Line, Severity, Turn } from '@/lib/types';
+import { useAgainRound } from './AgainRound';
 import { useCombo } from './Combo';
 import { MoveTape, SessionBoard, useMoveReview } from './SessionBoard';
 import { useFlip } from './useFlip';
-import { Coach, CoachVoice, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone, type Voice } from './Frame';
+import { Coach, CoachVoice, SessionFrame, useMessages, type Msg, type Tone, type Voice } from './Frame';
+import { useMoment, type EndAction, type Ending } from './Moment';
 import { useNarration, type NarrationProps } from './useNarration';
 
 /* Learn, Drill and Recall: one line, played from the learner's chair. The opponent's moves play
@@ -124,9 +125,22 @@ function Run({
   const [hintLevel, setHintLevel] = useState(0);
   const hinted = hintLevel > 0;
   const [stats, setStats] = useState({ correct: 0, wrong: 0, hints: 0 });
-  const [done, setDone] = useState<null | { passed: boolean | null; queued?: boolean }>(null);
+  const [done, setDone] = useState<null | { passed: boolean | null; queued?: boolean; rejected?: boolean }>(null);
   const positions = useRef(new Map<string, boolean>());
   const say = (m: Omit<Msg, 'id'>) => setMsgs((list) => [...list, make(m)]);
+  const moment = useMoment(openingId);
+  const again = useAgainRound({
+    plies,
+    side,
+    sound,
+    engineView,
+    setPly,
+    say,
+    onDone: () => {
+      setTone('done');
+      play('done', sound);
+    },
+  });
 
   const yourTurn = ply < last && mine[ply + 1];
   const expected = plies[ply + 1];
@@ -157,11 +171,14 @@ function Run({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ply]);
 
+  /** Saves the run. `held`: the misses come back first, so the end screen and its sound wait for them. */
   const finish = useCallback(
-    (final: typeof stats) => {
+    (final: typeof stats, held: boolean) => {
       setDone({ passed: null });
-      setTone('done');
-      play('done', sound);
+      if (!held) {
+        setTone('done');
+        play('done', sound);
+      }
       saveSession(
         {
           openingId,
@@ -178,10 +195,13 @@ function Run({
         (state) => {
           if (state.status === 'saved') {
             setDone({ passed: state.result.passed });
+            moment.settle();
           } else if (state.status === 'queued') {
             setDone({ passed: false, queued: true });
+            moment.skip();
           } else {
-            setDone({ passed: false });
+            setDone({ passed: false, rejected: true });
+            moment.skip();
             say({ kind: 'oops', text: 'This run can’t be saved: the chapter has changed since you opened it.' });
           }
         },
@@ -214,7 +234,9 @@ function Run({
         say({ kind: 'done', title: 'Where this leaves you', html: `${plan.point}${next}${endgame}`, clip: 'plan' });
         speak('plan');
       }
-      void finish(stats);
+      const missed = mode === 'learn' ? [] : plies.flatMap((p, i) => (mine[i + 1] && positions.current.get(positionKey(p)) === false ? [i] : []));
+      void finish(stats, missed.length > 0);
+      if (missed.length) again.start(missed);
       return;
     }
     if (mine[ply + 1]) return;
@@ -369,8 +391,6 @@ function Run({
         ? { tone: 'turn' as const, label: 'Your move' }
         : { tone: 'wait' as const, label: `${opponent} to move` };
 
-  usePrimaryKey(done && done.passed !== null ? () => (window.location.href = done.passed && next ? next.href : closeHref) : null);
-
   const youDone = stats.correct;
   // Drill holds the bar at the learner's own last move, so it can't hint at the next one.
   const engine = !engineView
@@ -380,9 +400,46 @@ function Run({
       : mode === 'drill' && !done
         ? { upTo: plies.findLastIndex((p, i) => i <= ply && mine[i]) }
         : {};
-  const footer = done ? (
-    <Summary mode={mode} passed={done.passed} queued={!!done.queued} stats={stats} asked={asked} next={next} closeHref={closeHref} restart={restart} />
-  ) : (
+  const clean = stats.wrong === 0 && stats.hints === 0;
+  const passes = stepPassed({ mode, ...stats, score: null, partial: !!startAt });
+  const back: EndAction = { label: 'Back to course', href: closeHref };
+  const redo: EndAction = { label: mode === 'learn' ? 'Learn it again' : mode === 'drill' ? 'Drill it again' : 'Try again', onClick: restart };
+  // Learn's way on is the same line from memory straight away: the Drill step, without the arrows.
+  const primary: EndAction = done?.rejected
+    ? back
+    : mode === 'learn' && next
+      ? { label: 'Play it back from memory', href: next.href }
+      : passes && next
+        ? next
+        : mode !== 'learn' && !startAt
+          ? redo
+          : back;
+  const ending: Ending | undefined =
+    done && !again.active
+      ? {
+          eyebrow: line.name,
+          title:
+            mode === 'learn' ? 'Line learned' : mode === 'drill' ? (clean ? 'Drilled without a slip' : 'Drill done') : clean ? 'Test passed' : 'Not clean yet',
+          note:
+            mode === 'learn'
+              ? 'Every move explained. Now play it back without the arrows.'
+              : startAt
+                ? 'Started partway, so this run counts as practice.'
+                : mode === 'recall' && !clean
+                  ? 'One clean run from memory passes the test.'
+                  : null,
+          status: done.passed === null ? 'saving' : done.queued ? 'queued' : done.rejected ? 'rejected' : 'saved',
+          stats:
+            mode === 'learn'
+              ? [{ value: String(stats.correct), label: stats.correct === 1 ? 'move learned' : 'moves learned' }]
+              : [{ value: `${[...positions.current.values()].filter(Boolean).length}/${positions.current.size}`, label: 'first try' }],
+          cheer: done.passed !== false && (mode === 'learn' || clean) ? 'good' : 'mixed',
+          moment: moment.state,
+          primary,
+          secondary: done.rejected ? undefined : primary === back ? (startAt ? redo : undefined) : primary === redo || clean || mode === 'learn' ? back : redo,
+        }
+      : undefined;
+  const footer = done ? null : (
     <>
       <div className="foot__text">
         <strong>
@@ -440,9 +497,9 @@ function Run({
       progress={asked ? youDone / asked : 0}
       counter={`${youDone}/${asked}`}
       combo={mode === 'learn' ? undefined : combo.count}
-      tone={tone}
+      tone={again.active ? again.tone : tone}
       grade={done ? null : grade}
-      cheer={done ? (done.passed !== false && (mode === 'learn' || (stats.wrong === 0 && stats.hints === 0)) ? 'good' : 'mixed') : undefined}
+      end={ending}
       board={
         <SessionBoard
           review={review}
@@ -453,6 +510,7 @@ function Run({
           flash={flash}
           coordinates={coordinates}
           engine={engine}
+          {...again.board}
         />
       }
       side={
@@ -462,76 +520,8 @@ function Run({
           <MoveTape review={review} marks={engineView} />
         </>
       }
-      footer={footer}
+      footer={again.active ? again.footer : footer}
     />
-  );
-}
-
-function Summary({
-  mode,
-  passed,
-  queued,
-  stats,
-  asked,
-  next,
-  closeHref,
-  restart,
-}: {
-  mode: Props['mode'];
-  passed: boolean | null;
-  queued: boolean;
-  stats: { correct: number; wrong: number; hints: number };
-  asked: number;
-  next: Props['next'];
-  closeHref: string;
-  restart: () => void;
-}) {
-  const clean = stats.wrong === 0 && stats.hints === 0;
-  const headline =
-    mode === 'learn'
-      ? 'Line learned!'
-      : mode === 'drill'
-        ? clean
-          ? 'Flawless drill!'
-          : 'Drill complete'
-        : clean
-          ? 'Test passed!'
-          : 'Almost. One clean run passes';
-  const detail =
-    mode === 'learn'
-      ? `${asked} moves, every one explained. Next, play them yourself.`
-      : `${stats.correct} moves · ${stats.wrong} mistake${stats.wrong === 1 ? '' : 's'}${mode === 'drill' ? ` · ${stats.hints} hint${stats.hints === 1 ? '' : 's'}` : ''}`;
-  return (
-    <>
-      <div className="foot__text">
-        <strong>{headline}</strong>
-        <span>{passed === null ? 'Saving…' : queued ? QUEUED_NOTE : detail}</span>
-      </div>
-      <div className="foot__actions">
-        {passed === false || (mode !== 'learn' && !clean) ? (
-          <button type="button" className="btn btn--ghost" onClick={restart}>
-            Again
-          </button>
-        ) : (
-          <Link className="btn btn--ghost" href={closeHref}>
-            Course
-          </Link>
-        )}
-        {passed && next ? (
-          <Link className="btn btn--primary" href={next.href}>
-            {next.label}
-          </Link>
-        ) : passed === false ? (
-          <Link className="btn btn--primary" href={closeHref}>
-            Back to course
-          </Link>
-        ) : (
-          <Link className="btn btn--primary" href={closeHref}>
-            Done
-          </Link>
-        )}
-      </div>
-    </>
   );
 }
 

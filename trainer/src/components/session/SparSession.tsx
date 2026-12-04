@@ -362,6 +362,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
       tone={tone}
       grade={over ? null : grade}
       cheer={outcome ? (outcome.kind === 'lives' ? 'mixed' : 'good') : undefined}
+      celebrate={isNewBest && startBest > 0}
       board={
         <SessionBoard
           review={review}

@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { positionKey, type Question } from '@/lib/course';
-import { QUEUED_NOTE, saveSession } from '@/lib/outbox';
+import { saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Turn } from '@/lib/types';
 import { useFlip } from './useFlip';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { useCombo } from './Combo';
 import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
+import { useMoment, type EndAction, type Ending } from './Moment';
 import { squareIndex } from './LineSession';
 import { SessionBoard, useMoveReview } from './SessionBoard';
 
@@ -72,7 +73,8 @@ function Run({
   const combo = useCombo();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [score, setScore] = useState({ first: 0, wrong: 0 });
-  const [done, setDone] = useState<null | { passed: boolean | null; pct: number; queued?: boolean }>(null);
+  const [done, setDone] = useState<null | { passed: boolean | null; pct: number; queued?: boolean; rejected?: boolean }>(null);
+  const moment = useMoment(openingId);
   const positions = useRef(new Map<string, boolean>());
 
   const q = questions[index];
@@ -194,8 +196,13 @@ function Run({
         positions: [...positions.current].map(([key, hit]) => ({ key, hit })),
       },
       (state) => {
-        if (state.status === 'saved') setDone({ passed: mode === 'quiz' ? state.result.passed : true, pct });
-        else setDone({ passed: false, pct, queued: state.status === 'queued' });
+        if (state.status === 'saved') {
+          setDone({ passed: mode === 'quiz' ? state.result.passed : true, pct });
+          moment.settle();
+        } else {
+          setDone({ passed: false, pct, queued: state.status === 'queued', rejected: state.status === 'rejected' });
+          moment.skip();
+        }
       },
     );
   };
@@ -230,30 +237,25 @@ function Run({
       ? { tone: 'turn' as const, label: 'Your move' }
       : { tone: 'wait' as const, label: 'Their move' };
 
-  const footer = done ? (
-    <>
-      <div className="foot__text">
-        <strong>
-          {mode !== 'quiz'
-            ? 'Session complete'
-            : done.pct >= 80
-              ? 'Quiz passed!'
-              : 'Not quite. 80% passes'}
-        </strong>
-        <span>
-          {done.passed === null ? 'Saving…' : done.queued ? QUEUED_NOTE : `${score.first} of ${total} first time · ${done.pct}%`}
-        </span>
-      </div>
-      <div className="foot__actions">
-        <button type="button" className="btn btn--ghost" onClick={restart}>
-          Again
-        </button>
-        <Link className="btn btn--primary" href={done.passed && next ? next.href : closeHref}>
-          {done.passed && next ? next.label : 'Back to course'}
-        </Link>
-      </div>
-    </>
-  ) : (
+  const passes = mode === 'quiz' ? !!done && done.pct >= 80 : true;
+  const back: EndAction = { label: 'Back to course', href: closeHref };
+  const redo: EndAction = { label: mode === 'quiz' ? 'Try the quiz again' : 'Go again', onClick: restart };
+  const primary = done?.rejected ? back : passes && next && mode === 'quiz' ? next : mode === 'quiz' ? redo : back;
+  const ending: Ending | undefined = done
+    ? {
+        eyebrow: title,
+        title: mode !== 'quiz' ? 'Round done' : passes ? 'Quiz passed' : 'Not passed yet',
+        note: mode === 'quiz' && !passes ? `${done.pct}% on the first try. 80% passes.` : null,
+        status: done.passed === null ? 'saving' : done.queued ? 'queued' : done.rejected ? 'rejected' : 'saved',
+        stats: [{ value: `${score.first}/${total}`, label: 'first try' }],
+        cheer: done.pct >= 80 ? 'good' : 'mixed',
+        moment: moment.state,
+        primary,
+        secondary: done.rejected ? undefined : primary === back ? redo : back,
+      }
+    : undefined;
+
+  const footer = done ? null : (
     <>
       <div className="foot__text">
         <strong>{solved ? (attempts === 0 ? 'Correct!' : 'Got there') : grade ? GRADE_LABEL[grade] : 'Your move'}</strong>
@@ -291,7 +293,7 @@ function Run({
       combo={combo.count}
       tone={tone}
       grade={done ? null : grade}
-      cheer={done ? (done.pct >= 80 ? 'good' : 'mixed') : undefined}
+      end={ending}
       board={
         <SessionBoard
           review={review}
