@@ -42,7 +42,7 @@ export default function Explorer({ src }: { src: string }) {
   const { data, error, retry } = usePacked<ExplorerData>(src);
   if (error) {
     return (
-      <div className="card loading-note" role="status">
+      <div className="loading-note" role="status">
         <p>{error === 'slow' ? 'The repertoire is taking too long to load.' : 'The repertoire didn’t load.'}</p>
         <button type="button" className="btn btn--ghost" onClick={retry}>
           Try again
@@ -52,7 +52,7 @@ export default function Explorer({ src }: { src: string }) {
   }
   if (!data) {
     return (
-      <div className="card loading-note" role="status">
+      <div className="loading-note" role="status">
         <p className="muted">Opening the repertoire…</p>
       </div>
     );
@@ -211,7 +211,7 @@ function ExplorerView({ data }: { data: ExplorerData }) {
       </div>
 
       <section className="explorer__panel" aria-label="This position">
-        <div className="card rep-here">
+        <div className="rep-here">
           <div className="rep-here__head">
             <div>
               <span className="rep-here__where">{via ? `After ${via.num}` : 'Starting position'}</span>
@@ -247,11 +247,11 @@ function ExplorerView({ data }: { data: ExplorerData }) {
             ))}
           </ol>
         ) : (
-          <p className="card rep-end muted">No more moves in the course from here. Step back, or pick another branch on the map.</p>
+          <p className="rep-end muted">No more moves in the course from here. Step back, or pick another branch on the map.</p>
         )}
 
         {isYours && node.alts?.length ? (
-          <div className="card rep-alts">
+          <div className="rep-alts">
             <h3>Moves the course avoids here</h3>
             <ul>
               {node.alts.map((a) => (
@@ -454,7 +454,7 @@ function BranchMap({
   };
 
   return (
-    <section className="explorer__map card" aria-label="Map of the whole repertoire">
+    <section className="explorer__map" aria-label="Map of the whole repertoire">
       <div className="bmap__head">
         <div>
           <h2>The whole tree</h2>

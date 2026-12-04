@@ -51,7 +51,7 @@ export function DayCard({ activity, first, today }: { activity: DayActivity[]; f
   const shown = byDay.get(day) ?? emptyActivity(day);
   const total = Object.values(shown.moves).reduce((n, m) => n + m, 0);
   return (
-    <section className="card viz-card day-card" id="day" ref={card} aria-label="One day">
+    <section className="viz-card day-card" id="day" ref={card} aria-label="One day">
       <div className="day-card__head">
         <div className="day-card__nav">
           <button type="button" className="icon-btn" aria-label="The day before" disabled={day <= first} onClick={() => pick(shiftDay(day, -1))}>

@@ -229,7 +229,6 @@
   --quest-bar: 6px;
   --rush-count: 120px;
   --rush-pip: 10px;
-  --rush-best-min: 64px;
   --cover-blur: 3px;
   /* course traps: the trap courses a repertoire course meets */
   --trap-board: 112px;
@@ -249,7 +248,6 @@
   --crown-gem: #e5484d;
   --crown-lost: #e5484d;
   --trap-title-min: 220px;
-  --trap-badge-lg: 56px;
   --trap-slot-min: 220px;
   --trap-slot-board: 200px;
   /* mascots: the companions are characters, so their own colours hold in both themes; only the
@@ -517,6 +515,27 @@
 
 :root[data-theme='dark'] {
   --sheet-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* pages: the felt band that opens every page outside home and the course, course marks and tiles,
+   the welcome on sign-in and sign-up, and the loader */
+:root {
+  --page-display: clamp(30px, 4.4vw, 44px);
+  --welcome-display: clamp(34px, 5.2vw, 56px);
+  --welcome-board: 400px;
+  --welcome-form: 420px;
+  --mark-sm: 32px;
+  --mark-md: 44px;
+  --tile-min: 240px;
+  --tile-field: 92px;
+  --tile-glyph: 112px;
+  --cover-ink-soft: rgba(255, 255, 255, 0.86);
+  --cover-btn-edge: rgba(0, 0, 0, 0.28);
+  --loader-track: 160px;
+  --loader-bar-h: 6px;
+  --lost-sq-a: rgba(243, 239, 228, 0.16);
+  --lost-sq-b: rgba(243, 239, 228, 0.05);
+  --lost-board: 168px;
 }
 
 /* moments: a session's end screen (moments.css) */

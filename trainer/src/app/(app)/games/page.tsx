@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { Play, Swords } from '@/components/ui/icons';
+import CourseMark from '@/components/ui/CourseMark';
+import PageHead from '@/components/ui/PageHead';
+import { Play } from '@/components/ui/icons';
 import { trapCourses } from '@/lib/catalog';
 import { getOpening } from '@/lib/content';
 import { REIMPORT_MS, loadReport } from '@/lib/gameImport';
@@ -70,122 +72,118 @@ export default async function GamesPage() {
   const left = mine.reduce((n, c) => n + c.left.games, 0);
   const plies = mine.reduce((n, c) => n + c.games.reduce((k, m) => k + depthOf(m.walk!), 0), 0);
 
+  const heading = !report.games
+    ? {
+        title: 'How do your games compare with your prep?',
+        lead: 'Link your Lichess or Chess.com account. ChessLab reads your last 100 rated games and shows where each one left your courses: the moves you forgot, the replies you weren’t ready for, and how you score in each case.',
+      }
+    : inPrep
+      ? {
+          title: `${inPrep} of ${plural(report.games, 'game')} reached your prep`,
+          lead: left
+            ? `You left the course yourself in ${plural(left, 'game')}. ${practice.length ? 'Those moves are worth a few minutes now, while the games are fresh.' : 'Learn the chapters that teach those moves and they join your practice here.'}`
+            : 'You played your moves every time the course had one. Your opponents did all the leaving.',
+        }
+      : {
+          title: `None of your ${plural(report.games, 'game')} reached a course you study yet`,
+          lead: suggested.length
+            ? 'Some of them follow courses ChessLab teaches. Start one and your next import shows how your games compare.'
+            : 'Start a course for the openings you play, and your next import shows how your games compare.',
+        };
+
   return (
-    <main className="page games">
-      <section className="card games-hero">
-        <div className="games-hero__body">
-          <span className="eyebrow">
-            <Swords size={16} /> Your games
-          </span>
-          {!report.games ? (
-            <>
-              <h1>How do your games compare with your prep?</h1>
-              <p className="lead">
-                Link your Lichess or Chess.com account. ChessLab reads your last 100 rated games and shows where each one left your
-                courses: the moves you forgot, the replies you weren’t ready for, and how you score in each case.
-              </p>
-            </>
-          ) : inPrep ? (
-            <>
-              <h1>
-                {inPrep} of {plural(report.games, 'game')} reached your prep
-              </h1>
-              <p className="lead">
-                {left
-                  ? `You left the course yourself in ${plural(left, 'game')}. ${practice.length ? 'Those moves are worth a few minutes now, while the games are fresh.' : 'Learn the chapters that teach those moves and they join your practice here.'}`
-                  : 'You played your moves every time the course had one. Your opponents did all the leaving.'}
-              </p>
-              {practice.length ? (
-                <Link href="/games/practice" className="btn btn--primary btn--lg">
-                  <Play size={18} /> Practise {practice.length > 20 ? 'the 20 you missed most' : plural(practice.length, 'position')}
-                </Link>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <h1>None of your {plural(report.games, 'game')} reached a course you study yet</h1>
-              <p className="lead">
-                {suggested.length
-                  ? 'Some of them follow courses ChessLab teaches. Start one and your next import shows how your games compare.'
-                  : 'Start a course for the openings you play, and your next import shows how your games compare.'}
-              </p>
-            </>
-          )}
-          {play.xp ? (
-            <Link href="/achievements" className="games-xp">
-              <span>
-                <b>+{play.xp.toLocaleString('en-GB')} XP</b> from your games
-              </span>
-              <span className="muted small">
-                Earned by {plural(play.paid, 'game')}: moves in book, lines played to the end, traps sprung
-              </span>
+    <main className="pg games">
+      <PageHead
+        title={heading.title}
+        lead={heading.lead}
+        actions={
+          practice.length ? (
+            <Link href="/games/practice" className="btn btn--primary btn--lg">
+              <Play size={18} /> Practise {practice.length > 20 ? 'the 20 you missed most' : plural(practice.length, 'position')}
             </Link>
-          ) : null}
-        </div>
+          ) : null
+        }
+      >
         {inPrep ? (
-          <div className="games-hero__stats">
-            <div className="games-stat">
+          <ul className="band-figs">
+            <li className="band-fig">
               <b>{Math.round((plies / inPrep / 2) * 10) / 10}</b>
               <span>moves in book, on average</span>
-            </div>
-            <div className="games-stat games-stat--red">
+            </li>
+            <li className="band-fig">
               <b>{practice.length}</b>
               <span>positions to practise</span>
-            </div>
-          </div>
-        ) : null}
-        <Accounts accounts={views} />
-      </section>
-
-      {report.games ? <GameByGame matched={matched} studied={studied} date={date} /> : null}
-
-      {report.games || play.traps.length ? (
-        <TrapsSection entries={entries} studied={studied} progress={progress} total={trapOps.length} date={date} />
-      ) : null}
-
-      {mine.map((c) => (
-        <CourseSection key={`${c.openingId}|${c.side}`} c={c} date={date} />
-      ))}
-
-      {suggested.length ? (
-        <section className="section" aria-label="Courses that follow your games">
-          <h2 className="section__title">Courses that follow your games</h2>
-          <p className="muted">Openings you already play that ChessLab teaches. You haven’t started these yet.</p>
-          <div className="games-suggest">
-            {suggested.map((c) => (
-              <Link key={`${c.openingId}|${c.side}`} href={`/openings/${c.openingId}`} className="card games-suggest__card">
-                <span className={`pawn pawn--${c.side}`} aria-hidden="true">
-                  <img src={`/pieces/${c.side === 'white' ? 'w' : 'b'}P.svg`} alt="" />
-                </span>
-                <span className="games-suggest__text">
-                  <b>{c.name}</b>
-                  <span className="muted small">
-                    {plural(c.games.length, 'game')} as {sideName(c.side)} · {movesText(c.depth)} in book on average
-                  </span>
-                </span>
-                <span className="btn btn--secondary btn--sm">Start</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {report.elsewhere.length ? (
-        <section className="section" aria-label="Not in any course">
-          <h2 className="section__title">Not in any course yet</h2>
-          <p className="muted">
-            {plural(report.elsewhere.reduce((n, e) => n + e.games, 0), 'game')} went somewhere ChessLab doesn’t teach, named the way the
-            site names them.
-          </p>
-          <ul className="games-elsewhere">
-            {report.elsewhere.map((e) => (
-              <li key={e.name} className="chip">
-                {e.name} <span className="muted">{e.games}</span>
+            </li>
+            {play.xp ? (
+              <li className="band-fig band-fig--gold">
+                <b>+{play.xp.toLocaleString('en-GB')} XP</b>
+                <Link href="/achievements" title="Moves in book, lines played to the end, traps sprung">
+                  earned by {plural(play.paid, 'game')}
+                </Link>
               </li>
-            ))}
+            ) : null}
           </ul>
+        ) : null}
+      </PageHead>
+
+      <div className="page">
+        <section className="section" aria-labelledby="accounts-title">
+          <h2 className="section__title" id="accounts-title">
+            Your accounts
+          </h2>
+          <Accounts accounts={views} />
         </section>
-      ) : null}
+
+        {report.games ? <GameByGame matched={matched} studied={studied} date={date} /> : null}
+
+        {report.games || play.traps.length ? (
+          <TrapsSection entries={entries} studied={studied} progress={progress} total={trapOps.length} date={date} />
+        ) : null}
+
+        {mine.map((c) => (
+          <CourseSection key={`${c.openingId}|${c.side}`} c={c} date={date} />
+        ))}
+
+        {suggested.length ? (
+          <section className="section" aria-label="Courses that follow your games">
+            <h2 className="section__title">Courses that follow your games</h2>
+            <p className="muted">Openings you already play that ChessLab teaches. You haven’t started these yet.</p>
+            <div className="games-suggest">
+              {suggested.map((c) => (
+                <Link key={`${c.openingId}|${c.side}`} href={`/openings/${c.openingId}`} className="card games-suggest__card">
+                  <span className={`pawn pawn--${c.side}`} aria-hidden="true">
+                    <img src={`/pieces/${c.side === 'white' ? 'w' : 'b'}P.svg`} alt="" />
+                  </span>
+                  <span className="games-suggest__text">
+                    <b>{c.name}</b>
+                    <span className="muted small">
+                      {plural(c.games.length, 'game')} as {sideName(c.side)} · {movesText(c.depth)} in book on average
+                    </span>
+                  </span>
+                  <span className="btn btn--secondary btn--sm">Start</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {report.elsewhere.length ? (
+          <section className="section" aria-label="Not in any course">
+            <h2 className="section__title">Not in any course yet</h2>
+            <p className="muted">
+              {plural(report.elsewhere.reduce((n, e) => n + e.games, 0), 'game')} went somewhere ChessLab doesn’t teach, named the way the
+              site names them.
+            </p>
+            <ul className="games-elsewhere">
+              {report.elsewhere.map((e) => (
+                <li key={e.name} className="chip">
+                  {e.name} <span className="muted">{e.games}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
     </main>
   );
 }
@@ -197,11 +195,9 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
   const toPractise = c.forgotten.filter((f) => f.learnedAt).length;
   const gap = c.knew.games >= INSIGHT_GAMES && c.left.games >= INSIGHT_GAMES ? scorePct(c.knew) - scorePct(c.left) : 0;
   return (
-    <section className="card games-course" aria-label={`${c.name} as ${sideName(c.side)}`}>
+    <section className="games-course" aria-label={`${c.name} as ${sideName(c.side)}`}>
       <header className="games-course__head">
-        <span className={`pawn pawn--${c.side}`} aria-hidden="true">
-          <img src={`/pieces/${c.side === 'white' ? 'w' : 'b'}P.svg`} alt="" />
-        </span>
+        <CourseMark id={c.openingId} size="md" />
         <div className="games-course__titles">
           <h2>
             <Link href={`/openings/${c.openingId}`}>{c.name}</Link>
@@ -379,9 +375,8 @@ function GameByGame({ matched, studied, date }: { matched: Matched[]; studied: S
     );
   };
   return (
-    <section className="card prep-games" aria-label="Game by game">
+    <section className="prep-games" aria-label="Game by game">
       <header className="prep-games__head">
-        <span className="eyebrow">Game by game</span>
         {summary.games ? (
           <>
             <h2>
