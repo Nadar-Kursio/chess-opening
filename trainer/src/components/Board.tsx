@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Verdict } from '@/lib/engineView';
 import { pieceCode, pieceUrl } from '@/lib/pieces';
 import type { Turn } from '@/lib/types';
+import { usePieceSet } from './Appearance';
 import { usePieceRaster } from './usePieceRaster';
 
 /* An 8x8 grid of squares with pieces on it. It knows no chess: which moves exist is the packed
@@ -21,16 +22,21 @@ export interface BoardArrow {
 
 export interface BoardFlash {
   sq: string;
-  kind: 'good' | 'bad' | 'hint';
+  /** Where the move came from: it lights with `sq`. */
+  from?: string;
+  /** `fine`: a sound move, just not the one asked for. */
+  kind: 'good' | 'bad' | 'fine' | 'hint';
   /** What the engine made of the move just tried here. */
   verdict?: Verdict | null;
+  /** A move the position doesn't take: the piece goes there for a beat and comes home. */
+  bounce?: boolean;
 }
 
 export interface BoardBadge {
   sq: string;
   glyph: string;
-  /** `wrong`: not the move asked for. */
-  mark: 'brilliant' | 'great' | 'inaccuracy' | 'blunder' | 'wrong';
+  /** `correct`: the move asked for; `fine`: sound, not the one asked for; `wrong`: neither, unscored. */
+  mark: 'brilliant' | 'great' | 'inaccuracy' | 'blunder' | 'correct' | 'fine' | 'wrong';
 }
 
 interface Props {
@@ -84,6 +90,9 @@ function cell(sq: string, orientation: Turn) {
   return orientation === 'w' ? { col: file, row: 7 - rank } : { col: 7 - file, row: rank };
 }
 
+/** How long a bounced move stays on its square before the piece goes home. */
+const BOUNCE_MS = 650;
+
 export default function Board({
   fen,
   orientation,
@@ -108,13 +117,51 @@ export default function Board({
   const [prevFen, setPrevFen] = useState(fen);
   // A piece fills 94% of its square (.piece).
   const raster = usePieceRaster(boardRef, 0.94 / 8);
+  const pieceSet = usePieceSet();
+  /** Each new flash replays its animation. */
+  const [beat, setBeat] = useState({ flash, n: 0 });
+  const [bounce, setBounce] = useState<{ from: string; to: string; back: boolean; n: number } | null>(null);
+  /** The square a dragged piece was dropped on: it is already there, so it lands without sliding. */
+  const dropped = useRef<string | null>(null);
+  const [dropSq, setDropSq] = useState<string | null>(null);
+  const seen = useRef(new WeakSet<BoardFlash>());
 
   // A new position clears any half-made move.
   if (prevFen !== fen) {
     setPrevFen(fen);
     setSelected(null);
     setDrag(null);
+    setBounce(null);
+    setDropSq(dropped.current);
+    dropped.current = null;
   }
+  if (beat.flash !== flash) setBeat({ flash, n: beat.n + 1 });
+
+  // A wrong move shakes the board; a move the position doesn't take is played out and taken back.
+  // Each flash does this once, so looking back over the moves and returning doesn't repeat it.
+  useEffect(() => {
+    if (!flash || seen.current.has(flash)) return;
+    seen.current.add(flash);
+    const frame = boardRef.current?.parentElement;
+    if (flash.kind === 'bad' && frame) {
+      frame.classList.remove('board-frame--shake');
+      void frame.offsetWidth;
+      frame.classList.add('board-frame--shake');
+    }
+    if (!flash.bounce || !flash.from) return;
+    const piece = at(flash.from).toLowerCase();
+    // A castling king would leave its rook behind: the arrow shows that move instead.
+    if (!piece || (piece === 'k' && Math.abs(FILES.indexOf(flash.from[0]) - FILES.indexOf(flash.sq[0])) > 1)) return;
+    const n = beat.n;
+    setBounce({ from: flash.from, to: flash.sq, back: false, n });
+    const home = setTimeout(() => setBounce((b) => (b?.n === n ? { ...b, back: true } : b)), BOUNCE_MS);
+    const gone = setTimeout(() => setBounce((b) => (b?.n === n ? null : b)), BOUNCE_MS * 2);
+    return () => {
+      clearTimeout(home);
+      clearTimeout(gone);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flash]);
 
   const at = (sq: string) => {
     const ch = fen[(8 - Number(sq[1])) * 8 + FILES.indexOf(sq[0])];
@@ -143,6 +190,7 @@ export default function Board({
     if (targetsFrom(legal, from).includes(dest)) onMove?.(from, dest);
   };
 
+
   const squareAt = (x: number, y: number) => {
     const rect = boardRef.current?.getBoundingClientRect();
     if (!rect) return null;
@@ -166,6 +214,7 @@ export default function Board({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!movable || e.button !== 0) return;
+    dropped.current = null;
     const sq = squareAt(e.clientX, e.clientY);
     if (!sq) return;
     if (selected && sq !== selected && (!isMine(sq) || targets.includes(normalise(selected, sq)))) {
@@ -197,7 +246,10 @@ export default function Board({
     const { from, moved } = drag;
     setDrag(null);
     // A press and release on the same square is a click: the piece stays picked up.
-    if (moved && sq && sq !== from) tryMove(from, sq);
+    if (moved && sq && sq !== from) {
+      dropped.current = normalise(from, sq);
+      tryMove(from, sq);
+    }
   };
 
   const squares = [];
@@ -210,13 +262,28 @@ export default function Board({
     const cls = ['sq', light ? 'sq--light' : 'sq--dark'];
     if (last && (sq === last.from || sq === last.to)) cls.push('sq--last');
     if (sq === selected) cls.push('sq--picked');
-    if (flash?.sq === sq) cls.push(`sq--${flash.kind}`);
     if (checkSide && ch && ch.toLowerCase() === 'k' && (ch === 'K' ? 'w' : 'b') === checkSide) {
       cls.push('sq--check');
     }
+    const lit = !!flash && (flash.sq === sq || flash.from === sq);
     const isTarget = targets.includes(sq);
-    const origin = undo ? (undo.to === sq ? undo.from : null) : last?.to === sq ? last.from : null;
-    const arriving = animate && !!origin;
+    // A bounced move draws the hand's piece on the square it went to, then home again.
+    const shown = bounce && !bounce.back ? (sq === bounce.to ? at(bounce.from) : sq === bounce.from ? '' : ch) : ch;
+    const bounced = bounce && (bounce.back ? sq === bounce.from : sq === bounce.to);
+    const origin = bounced
+      ? bounce.back
+        ? bounce.to
+        : bounce.from
+      : undo
+        ? undo.to === sq
+          ? undo.from
+          : null
+        : last?.to === sq
+          ? last.from
+          : null;
+    const isDrop = !bounced && !undo && last?.to === sq && dropSq === sq;
+    const arriving = animate && !!origin && !isDrop;
+    const landing = animate && (arriving || isDrop);
     let slide;
     if (arriving && origin) {
       const from = cell(origin, orientation);
@@ -234,19 +301,24 @@ export default function Board({
       >
         {coordinates && row === 7 ? <span className="coord coord--file">{sq[0]}</span> : null}
         {coordinates && col === 0 ? <span className="coord coord--rank">{sq[1]}</span> : null}
-        {ch ? (
+        {lit ? <span key={beat.n} className={`sq__flash sq__flash--${flash.kind}`} /> : null}
+        {shown ? (
           <img
             // Remounting on each new position replays the slide from the origin square.
-            key={arriving ? `${fen}-${sq}` : sq}
-            src={pieceUrl(pieceCode(ch), raster)}
+            key={bounced ? `bounce-${bounce.n}-${bounce.back}` : landing ? `${fen}-${sq}` : sq}
+            src={pieceUrl(pieceCode(shown), raster, pieceSet)}
             alt=""
             draggable={false}
-            className={`piece${arriving ? ' piece--arriving' : ''}${drag?.moved && drag.from === sq ? ' piece--lifted' : ''}${isMine(sq) ? ' piece--mine' : ''}`}
+            className={`piece${arriving ? ' piece--arriving' : isDrop && animate ? ' piece--dropped' : ''}${drag?.moved && drag.from === sq ? ' piece--lifted' : ''}${isMine(sq) ? ' piece--mine' : ''}`}
             style={slide}
           />
         ) : null}
         {isTarget ? <span className={ch ? 'target target--capture' : 'target'} /> : null}
-        {badge?.sq === sq ? <span className={`mark-badge mark-badge--${badge.mark}`}>{badge.glyph}</span> : null}
+        {badge?.sq === sq ? (
+          <span key={`${beat.n}-${badge.glyph}`} className={`mark-badge mark-badge--${badge.mark}`}>
+            {badge.glyph}
+          </span>
+        ) : null}
       </div>,
     );
   }
@@ -269,7 +341,7 @@ export default function Board({
       <img
         ref={ghostRef}
         className={drag?.moved ? 'ghost' : 'ghost ghost--hidden'}
-        src={pieceUrl(pieceCode((drag && at(drag.from)) || 'P'), raster)}
+        src={pieceUrl(pieceCode((drag && at(drag.from)) || 'P'), raster, pieceSet)}
         alt=""
       />
     </div>

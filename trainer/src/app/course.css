@@ -11,10 +11,24 @@
 /* ---------- the band ---------- */
 
 .course-band {
+  position: relative;
+  overflow: hidden;
   background: var(--cover);
   color: var(--cover-ink);
 }
+/* The piece the course's opening move sends out, the same silhouette as its cover on Home. */
+.course-band__glyph {
+  position: absolute;
+  top: calc(var(--space-8) * -1);
+  right: max(var(--gutter), calc((100% - var(--content)) / 2 + var(--course-side-col)));
+  width: var(--course-glyph);
+  height: var(--course-glyph);
+  background: var(--cover-glyph);
+  mask: var(--glyph) center / contain no-repeat;
+  pointer-events: none;
+}
 .course-band__inner {
+  position: relative;
   max-width: var(--content);
   margin: 0 auto;
   padding: var(--space-6) var(--gutter) var(--space-8);
@@ -618,6 +632,13 @@
 }
 
 @media (max-width: 760px) {
+  .course-band__glyph {
+    top: auto;
+    bottom: calc(var(--space-12) * 2);
+    right: calc(var(--space-6) * -1);
+    width: var(--course-glyph-sm);
+    height: var(--course-glyph-sm);
+  }
   .course-band__inner {
     grid-template-columns: minmax(0, 1fr);
     padding-top: var(--space-2);

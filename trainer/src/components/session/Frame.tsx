@@ -1,10 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Burst from '@/components/fun/Burst';
+import Mascot from '@/components/mascot/Mascot';
 import MascotCheer from '@/components/mascot/MascotCheer';
+import { useMascot } from '@/components/mascot/store';
 import { Speaker, SpeakerOff } from '@/components/ui/icons';
+import type { Grade } from '@/lib/engineView';
+import { stageFor } from '@/lib/mascots';
+import { ComboMeter, type ComboCount } from './Combo';
+import '@/app/session-feel.css';
 
 /* The session screen every mode shares: a top bar with the way out and the progress, the board,
    the coach's running commentary beside it, and a footer that turns green or red with the
@@ -42,10 +48,12 @@ export function SessionFrame({
   title,
   progress,
   counter,
+  combo,
   board,
   side,
   footer,
   tone,
+  grade,
   cheer,
   onFlip,
 }: {
@@ -54,10 +62,14 @@ export function SessionFrame({
   title: string;
   progress: number;
   counter?: string;
+  /** A graded session's run of first-try moves: `now` in the header, `best` for the end screen. */
+  combo?: ComboCount;
   board: ReactNode;
   side: ReactNode;
   footer: ReactNode;
   tone: Tone;
+  /** How the move just tried was graded, while the footer is about it. */
+  grade?: Grade | null;
   /** How the learner's companion takes the session, once it's over. */
   cheer?: 'good' | 'mixed';
 }) {
@@ -70,6 +82,9 @@ export function SessionFrame({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onFlip]);
+  // Each new verdict slides the footer in again: on a phone it is the sheet that answers the move.
+  const [beat, setBeat] = useState({ tone, grade, n: 0 });
+  if (beat.tone !== tone || beat.grade !== grade) setBeat({ tone, grade, n: beat.n + 1 });
   return (
     <div className={`session session--${tone}`}>
       <header className="session__top">
@@ -88,6 +103,7 @@ export function SessionFrame({
         >
           <span style={{ width: `${Math.max(2, progress * 100)}%` }} />
         </div>
+        {combo ? <ComboMeter now={combo.now} /> : null}
         {counter ? <span className="session__counter">{counter}</span> : null}
         <button type="button" className="icon-btn" onClick={onFlip} aria-label="Flip the board" title="Flip the board (F)">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -100,66 +116,92 @@ export function SessionFrame({
         <aside className="session__side">{side}</aside>
       </main>
       {tone === 'done' ? <Burst /> : null}
-      <footer className={`session__foot session__foot--${tone}`} aria-live="polite">
+      <footer className={`session__foot session__foot--${tone}`} data-grade={grade ?? undefined} aria-live="polite">
         {cheer ? <MascotCheer result={cheer} /> : null}
-        <div className="session__foot-inner">{footer}</div>
+        <div key={beat.n} className="session__foot-inner">
+          {footer}
+        </div>
       </footer>
     </div>
   );
 }
 
+/** Where the session stands, as a pill on the coach's current message. */
+export interface Pill {
+  tone: Grade | 'turn' | 'wait' | 'done';
+  label: string;
+}
+
+/** The coach's messages: the newest one large beside the learner's companion, the earlier ones small
+    above it. Learn's prompt for the coming move, when there is one, is the newest. */
 export function Coach({
   msgs,
   voice,
-  promptKey,
-  children,
+  prompt,
+  pill,
 }: {
   msgs: Msg[];
   voice?: Voice;
-  /** Changes when `children`, the prompt under the messages, says something new. */
-  promptKey?: string | null;
-  children?: ReactNode;
+  prompt?: Omit<Msg, 'id'> | null;
+  pill?: Pill | null;
 }) {
   const feed = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
+  const count = msgs.length + (prompt ? 1 : 0);
+  const now = prompt ?? msgs.at(-1);
+  const past = prompt ? msgs : msgs.slice(0, -1);
   // Only ever scrolls the feed, never the page, and to the start of what's new: a long note is read
   // from its first line. Several messages at once are read in order, from the first of them.
   useEffect(() => {
     const box = feed.current;
     if (!box) return;
-    const target = msgs.length - shown.current > 1 ? box.children[shown.current] : box.lastElementChild;
-    shown.current = msgs.length;
+    const target = count - shown.current > 1 ? box.children[shown.current] : box.lastElementChild;
+    shown.current = count;
     if (!target) return;
     const top = box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top;
     box.scrollTo({ top, behavior: 'smooth' });
-  }, [msgs.length, promptKey]);
+  }, [count, prompt?.clip]);
+  const happy = pill?.tone === 'correct' || pill?.tone === 'done';
   return (
     <section className="coach" aria-label="Coach">
       <div className="coach__feed" ref={feed}>
-        {msgs.map((m) => (
-          <Bubble key={m.id} kind={m.kind} title={m.title} badge={m.badge} clip={m.clip} voice={voice}>
-            {m.html ? <div className="bubble__text" dangerouslySetInnerHTML={{ __html: m.html }} /> : null}
-            {m.text ? <p className="bubble__text">{m.text}</p> : null}
-            {m.link ? (
-              <a className="bubble__link" href={m.link.href} target="_blank" rel="noopener" title="Opens in a new tab">
-                {m.link.label}
-              </a>
-            ) : null}
-          </Bubble>
+        {past.map((m) => (
+          <Message key={m.id} msg={m} voice={voice} past />
         ))}
-        {children}
+        {now ? (
+          <div className="coach__now">
+            <CoachFace key={happy ? count : 'face'} happy={happy} speaking={!!voice?.speaking} />
+            <Message msg={now} kind={prompt ? 'prompt' : now.kind} voice={voice} pill={pill} />
+          </div>
+        ) : null}
       </div>
     </section>
   );
 }
 
+function Message({ msg, kind, voice, past, pill }: { msg: Omit<Msg, 'id'>; kind?: string; voice?: Voice; past?: boolean; pill?: Pill | null }) {
+  return (
+    <Bubble kind={kind ?? msg.kind} title={msg.title} badge={msg.badge} clip={msg.clip} voice={voice} past={past} pill={pill}>
+      {msg.html ? <div className="bubble__text" dangerouslySetInnerHTML={{ __html: msg.html }} /> : null}
+      {msg.text ? <p className="bubble__text">{msg.text}</p> : null}
+      {msg.link ? (
+        <a className="bubble__link" href={msg.link.href} target="_blank" rel="noopener" title="Opens in a new tab">
+          {msg.link.label}
+        </a>
+      ) : null}
+    </Bubble>
+  );
+}
+
 /** A coach message. One that has a recording gets a button to hear it, and lights while it plays. */
-export function Bubble({
+function Bubble({
   kind,
   title,
   badge,
   clip,
   voice,
+  past,
+  pill,
   children,
 }: {
   kind: string;
@@ -167,11 +209,17 @@ export function Bubble({
   badge?: string;
   clip?: string;
   voice?: Voice;
+  /** Said before the current message: shown smaller. */
+  past?: boolean;
+  pill?: Pill | null;
   children?: ReactNode;
 }) {
   const playing = !!clip && voice?.speaking === clip;
   return (
-    <div className={`bubble bubble--${kind}${playing ? ' bubble--speaking' : ''}`}>
+    <div
+      className={`bubble bubble--${kind}${past ? ' bubble--past' : ' bubble--now'}${playing ? ' bubble--speaking' : ''}`}
+      data-tone={pill?.tone}
+    >
       {clip && voice ? (
         <button
           type="button"
@@ -183,6 +231,7 @@ export function Bubble({
           {playing ? <Wave /> : <Speaker size={16} />}
         </button>
       ) : null}
+      {pill ? <span className={`coach-pill coach-pill--${pill.tone}`}>{pill.label}</span> : null}
       {title ? (
         <div className="bubble__title">
           {title}
@@ -205,11 +254,24 @@ function Wave() {
   );
 }
 
-/** The coach's name plate. With a voice, the avatar pulses while it speaks and a button mutes it. */
-export function CoachAvatar({ voice }: { voice?: Voice }) {
-  const speaking = !!voice?.speaking;
+/** The learner's companion beside the coach's words, or the coach's knight before one is chosen. It
+    hops when a move is right and pulses while the recorded coach speaks. */
+function CoachFace({ happy, speaking }: { happy: boolean; speaking: boolean }) {
+  const mascot = useMascot();
+  const id = mascot?.id;
+  return (
+    <span
+      className={`coach__face${id ? ` mascot-disc mascot-disc--${id}` : ''}${happy ? ' coach__face--happy' : ''}${speaking ? ' coach__face--speaking' : ''}`}
+      aria-hidden="true"
+    >
+      {id ? <Mascot id={id} stage={stageFor(mascot?.level ?? 1)} size="sm" face={happy ? 'happy' : 'idle'} /> : <img src="/pieces/wN.svg" alt="" />}
+    </span>
+  );
+}
+
+/** The recorded coach's controls: what it is doing, and a button to mute it. */
+export function CoachVoice({ voice }: { voice: Voice }) {
   useEffect(() => {
-    if (!voice) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'm' || e.metaKey || e.ctrlKey || e.altKey) return;
       if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
@@ -219,33 +281,28 @@ export function CoachAvatar({ voice }: { voice?: Voice }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [voice]);
   return (
-    <div className={`coach__who${speaking ? ' coach__who--speaking' : ''}`}>
-      <span className="coach__avatar" aria-hidden="true">
-        <img src="/pieces/wN.svg" alt="" />
-      </span>
+    <div className="coach__who">
       <span className="coach__name">Coach</span>
-      {speaking ? (
+      {voice.speaking ? (
         <span className="coach__status" role="status">
           <Wave /> Speaking
         </span>
       ) : null}
-      {voice?.blocked ? (
+      {voice.blocked ? (
         <button type="button" className="btn btn--secondary btn--sm coach__resume" onClick={voice.resume}>
           <Speaker size={16} /> Tap to hear the coach
         </button>
       ) : null}
-      {voice ? (
-        <button
-          type="button"
-          className={`icon-btn coach__mute${voice.on ? '' : ' coach__mute--off'}`}
-          onClick={voice.toggle}
-          aria-pressed={!voice.on}
-          aria-label={voice.on ? 'Mute the coach' : 'Unmute the coach'}
-          title={voice.on ? 'Mute the coach (M)' : 'Unmute the coach (M)'}
-        >
-          {voice.on ? <Speaker /> : <SpeakerOff />}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className={`icon-btn coach__mute${voice.on ? '' : ' coach__mute--off'}`}
+        onClick={voice.toggle}
+        aria-pressed={!voice.on}
+        aria-label={voice.on ? 'Mute the coach' : 'Unmute the coach'}
+        title={voice.on ? 'Mute the coach (M)' : 'Unmute the coach (M)'}
+      >
+        {voice.on ? <Speaker /> : <SpeakerOff />}
+      </button>
     </div>
   );
 }

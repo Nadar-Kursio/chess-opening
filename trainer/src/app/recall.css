@@ -1,4 +1,4 @@
-/* Recall sessions: where each card comes from, the cross on a wrong move, and the misses' way back to Learn. */
+/* Recall sessions: where each card comes from, and the misses' way back to Learn. */
 
 .recall-place {
   display: flex;
@@ -41,23 +41,6 @@
 .recall-place__tag--sideline {
   background: var(--gold-soft);
   color: var(--gold-ink);
-}
-
-/* Scaled with the square on a small board, so the cross never hides the piece it marks. */
-.mark-badge.mark-badge--wrong {
-  min-width: 0;
-  width: min(var(--mark-badge), 45%);
-  height: auto;
-  aspect-ratio: 1;
-  padding: 0;
-  background: var(--red);
-  animation: recall-cross var(--mid) var(--ease);
-}
-@keyframes recall-cross {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
 }
 
 .bubble__link {

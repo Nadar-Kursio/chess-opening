@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { colourName, positionKey, type ChapterMove } from '@/lib/course';
-import { verdictOf, verdictWords } from '@/lib/engineView';
+import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { QUEUED_NOTE, saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Line, Severity, Turn } from '@/lib/types';
+import { useCombo } from './Combo';
 import { MoveTape, SessionBoard, useMoveReview } from './SessionBoard';
 import { useFlip } from './useFlip';
-import { Bubble, Coach, CoachAvatar, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone, type Voice } from './Frame';
+import { Coach, CoachVoice, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone, type Voice } from './Frame';
 import { useNarration, type NarrationProps } from './useNarration';
 
 /* Learn, Drill and Recall: one line, played from the learner's chair. The opponent's moves play
@@ -116,6 +117,8 @@ function Run({
   ]);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const combo = useCombo();
   const [wrongHere, setWrongHere] = useState(0);
   // 0 no help, 1 the piece to move is lit, 2 the arrow shows the move.
   const [hintLevel, setHintLevel] = useState(0);
@@ -219,6 +222,7 @@ function Run({
       const move = plies[ply + 1];
       play(plies[ply].fen[squareIndex(move.to!)] !== '.' ? 'capture' : 'move', sound);
       setFlash(null);
+      setGrade(null);
       setTone('idle');
       setPly(ply + 1);
       say({
@@ -242,8 +246,10 @@ function Run({
       const nextStats = { ...stats, correct: stats.correct + 1 };
       setStats(nextStats);
       play(plies[ply].fen[squareIndex(to)] !== '.' ? 'capture' : 'move', sound);
-      if (mode !== 'learn') play('good', sound);
-      setFlash({ sq: to, kind: 'good' });
+      play('good', sound);
+      if (clean && mode !== 'learn') combo.hit();
+      setFlash({ sq: to, from, kind: 'good' });
+      setGrade('correct');
       setTone('good');
       say({
         kind: 'yours',
@@ -257,7 +263,9 @@ function Run({
     }
     const yours = repertoire[ply]?.find((m) => m.from === from && m.to === to);
     if (yours) {
-      setFlash({ sq: to, kind: 'hint' });
+      play('bad', sound);
+      setFlash({ sq: to, from, kind: 'fine', bounce: true });
+      setGrade('repertoire');
       setTone('info');
       say({
         kind: 'info',
@@ -270,16 +278,20 @@ function Run({
     }
     const alt = alternatives[ply]?.find((a) => a.from === from && a.to === to);
     const verdict = verdictOf(plies[ply], from, to, alt?.sev);
-    const words = verdict && verdictWords(verdict, plies[ply], expected.num);
+    // Learn shows the course's move with its arrow, so only there does the coach name it.
+    const course = { from: expected.from!, to: expected.to!, num: mode === 'learn' ? expected.num : undefined };
+    const words = verdict && verdictWords(verdict, plies[ply], expected.num, course);
     const fine = verdict?.sev === 'good';
     play('bad', sound);
-    setFlash({ sq: to, kind: fine ? 'hint' : 'bad', verdict });
+    setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
+    setGrade(gradeOf(verdict));
     setTone(fine ? 'info' : 'bad');
     if (mode === 'learn') {
       say({ kind: fine ? 'info' : 'oops', title: words?.title, text: `${words ? `${words.text} ` : ''}Follow the arrow: this line plays ${expected.num}.` });
       return;
     }
     if (wrongHere === 0) setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
+    combo.miss();
     setWrongHere((n) => n + 1);
     if (mode === 'recall') {
       say({ kind: fine ? 'info' : 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}The move here is ${expected.num}. Play it to carry on.` });
@@ -287,9 +299,9 @@ function Run({
     }
     if (alt) {
       say({
-        kind: 'oops',
+        kind: fine ? 'info' : 'oops',
         title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`,
-        html: `${alt.why} <em>The course plays something else here. Try again.</em>`,
+        html: `${alt.why} ${words && !fine ? `${words.text} ` : ''}<em>The course plays something else here. Try again.</em>`,
       });
     } else if (words) {
       say({ kind: fine ? 'info' : 'oops', title: words.title, text: `${words.text} ${wrongHere >= 1 ? 'Follow the arrow.' : 'Try again.'}` });
@@ -308,6 +320,7 @@ function Run({
     setStart(shared.plies);
     setPly(shared.plies);
     setFlash(null);
+    setGrade(null);
     setTone('idle');
     say({
       kind: 'info',
@@ -319,6 +332,7 @@ function Run({
     if (!yourTurn || hintLevel >= 2 || mode !== 'drill') return;
     if (hintLevel === 0) {
       setStats((s) => ({ ...s, hints: s.hints + 1 }));
+      combo.miss();
       setFlash({ sq: expected.from!, kind: 'hint' });
       say({ kind: 'hint', text: 'This piece moves. Where to?' });
     } else {
@@ -334,11 +348,26 @@ function Run({
       ? [{ from: expected.from, to: expected.to, kind: mode === 'recall' ? 'bad' : 'hint' }]
       : [];
 
-  // Learn reveals the coming move's reason before it's played: that's the lesson.
+  /** Back to the position after a wrong try, the verdict put away. */
+  const tryAgain = () => {
+    setFlash(null);
+    setGrade(null);
+    setTone('idle');
+  };
+
+  // Learn reveals the coming move's reason before it's played: that's the lesson. A wrong try's
+  // verdict takes its place until the move is played.
   const prompt =
-    mode === 'learn' && yourTurn
-      ? { title: `Your move: ${expected.num}`, html: expected.note, clip: `p${ply + 1}` }
+    mode === 'learn' && yourTurn && !grade
+      ? { kind: 'yours' as const, title: expected.num, html: expected.note, clip: `p${ply + 1}` }
       : null;
+  const pill = done
+    ? { tone: 'done' as const, label: 'Line complete' }
+    : grade
+      ? { tone: grade, label: GRADE_LABEL[grade] }
+      : yourTurn
+        ? { tone: 'turn' as const, label: 'Your move' }
+        : { tone: 'wait' as const, label: `${opponent} to move` };
 
   usePrimaryKey(done && done.passed !== null ? () => (window.location.href = done.passed && next ? next.href : closeHref) : null);
 
@@ -359,10 +388,8 @@ function Run({
         <strong>
           {tone === 'good'
             ? pick(['Nice!', 'Correct!', 'Good move!', 'That’s it!'], ply)
-            : tone === 'bad'
-              ? mode === 'learn'
-                ? 'Follow the arrow'
-                : 'Not quite'
+            : grade
+              ? GRADE_LABEL[grade]
               : yourTurn
                 ? 'Your move'
                 : `${opponent} to move…`}
@@ -370,22 +397,37 @@ function Run({
         <span>
           {yourTurn
             ? mode === 'learn'
-              ? `Play ${expected.num}`
-              : mode === 'drill'
-                ? 'What does the course play here?'
-                : 'From memory.'
+              ? grade
+                ? `Follow the arrow: ${expected.num}`
+                : `Play ${expected.num}`
+              : showAnswer
+                ? `Follow the arrow: ${expected.num}`
+                : grade
+                  ? 'Have another look.'
+                  : mode === 'drill'
+                    ? 'What does the course play here?'
+                    : 'From memory.'
             : `${youDone} of ${asked} moves`}
         </span>
       </div>
-      {canSkip ? (
-        <button type="button" className="btn btn--secondary" onClick={skip}>
-          Skip to move {plies[shared!.plies + 1]?.num.split('.')[0]}
-        </button>
-      ) : null}
-      {mode === 'drill' ? (
-        <button type="button" className="btn btn--ghost" onClick={hint} disabled={!yourTurn || hintLevel >= 2}>
-          {hintLevel === 1 ? 'Show move' : 'Hint'}
-        </button>
+      {canSkip || mode === 'drill' || (grade && grade !== 'correct' && mode !== 'learn') ? (
+        <div className="foot__actions">
+          {canSkip ? (
+            <button type="button" className="btn btn--secondary" onClick={skip}>
+              Skip to move {plies[shared!.plies + 1]?.num.split('.')[0]}
+            </button>
+          ) : null}
+          {mode === 'drill' ? (
+            <button type="button" className="btn btn--ghost" onClick={hint} disabled={!yourTurn || hintLevel >= 2}>
+              {hintLevel === 1 ? 'Show move' : 'Hint'}
+            </button>
+          ) : null}
+          {grade && grade !== 'correct' && mode !== 'learn' ? (
+            <button type="button" className="btn btn--primary" onClick={tryAgain}>
+              Try again
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </>
   );
@@ -397,7 +439,9 @@ function Run({
       title={title}
       progress={asked ? youDone / asked : 0}
       counter={`${youDone}/${asked}`}
+      combo={mode === 'learn' ? undefined : combo.count}
       tone={tone}
+      grade={done ? null : grade}
       cheer={done ? (done.passed !== false && (mode === 'learn' || (stats.wrong === 0 && stats.hints === 0)) ? 'good' : 'mixed') : undefined}
       board={
         <SessionBoard
@@ -413,14 +457,8 @@ function Run({
       }
       side={
         <>
-          <CoachAvatar voice={voice} />
-          <Coach msgs={msgs} voice={voice} promptKey={prompt?.clip}>
-            {prompt ? (
-              <Bubble kind="prompt" title={prompt.title} clip={prompt.clip} voice={voice}>
-                {prompt.html ? <p className="bubble__text" dangerouslySetInnerHTML={{ __html: prompt.html }} /> : null}
-              </Bubble>
-            ) : null}
-          </Coach>
+          {voice ? <CoachVoice voice={voice} /> : null}
+          <Coach msgs={msgs} voice={voice} prompt={prompt} pill={pill} />
           <MoveTape review={review} marks={engineView} />
         </>
       }

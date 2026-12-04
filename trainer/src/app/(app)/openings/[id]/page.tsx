@@ -10,6 +10,7 @@ import { coverIndex } from '@/lib/cover';
 import { getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
+import { movedPiece } from '@/lib/today';
 import { trapChip, trapView } from '@/lib/traps';
 import Overview from '@/components/lesson/Overview';
 import Crown, { crownWords } from '@/components/ui/Crown';
@@ -43,7 +44,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const { due, chapters: memory } = await courseMemory(user.id, id, endOfDay(tz), learned);
-  const { progress: p, chapters: chs } = courseCard(summary, byLine);
+  const { progress: p, chapters: chs, hero } = courseCard(summary, byLine);
   const sides = sidesTaught(op);
   const club = getClub(id);
   const punish = punishQuestions(op, op.orientation).length;
@@ -236,6 +237,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   return (
     <main className="course" data-cover={coverIndex(id)}>
       <header className="course-band">
+        <span className={`course-band__glyph glyph--${movedPiece(hero.san)}`} aria-hidden="true" />
         <div className="course-band__inner">
           <div className="course-band__body">
             <Link href="/" className="course-band__back">

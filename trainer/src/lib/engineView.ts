@@ -55,15 +55,46 @@ export function verdictOf(position: Pick<Ply, 'verdicts'>, from: string, to: str
   return { from, to, san, ev, mate, sev, glyph: sev === 'good' ? '' : MARK_GLYPH[sev] };
 }
 
-/** The coach's words for it. `num` is any move from the same turn ("6.Qb3"), for its number. */
-export function verdictWords(v: Verdict, position: Score, num: string) {
+/** The coach's words for it. `num` is any move from the same turn ("6.Qb3"), for its number. Given the
+    course's move, the text sets its score beside this one's: both come from the same search, so the two
+    compare. The course move is named only when `course.num` is passed, for a session that already shows it. */
+export function verdictWords(
+  v: Verdict,
+  position: Pick<Ply, 'ev' | 'mate' | 'verdicts'>,
+  num: string,
+  course?: { from: string; to: string; num?: string } | null,
+) {
   const prefix = num.match(/^\d+\.+/)?.[0] ?? '';
+  const theirs = course ? position.verdicts?.[course.from + course.to] : undefined;
+  const against = theirs ? `${evalText({ ev: theirs[1], mate: theirs[3] })} for ${course?.num ?? 'the course move'}` : null;
   if (v.sev === 'good') {
     return {
       title: `${prefix}${v.san} is a good move too`,
-      text: `The engine has it at ${evalText(v)}. The course plays something else here.`,
+      text: against
+        ? `The engine has it at ${evalText(v)}, against ${against}. The course plays something else here.`
+        : `The engine has it at ${evalText(v)}. The course plays something else here.`,
     };
   }
+  if (against) return { title: `${prefix}${v.san}${v.glyph}`, text: `The engine has it at ${evalText(v)}, against ${against}.` };
   const before = position.ev !== undefined ? `from ${evalText(position)} ` : '';
   return { title: `${prefix}${v.san}${v.glyph}`, text: `That takes the score ${before}to ${evalText(v)}.` };
+}
+
+/** How a move the learner tried is graded, in the words they read. Past the course's own move the
+    grade is the shipped verdict's band (marks.py's: within half a pawn of the engine's best is fine,
+    then an inaccuracy, and three pawns or more a blunder); without a verdict it is only "not the
+    course move". `repertoire` is another chapter's move from the same position. */
+export type Grade = 'correct' | 'repertoire' | 'fine' | 'inaccuracy' | 'blunder' | 'wrong';
+
+export const GRADE_LABEL: Record<Grade, string> = {
+  correct: 'Correct',
+  repertoire: 'In your repertoire',
+  fine: 'Fine, not the course move',
+  inaccuracy: 'Inaccuracy',
+  blunder: 'Blunder',
+  wrong: 'Not the course move',
+};
+
+export function gradeOf(v: Verdict | null): Grade {
+  return !v ? 'wrong' : v.sev === 'good' ? 'fine' : v.sev;
 }
