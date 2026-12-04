@@ -1257,19 +1257,6 @@ a.card:hover {
   align-items: center;
   gap: var(--space-2);
 }
-.coach__avatar {
-  width: var(--coach-avatar);
-  height: var(--coach-avatar);
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 3px 0 var(--green-deep);
-  display: grid;
-  place-items: center;
-}
-.coach__avatar img {
-  width: 72%;
-  height: 72%;
-}
 .session__side > .chip {
   align-self: flex-start;
 }
@@ -1277,18 +1264,6 @@ a.card:hover {
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--ink-soft);
-}
-.coach__who--speaking .coach__avatar {
-  animation: coach-pulse 1.2s var(--ease) infinite;
-}
-@keyframes coach-pulse {
-  0%,
-  100% {
-    box-shadow: 0 3px 0 var(--green-deep), 0 0 0 0 var(--green-soft);
-  }
-  50% {
-    box-shadow: 0 3px 0 var(--green-deep), 0 0 0 calc(var(--ring) * 2) var(--green-soft);
-  }
 }
 .coach__status {
   display: inline-flex;
@@ -1567,8 +1542,33 @@ a.card:hover {
   color: var(--mark-glyph);
 }
 .mark-badge--brilliant,
-.mark-badge--great {
+.mark-badge--great,
+.mark-badge--correct {
   background: var(--green);
+}
+.mark-badge--fine {
+  background: var(--blue);
+}
+/* The verdict on a move just tried pops in; scaled with the square on a small board, so the mark
+   never hides the piece it sits on. */
+.mark-badge--correct,
+.mark-badge--fine,
+.mark-badge--wrong {
+  min-width: 0;
+  width: min(var(--mark-badge), 45%);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  animation: badge-in var(--mid) var(--ease);
+}
+.mark-badge--wrong {
+  background: var(--red);
+}
+@keyframes badge-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
 }
 .mark-badge--inaccuracy {
   background: var(--mark-inaccuracy);
@@ -1883,9 +1883,7 @@ a.card:hover {
   background: var(--sq-dark);
 }
 .sq--last::before,
-.sq--picked::before,
-.sq--good::after,
-.sq--bad::after {
+.sq--picked::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1896,14 +1894,21 @@ a.card:hover {
 .sq--picked::before {
   background: var(--sq-pick);
 }
-.sq--good::after {
-  background: var(--sq-good);
-  animation: flash var(--slow) var(--ease) forwards;
-}
-.sq--hint::after {
-  content: '';
+.sq__flash {
   position: absolute;
   inset: 0;
+  animation: flash var(--slow) var(--ease) forwards;
+}
+.sq__flash--good {
+  background: var(--sq-good);
+}
+.sq__flash--bad {
+  background: var(--sq-bad);
+}
+.sq__flash--fine {
+  background: var(--sq-hint);
+}
+.sq__flash--hint {
   background: var(--sq-hint);
   animation: hint-pulse 1.4s var(--ease) infinite;
 }
@@ -1912,16 +1917,12 @@ a.card:hover {
     opacity: 0.35;
   }
 }
-.sq--bad::after {
-  background: var(--sq-bad);
-  animation: flash var(--slow) var(--ease) forwards;
-}
 @keyframes flash {
   from {
     opacity: 1;
   }
   to {
-    opacity: 0.25;
+    opacity: 0.5;
   }
 }
 .sq--check {
@@ -1960,12 +1961,36 @@ a.card:hover {
 .board--live .piece--mine {
   cursor: grab;
 }
+/* A move glides to its square, then lands with a small pop; a dropped piece only lands. */
 .piece--arriving {
-  animation: slide var(--mid) var(--ease);
+  animation:
+    slide var(--mid) var(--ease),
+    land var(--mid) var(--ease) var(--mid);
+}
+.piece--dropped {
+  animation: land var(--mid) var(--ease);
 }
 @keyframes slide {
   from {
     transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes land {
+  45% {
+    transform: scale(var(--land-pop));
+  }
+}
+.board-frame--shake {
+  animation: shake calc(var(--mid) * 1.4) var(--ease);
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(calc(var(--shake) * -1));
+  }
+  40%,
+  80% {
+    transform: translateX(var(--shake));
   }
 }
 .piece--lifted {
@@ -2046,46 +2071,6 @@ a.card:hover {
   color: var(--purple);
 }
 
-.recall-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.combo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--gold-soft);
-  color: var(--gold-ink);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-sm);
-}
-.combo svg {
-  color: var(--gold);
-}
-.combo__n {
-  font-size: var(--text-lg);
-  animation: combo-pop var(--slow) var(--ease);
-}
-.combo--hot {
-  background: var(--gold);
-  color: var(--ink);
-}
-.combo--hot svg {
-  color: var(--red);
-}
-.combo--blazing {
-  background: var(--red);
-  color: var(--surface);
-  animation: combo-glow 1.4s var(--ease) infinite;
-}
-.combo--blazing svg {
-  color: var(--gold);
-}
 @keyframes combo-pop {
   from {
     transform: scale(1.8);
@@ -2323,9 +2308,6 @@ a.card:hover {
   /* The name plate only earns its height when it holds the voice controls. */
   .coach__who:not(:has(button)) {
     display: none;
-  }
-  .coach__who {
-    --coach-avatar: calc(var(--tap) * 0.6);
   }
   .coach__feed {
     overscroll-behavior: contain;
