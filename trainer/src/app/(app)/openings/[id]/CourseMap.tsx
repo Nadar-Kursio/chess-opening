@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Crown from '@/components/ui/Crown';
 import MiniBoard from '@/components/ui/MiniBoard';
 import WinBar from '@/components/ui/WinBar';
@@ -59,6 +59,13 @@ export default function CourseMap({
 }) {
   const [selected, setSelected] = useState(initial);
   const [open, setOpen] = useState(false);
+  // On a phone the chapter opens under its button: bring it into view as it opens.
+  useEffect(() => {
+    if (!open) return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector('.cmap__inline')?.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+  }, [open, selected]);
+
   const pick = (i: number) => {
     setOpen(i !== selected || !open);
     setSelected(i);
