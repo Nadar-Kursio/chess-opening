@@ -12,7 +12,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requirePageUser('/');
   const tz = await learnerTimezone();
   const [pulse, due] = await Promise.all([getPulse(user.id), countDue(user.id, endOfDay(tz))]);
-  const goalShare = Math.min(1, pulse.today / pulse.goal);
   return (
     <div className="app">
       <header className="topbar">
@@ -25,15 +24,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <NavLinks due={due} />
           <div className="topbar__stats">
-            <LevelChip userId={user.id} />
-            <span className={`stat-chip stat-chip--streak${pulse.streak ? '' : ' stat-chip--cold'}`} title="Day streak">
+            <span
+              className={`streak${pulse.streak ? '' : ' streak--cold'}`}
+              title={`${pulse.today} of ${pulse.goal} moves today`}
+              role="img"
+              aria-label={pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}
+            >
               <Flame size={18} />
               {pulse.streak}
+              <span className="streak__unit">{pulse.streak === 1 ? 'day' : 'days'}</span>
             </span>
-            <span className="stat-chip stat-chip--goal" title={`Today: ${pulse.today} of ${pulse.goal} moves`}>
-              <Ring share={goalShare} />
-              {pulse.today}/{pulse.goal}
-            </span>
+            <LevelChip userId={user.id} />
             <HeaderMascot userId={user.id} initial={(user.name || user.email).slice(0, 1).toUpperCase()} />
           </div>
         </div>
@@ -42,15 +43,5 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TabBar due={due} />
       <OutboxSync userId={user.id} showWaiting />
     </div>
-  );
-}
-
-function Ring({ share }: { share: number }) {
-  const c = 2 * Math.PI * 8;
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" className="ring" aria-hidden="true">
-      <circle cx="10" cy="10" r="8" className="ring__track" />
-      <circle cx="10" cy="10" r="8" className="ring__fill" strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 10 10)" />
-    </svg>
   );
 }

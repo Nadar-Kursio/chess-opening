@@ -12,10 +12,11 @@ export default async function LevelChip({ userId }: { userId: string }) {
         href="/achievements"
         className="stat-chip level-chip"
         title={`Level ${level.level}, ${level.name}: ${level.into} of ${level.span} XP to the next level`}
-        aria-label={`Level ${level.level}, ${level.name}. Badges and XP`}
+        aria-label={`Level ${level.level}, ${level.name}, ${level.xp} XP. Badges and XP`}
       >
         <LevelRing level={level.level} share={level.share} />
         <span className="level-chip__name">{level.name}</span>
+        <span className="level-chip__xp">{level.xp.toLocaleString('en-GB')} XP</span>
       </Link>
       <FunNews refresh />
     </>
