@@ -58,6 +58,135 @@ export function sumDays(days: DayRow[]) {
   return { ...t, active: days.filter((d) => d.moves > 0).length, accuracy: graded ? Math.round((t.found / graded) * 100) : null };
 }
 
+/** One day's sessions of one mode, as the database sums them. `lines` counts distinct chapters. */
+export interface ModeRow {
+  day: string;
+  mode: string;
+  sessions: number;
+  lines: number;
+  correct: number;
+  wrong: number;
+}
+
+/** The day's totals the charts plot. Learn shows the moves, so it counts as found but isn't graded. */
+export function dayRows(rows: ModeRow[]): DayRow[] {
+  const byDay = new Map<string, DayRow>();
+  for (const r of rows) {
+    const d = byDay.get(r.day) ?? { day: r.day, moves: 0, found: 0, missed: 0 };
+    d.moves += r.correct;
+    if (r.mode !== 'learn') {
+      d.found += r.correct;
+      d.missed += r.wrong;
+    }
+    byDay.set(r.day, d);
+  }
+  return [...byDay.values()];
+}
+
+export const ACTIVITIES = [
+  { id: 'learn', label: 'Lessons' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'recall', label: 'Recall' },
+  { id: 'play', label: 'Play' },
+] as const;
+
+export type ActivityId = (typeof ACTIVITIES)[number]['id'];
+
+export interface DayActivity {
+  day: string;
+  /** Moves found in each kind of activity; together they make the day's `moves`. */
+  moves: Record<ActivityId, number>;
+  chapters: number;
+  drills: number;
+  tests: number;
+  quizzes: number;
+  free: number;
+  cards: number;
+  remembered: number;
+  sparring: number;
+  rush: number;
+}
+
+export function emptyActivity(day: string): DayActivity {
+  return {
+    day,
+    moves: { learn: 0, practice: 0, recall: 0, play: 0 },
+    chapters: 0,
+    drills: 0,
+    tests: 0,
+    quizzes: 0,
+    free: 0,
+    cards: 0,
+    remembered: 0,
+    sparring: 0,
+    rush: 0,
+  };
+}
+
+/** Recall saves as `review`; the chapter's Test step saves as `recall`. */
+const KIND: Record<string, ActivityId> = {
+  learn: 'learn',
+  drill: 'practice',
+  recall: 'practice',
+  quiz: 'practice',
+  free: 'practice',
+  games: 'practice',
+  review: 'recall',
+  spar: 'play',
+  rush: 'play',
+};
+
+/** What the learner did each day, by kind, from the per-mode rows. */
+export function dayActivity(rows: ModeRow[]): DayActivity[] {
+  const byDay = new Map<string, DayActivity>();
+  for (const r of rows) {
+    const kind = KIND[r.mode];
+    if (!kind) continue;
+    const a = byDay.get(r.day) ?? emptyActivity(r.day);
+    a.moves[kind] += r.correct;
+    if (r.mode === 'learn') a.chapters += r.lines;
+    else if (r.mode === 'drill') a.drills += r.sessions;
+    else if (r.mode === 'recall') a.tests += r.sessions;
+    else if (r.mode === 'quiz') a.quizzes += r.sessions;
+    else if (r.mode === 'free' || r.mode === 'games') a.free += r.sessions;
+    else if (r.mode === 'review') {
+      a.cards += r.correct + r.wrong;
+      a.remembered += r.correct;
+    } else if (r.mode === 'spar') a.sparring += r.sessions;
+    else a.rush += r.sessions;
+    byDay.set(r.day, a);
+  }
+  return [...byDay.values()];
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export interface ActivityLine {
+  id: ActivityId;
+  label: string;
+  detail: string;
+  moves: number;
+}
+
+/** A sentence per kind of activity the learner did, in the fixed order of `ACTIVITIES`. */
+export function activityLines(a: DayActivity): ActivityLine[] {
+  const detail: Record<ActivityId, string[]> = {
+    learn: a.chapters ? [count(a.chapters, 'chapter')] : [],
+    practice: [
+      a.drills ? count(a.drills, 'drill') : '',
+      a.tests ? count(a.tests, 'test') : '',
+      a.quizzes ? count(a.quizzes, 'quiz', 'quizzes') : '',
+      a.free ? count(a.free, 'free practice game') : '',
+    ],
+    recall: a.cards ? [`${count(a.cards, 'card')}, ${a.remembered} remembered`] : [],
+    play: [a.sparring ? count(a.sparring, 'sparring game') : '', a.rush ? count(a.rush, 'Rush run') : ''],
+  };
+  return ACTIVITIES.flatMap(({ id, label }) => {
+    const parts = detail[id].filter(Boolean);
+    return parts.length ? [{ id, label, detail: parts.join(' · '), moves: a.moves[id] }] : [];
+  });
+}
+
 /** How full a day was against the learner's daily goal, 0 (nothing) to 4 (twice the goal). */
 export function dayLevel(moves: number, goal: number) {
   if (moves <= 0) return 0;

@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PositionMemory } from '../src/lib/mastery.ts';
 import {
+  activityLines,
   bucketOf,
   calendar,
+  dayActivity,
   dayLevel,
+  dayRows,
+  emptyActivity,
   fillDays,
   fillForecast,
   longestStreak,
@@ -103,4 +107,57 @@ test('the weakest positions are the likeliest forgotten and the most missed, eac
   assert.deepEqual(list.map((w) => w.key), ['k4', 'k2', 'k3']);
   assert.equal(list[1].openingId, 'a', 'the worse of two courses sharing it');
   assert.equal(weakest(list, 1).length, 1);
+});
+
+const row = (mode: string, over: Partial<{ day: string; sessions: number; lines: number; correct: number; wrong: number }> = {}) => ({
+  day: '2026-12-04',
+  mode,
+  sessions: 1,
+  lines: 1,
+  correct: 0,
+  wrong: 0,
+  ...over,
+});
+
+test('a day sums every mode, but only grades the ones that test the learner', () => {
+  const [d] = dayRows([row('learn', { correct: 12 }), row('drill', { correct: 9, wrong: 3 }), row('review', { correct: 5, wrong: 1 })]);
+  assert.deepEqual(d, { day: '2026-12-04', moves: 26, found: 14, missed: 4 });
+});
+
+test('each mode lands in its kind of activity, and Test is practice while Recall is recall', () => {
+  const [a] = dayActivity([
+    row('learn', { sessions: 3, lines: 2, correct: 12 }),
+    row('drill', { sessions: 2, correct: 18 }),
+    row('recall', { correct: 9 }),
+    row('quiz', { sessions: 2, correct: 6 }),
+    row('free', { correct: 4 }),
+    row('games', { correct: 3 }),
+    row('review', { sessions: 2, correct: 28, wrong: 3 }),
+    row('spar', { correct: 7 }),
+    row('rush', { sessions: 2, correct: 11 }),
+  ]);
+  assert.deepEqual(a.moves, { learn: 12, practice: 40, recall: 28, play: 18 });
+  assert.equal(a.chapters, 2);
+  assert.equal(a.drills, 2);
+  assert.equal(a.tests, 1);
+  assert.equal(a.free, 2);
+  assert.equal(a.cards, 31);
+  assert.equal(a.remembered, 28);
+  assert.deepEqual(
+    activityLines(a).map((l) => [l.label, l.detail, l.moves]),
+    [
+      ['Lessons', '2 chapters', 12],
+      ['Practice', '2 drills · 1 test · 2 quizzes · 2 free practice games', 40],
+      ['Recall', '31 cards, 28 remembered', 28],
+      ['Play', '1 sparring game · 2 Rush runs', 18],
+    ],
+  );
+});
+
+test('a quiet day has nothing to say, and an unknown mode is left out', () => {
+  assert.deepEqual(activityLines(emptyActivity('2026-12-04')), []);
+  assert.deepEqual(dayActivity([row('someday')]), []);
+  assert.deepEqual(activityLines(dayActivity([row('review', { correct: 1 })])[0]), [
+    { id: 'recall', label: 'Recall', detail: '1 card, 1 remembered', moves: 1 },
+  ]);
 });

@@ -376,3 +376,22 @@
     --mascot-glow: rgba(255, 214, 102, 0.2);
   }
 }
+
+/* daily activity (profile's Today and the stats columns): one hue per kind of activity, in a fixed
+   order validated as an adjacent categorical set on both surfaces. */
+:root {
+  --activity-learn: #257de0;
+  --activity-practice: #f47230;
+  --activity-recall: #00b894;
+  --activity-play: #f2a600;
+  --activity-swatch: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --activity-learn: #338ced;
+    --activity-practice: #e76624;
+    --activity-recall: #00a888;
+    --activity-play: #d28e05;
+  }
+}

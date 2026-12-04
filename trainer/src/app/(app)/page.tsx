@@ -2,7 +2,8 @@ import Link from 'next/link';
 import QuestCard from '@/components/fun/QuestCard';
 import CourseCard from '@/components/ui/CourseCard';
 import MiniBoard from '@/components/ui/MiniBoard';
-import { Flame, Play, Retry } from '@/components/ui/icons';
+import WeekStrip from '@/components/ui/WeekStrip';
+import { Play, Retry } from '@/components/ui/icons';
 import { endOfDay, forecast, syncDeck } from '@/lib/cards';
 import { courseCard, courses, isFeatured, trapCourses } from '@/lib/catalog';
 import { getOpening } from '@/lib/content';
@@ -99,18 +100,7 @@ export default async function Home() {
             <div>
               <h3>Today’s goal</h3>
               <p className="muted">Moves played from memory today.</p>
-              <div className="week" aria-label="This week">
-                {pulse.week.map((d) => (
-                  <span
-                    key={d.day}
-                    className={`week__day${d.practised ? ' week__day--on' : ''}${d.today ? ' week__day--today' : ''}`}
-                    title={d.day}
-                  >
-                    <span className="week__dot">{d.practised ? <Flame size={14} /> : null}</span>
-                    {d.label}
-                  </span>
-                ))}
-              </div>
+              <WeekStrip week={pulse.week} />
             </div>
           </div>
         </div>

@@ -4,21 +4,21 @@ import { query, queryOne } from './db';
 import { sideOf } from './recall';
 import { courseShape, sanPath } from './repertoire';
 import type { Fact } from './repertoireData';
-import { fillForecast, stabilityCounts, type DayRow } from './stats';
+import { fillForecast, stabilityCounts, type ModeRow } from './stats';
 
 /* The stats page's reads. Each is one aggregate over the learner's own rows, on the indexes the
    tables already have: practice_sessions (user_id, day), review_cards' primary key,
    review_log (user_id, reviewed_at). */
 
-/** Moves found and missed per practised day, back `days` days from `today`. */
-export async function practiceDays(userId: string, today: string, days: number) {
-  return query<DayRow>(
-    `select day, sum(correct)::int as moves,
-            coalesce(sum(correct) filter (where mode <> 'learn'), 0)::int as found,
-            coalesce(sum(wrong) filter (where mode <> 'learn'), 0)::int as missed
+/** Each practised day's sessions by mode, back `days` days from `today`. */
+export async function practiceByMode(userId: string, today: string, days: number) {
+  return query<ModeRow>(
+    `select day, mode, count(*)::int as sessions,
+            count(distinct opening_id || '/' || line_slug)::int as lines,
+            sum(correct)::int as correct, sum(wrong)::int as wrong
        from practice_sessions
       where user_id = $1 and day > $2::date - $3::int
-      group by day`,
+      group by day, mode`,
     [userId, today, days],
   );
 }
