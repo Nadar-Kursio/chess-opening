@@ -36,6 +36,14 @@
   gap: var(--space-1);
   min-height: var(--tap);
 }
+@media (max-width: 400px) {
+  .look-option {
+    padding-inline: var(--space-1);
+  }
+  .look-option b {
+    font-size: var(--text-sm);
+  }
+}
 
 .look-theme {
   position: relative;
