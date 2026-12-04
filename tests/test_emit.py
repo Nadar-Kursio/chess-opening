@@ -378,6 +378,12 @@ class TestEmit(unittest.TestCase):
         self.assertEqual(op["names"][line["plies"][4]["nm"]], ["A43", "Benoni Defence: Benoni-Indian Defence"])
         self.assertEqual(op["names"][line["plies"][2]["nm"]], ["A43", "Benoni Defence: Old Benoni"])
 
+    def test_a_transposition_into_another_opening_keeps_the_line_s_name(self):
+        """The London's 3...cxd4 4.exd4 is the Caro-Kann Exchange by position; the chapter stays a London."""
+        op = self.files["openings/london.json"]
+        line = next(l for l in op["lines"] if [p["san"] for p in l["plies"][1:8]] == ["d4", "d5", "Bf4", "c5", "e3", "cxd4", "exd4"])
+        self.assertEqual(op["names"][line["plies"][7]["nm"]][1], "Queen's Pawn Game: Accelerated London System, Steinitz Countergambit")
+
 
 if __name__ == "__main__":
     unittest.main()

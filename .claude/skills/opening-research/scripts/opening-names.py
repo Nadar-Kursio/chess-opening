@@ -9,8 +9,9 @@ https://github.com/lichess-org/chess-openings (a.tsv to e.tsv: eco, name, pgn), 
 course position reached by another move order is named all the same. The dataset is CC0 (public
 domain); the file records the source, the commit and the licence alongside the data.
 
-Names are copied verbatim. The build decides how they read in the apps, and the deepest named
-position along a line names the unnamed ones after it.
+Names and move orders are copied verbatim. The build decides how they read in the apps, and the
+deepest named position along a line names the unnamed ones after it. The move order is kept so
+the build can tell a position reached the dataset's way from one reached by transposition.
 
 Not per course and not part of generate.py: the dataset changes a few times a year, and a re-run
 only matters when it does. Pinned to a commit so a rebuild never renames a position by surprise.
@@ -63,7 +64,7 @@ def main():
             if epd in positions:
                 clashes += 1
                 continue
-            positions[epd] = [row["eco"], row["name"]]
+            positions[epd] = [row["eco"], row["name"], row["pgn"]]
 
     head = {"source": f"https://github.com/{REPO}", "commit": commit, "licence": "CC0-1.0"}
     # One position a line, so a re-run's diff reads as the dataset's own changes.
