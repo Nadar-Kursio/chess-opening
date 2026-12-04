@@ -119,7 +119,8 @@ export default function CourseMap({
           ) : null}
         </div>
         {b.chapters.length || b.branches.length ? (
-          <ul className="cmap__list">
+          // A branch that only ends in its chapters keeps them under its label; a fork indents.
+          <ul className={b.branches.length ? 'cmap__list' : 'cmap__list cmap__list--leaf'}>
             {b.chapters.map(node)}
             {b.branches.map((c, j) => branch(c, b, j))}
             {elsewhere(b)}

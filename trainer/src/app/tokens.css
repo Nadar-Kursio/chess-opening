@@ -441,9 +441,10 @@
   --course-panel: 400px;
   --course-board: 340px;
   --course-indent: 24px;
-  --course-indent-sm: 14px;
+  --course-indent-sm: 10px;
   --course-rail: 3px;
   --course-num: 36px;
+  --course-num-sm: 28px;
   --course-pip: 10px;
   --course-side-col: 300px;
   --cover-text-mix: 78%;

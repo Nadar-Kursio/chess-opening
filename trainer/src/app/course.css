@@ -296,6 +296,11 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+.cmap__list--leaf {
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
 .cmap__branch {
   display: flex;
   flex-direction: column;
@@ -627,13 +632,42 @@
 }
 
 @media (max-width: 640px) {
-  .cmap__list {
+  .course-band__inner {
+    gap: var(--space-4);
+  }
+  .course-band__title {
+    font-size: var(--text-3xl);
+  }
+  .course-band__lead {
+    font-size: var(--text-sm);
+  }
+  .course-band__back {
+    min-height: 0;
+    padding: var(--space-2) 0;
+  }
+  .course-band__crown-row {
+    display: none;
+  }
+  .course-band__side-col {
+    gap: var(--space-3);
+  }
+  .course-band__go {
+    padding: var(--space-2) var(--space-4);
+  }
+  .cmap__list:not(.cmap__list--leaf) {
     padding-left: var(--course-indent-sm);
-    margin-left: var(--space-2);
+    margin-left: 0;
+    border-left-width: var(--hairline);
   }
   .cnode {
-    padding: var(--space-2) var(--space-3);
+    grid-template-columns: var(--course-num-sm) minmax(0, 1fr) auto;
+    padding: var(--space-2);
     gap: var(--space-2);
+  }
+  .cnode__num {
+    width: var(--course-num-sm);
+    height: var(--course-num-sm);
+    font-size: var(--text-sm);
   }
   .cnode__meta {
     display: none;

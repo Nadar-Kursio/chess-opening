@@ -48,7 +48,10 @@ export function SectionNav({ tabs }: { tabs: SectionTab[] }) {
     if (new URLSearchParams(window.location.search).has('tab')) return;
     const hash = window.location.hash;
     const id = ANCHORS.find(([re]) => re.test(hash))?.[1];
-    if (id && tabs.some((t) => t.id === id)) window.history.replaceState(null, '', `?tab=${id}${hash}`);
+    if (!id || !tabs.some((t) => t.id === id)) return;
+    // After the commit: the router hears about history changes only once its own effects have run.
+    const later = setTimeout(() => window.history.replaceState(null, '', `?tab=${id}${hash}`));
+    return () => clearTimeout(later);
   }, [tabs]);
 
   useEffect(() => {
