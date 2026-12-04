@@ -15,9 +15,10 @@ import '@/app/fun.css';
 
 /* Asks the server what's new (badges, quests, a level) on every page and after every saved
    session, and shows each once: a toast for most, a card of its own for a new level. `refresh`
-   re-renders the page behind it, so the header's level catches up. */
+   re-renders the page behind it, so the header's level catches up. Toasts come one at a time and
+   wait while the level card is up, so a session's end never stacks three of them over its screen. */
 
-const TOAST_MS = 5500;
+const TOAST_MS = 4500;
 const LEVEL_MS = 7000;
 const ASK_DELAY_MS = 300;
 
@@ -44,7 +45,9 @@ export default function FunNews({ refresh = false }: { refresh?: boolean }) {
       claimNews()
         .then((news) => {
           if (!mounted.current || !news.length) return;
-          setItems((list) => [...list, ...news.map((n) => ({ ...n, id: nextId.current++ }))]);
+          // Clearing all three quests says the last one is done too.
+          const fresh = news.some((n) => n.kind === 'quests') ? news.filter((n) => n.kind !== 'quest') : news;
+          setItems((list) => [...list, ...fresh.map((n) => ({ ...n, id: nextId.current++ }))]);
           if (refresh) router.refresh();
         })
         .catch(() => {});
@@ -54,7 +57,7 @@ export default function FunNews({ refresh = false }: { refresh?: boolean }) {
 
   const dismiss = (id: number) => setItems((list) => list.filter((i) => i.id !== id));
   const level = items.find((i) => i.kind === 'level');
-  const toasts = items.filter((i) => i.kind !== 'level').slice(0, 3);
+  const toast = level ? undefined : items.find((i) => i.kind !== 'level');
 
   return (
     <>
@@ -62,13 +65,9 @@ export default function FunNews({ refresh = false }: { refresh?: boolean }) {
         ? // On the body: inside the header, its backdrop blur would confine a fixed overlay to the header.
           createPortal(<LevelUp key={level.id} item={level} onClose={() => dismiss(level.id)} />, document.body)
         : null}
-      {toasts.length ? (
-        <div className="toasts" role="status">
-          {toasts.map((t) => (
-            <Toast key={t.id} item={t} onClose={() => dismiss(t.id)} />
-          ))}
-        </div>
-      ) : null}
+      <div className="toasts" role="status">
+        {toast ? <Toast key={toast.id} item={toast} onClose={() => dismiss(toast.id)} /> : null}
+      </div>
     </>
   );
 }
@@ -140,7 +139,7 @@ function Toast({ item, onClose }: { item: Shown; onClose: () => void }) {
     ) : null;
   return (
     <div className={`toast toast--${item.kind}`}>
-      {item.kind === 'quest' || item.kind === 'quests' ? <Burst /> : null}
+      {item.kind === 'quests' ? <Burst /> : null}
       <Link href="/achievements" className="toast__body" onClick={onClose}>
         {body}
       </Link>

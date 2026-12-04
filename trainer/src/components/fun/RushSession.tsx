@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { SessionFrame, usePrimaryKey, type Tone } from '@/components/session/Frame';
+import { MomentList, useMoment, type Ending } from '@/components/session/Moment';
 import { squareIndex } from '@/components/session/LineSession';
 import { SessionBoard, useMoveReview } from '@/components/session/SessionBoard';
 import { Flame } from '@/components/ui/icons';
@@ -93,7 +93,10 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
   const [flipped, setFlipped] = useState(false);
   const [ending, setEnding] = useState<'time' | 'strikes'>('time');
   const [best, setBest] = useState(bestBefore);
-  const [record, setRecord] = useState(false);
+  /** This run beat the best: the score it beat, 0 on a first run. */
+  const [record, setRecord] = useState<number | null>(null);
+  const moment = useMoment(scope === 'all' ? null : scope);
+  const [saved, setSaved] = useState<Ending['status']>('saving');
   const runId = useRef(0);
   const savedRun = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -118,7 +121,9 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
     setFlash(null);
     setArrows([]);
     setTone('idle');
-    setRecord(false);
+    setRecord(null);
+    setSaved('saving');
+    moment.begin();
     setCount(3);
     setPhase('countdown');
     play('move', sound);
@@ -184,8 +189,11 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
       byCourse.set(a.openingId, c);
     }
     const found = run.answers.filter((a) => a.hit).length;
+    let waiting = byCourse.size;
+    let kept = false;
     [...byCourse].forEach(([openingId, c], i) => {
-      saveSession({
+      saveSession(
+        {
         openingId,
         lineSlug: null,
         mode: 'rush',
@@ -194,12 +202,21 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
         score: null,
         positions: [],
         ...(i === 0 ? { rush: { scope, score: run.score, found, strikes: run.strikes, bestCombo: run.bestCombo } } : {}),
-      });
+        },
+        (state) => {
+          kept ||= state.status !== 'saved';
+          if (--waiting) return;
+          setSaved(kept ? 'queued' : 'saved');
+          if (kept) moment.skip();
+          else moment.settle();
+        },
+      );
     });
     if (run.score > best) {
-      setRecord(true);
+      setRecord(best);
       setBest(run.score);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, run, scope, best]);
 
   const onMove = (from: string, to: string) => {
@@ -245,32 +262,46 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
     later(STRIKE_MS, strikes >= RUSH_STRIKES ? () => end('strikes') : next);
   };
 
-  usePrimaryKey(phase === 'ready' || phase === 'over' ? start : null);
+  usePrimaryKey(phase === 'ready' ? start : null);
 
   const left = phase === 'ready' || phase === 'countdown' ? RUN_MS : Math.max(0, endsAt - now);
   const found = run.answers.filter((a) => a.hit).length;
   const lastAnswer = run.answers.at(-1);
   const orientation = flipped ? otherTurn(pos.side) : pos.side;
 
+  const misses = run.answers.filter((a) => !a.hit);
+  const results: Ending | undefined =
+    phase === 'over'
+      ? {
+          eyebrow: `Opening Rush · ${title}`,
+          title: record !== null ? 'New personal best' : ending === 'time' ? 'Time' : 'Three strikes',
+          note: record ? `Your old best was ${record}.` : record === null && best ? `Your best is ${best}.` : null,
+          status: run.answers.length ? saved : 'saved',
+          stats: [
+            { value: String(run.score), label: run.score === 1 ? 'point' : 'points' },
+            { value: String(found), label: 'found' },
+          ],
+          cheer: ending === 'time' && found > 0 ? 'good' : 'mixed',
+          moment: run.answers.length ? moment.state : { status: 'none' },
+          // A first run is a best by default: confetti is for beating one.
+          milestone: record ? { kind: 'best', score: run.score } : null,
+          primary: { label: 'Play again', onClick: start },
+          secondary: { label: 'Done', href: closeHref },
+          detail: misses.length ? (
+            <MomentList title="Worth another look">
+              {misses.map((a, i) => (
+                <li key={i} className="moment__miss">
+                  <b>{a.num}</b>
+                  <span>{a.course}</span>
+                </li>
+              ))}
+            </MomentList>
+          ) : null,
+        }
+      : undefined;
+
   const footer =
-    phase === 'over' ? (
-      <>
-        <div className="foot__text">
-          <strong>{record ? 'New personal best!' : ending === 'time' ? 'Time!' : 'Three strikes'}</strong>
-          <span>
-            {run.score} point{run.score === 1 ? '' : 's'} · {found} move{found === 1 ? '' : 's'} found
-          </span>
-        </div>
-        <div className="foot__actions">
-          <Link className="btn btn--ghost" href={closeHref}>
-            Done
-          </Link>
-          <button type="button" className="btn btn--primary" onClick={start}>
-            Play again
-          </button>
-        </div>
-      </>
-    ) : phase === 'ready' || phase === 'countdown' ? (
+    phase === 'over' ? null : phase === 'ready' || phase === 'countdown' ? (
       <>
         <div className="foot__text">
           <strong>{phase === 'ready' ? 'Ready?' : 'Get set'}</strong>
@@ -305,7 +336,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
       combo={phase === 'ready' ? undefined : { now: run.combo, best: run.bestCombo }}
       tone={tone}
       grade={tone === 'good' ? 'correct' : tone === 'bad' ? 'wrong' : null}
-      cheer={phase === 'over' ? (ending === 'time' && found > 0 ? 'good' : 'mixed') : undefined}
+      end={results}
       board={
         <div className="rush-board">
           <SessionBoard
@@ -336,11 +367,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
         </div>
       }
       side={
-        phase === 'over' ? (
-          <Summary run={run} found={found} best={best} record={record} />
-        ) : (
-          <Scoreboard run={run} left={left} gain={gain} />
-        )
+<Scoreboard run={run} left={left} gain={gain} />
       }
       footer={footer}
     />
@@ -391,48 +418,6 @@ function Scoreboard({ run, left, gain }: { run: RunState; left: number; gain: { 
           <li key={run.answers.length - 12 + i} className={a.hit ? 'rush-trail__hit' : 'rush-trail__miss'} />
         ))}
       </ol>
-    </section>
-  );
-}
-
-function Summary({ run, found, best, record }: { run: RunState; found: number; best: number; record: boolean }) {
-  const misses = run.answers.filter((a) => !a.hit);
-  const accuracy = run.answers.length ? Math.round((found / run.answers.length) * 100) : 0;
-  return (
-    <section className="recap rush-recap" aria-label="Run summary">
-      <div className={`rush-final${record ? ' rush-final--record' : ''}`}>
-        <span className="muted small">{record ? 'New personal best' : 'Score'}</span>
-        <b>{run.score}</b>
-        <span className="muted small">{record ? 'Your best yet.' : `Personal best: ${best}`}</span>
-      </div>
-      <div className="recap__tiles">
-        <div className="recap__tile recap__tile--green">
-          <b>{found}</b>
-          <span>moves found</span>
-        </div>
-        <div className="recap__tile recap__tile--gold">
-          <b>{run.bestCombo}</b>
-          <span>best combo</span>
-        </div>
-        <div className="recap__tile recap__tile--purple">
-          <b>{accuracy}%</b>
-          <span>accuracy</span>
-        </div>
-      </div>
-      {misses.length ? (
-        <div className="recap__missed">
-          <h3>Worth another look</h3>
-          <ul>
-            {misses.map((a, i) => (
-              <li key={i}>
-                <b>{a.num}</b> <span className="muted">· {a.course}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : run.answers.length ? (
-        <p className="recap__clean">No strikes. The clock was the only thing that stopped you.</p>
-      ) : null}
     </section>
   );
 }

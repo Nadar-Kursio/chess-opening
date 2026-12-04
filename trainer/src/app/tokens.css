@@ -451,3 +451,11 @@
     --sheet-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
   }
 }
+
+/* moments: a session's end screen (moments.css) */
+:root {
+  --moment-badge: 88px;
+  --moment-bar: 10px;
+  --moment-move: 56px;
+  --moment-pad: var(--space-5);
+}
