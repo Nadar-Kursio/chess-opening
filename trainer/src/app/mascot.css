@@ -414,32 +414,6 @@
   align-self: center;
 }
 
-.mascot-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 65;
-  display: grid;
-  place-items: center;
-  padding: var(--gutter);
-  background: var(--scrim);
-  overflow-y: auto;
-}
-.mascot-sheet__card {
-  outline: none;
-  width: 100%;
-  max-width: calc(var(--narrow) * 1.7);
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
-  background: var(--bg);
-  box-shadow: var(--toast-shadow);
-}
-.mascot-sheet__card h2 {
-  margin: 0 0 var(--space-1);
-}
-.mascot-sheet__card > p {
-  margin: 0 0 var(--space-4);
-}
-
 /* ---------- /mascot ---------- */
 
 .mascot-hero {
@@ -588,16 +562,6 @@
     text-align: center;
     gap: var(--space-3);
   }
-  .mascot-sheet {
-    place-items: end center;
-    padding: 0;
-  }
-  .mascot-sheet__card {
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    padding: var(--space-5) var(--gutter);
-    max-height: var(--mascot-sheet-max);
-    overflow-y: auto;
-  }
   .mascot-pick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
@@ -664,28 +628,6 @@
   /* It stands over the bottom of the side panel, so the coach's feed ends above it. */
   .session:has(.mascot-cheer) .session__side {
     padding-bottom: calc(var(--mascot-md) + var(--space-4));
-  }
-}
-@media (min-width: 641px) {
-  .mascot-sheet .mascot-pick {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.mascot-sheet .mascot-pick__actions {
-  position: sticky;
-  bottom: calc(var(--space-5) * -1);
-  margin-inline: calc(var(--space-6) * -1);
-  margin-bottom: calc(var(--space-6) * -1);
-  padding: var(--space-3) var(--space-6) var(--space-5);
-  background: var(--bg);
-  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-}
-@media (max-width: 640px) {
-  .mascot-sheet .mascot-pick__actions {
-    margin-inline: calc(var(--gutter) * -1);
-    margin-bottom: calc(var(--space-5) * -1);
-    padding-inline: var(--gutter);
-    border-radius: 0;
   }
 }
 @media (max-width: 640px) {
