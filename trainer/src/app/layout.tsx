@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Figtree, Gabarito } from 'next/font/google';
+import { cookies } from 'next/headers';
+import { AppearanceProvider } from '@/components/Appearance';
+import { APPEARANCE_SCRIPT, readAppearance } from '@/lib/appearance';
 import './tokens.css';
 import './globals.css';
 
@@ -23,21 +26,23 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0e3b2e' },
-    { media: '(prefers-color-scheme: dark)', color: '#0c110f' },
-  ],
 };
 
 // The learner's timezone, for streaks and the daily goal: read server-side from this cookie.
 const TZ_COOKIE = `try{document.cookie='tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)+';path=/;max-age=31536000;samesite=lax'}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const store = await cookies();
+  const appearance = readAppearance((name) => store.get(name)?.value);
+  // The head script sets data-theme and data-board before paint, so React never renders them.
   return (
-    <html lang="en" className={`${gabarito.variable} ${figtree.variable}`}>
+    <html lang="en" className={`${gabarito.variable} ${figtree.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
+      </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: TZ_COOKIE }} />
-        {children}
+        <AppearanceProvider initial={appearance}>{children}</AppearanceProvider>
       </body>
     </html>
   );

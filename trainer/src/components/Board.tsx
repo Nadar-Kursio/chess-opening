@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { Verdict } from '@/lib/engineView';
 import { pieceCode, pieceUrl } from '@/lib/pieces';
 import type { Turn } from '@/lib/types';
+import { usePieceSet } from './Appearance';
 import { usePieceRaster } from './usePieceRaster';
 
 /* An 8x8 grid of squares with pieces on it. It knows no chess: which moves exist is the packed
@@ -116,6 +117,7 @@ export default function Board({
   const [prevFen, setPrevFen] = useState(fen);
   // A piece fills 94% of its square (.piece).
   const raster = usePieceRaster(boardRef, 0.94 / 8);
+  const pieceSet = usePieceSet();
   /** Each new flash replays its animation. */
   const [beat, setBeat] = useState({ flash, n: 0 });
   const [bounce, setBounce] = useState<{ from: string; to: string; back: boolean; n: number } | null>(null);
@@ -304,7 +306,7 @@ export default function Board({
           <img
             // Remounting on each new position replays the slide from the origin square.
             key={bounced ? `bounce-${bounce.n}-${bounce.back}` : landing ? `${fen}-${sq}` : sq}
-            src={pieceUrl(pieceCode(shown), raster)}
+            src={pieceUrl(pieceCode(shown), raster, pieceSet)}
             alt=""
             draggable={false}
             className={`piece${arriving ? ' piece--arriving' : isDrop && animate ? ' piece--dropped' : ''}${drag?.moved && drag.from === sq ? ' piece--lifted' : ''}${isMine(sq) ? ' piece--mine' : ''}`}
@@ -339,7 +341,7 @@ export default function Board({
       <img
         ref={ghostRef}
         className={drag?.moved ? 'ghost' : 'ghost ghost--hidden'}
-        src={pieceUrl(pieceCode((drag && at(drag.from)) || 'P'), raster)}
+        src={pieceUrl(pieceCode((drag && at(drag.from)) || 'P'), raster, pieceSet)}
         alt=""
       />
     </div>
