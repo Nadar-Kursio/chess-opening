@@ -1,0 +1,124 @@
+/* The Appearance settings: a live board beside the scheme, board and piece pickers. */
+
+.look {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (min-width: 720px) {
+  .look {
+    grid-template-columns: var(--look-preview) minmax(0, 1fr);
+  }
+  .look__preview {
+    position: sticky;
+    top: calc(var(--header) + var(--space-4));
+  }
+}
+.look__preview {
+  width: min(100%, var(--look-preview));
+  justify-self: center;
+}
+.look__pickers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.look-options {
+  display: grid;
+  gap: var(--space-2);
+}
+.look-options--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.look-options--boards {
+  grid-template-columns: repeat(auto-fill, minmax(var(--look-board-min), 1fr));
+}
+.look-option {
+  gap: var(--space-1);
+  min-height: var(--tap);
+}
+
+.look-theme {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: var(--look-art);
+  padding: 0 var(--space-2) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: var(--hairline) solid var(--line-strong);
+  overflow: hidden;
+  background: var(--look-light-bg);
+  --look-line: var(--look-light-line);
+  --look-felt: var(--look-light-felt);
+}
+.look-theme--dark {
+  background: var(--look-dark-bg);
+  --look-line: var(--look-dark-line);
+  --look-felt: var(--look-dark-felt);
+}
+.look-theme--system {
+  background: linear-gradient(135deg, var(--look-light-bg) 50%, var(--look-dark-bg) 50%);
+  --look-line: linear-gradient(90deg, var(--look-light-line) 50%, var(--look-dark-line) 50%);
+}
+.look-theme__bar {
+  height: var(--space-2);
+  margin: 0 calc(-1 * var(--space-2)) var(--space-1);
+  background: var(--look-felt);
+}
+.look-theme__line {
+  height: var(--space-1);
+  width: 80%;
+  border-radius: var(--radius-pill);
+  background: var(--look-line);
+}
+.look-theme__line--short {
+  width: 50%;
+}
+
+.look-board {
+  display: grid;
+  grid-template-columns: repeat(2, var(--look-sq));
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.look-board__sq {
+  position: relative;
+  aspect-ratio: 1;
+}
+.look-board__sq--light {
+  background: var(--sq-light);
+}
+.look-board__sq--dark {
+  background: var(--sq-dark);
+}
+.look-board__sq--last::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sq-last);
+}
+
+.look-pieces {
+  display: grid;
+  grid-template-columns: repeat(2, var(--look-sq));
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.look-pieces__sq {
+  aspect-ratio: 1;
+  padding: 6%;
+}
+.look-pieces__sq img {
+  width: 100%;
+  height: 100%;
+}
+.look-pieces__sq--light {
+  background: var(--sq-light);
+}
+.look-pieces__sq--dark {
+  background: var(--sq-dark);
+}

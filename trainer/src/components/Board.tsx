@@ -4,6 +4,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Verdict } from '@/lib/engineView';
 import { pieceCode, pieceUrl } from '@/lib/pieces';
 import type { Turn } from '@/lib/types';
+import { usePieceSet } from './Appearance';
 import { usePieceRaster } from './usePieceRaster';
 
 /* An 8x8 grid of squares with pieces on it. It knows no chess: which moves exist is the packed
@@ -108,6 +109,7 @@ export default function Board({
   const [prevFen, setPrevFen] = useState(fen);
   // A piece fills 94% of its square (.piece).
   const raster = usePieceRaster(boardRef, 0.94 / 8);
+  const pieceSet = usePieceSet();
 
   // A new position clears any half-made move.
   if (prevFen !== fen) {
@@ -238,7 +240,7 @@ export default function Board({
           <img
             // Remounting on each new position replays the slide from the origin square.
             key={arriving ? `${fen}-${sq}` : sq}
-            src={pieceUrl(pieceCode(ch), raster)}
+            src={pieceUrl(pieceCode(ch), raster, pieceSet)}
             alt=""
             draggable={false}
             className={`piece${arriving ? ' piece--arriving' : ''}${drag?.moved && drag.from === sq ? ' piece--lifted' : ''}${isMine(sq) ? ' piece--mine' : ''}`}
@@ -269,7 +271,7 @@ export default function Board({
       <img
         ref={ghostRef}
         className={drag?.moved ? 'ghost' : 'ghost ghost--hidden'}
-        src={pieceUrl(pieceCode((drag && at(drag.from)) || 'P'), raster)}
+        src={pieceUrl(pieceCode((drag && at(drag.from)) || 'P'), raster, pieceSet)}
         alt=""
       />
     </div>

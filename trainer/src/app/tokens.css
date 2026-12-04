@@ -424,6 +424,20 @@
   --cover-soft-mix: 22%;
 }
 
+/* themes: the Appearance settings. The scheme swatches depict each scheme, so they hold in both. */
+:root {
+  --look-preview: 280px;
+  --look-art: 44px;
+  --look-sq: 34px;
+  --look-board-min: 76px;
+  --look-light-bg: #fbfaf7;
+  --look-light-line: #d3cdbf;
+  --look-light-felt: #0e3b2e;
+  --look-dark-bg: #0b0c0e;
+  --look-dark-line: #353a43;
+  --look-dark-felt: #123f31;
+}
+
 /* themes: the board themes, each a full set of squares and tints that read on it, fixed in both
    colour schemes. Clubhouse is the default. The selectors are not tied to :root so the settings
    preview can draw every theme at once. */
