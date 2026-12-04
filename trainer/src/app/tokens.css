@@ -1,4 +1,9 @@
-/* The design system. Nothing outside this file names a raw colour or a raw size: add a token. */
+/* The design system. Nothing outside this file names a raw colour or a raw size: add a token.
+
+   Light values go in :root. Dark values go in a :root[data-theme='dark'] block, top level, never
+   inside a prefers-color-scheme query: the script in layout.tsx sets data-theme to light or dark
+   before paint, from the Appearance setting or, on System, from the OS. Board themes override the
+   --sq-* tokens on [data-board='...'] and hold in both themes. */
 
 :root {
   --font-display: var(--font-gabarito), 'Gabarito', system-ui, sans-serif;
@@ -43,11 +48,7 @@
   --purple: #7b3fd0;
   --purple-soft: #efe7fb;
 
-  /* The board. The default theme is Clubhouse (bone and sage); other themes swap these on [data-board]. */
-  --sq-light: #ede8da;
-  --sq-dark: #7f9c86;
-  --sq-last: rgba(247, 214, 72, 0.5);
-  --sq-pick: rgba(14, 59, 46, 0.42);
+  /* The board's squares and their tints are the board themes' block at the end of the file. */
   --sq-good: rgba(31, 164, 99, 0.72);
   --sq-bad: rgba(229, 72, 77, 0.68);
   --sq-hint: rgba(45, 91, 227, 0.5);
@@ -321,74 +322,68 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0c110f;
-    --surface: #141b18;
-    --surface-2: #1b2420;
-    --surface-3: #24302b;
-    --line: #26312c;
-    --line-strong: #36443e;
-    --ink: #eceee9;
-    --ink-soft: #bac4be;
-    --muted: #8d9993;
-    --brand: #123f31;
-    --brand-deep: #08241b;
-    --brand-2: #1a5341;
-    --brand-soft: #173328;
-    --green-soft: #12301f;
-    --green-ink: #6fe0a2;
-    --red-soft: #3a1a1c;
-    --red-ink: #ff8f93;
-    --gold-soft: #33290f;
-    --gold-ink: #ffd36b;
-    --blue-soft: #16244a;
-    --blue-ink: #9bb8ff;
-    --purple-soft: #2a1f44;
-    --board-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-    --card-shadow: none;
-    --black-piece-chip: #08241b;
-    /* fun */
-    --badge-shine: rgba(255, 255, 255, 0.24);
-    --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-    --scrim: rgba(0, 0, 0, 0.55);
-    /* chapter crowns */
-    --crown-off: #263145;
-    --crown-off-edge: #3a4660;
-    --crown-body: #3a2f16;
-    --crown-edge: #f5b83d;
-    --crown-lost: #ff8f93;
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  --bg: #0b0c0e;
+  --surface: #141619;
+  --surface-2: #1b1e23;
+  --surface-3: #252930;
+  --line: #23262c;
+  --line-strong: #353a43;
+  --ink: #eceff3;
+  --ink-soft: #bcc3cc;
+  --muted: #8f97a3;
+  --brand: #18513e;
+  --brand-deep: #0a2a20;
+  --brand-2: #1f6049;
+  --brand-soft: #173328;
+  --green-soft: #12301f;
+  --green-ink: #6fe0a2;
+  --red-soft: #3a1a1c;
+  --red-ink: #ff8f93;
+  --gold-soft: #33290f;
+  --gold-ink: #ffd36b;
+  --blue-soft: #16244a;
+  --blue-ink: #9bb8ff;
+  --purple-soft: #2a1f44;
+  --board-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  --card-shadow: none;
+  --black-piece-chip: #08241b;
+  /* fun */
+  --badge-shine: rgba(255, 255, 255, 0.24);
+  --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.55);
+  /* chapter crowns */
+  --crown-off: #263145;
+  --crown-off-edge: #3a4660;
+  --crown-body: #3a2f16;
+  --crown-edge: #f5b83d;
+  --crown-lost: #ff8f93;
+  color-scheme: dark;
 }
 
 /* repertoire explorer and stats, dark: the same ramps stepped for the dark surface, strongest lightest */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --lvl-new: #1f5a3a;
-    --lvl-learning: #2b8452;
-    --lvl-familiar: #45b071;
-    --lvl-mastered: #86dca6;
-    --weak: #ff6b70;
-    --act-1: #2b58a8;
-    --act-2: #3f7be0;
-    --act-3: #6ea3f7;
-    --act-4: #a9cbff;
-    --viz-series: #4f8ff5;
-    --viz-wash: rgba(79, 143, 245, 0.12);
-    --viz-grid: #222b3d;
-    --viz-axis: #3a4660;
-  }
+:root[data-theme='dark'] {
+  --lvl-new: #1f5a3a;
+  --lvl-learning: #2b8452;
+  --lvl-familiar: #45b071;
+  --lvl-mastered: #86dca6;
+  --weak: #ff6b70;
+  --act-1: #2b58a8;
+  --act-2: #3f7be0;
+  --act-3: #6ea3f7;
+  --act-4: #a9cbff;
+  --viz-series: #4f8ff5;
+  --viz-wash: rgba(79, 143, 245, 0.12);
+  --viz-grid: #222b3d;
+  --viz-axis: #3a4660;
 }
 
 /* mascots, dark: the locked silhouette steps down to the dark surface */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --mascot-shadow: #2a3448;
-    --mascot-shadow-line: #3a4660;
-    --mascot-disc: 30%;
-    --mascot-glow: rgba(255, 214, 102, 0.2);
-  }
+:root[data-theme='dark'] {
+  --mascot-shadow: #2a3448;
+  --mascot-shadow-line: #3a4660;
+  --mascot-disc: 30%;
+  --mascot-glow: rgba(255, 214, 102, 0.2);
 }
 
 /* daily activity (profile's Today and the stats columns): one hue per kind of activity, in a fixed
@@ -401,13 +396,11 @@
   --activity-swatch: 10px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --activity-learn: #338ced;
-    --activity-practice: #e76624;
-    --activity-recall: #00a888;
-    --activity-play: #d28e05;
-  }
+:root[data-theme='dark'] {
+  --activity-learn: #338ced;
+  --activity-practice: #e76624;
+  --activity-recall: #00a888;
+  --activity-play: #d28e05;
 }
 
 /* Course covers: the eight colours coverIndex (src/lib/cover.ts) gives a course. Each carries white
@@ -426,10 +419,56 @@
   --cover-soft-mix: 12%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --cover-soft-mix: 22%;
-  }
+:root[data-theme='dark'] {
+  --cover-soft-mix: 22%;
+}
+
+/* themes: the Appearance settings. The scheme swatches depict each scheme, so they hold in both. */
+:root {
+  --look-preview: 280px;
+  --look-art: 44px;
+  --look-sq: 34px;
+  --look-light-bg: #fbfaf7;
+  --look-light-line: #d3cdbf;
+  --look-light-felt: #0e3b2e;
+  --look-dark-bg: #0b0c0e;
+  --look-dark-line: #353a43;
+  --look-dark-felt: #18513e;
+}
+
+/* themes: the board themes, each a full set of squares and tints that read on it, fixed in both
+   colour schemes. Clubhouse is the default. The selectors are not tied to :root so the settings
+   preview can draw every theme at once. */
+:root,
+[data-board='clubhouse'] {
+  --sq-light: #ede8da;
+  --sq-dark: #7f9c86;
+  --sq-last: rgba(247, 214, 72, 0.5);
+  --sq-pick: rgba(14, 59, 46, 0.42);
+}
+[data-board='classic'] {
+  --sq-light: #eeeed2;
+  --sq-dark: #769656;
+  --sq-last: rgba(255, 245, 60, 0.5);
+  --sq-pick: rgba(20, 85, 30, 0.45);
+}
+[data-board='walnut'] {
+  --sq-light: #ecd6b3;
+  --sq-dark: #a97a55;
+  --sq-last: rgba(155, 199, 0, 0.41);
+  --sq-pick: rgba(20, 85, 30, 0.45);
+}
+[data-board='ice'] {
+  --sq-light: #e4eaf0;
+  --sq-dark: #94a9bc;
+  --sq-last: rgba(255, 196, 70, 0.5);
+  --sq-pick: rgba(30, 63, 120, 0.4);
+}
+[data-board='night'] {
+  --sq-light: #c7d0da;
+  --sq-dark: #56657a;
+  --sq-last: rgba(75, 227, 162, 0.5);
+  --sq-pick: rgba(11, 12, 14, 0.4);
 }
 
 /* home: the Clubhouse header, the Today band, course covers and the trap shelf */
@@ -457,12 +496,10 @@
   --cover-ring-track: #eeeae1;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --brand-pill: #e8e3d4;
-    --brand-pill-ink: #0b2c22;
-    --cover-ring-track: #26312c;
-  }
+:root[data-theme='dark'] {
+  --brand-pill: #e8e3d4;
+  --brand-pill-ink: #0b2c22;
+  --cover-ring-track: #252930;
 }
 
 /* move feedback: the board's motion on a move, the coach's current message, the combo meter and the
@@ -478,8 +515,6 @@
   --combo-pulse: 10px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --sheet-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
-  }
+:root[data-theme='dark'] {
+  --sheet-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
 }
