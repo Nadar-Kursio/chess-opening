@@ -32,9 +32,6 @@
 .look-options--3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.look-options--boards {
-  grid-template-columns: repeat(auto-fill, minmax(var(--look-board-min), 1fr));
-}
 .look-option {
   gap: var(--space-1);
   min-height: var(--tap);

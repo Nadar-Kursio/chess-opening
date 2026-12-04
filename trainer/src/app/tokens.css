@@ -333,9 +333,9 @@
   --ink: #eceff3;
   --ink-soft: #bcc3cc;
   --muted: #8f97a3;
-  --brand: #123f31;
-  --brand-deep: #08241b;
-  --brand-2: #1a5341;
+  --brand: #18513e;
+  --brand-deep: #0a2a20;
+  --brand-2: #1f6049;
   --brand-soft: #173328;
   --green-soft: #12301f;
   --green-ink: #6fe0a2;
@@ -429,13 +429,12 @@
   --look-preview: 280px;
   --look-art: 44px;
   --look-sq: 34px;
-  --look-board-min: 76px;
   --look-light-bg: #fbfaf7;
   --look-light-line: #d3cdbf;
   --look-light-felt: #0e3b2e;
   --look-dark-bg: #0b0c0e;
   --look-dark-line: #353a43;
-  --look-dark-felt: #123f31;
+  --look-dark-felt: #18513e;
 }
 
 /* themes: the board themes, each a full set of squares and tints that read on it, fixed in both

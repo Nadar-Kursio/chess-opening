@@ -43,13 +43,32 @@ npm run dev               # http://localhost:3021
 npm test                  # course model against trainer/content (or CONTENT_DIR)
 ```
 
+## Appearance
+
+Settings → Appearance picks the colour scheme (System, Light, Dark), the board and the piece set
+for this browser. They live in the `theme`, `board` and `pieces` cookies (`src/lib/appearance.ts`),
+not the database. A script in the root layout's `<head>` sets `data-theme` (always `light` or `dark`;
+on System it follows the OS, live) and `data-board` on `<html>` before anything paints, and the
+server reads `pieces` so boards render the chosen set. In `tokens.css`, dark values go in
+`:root[data-theme='dark']` blocks and each board theme sets the `--sq-*` tokens on `[data-board]`.
+
 ## Piece images
 
-The pieces are the SVGs in `public/pieces/`. At one device pixel per CSS pixel the browser's
+The pieces are the SVGs in `public/pieces/`: the default set at the top, each other set in its own
+folder (`PIECE_SETS` in `src/lib/pieces.ts`). The logo and the small icons outside boards always use
+the default.
+
+| Set | Folder | Author | Licence |
+| --- | --- | --- | --- |
+| Chessnut (default) | `public/pieces/` | Alexis Luengas, [chessnut-pieces](https://github.com/LexLuengas/chessnut-pieces), as shipped by Lichess | Apache 2.0, `public/pieces/LICENSE.txt` |
+| Classic | `public/pieces/cburnett/` | Colin M.L. Burnett, [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces) | BSD (one of the three licences offered there), `public/pieces/cburnett/LICENSE.txt` |
+| Fantasy | `public/pieces/fantasy/` | Maurizio Monge, [chess-art](https://github.com/maurimo/chess-art), as configured by Lichess | MIT, `public/pieces/fantasy/LICENSE.txt` |
+
+At one device pixel per CSS pixel the browser's
 antialiasing leaves their heavy outlines stair-stepped, so below 2x `Board` and `MiniBoard` draw
-PNGs from `public/pieces/<size>/` instead, at a size 10-33% larger than the piece is drawn: the
+PNGs from a `<size>/` folder beside the SVGs instead, at a size 10-33% larger than the piece is drawn: the
 browser's slight shrink is what smooths the edges (`src/lib/pieces.ts`, `usePieceRaster`). From 2x
-up they keep the SVG. The PNGs are committed; after changing a piece SVG or `PIECE_SIZES`, run
+up they keep the SVG. The PNGs are committed; after changing a piece SVG, a set or `PIECE_SIZES`, run
 `npm run pieces` (sharp, 8x supersampled) and commit what it writes. The small piece icons outside
 boards (logo, coach, side pawns) stay SVG.
 

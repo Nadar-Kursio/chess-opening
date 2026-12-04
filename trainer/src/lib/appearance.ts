@@ -46,7 +46,7 @@ export function resolveTheme(theme: Theme, osDark: boolean): 'light' | 'dark' {
 }
 
 /** The browser chrome around the page: the header's felt green in each scheme (--brand). */
-export const THEME_COLOR = { light: '#0e3b2e', dark: '#123f31' } as const;
+export const THEME_COLOR = { light: '#0e3b2e', dark: '#18513e' } as const;
 
 /* Runs in <head> before anything paints. It reads the cookies itself, so React never owns these
    attributes, and on System it follows the OS while the page is open. */

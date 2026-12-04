@@ -214,7 +214,7 @@ export default function SettingsForm({
           </fieldset>
           <fieldset>
             <legend>Board</legend>
-            <div className="look-options look-options--boards">
+            <div className="look-options look-options--3 look-board-options">
               {BOARDS.map((b) => (
                 <button
                   key={b}
