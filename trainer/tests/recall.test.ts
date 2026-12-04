@@ -164,16 +164,73 @@ test('a run names a shared position by the chapter it replays', () => {
   assert.ok(run.asks.every((a) => a.where?.slug === deep.slug), 'the first move is named by the chapter being replayed');
 });
 
-test('a card is named by a chapter the learner has learned, or by none', () => {
+test('a card is named by a chapter the learner has learned, else by the closest one, with no way in', () => {
   const op = opening('london');
   const [first, second] = op.lines;
   const shared = lineCards(op, second.slug).filter((key) => lineCards(op, first.slug).includes(key));
   assert.ok(shared.length, 'the London chapters share their first moves');
   const runs = buildRuns(shared.map((key) => ({ openingId: op.id, key })), opening, Infinity);
   const onlySecond = byLearned(runs, opening, (id, slug) => id === op.id && slug === second.slug);
-  assert.ok(onlySecond.flatMap((r) => r.asks).every((a) => a.where?.slug === second.slug));
-  const none = byLearned(runs, opening, () => false);
-  assert.ok(none.flatMap((r) => r.asks).every((a) => a.where === null), 'no Rewind into an unlearned chapter');
+  assert.ok(onlySecond.flatMap((r) => r.asks).every((a) => a.where?.slug === second.slug && a.isLearned));
+  const none = byLearned(runs, opening, () => false).flatMap((r) => r.asks);
+  assert.ok(none.every((a) => a.where && !a.isLearned), 'named, but no Rewind into an unlearned chapter');
+  assert.deepEqual(
+    none.map((a) => a.where?.slug),
+    runs.flatMap((r) => r.asks).map((a) => a.where?.slug),
+  );
+});
+
+/** The London with its generated sidelines, as the server reads it. */
+const london: Opening = {
+  ...opening('london'),
+  sidelines: JSON.parse(readFileSync(path.join(ROOT, 'coaching', 'london.json'), 'utf8')).sidelines,
+};
+const withSidelines = (id: string) => (id === london.id ? london : opening(id));
+
+/** The London sideline position a learner meets after 1.d4 c5 2.d5 Nf6, and the one after 1.d4 c5. */
+function benoni() {
+  const op = london;
+  const sideline = op.sidelines!.items.find((s) => s.line && s.line.plies.slice(1, 5).map((p) => p.san).join(' ') === 'd4 c5 d5 Nf6')!;
+  assert.ok(sideline, 'the London has a sideline through 1.d4 c5 2.d5 Nf6');
+  const plies = sideline.line!.plies;
+  return { op, sideline, nf6: positionKey(plies[4]), c5: positionKey(plies[2]) };
+}
+
+test('a card names its variation from the position, before the move it asks', () => {
+  const { op, nf6, c5 } = benoni();
+  const [run] = buildRuns([c5, nf6].map((key) => ({ openingId: op.id, key })), withSidelines, Infinity);
+  assert.deepEqual(
+    run.asks.map((a) => a.variation),
+    [
+      { eco: 'A43', name: 'Benoni Defence: Old Benoni' },
+      { eco: 'A43', name: 'Benoni Defence: Benoni-Indian Defence' },
+    ],
+  );
+  for (const o of openings.values()) {
+    const runs = buildRuns([...courseCards(o)].map((key) => ({ openingId: o.id, key })), opening, Infinity);
+    for (const ask of runs.flatMap((r) => r.asks)) {
+      // The plies start at the starting position, which no opening names.
+      if (ask.at === 0) assert.equal(ask.variation, null);
+      else assert.ok(ask.variation, `${o.id}: ${ask.key} has no variation`);
+    }
+  }
+});
+
+test('a sideline card the learner never learned still names its lesson', () => {
+  // Learned when 1...c5 went 2.d5 Nf6; regenerated, 2...Nf6 belongs to a sideline of its own.
+  const { op, sideline, nf6, c5 } = benoni();
+  const learnedOne = op.sidelines!.items.find((s) => s.line?.start === 1 && positionKey(s.line.plies[2]) === c5)!;
+  assert.ok(learnedOne, 'a sideline leaves at 1...c5');
+  const runs = buildRuns([c5, nf6].map((key) => ({ openingId: op.id, key })), withSidelines, Infinity);
+  const [run] = byLearned(runs, withSidelines, (id, slug) => id === op.id && slug === learnedOne.slug);
+  const [atC5, atNf6] = run.asks;
+  assert.equal(atC5.where?.slug, learnedOne.slug);
+  assert.equal(atC5.isLearned, true);
+  assert.equal(atNf6.where?.slug, sideline.slug);
+  assert.equal(atNf6.where?.name, sideline.line!.name);
+  assert.equal(atNf6.where?.chapter, null);
+  assert.equal(atNf6.isLearned, false, 'no Rewind into the sideline they have not learned');
+  assert.equal(retryRun(run, atNf6).asks[0].where?.slug, sideline.slug, 'the retry names the same lesson');
 });
 
 test('a wrong answer has its board, and only the asked positions carry verdicts', () => {

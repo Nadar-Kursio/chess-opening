@@ -1,6 +1,6 @@
-import { alternativesAt, buildTree, lineBySlug, lineSide, otherTurn, positionKey, toMove, turnOf, yourMoveIndexes, type Tree } from './course.ts';
+import { alternativesAt, buildTree, lineBySlug, lineSide, otherTurn, positionKey, toMove, turnOf, variationOf, yourMoveIndexes, type Tree } from './course.ts';
 import type { FromGame } from './gamePrep.ts';
-import type { Colour, Opening, Ply, Severity, Turn } from './types.ts';
+import type { Colour, Opening, Ply, Severity, Turn, Variation } from './types.ts';
 
 /* Recall, as rounds of runs. A card is a position where the learner has a move to find; a run
    replays the moves that lead to one or more due cards and asks each in turn, so a move is
@@ -52,7 +52,12 @@ export interface Ask {
   alternatives: YourAlternative[];
   /** The learner's own game that left the course here, newest first. */
   game?: FromGame;
+  /** The lesson that teaches the position: one the learner has learned where there is one, else the closest. */
   where: Where | null;
+  /** Whether the learner has learned `where`: Rewind only ever opens a lesson they have. */
+  isLearned: boolean;
+  /** The opening variation the position is in, named before the move so it never gives the answer away. */
+  variation: Variation | null;
   /** Every other legal move from here, by from+to; filled in by the page (recallMoves.ts). */
   wrong?: Record<string, WrongMove>;
 }
@@ -325,6 +330,8 @@ function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[]): R
       also: taught.filter((e) => e.from + e.to !== next.from! + next.to!).map((e) => ({ move: e.from + e.to, num: e.num })),
       alternatives: p.alternatives.get(s.key) ?? [],
       where: met.find((w) => w.slug === runLine) ?? met[0] ?? null,
+      isLearned: false,
+      variation: variationOf(op, p.tree.nodes[s.key].nm),
     };
   });
   // Only an asked position's verdicts are read, and they are most of a run's weight.
@@ -375,13 +382,21 @@ export function judgeTry(misses: number, hit: boolean, retry: boolean): { grade:
 /**
  * Names each card by a lesson the learner has learned, the one that put it in their deck. Finishing
  * Learn adds every move of its chapter to Recall, so Rewind must never open a chapter they haven't
- * learned, even when that chapter meets the position first.
+ * learned, even when that chapter meets the position first. With none learned (the sideline that
+ * taught it has since been regenerated to teach another move), the closest lesson still names the
+ * card, without a way in.
  */
 export function byLearned(runs: Run[], opening: (id: string) => Opening, learned: (openingId: string, slug: string) => boolean): Run[] {
   return runs.map((run) => {
     const { where } = pathsFor(opening(run.openingId), run.side === 'w' ? 'white' : 'black');
-    const isLearned = (w: Where | null | undefined) => !!w && learned(run.openingId, w.slug);
-    return { ...run, asks: run.asks.map((a) => (isLearned(a.where) ? a : { ...a, where: where.get(a.key)?.find(isLearned) ?? null })) };
+    const isLearned = (w: Where) => learned(run.openingId, w.slug);
+    return {
+      ...run,
+      asks: run.asks.map((a) => {
+        const learnedWhere = a.where && isLearned(a.where) ? a.where : where.get(a.key)?.find(isLearned);
+        return learnedWhere ? { ...a, where: learnedWhere, isLearned: true } : { ...a, isLearned: false };
+      }),
+    };
   });
 }
 

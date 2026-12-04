@@ -1,4 +1,4 @@
-import type { Branch, Colour, Line, Opening, Ply, Severity, Tier, Turn } from './types';
+import type { Branch, Colour, Line, Opening, Ply, Severity, Tier, Turn, Variation } from './types';
 
 /* The course model, derived from the compiled opening alone: chapters, the steps through each,
    quiz questions and the move tree free practice walks. Pure, so tests/course.test.ts can drive
@@ -27,6 +27,12 @@ export function toMove(p: Ply): Turn {
 /** A position, independent of the move order that reached it. */
 export function positionKey(p: Ply) {
   return p.fen + toMove(p);
+}
+
+/** The variation a position is in, by the `nm` the build gave its ply. */
+export function variationOf(op: Opening, nm: number | undefined): Variation | null {
+  const named = nm === undefined ? undefined : op.names?.[nm];
+  return named ? { eco: named[0], name: named[1] } : null;
 }
 
 /** The chair a line is taught from: its own `side`, else the opening's. */
@@ -334,6 +340,7 @@ export interface TreeNode {
   mate?: number;
   mark?: Ply['mark'];
   verdicts?: Ply['verdicts'];
+  nm?: number;
   moves: TreeEdge[];
 }
 
@@ -369,6 +376,7 @@ export function buildTree(op: Opening, side: Colour): Tree {
       mate: p.mate,
       mark: p.mark,
       verdicts: p.verdicts,
+      nm: p.nm,
       moves: [],
     };
     return key;

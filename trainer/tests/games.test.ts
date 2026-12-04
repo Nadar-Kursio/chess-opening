@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Chess } from 'chess.js';
-import { buildTree, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
+import { buildTree, lineSide, positionKey, toMove, turnOf, variationOf } from '../src/lib/course.ts';
 import {
   bareSan,
   buildReport,
@@ -217,6 +217,15 @@ test('another move order into the course is a detour, not an exit', () => {
   // Starting off 1.Nf3 and never reaching a London position stays out.
   const elsewhere = ['Nf3', 'd5', 'g3', 'Nf6', 'Bg2'];
   assert.equal(matchGame([london], new Set(['london']), 'white', elsewhere, replay(elsewhere)), null);
+});
+
+test('a game report names the variation the course followed the game into', () => {
+  // The London sideline 2...Nf6 is met with 3.Nc3; this game went 3.a3.
+  const moves = ['d4', 'c5', 'd5', 'Nf6', 'a3', 'e6'];
+  const w = walkCourse(london, 'white', moves, replay(moves));
+  assert.equal(w.outcome, 'you');
+  const plies = walkPlies(london, w);
+  assert.deepEqual(variationOf(london, plies.findLast((p) => p.nm !== undefined)?.nm), { eco: 'A43', name: 'Benoni Defence: Benoni-Indian Defence' });
 });
 
 test('matching picks the colour played, prefers studied courses and ignores other first moves', () => {

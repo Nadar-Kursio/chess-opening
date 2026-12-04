@@ -36,6 +36,14 @@ export interface Ply {
   mark?: Mark;
   /** Every legal move from this position, scored ahead of time by from+to. */
   verdicts?: Record<string, MoveScore>;
+  /** Index into the opening's `names`: the variation this position is in. */
+  nm?: number;
+}
+
+/** An opening variation as Lichess's chess-openings dataset names it. */
+export interface Variation {
+  eco: string;
+  name: string;
 }
 
 /** A legal move as the engine sees it: SAN, White's score, g(ood), i(naccuracy) or b(lunder), mate distance. */
@@ -149,6 +157,8 @@ export interface Opening {
   traps?: CourseTrap[];
   /** On a trap course: the repertoire courses it happens in. */
   partOf?: string[];
+  /** The variations its positions are in, as [eco, name], indexed by a ply's `nm`. */
+  names?: [eco: string, name: string][];
 }
 
 /** A trap course seen from a repertoire course: set it when played from the same side, else watch for it. */

@@ -10,7 +10,7 @@ import { verdictOf, verdictWords } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
 import { play, type SoundSet } from '@/lib/sound';
-import type { Severity } from '@/lib/types';
+import type { Severity, Variation } from '@/lib/types';
 import { Coach, CoachAvatar, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
 import { MoveTape, SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
@@ -46,6 +46,8 @@ interface Answer {
   num: string;
   hit: boolean;
   where: Where | null;
+  isLearned: boolean;
+  variation: Variation | null;
   graded?: Graded | null;
 }
 
@@ -88,9 +90,7 @@ function badgeFor(g: Graded | null) {
 /** "the London System", and "the Elephant Trap" rather than "the The Elephant Trap". */
 const theCourse = (name: string) => (name.startsWith('The ') ? `the ${name.slice(4)}` : `the ${name}`);
 
-export const whereText = (w: Where) => (w.chapter ? `Chapter ${w.chapter}: ${w.name}` : `Sideline: ${w.name}`);
-
-/** Each run opens with the course it comes from. */
+/** Each run opens with the course it comes from, and the variation it replays as of its first question. */
 function opening(run: Queued): Omit<Msg, 'id'> {
   if (run.retry) {
     const where = run.asks[0].where;
@@ -100,13 +100,18 @@ function opening(run: Queued): Omit<Msg, 'id'> {
       text: `The move you missed in ${theCourse(run.course)}${where ? `, in ${where.chapter ? `chapter ${where.chapter}, ` : 'the sideline '}“${where.name}”` : ''}.`,
     };
   }
+  const { variation, where } = run.asks[0];
+  const place = variation
+    ? `${variation.name} (${variation.eco})${where ? `, ${where.chapter ? `chapter ${where.chapter}` : 'a sideline'}` : ''}. `
+    : '';
   return {
     kind: 'intro',
     title: run.course,
     text:
-      run.asks.length > 1
+      place +
+      (run.asks.length > 1
         ? `${run.asks.length} moves to find in this line. You play ${colourName(run.side)}.`
-        : `Find your move. You play ${colourName(run.side)}.`,
+        : `Find your move. You play ${colourName(run.side)}.`),
   };
 }
 
@@ -165,7 +170,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
         ]
       : played,
   );
-  const rewind = ask?.where && run ? { href: learnHref(run.openingId, ask.where), label: 'Rewind in Learn' } : undefined;
+  const rewind = ask?.where && ask.isLearned && run ? { href: learnHref(run.openingId, ask.where), label: 'Rewind in Learn' } : undefined;
 
   // The replay: the line plays itself up to the next question.
   useEffect(() => {
@@ -261,7 +266,15 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   /** Saves a first attempt and tags the coach's message with when the move comes back. */
   const grade = (hit: boolean, msgId: number) => {
     if (!run || !ask || !expected) return;
-    const answer: Answer = { openingId: run.openingId, course: run.course, num: expected.num, hit, where: ask.where };
+    const answer: Answer = {
+      openingId: run.openingId,
+      course: run.course,
+      num: expected.num,
+      hit,
+      where: ask.where,
+      isLearned: ask.isLearned,
+      variation: ask.variation,
+    };
     setAnswers((list) => [...list, answer]);
     const ms = Math.round(performance.now() - askedAt.current);
     saveGrade({ openingId: run.openingId, key: ask.key, hit, ms }, (state) => {
@@ -504,10 +517,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
               <CoachAvatar />
               <Combo combo={combo} />
             </div>
-            <p className="recall-where">
-              <b>{run.course}</b>
-              {ask?.where ? <span>{whereText(ask.where)}</span> : null}
-            </p>
+            <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
                 From your game vs {ask.game.opponent}, move {ask.game.move}
@@ -520,6 +530,29 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       }
       footer={footer}
     />
+  );
+}
+
+/** Where a card is from: the course, the opening variation the position is in, and the lesson that teaches it,
+    tagged so a chapter of the course and a sideline off it never read alike. */
+function Place({ course, variation, where }: { course: string; variation: Variation | null; where: Where | null }) {
+  return (
+    <div className="recall-place">
+      <span className="recall-place__course">{course}</span>
+      {variation ? (
+        <span className="recall-place__variation">
+          {variation.name} <span className="eco">{variation.eco}</span>
+        </span>
+      ) : null}
+      {where ? (
+        <span className="recall-place__lesson">
+          <span className={`chip recall-place__tag recall-place__tag--${where.chapter ? 'chapter' : 'sideline'}`}>
+            {where.chapter ? `Chapter ${where.chapter}` : 'Sideline'}
+          </span>
+          <span>{where.name}</span>
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -573,11 +606,11 @@ function Summary({ answers, best }: { answers: Answer[]; best: number }) {
           <ul>
             {missed.map((a, i) => (
               <li key={i}>
-                <span>
-                  <b>{a.num}</b> <span className="muted">· {a.course}</span>
-                  {a.where ? <span className="recap__where">{whereText(a.where)}</span> : null}
-                </span>
-                {a.where ? (
+                <div className="recap__card">
+                  <b>{a.num}</b>
+                  <Place course={a.course} variation={a.variation} where={a.where} />
+                </div>
+                {a.where && a.isLearned ? (
                   <Link className="btn btn--secondary btn--sm recap__rewind" href={learnHref(a.openingId, a.where)}>
                     Rewind in Learn
                   </Link>

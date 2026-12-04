@@ -10,6 +10,7 @@ import {
   punishQuestions,
   sidesTaught,
   stepDone,
+  variationOf,
   type StepKind,
 } from '@/lib/course';
 import { courseMemory, endOfDay, syncDeck } from '@/lib/cards';
@@ -380,7 +381,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
           moments={sidelines.moments}
           coverage={sidelines.coverage}
           // The lessons stay on the server: the page only needs what the rows show.
-          items={sidelines.items.map(({ line: _line, ...row }) => row)}
+          items={sidelines.items.map(({ line, ...row }) => ({ ...row, variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null }))}
           chapters={chs.map((ch) => ({ slug: ch.slug, name: ch.name, index: ch.index }))}
           learned={[...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug)}
           drilled={[...byLine.values()].filter((l) => l.drilled_at).map((l) => l.line_slug)}

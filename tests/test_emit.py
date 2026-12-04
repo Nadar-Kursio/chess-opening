@@ -16,7 +16,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from build import EVALS, PORTED, emit_files, opponent_keys
+from build import EVALS, PORTED, emit_files, opponent_keys, position_key
 from engine.marks import MARKS
 from content.openings import ORDER
 from content.sections import SECTIONS
@@ -343,6 +343,40 @@ class TestEmit(unittest.TestCase):
                 self.assertNotEqual(piece, ".", f"{name}: {a['num']}")
                 self.assertEqual(piece.isupper(), key[-1] == "w", f"{name}: {a['num']} moves the side to play")
                 self.assertIsInstance(a["ev"], int, name)
+
+    # ---- opening names: Lichess's, by position ----
+
+    def test_every_position_after_the_first_move_is_named_from_the_dataset(self):
+        """`nm` indexes the course's `names`, and every course position past the starting one has
+        a name: an unnamed one takes the deepest named one before it, and every first move is named."""
+        for summary in self.catalog["openings"]:
+            op_id = summary["id"]
+            op = self.files[f"openings/{op_id}.json"]
+            names = op["names"]
+            for eco, name in names:
+                self.assertRegex(eco, r"^[A-E]\d\d$", op_id)
+                self.assertNotIn("Defense", name, op_id)
+            sidelines = self.files.get(f"coaching/{op_id}.json", {}).get("sidelines", {}).get("items", [])
+            walks = [p for line in op["lines"] for p in line["plies"]]
+            walks += [p for s in op.get("branchsets", []) for br in s for p in br["plies"]]
+            walks += [p for it in sidelines if it.get("line") for p in it["line"]["plies"]]
+            by_key = {}
+            for p in walks:
+                if not p["san"]:
+                    self.assertNotIn("nm", p, op_id)
+                    continue
+                self.assertIn(p["nm"], range(len(names)), f"{op_id}: {p['num']}")
+                self.assertEqual(by_key.setdefault(position_key(p), p["nm"]), p["nm"],
+                                 f"{op_id}: {p['num']} is named two ways")
+
+    def test_the_london_names_its_benoni_sideline(self):
+        """1.d4 c5 2.d5 Nf6 is a London sideline; the card must say which opening Black chose."""
+        op = self.files["openings/london.json"]
+        items = self.files["coaching/london.json"]["sidelines"]["items"]
+        line = next(it["line"] for it in items if it.get("line")
+                    and [p["san"] for p in it["line"]["plies"][1:5]] == ["d4", "c5", "d5", "Nf6"])
+        self.assertEqual(op["names"][line["plies"][4]["nm"]], ["A43", "Benoni Defence: Benoni-Indian Defence"])
+        self.assertEqual(op["names"][line["plies"][2]["nm"]], ["A43", "Benoni Defence: Old Benoni"])
 
 
 if __name__ == "__main__":

@@ -7,12 +7,13 @@ import { Check, Trap } from '@/components/ui/icons';
 import { turnOf } from '@/lib/course';
 import { evalText } from '@/lib/engineView';
 import { trapTitle } from '@/lib/traps';
-import type { Colour, CourseTrap, Sideline, SidelineKind, Sidelines as SidelineData } from '@/lib/types';
+import type { Colour, CourseTrap, Sideline, SidelineKind, Sidelines as SidelineData, Variation } from '@/lib/types';
 
 /* Where club players leave the chapters, and what to do then. Optional, so it stays out of the
    course's progress: most replies only need "keep your setup", and the few that need more say so. */
 
-type Row = Omit<Sideline, 'line'>;
+/** The opening the sideline's move turns the game into, from the lesson the server keeps. */
+type Row = Omit<Sideline, 'line'> & { variation: Variation | null };
 type TrapNames = Record<string, Pick<CourseTrap, 'name' | 'group'>>;
 
 const KIND_LABEL: Record<SidelineKind, string> = {
@@ -268,6 +269,11 @@ function Detail({
         {s.num}
         <span className={`chip chip--${s.kind}`}>{KIND_LABEL[s.kind]}</span>
       </div>
+      {s.variation ? (
+        <span className="sideline-detail__variation">
+          {s.variation.name} <span className="eco">{s.variation.eco}</span>
+        </span>
+      ) : null}
       {s.name ? <span className="muted small">{s.name}</span> : null}
       <p className="sideline-detail__note" dangerouslySetInnerHTML={{ __html: s.note }} />
       <span className="muted small">
