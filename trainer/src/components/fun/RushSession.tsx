@@ -222,7 +222,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
       }));
       setGain({ n: points, key: run.answers.length });
       setPlayed(hit.step);
-      setFlash({ sq: to, kind: 'good' });
+      setFlash({ sq: to, from, kind: 'good' });
       setTone('good');
       setPhase('shown');
       later(NEXT_MS, next);
@@ -232,7 +232,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
     const main = pos.accept.find((a) => a.uci === pos.answer.uci) ?? pos.accept[0];
     play('bad', sound);
     setRun((r) => ({ ...r, combo: 0, strikes, answers: [...r.answers, { ...answer, hit: false }] }));
-    setFlash({ sq: to, kind: 'bad' });
+    setFlash({ sq: to, from, kind: 'bad', bounce: true });
     setArrows([{ from: main.step.from!, to: main.step.to!, kind: 'hint' }]);
     setTone('bad');
     setPhase('shown');
@@ -302,7 +302,9 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
       title={`Opening Rush · ${title}`}
       progress={left / RUN_MS}
       counter={clock(left)}
+      combo={phase === 'ready' ? undefined : { now: run.combo, best: run.bestCombo }}
       tone={tone}
+      grade={tone === 'good' ? 'correct' : tone === 'bad' ? 'wrong' : null}
       cheer={phase === 'over' ? (ending === 'time' && found > 0 ? 'good' : 'mixed') : undefined}
       board={
         <div className="rush-board">
@@ -347,6 +349,8 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
 
 function Scoreboard({ run, left, gain }: { run: RunState; left: number; gain: { n: number; key: number } | null }) {
   const mult = multiplier(run.combo);
+  // The run the next multiplier needs: the header already counts the one so far.
+  const nextAt = Array.from({ length: 20 }, (_, i) => i + 1).find((n) => multiplier(n) > mult);
   return (
     <section className="rush-panel" aria-label="Score">
       <div className="rush-panel__row">
@@ -377,13 +381,9 @@ function Scoreboard({ run, left, gain }: { run: RunState; left: number; gain: { 
         </span>
         <span className={`rush-mult rush-mult--${mult}`} aria-label={`Points times ${mult}`}>
           <b key={mult}>×{mult}</b>
-          {run.combo >= 2 ? (
-            <span className="rush-mult__combo">
-              <Flame size={14} /> {run.combo} in a row
-            </span>
-          ) : (
-            <span className="rush-mult__combo">5 in a row for ×2</span>
-          )}
+          <span className="rush-mult__combo">
+            <Flame size={14} /> {nextAt ? `${nextAt} in a row for ×${multiplier(nextAt)}` : 'Top multiplier'}
+          </span>
         </span>
       </div>
       <ol className="rush-trail" aria-label="Answers so far">

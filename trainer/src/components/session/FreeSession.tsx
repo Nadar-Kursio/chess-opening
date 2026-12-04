@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { colourName, otherTurn, type Tree, type TreeEdge } from '@/lib/course';
-import { verdictOf, verdictWords } from '@/lib/engineView';
+import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
+import { useCombo } from './Combo';
 import { MoveTape, SessionBoard, useMoveReview } from './SessionBoard';
 import { useFlip } from './useFlip';
-import { Coach, CoachAvatar, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
+import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
 
 /* Free practice: the opponent picks any reply the course knows — main lines more often, the
    authored deviations sometimes — and the learner answers from the whole repertoire. Nothing is
@@ -54,6 +55,8 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
   ]);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const combo = useCombo();
   const [wrongHere, setWrongHere] = useState(0);
   const [over, setOver] = useState(false);
   const [tally, setTally] = useState({ correct: 0, wrong: 0, hints: 0 });
@@ -96,6 +99,7 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       const e = choose(node.moves);
       play(node.fen[sqIndex(e.to)] !== '.' ? 'capture' : 'move', sound);
       setFlash(null);
+      setGrade(null);
       setTone('idle');
       setPath((steps) => [...steps, { key: e.next, san: e.san }]);
       say({
@@ -117,7 +121,10 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       positions.current.set(key, wrongHere === 0);
       setTally((t) => ({ ...t, correct: t.correct + 1 }));
       play(node.fen[sqIndex(to)] !== '.' ? 'capture' : 'move', sound);
-      setFlash({ sq: to, kind: 'good' });
+      play('good', sound);
+      if (wrongHere === 0) combo.hit();
+      setFlash({ sq: to, from, kind: 'good' });
+      setGrade('correct');
       setTone('good');
       say({ kind: 'yours', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
       setWrongHere(0);
@@ -125,11 +132,14 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       return;
     }
     const verdict = verdictOf(node, from, to);
-    const words = verdict && verdictWords(verdict, node, node.moves[0]?.num ?? '');
+    const main = node.moves.reduce<TreeEdge | null>((b, e) => (!b || e.w > b.w ? e : b), null);
+    const words = verdict && verdictWords(verdict, node, node.moves[0]?.num ?? '', main && { from: main.from, to: main.to });
     const fine = verdict?.sev === 'good';
     play('bad', sound);
-    setFlash({ sq: to, kind: fine ? 'hint' : 'bad', verdict });
+    setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
+    setGrade(gradeOf(verdict));
     setTone(fine ? 'info' : 'bad');
+    combo.miss();
     if (wrongHere === 0) setTally((t) => ({ ...t, wrong: t.wrong + 1 }));
     setWrongHere((n) => n + 1);
     say({
@@ -146,6 +156,7 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
     setOver(false);
     setWrongHere(0);
     setTone('idle');
+    setGrade(null);
     setFlash(null);
     setMsgs([make({ kind: 'intro', title: `Game ${games + 2}`, text: 'New game. Maybe a different line this time.' })]);
     setPath([{ key: tree.root, san: '' }]);
@@ -164,7 +175,9 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       title={title}
       progress={over ? 1 : Math.min(0.95, tally.correct / 12)}
       counter={`${tally.correct} ✓`}
+      combo={combo.count}
       tone={tone}
+      grade={over ? null : grade}
       board={
         <SessionBoard
           review={review}
@@ -179,8 +192,18 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       }
       side={
         <>
-          <CoachAvatar />
-          <Coach msgs={msgs} />
+          <Coach
+            msgs={msgs}
+            pill={
+              grade
+                ? { tone: grade, label: GRADE_LABEL[grade] }
+                : over
+                  ? { tone: 'done', label: 'Game over' }
+                  : yourTurn
+                    ? { tone: 'turn', label: 'Your move' }
+                    : { tone: 'wait', label: 'Opponent to move' }
+            }
+          />
           <MoveTape review={review} marks={engineView} />
         </>
       }
@@ -188,7 +211,7 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
         <>
           <div className="foot__text">
             <strong>
-              {over ? 'Game over' : tone === 'good' ? 'Good' : tone === 'bad' ? 'Not quite' : yourTurn ? 'Your move' : 'Opponent to move…'}
+              {over ? 'Game over' : tone === 'good' ? 'Good' : grade ? GRADE_LABEL[grade] : yourTurn ? 'Your move' : 'Opponent to move…'}
             </strong>
             <span>
               {tally.correct} right · {tally.wrong} wrong this game
@@ -198,9 +221,23 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
             <Link className="btn btn--ghost" href={closeHref} onClick={() => !over && save(tally)}>
               Finish
             </Link>
-            <button type="button" className={over ? 'btn btn--primary' : 'btn btn--ghost'} onClick={newGame}>
-              New game
-            </button>
+            {grade && grade !== 'correct' && !over ? (
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  setFlash(null);
+                  setGrade(null);
+                  setTone('idle');
+                }}
+              >
+                Try again
+              </button>
+            ) : (
+              <button type="button" className={over ? 'btn btn--primary' : 'btn btn--ghost'} onClick={newGame}>
+                New game
+              </button>
+            )}
           </div>
         </>
       }

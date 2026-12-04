@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { yourMoveIndexes } from '../src/lib/course.ts';
-import { evalBarText, evalShare, evalText, hasScores, verdictOf, verdictWords } from '../src/lib/engineView.ts';
+import { GRADE_LABEL, evalBarText, evalShare, evalText, gradeOf, hasScores, verdictOf, verdictWords } from '../src/lib/engineView.ts';
 import { courseCards } from '../src/lib/recall.ts';
 import type { Catalog, Line, Opening, Ply } from '../src/lib/types.ts';
 
@@ -70,6 +70,28 @@ test('verdictWords never names the course move', () => {
   const good = verdictWords(verdictOf(position, 'd1', 'b3')!, position, '6.Nf3');
   assert.equal(good.title, '6.Qb3 is a good move too');
   assert.doesNotMatch(good.text, /Nf3/);
+});
+
+test('verdictWords sets the course move\'s score beside the move, and names it only when asked to', () => {
+  const course = { from: 'd1', to: 'b3' };
+  const bad = verdictWords(verdictOf(position, 'b1', 'd2')!, position, '6.Qb3', course);
+  assert.equal(bad.text, 'The engine has it at −0.69, against +0.21 for the course move.');
+  const named = verdictWords(verdictOf(position, 'f4', 'b8')!, position, '6.Qb3', { ...course, num: '6.Qb3' });
+  assert.equal(named.text, 'The engine has it at −9.00, against +0.21 for 6.Qb3.');
+  const fine = verdictWords(verdictOf(position, 'a1', 'a1')!, position, '6.Qb3', course);
+  assert.match(fine.text, /^The engine has it at M2, against \+0\.21 for the course move\./);
+  // A course move the search has no score for falls back to the position's own.
+  const unscored = verdictWords(verdictOf(position, 'b1', 'd2')!, position, '6.Qb3', { from: 'h1', to: 'h8' });
+  assert.equal(unscored.text, 'That takes the score from +0.21 to −0.69.');
+});
+
+test('a tried move is graded by its shipped band, and plainly without one', () => {
+  assert.equal(gradeOf(verdictOf(position, 'd1', 'b3')), 'fine');
+  assert.equal(gradeOf(verdictOf(position, 'b1', 'd2')), 'inaccuracy');
+  assert.equal(gradeOf(verdictOf(position, 'f4', 'b8')), 'blunder');
+  assert.equal(gradeOf(verdictOf(position, 'b1', 'd2', 'playable')), 'fine');
+  assert.equal(gradeOf(null), 'wrong');
+  assert.equal(GRADE_LABEL.wrong, 'Not the course move');
 });
 
 test('a sideline only asks the moves after it leaves the chapter', () => {

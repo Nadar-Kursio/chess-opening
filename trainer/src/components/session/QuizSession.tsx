@@ -8,8 +8,10 @@ import { QUEUED_NOTE, saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Turn } from '@/lib/types';
 import { useFlip } from './useFlip';
-import { verdictOf, verdictWords } from '@/lib/engineView';
-import { Coach, CoachAvatar, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
+import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
+import { useCombo } from './Combo';
+import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
+import { squareIndex } from './LineSession';
 import { SessionBoard, useMoveReview } from './SessionBoard';
 
 /* Questions one at a time: the board plays the opponent's move in, the learner answers. Used by a
@@ -66,6 +68,8 @@ function Run({
   const [solved, setSolved] = useState(false);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const combo = useCombo();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [score, setScore] = useState({ first: 0, wrong: 0 });
   const [done, setDone] = useState<null | { passed: boolean | null; pct: number; queued?: boolean }>(null);
@@ -97,7 +101,7 @@ function Run({
     if (!q.before) return;
     const t = setTimeout(() => {
       setShown('position');
-      play('move', sound);
+      play(q.position.from && q.before?.fen[squareIndex(q.position.to!)] !== '.' ? 'capture' : 'move', sound);
     }, 650);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,7 +118,10 @@ function Run({
       setScore((s) => ({ ...s, first: s.first + (first ? 1 : 0) }));
       setSolved(true);
       setTone('good');
-      setFlash({ sq: to, kind: 'good' });
+      setGrade('correct');
+      setFlash({ sq: to, from, kind: 'good' });
+      if (first) combo.hit();
+      play(q.position.fen[squareIndex(to)] !== '.' ? 'capture' : 'move', sound);
       play('good', sound);
       setMsgs((list) => [
         ...list,
@@ -127,7 +134,9 @@ function Run({
     }
     const yours = q.also?.find((m) => m.from === from && m.to === to);
     if (yours) {
-      setFlash({ sq: to, kind: 'hint' });
+      play('bad', sound);
+      setFlash({ sq: to, from, kind: 'fine', bounce: true });
+      setGrade('repertoire');
       setTone('info');
       setMsgs((list) => [
         ...list,
@@ -140,11 +149,13 @@ function Run({
       return;
     }
     const verdict = verdictOf(q.position, from, to);
-    const words = verdict && verdictWords(verdict, q.position, q.answer.num);
+    const words = verdict && verdictWords(verdict, q.position, q.answer.num, q.answer.from && q.answer.to ? { from: q.answer.from, to: q.answer.to } : null);
     const fine = verdict?.sev === 'good';
     play('bad', sound);
-    setFlash({ sq: to, kind: fine ? 'hint' : 'bad', verdict });
+    setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
+    setGrade(gradeOf(verdict));
     setTone(fine ? 'info' : 'bad');
+    combo.miss();
     if (attempts === 0) setScore((s) => ({ ...s, wrong: s.wrong + 1 }));
     setAttempts((a) => a + 1);
     setMsgs((list) => [
@@ -163,6 +174,7 @@ function Run({
       setAttempts(0);
       setSolved(false);
       setTone('idle');
+      setGrade(null);
       setFlash(null);
       return;
     }
@@ -207,6 +219,17 @@ function Run({
       ? [{ from: q.answer.from, to: q.answer.to, kind: 'hint' }]
       : [];
 
+  const tryAgain = () => {
+    setFlash(null);
+    setGrade(null);
+    setTone('idle');
+  };
+  const pill = grade
+    ? { tone: grade, label: GRADE_LABEL[grade] }
+    : shown === 'position'
+      ? { tone: 'turn' as const, label: 'Your move' }
+      : { tone: 'wait' as const, label: 'Their move' };
+
   const footer = done ? (
     <>
       <div className="foot__text">
@@ -233,12 +256,26 @@ function Run({
   ) : (
     <>
       <div className="foot__text">
-        <strong>{solved ? (attempts === 0 ? 'Correct!' : 'Got there') : tone === 'bad' ? 'Not quite' : 'Your move'}</strong>
-        <span>{solved ? `Question ${index + 1} of ${total}` : q.kind === 'deviation' ? q.prompt : 'From memory.'}</span>
+        <strong>{solved ? (attempts === 0 ? 'Correct!' : 'Got there') : grade ? GRADE_LABEL[grade] : 'Your move'}</strong>
+        <span>
+          {solved
+            ? `Question ${index + 1} of ${total}`
+            : grade
+              ? attempts >= 2
+                ? `Follow the arrow: ${q.answer.num}`
+                : 'Have another look.'
+              : q.kind === 'deviation'
+                ? q.prompt
+                : 'From memory.'}
+        </span>
       </div>
       {solved ? (
         <button type="button" className="btn btn--primary" onClick={advance}>
           {index + 1 < total ? 'Continue' : 'Finish'}
+        </button>
+      ) : grade ? (
+        <button type="button" className="btn btn--primary" onClick={tryAgain}>
+          Try again
         </button>
       ) : null}
     </>
@@ -251,7 +288,9 @@ function Run({
       title={title}
       progress={(index + (solved ? 1 : 0)) / total}
       counter={`${index + 1}/${total}`}
+      combo={combo.count}
       tone={tone}
+      grade={done ? null : grade}
       cheer={done ? (done.pct >= 80 ? 'good' : 'mixed') : undefined}
       board={
         <SessionBoard
@@ -267,9 +306,8 @@ function Run({
       }
       side={
         <>
-          <CoachAvatar />
           {q.sev ? <span className={`chip chip--${q.sev}`}>{SEV_LABEL[q.sev]}</span> : null}
-          <Coach msgs={msgs} />
+          <Coach msgs={msgs} pill={pill} />
         </>
       }
       footer={footer}

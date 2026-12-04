@@ -312,7 +312,6 @@
   --mascot-pick-min: 140px;
   --mascot-bubble-max: 260px;
   --mascot-share: 1080px;
-  --mascot-sheet-max: 92vh;
   --levelup-width: 360px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -470,4 +469,52 @@
   --sq-dark: #56657a;
   --sq-last: rgba(75, 227, 162, 0.5);
   --sq-pick: rgba(11, 12, 14, 0.4);
+}
+
+/* home: the Clubhouse header, the Today band, course covers and the trap shelf */
+:root {
+  --brand-mark: 36px;
+  --home-display: clamp(28px, 4vw, 50px);
+  --home-board: 380px;
+  --home-plan-icon: 40px;
+  --home-cover-min: 260px;
+  --home-cover-field: 128px;
+  --home-cover-glyph: 148px;
+  --home-ring: 56px;
+  --home-pulse-ring: 48px;
+  --home-pick-min: 260px;
+  --home-pick-swatch: 56px;
+  --home-shelf-min: 156px;
+  --home-shelf-glyph: 34px;
+  --home-bar: 6px;
+  --home-bar-taught-mix: 35%;
+  --home-quest-check: 20px;
+  /* the cream that sits on the felt: the active nav pill and the band's soft lines */
+  --brand-pill: #f3efe4;
+  --brand-pill-ink: #0e3b2e;
+  --brand-band-board: 0 18px 40px rgba(0, 0, 0, 0.35);
+  --cover-ring-track: #eeeae1;
+}
+
+:root[data-theme='dark'] {
+  --brand-pill: #e8e3d4;
+  --brand-pill-ink: #0b2c22;
+  --cover-ring-track: #252930;
+}
+
+/* move feedback: the board's motion on a move, the coach's current message, the combo meter and the
+   phone's feedback sheet */
+:root {
+  --shake: 5px;
+  --land-pop: 1.12;
+  --coach-face: 52px;
+  --coach-face-sm: 36px;
+  --sheet-edge: 3px;
+  --sheet-shadow: 0 -10px 24px rgba(14, 59, 46, 0.12);
+  --combo-hot-ink: #14161a;
+  --combo-pulse: 10px;
+}
+
+:root[data-theme='dark'] {
+  --sheet-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
 }
