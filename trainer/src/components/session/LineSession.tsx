@@ -355,10 +355,11 @@ function Run({
     setTone('idle');
   };
 
-  // Learn reveals the coming move's reason before it's played: that's the lesson.
+  // Learn reveals the coming move's reason before it's played: that's the lesson. A wrong try's
+  // verdict takes its place until the move is played.
   const prompt =
-    mode === 'learn' && yourTurn
-      ? { kind: 'yours' as const, title: `Your move: ${expected.num}`, html: expected.note, clip: `p${ply + 1}` }
+    mode === 'learn' && yourTurn && !grade
+      ? { kind: 'yours' as const, title: expected.num, html: expected.note, clip: `p${ply + 1}` }
       : null;
   const pill = grade
     ? { tone: grade, label: GRADE_LABEL[grade] }
@@ -396,7 +397,9 @@ function Run({
         <span>
           {yourTurn
             ? mode === 'learn'
-              ? `${grade ? 'Follow the arrow: ' : ''}Play ${expected.num}`
+              ? grade
+                ? `Follow the arrow: ${expected.num}`
+                : `Play ${expected.num}`
               : showAnswer
                 ? `Follow the arrow: ${expected.num}`
                 : grade

@@ -107,9 +107,10 @@ export function SessionBoard({
 
   const scored = verdict ?? (engine?.upTo !== undefined ? review.history[Math.min(review.at, engine.upTo)] : shown);
   const hasScore = !!engine && (!!verdict || !engine.hidden) && scored?.ev !== undefined;
-  // A tried move the board doesn't keep is left as an arrow once its piece has gone home.
+  // A wrong move the board doesn't keep is left as an arrow once its piece has gone home.
   const played = !!verdict && shown.from === verdict.from && shown.to === verdict.to;
-  const tried: BoardArrow[] = verdict && !played ? [{ from: verdict.from, to: verdict.to, kind: verdict.sev === 'good' ? 'good' : 'bad' }] : [];
+  // A sound one is left to its lit squares: an arrow there would read as the answer.
+  const tried: BoardArrow[] = verdict && !played && verdict.sev !== 'good' ? [{ from: verdict.from, to: verdict.to, kind: 'bad' }] : [];
   const mark: BoardBadge | null =
     engine && !engine.hidden && shown.mark && shown.to ? { sq: shown.to, glyph: MARK_GLYPH[shown.mark], mark: shown.mark } : null;
   // The move just tried carries its grade; a right move the engine marks brilliant or great keeps that mark.
