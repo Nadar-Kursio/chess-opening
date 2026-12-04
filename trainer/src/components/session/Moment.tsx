@@ -134,9 +134,12 @@ export function Moment({
 
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
 
+  // Another go reads XP as it starts, so it waits for this run's save or the next end screen counts it twice.
+  const saving = end.status === 'saving';
   const act = (a: EndAction) => {
-    if (a.onClick) a.onClick();
-    else if (a.reload) window.location.href = a.href!;
+    if (a.onClick) {
+      if (!saving) a.onClick();
+    } else if (a.reload) window.location.href = a.href!;
     else router.push(a.href!);
   };
   usePrimaryKey(() => act(end.primary));
@@ -148,7 +151,7 @@ export function Moment({
       : end.status === 'queued'
         ? QUEUED_NOTE
         : end.status === 'rejected'
-          ? 'This run can’t be saved: the chapter has changed since you opened it.'
+          ? 'This run can’t be saved: the course changed since you opened this page.'
           : null;
 
   return (
@@ -226,17 +229,27 @@ export function Moment({
       <MascotCheer result={end.cheer} />
 
       <div className="moment__actions">
-        <Action action={end.primary} className="btn btn--gold moment__primary" act={act} />
-        {end.secondary ? <Action action={end.secondary} className="moment__secondary" act={act} /> : null}
+        <Action action={end.primary} className="btn btn--gold moment__primary" act={act} waiting={saving} />
+        {end.secondary ? <Action action={end.secondary} className="moment__secondary" act={act} waiting={saving} /> : null}
       </div>
     </section>
   );
 }
 
-function Action({ action, className, act }: { action: EndAction; className: string; act: (a: EndAction) => void }) {
+function Action({
+  action,
+  className,
+  act,
+  waiting,
+}: {
+  action: EndAction;
+  className: string;
+  act: (a: EndAction) => void;
+  waiting: boolean;
+}) {
   if (action.onClick) {
     return (
-      <button type="button" className={className} onClick={() => act(action)}>
+      <button type="button" className={className} onClick={() => act(action)} disabled={waiting}>
         {action.label}
       </button>
     );

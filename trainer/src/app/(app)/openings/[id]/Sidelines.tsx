@@ -6,6 +6,7 @@ import Board from '@/components/Board';
 import { Check, Trap } from '@/components/ui/icons';
 import { turnOf } from '@/lib/course';
 import { evalText } from '@/lib/engineView';
+import { clubPercent, clubShare } from '@/lib/today';
 import { trapTitle } from '@/lib/traps';
 import type { Colour, CourseTrap, Sideline, SidelineKind, Sidelines as SidelineData, Variation } from '@/lib/types';
 
@@ -31,8 +32,6 @@ const SHOWN = 6;
 const PAGE = 12;
 // The filter for sidelines that leave before the chapters part (chapter null in the data).
 const BEFORE = 'before-the-chapters';
-// A rare sideline adds a fraction of a percent, and studying it should still move the number.
-const percent = (n: number) => (n > 0 && n < 0.1 ? 'under 0.1' : n.toFixed(n < 10 ? 1 : 0));
 
 export default function Sidelines({
   openingId,
@@ -91,8 +90,7 @@ export default function Sidelines({
   };
   const current = items.find((s) => s.slug === selected) ?? items[0];
 
-  const available = Object.values(coverage).reduce((n, w) => n + w, 0);
-  const studied = learned.reduce((n, slug) => n + (coverage[slug] ?? 0), 0);
+  const { studied, available } = clubShare(coverage, learned);
   const studyDone = items.filter((s) => isStudy(s) && learned.includes(s.slug)).length;
   const studyTotal = items.filter(isStudy).length;
 
@@ -143,10 +141,10 @@ export default function Sidelines({
           <div className="sidelines__meter-nums">
             <span>Club replies you’ve studied, first five moves</span>
             <span>
-              {percent(studied)}% of {percent(available)}%
+              {clubPercent(studied)}% of {clubPercent(available)}%
             </span>
           </div>
-          <div className="sidelines__meter-bar" role="img" aria-label={`${percent(studied)}% studied, ${percent(available)}% taught by this course`}>
+          <div className="sidelines__meter-bar" role="img" aria-label={`${clubPercent(studied)}% studied, ${clubPercent(available)}% taught by this course`}>
             <span style={{ width: `${studied}%` }} />
             <span style={{ width: `${Math.max(0, available - studied)}%` }} />
           </div>

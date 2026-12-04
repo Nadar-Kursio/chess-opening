@@ -25,12 +25,16 @@ const HOLD_CHECK_MS = 400;
 
 type Shown = News & { id: number };
 
+/* Claimed news not yet shown. It lives outside the component because the session layout and the
+   app header each mount their own copy: news held back during a session must survive leaving it. */
+let unseen: Shown[] = [];
+let nextId = 1;
+
 export default function FunNews({ refresh = false }: { refresh?: boolean }) {
   const path = usePathname();
   const router = useRouter();
   const saved = useSyncExternalStore(subscribeOutbox, savedSessions, () => 0);
-  const [items, setItems] = useState<Shown[]>([]);
-  const nextId = useRef(1);
+  const [items, setItems] = useState<Shown[]>(() => unseen);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -41,14 +45,23 @@ export default function FunNews({ refresh = false }: { refresh?: boolean }) {
   }, []);
 
   useEffect(() => {
+    unseen = items;
+  }, [items]);
+
+  useEffect(() => {
     // Once asked, the answer is kept even if the page moves on: the server won't hand it out again.
     const t = setTimeout(() => {
       claimNews()
         .then((news) => {
-          if (!mounted.current || !news.length) return;
+          if (!news.length) return;
           // Clearing all three quests says the last one is done too.
           const fresh = news.some((n) => n.kind === 'quests') ? news.filter((n) => n.kind !== 'quest') : news;
-          setItems((list) => [...list, ...fresh.map((n) => ({ ...n, id: nextId.current++ }))]);
+          const claimed = fresh.map((n) => ({ ...n, id: nextId++ }));
+          if (!mounted.current) {
+            unseen = [...unseen, ...claimed];
+            return;
+          }
+          setItems((list) => [...list, ...claimed]);
           if (refresh) router.refresh();
         })
         .catch(() => {});

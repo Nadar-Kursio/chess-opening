@@ -209,13 +209,13 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
         byCourse.set(a.openingId, c);
       }
       let waiting = byCourse.size;
-      let kept = false;
+      let worst: Ending['status'] = 'saved';
       for (const c of byCourse.values()) {
         saveSession({ ...c, lineSlug: null, mode: 'review', hints: 0, score: null, positions: [] }, (state) => {
-          kept ||= state.status !== 'saved';
+          if (state.status === 'rejected' || (state.status === 'queued' && worst === 'saved')) worst = state.status;
           if (--waiting) return;
-          setSaved(kept ? 'queued' : 'saved');
-          if (kept) moment.skip();
+          setSaved(worst);
+          if (worst !== 'saved') moment.skip();
           else moment.settle();
         });
       }

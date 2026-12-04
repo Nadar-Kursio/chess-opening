@@ -924,29 +924,6 @@
 .rush-trail__miss {
   background: var(--red);
 }
-.rush-recap {
-  overflow-y: auto;
-}
-.rush-final {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-.rush-final b {
-  font-family: var(--font-display);
-  font-size: var(--rush-count);
-  line-height: 1;
-  animation: level-pop var(--slow) var(--ease);
-}
-.rush-final--record {
-  background: var(--gold-soft);
-}
-.rush-final--record b {
-  color: var(--gold-ink);
-}
 
 /* ---------- narrow screens ---------- */
 
@@ -982,12 +959,6 @@
   .rush-panel__score {
     padding: var(--space-2) var(--space-3);
   }
-  .rush-final {
-    padding: var(--space-2);
-  }
-  .rush-final b {
-    font-size: var(--text-4xl);
-  }
 }
 
 /* The header gains the level ring, so a phone's header tightens to keep everything on one line.
@@ -1001,9 +972,6 @@
   }
   .nav__link {
     padding: var(--space-2);
-  }
-  .stat-chip--streak {
-    padding: var(--space-1) var(--space-2);
   }
 }
 @media (max-width: 359px) {

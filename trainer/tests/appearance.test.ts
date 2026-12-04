@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   APPEARANCE_SCRIPT,
   DEFAULT_APPEARANCE,
+  THEME_COLOR,
   appearanceCookies,
   readAppearance,
   resolveTheme,
@@ -50,4 +52,10 @@ test('the head script sets the scheme and board before paint, and follows the OS
   page.media.matches = true;
   for (const fn of page.listeners) fn();
   assert.equal(page.attrs['data-theme'], 'dark');
+});
+
+test('the browser chrome colour is the header felt in each scheme', () => {
+  const css = readFileSync(new URL('../src/app/tokens.css', import.meta.url), 'utf8');
+  const brands = [...css.matchAll(/^\s*--brand:\s*(#[0-9a-f]+);/gm)].map((m) => m[1]);
+  assert.deepEqual(brands, [THEME_COLOR.light, THEME_COLOR.dark]);
 });

@@ -190,7 +190,6 @@ export default function Board({
     if (targetsFrom(legal, from).includes(dest)) onMove?.(from, dest);
   };
 
-
   const squareAt = (x: number, y: number) => {
     const rect = boardRef.current?.getBoundingClientRect();
     if (!rect) return null;

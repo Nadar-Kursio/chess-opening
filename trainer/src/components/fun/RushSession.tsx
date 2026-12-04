@@ -190,24 +190,24 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
     }
     const found = run.answers.filter((a) => a.hit).length;
     let waiting = byCourse.size;
-    let kept = false;
+    let worst: Ending['status'] = 'saved';
     [...byCourse].forEach(([openingId, c], i) => {
       saveSession(
         {
-        openingId,
-        lineSlug: null,
-        mode: 'rush',
-        ...c,
-        hints: 0,
-        score: null,
-        positions: [],
-        ...(i === 0 ? { rush: { scope, score: run.score, found, strikes: run.strikes, bestCombo: run.bestCombo } } : {}),
+          openingId,
+          lineSlug: null,
+          mode: 'rush',
+          ...c,
+          hints: 0,
+          score: null,
+          positions: [],
+          ...(i === 0 ? { rush: { scope, score: run.score, found, strikes: run.strikes, bestCombo: run.bestCombo } } : {}),
         },
         (state) => {
-          kept ||= state.status !== 'saved';
+          if (state.status === 'rejected' || (state.status === 'queued' && worst === 'saved')) worst = state.status;
           if (--waiting) return;
-          setSaved(kept ? 'queued' : 'saved');
-          if (kept) moment.skip();
+          setSaved(worst);
+          if (worst !== 'saved') moment.skip();
           else moment.settle();
         },
       );

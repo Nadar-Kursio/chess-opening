@@ -18,7 +18,7 @@
 }
 .moment :focus-visible {
   outline: var(--ring) solid var(--gold);
-  outline-offset: 2px;
+  outline-offset: var(--border);
 }
 
 .moment__bar {

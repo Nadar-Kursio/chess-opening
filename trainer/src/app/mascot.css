@@ -594,29 +594,6 @@
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
 }
-.next-look {
-  color: inherit;
-  text-decoration: none;
-}
-.next-look:hover {
-  background: var(--surface-3);
-}
-.avatar--big.mascot-disc .mascot {
-  width: calc(var(--tap) * 1.4);
-  height: calc(var(--tap) * 1.4);
-  margin-top: var(--space-2);
-}
-.profile-head__mascot {
-  display: inline-block;
-  margin-top: var(--space-1);
-  color: var(--purple);
-  font-weight: 700;
-}
-
-/* Recall's summary scrolls inside the side panel at every width: its last Rewind scrolls clear of the companion. */
-.session:has(.mascot-cheer) .session__side:has(> .recap) {
-  padding-bottom: calc(var(--mascot-md) + var(--space-4));
-}
 
 /* A phone's session footer sits in the flow instead of fixed, so it anchors the mascot itself. */
 @media (max-width: 960px) and (orientation: portrait) {
@@ -629,10 +606,6 @@
   }
 }
 @media (max-width: 640px) {
-  .level-hero:has(.level-hero__mascot) {
-    flex-direction: column;
-    align-items: stretch;
-  }
   .level-hero__mascot {
     align-self: center;
   }

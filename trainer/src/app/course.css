@@ -166,10 +166,10 @@
   color: var(--cover);
 }
 .course-band__go:hover {
-  transform: translateY(-2px);
+  transform: translateY(calc(var(--nudge) * -1));
 }
 .course-band__go:active {
-  transform: translateY(2px);
+  transform: translateY(var(--nudge));
   box-shadow: 0 calc(var(--press) / 2) 0 var(--cover-btn-edge);
 }
 .course-band__go-label {
@@ -230,7 +230,7 @@
   background: var(--cover-soft);
 }
 .course-nav__tab:focus-visible {
-  outline-offset: -3px;
+  outline-offset: calc(var(--ring) * -1);
 }
 
 /* ---------- sections ---------- */
@@ -247,7 +247,7 @@
 @keyframes course-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(var(--nudge-lg));
   }
 }
 .course-section {
@@ -386,7 +386,7 @@
 }
 .cnode:hover {
   border-color: var(--line-strong);
-  transform: translateX(2px);
+  transform: translateX(var(--nudge));
 }
 .cnode[aria-pressed='true'] {
   border-color: var(--cover);

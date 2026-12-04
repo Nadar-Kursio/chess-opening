@@ -71,7 +71,7 @@ export default async function Home() {
                 <b>
                   {pulse.today} of {pulse.goal} moves
                 </b>
-                <span className="pulse__meta">played from memory today</span>
+                <span className="pulse__meta">played today</span>
               </span>
             </div>
             <div className="pulse__part">

@@ -2,10 +2,7 @@ import Link from 'next/link';
 import type { courseCard } from '@/lib/catalog';
 import { coverIndex } from '@/lib/cover';
 import { STEP_INFO } from '@/lib/course';
-import { movedPiece } from '@/lib/today';
-
-// A rare sideline adds a fraction of a percent, and studying it should still move the number.
-const percent = (n: number) => (n > 0 && n < 0.1 ? 'under 0.1' : n.toFixed(n < 10 ? 1 : 0));
+import { clubPercent, movedPiece } from '@/lib/today';
 
 /**
  * A course as a cover: its colour, name and side, the piece its opening move sends out, then how
@@ -47,7 +44,7 @@ export default function CourseCard({
                 <span style={{ width: `${Math.max(0, club.available - club.studied)}%` }} />
               </span>
               <span className="cover__meta">
-                Club replies you’ve studied, first five moves: {percent(club.studied)}% of {percent(club.available)}%
+                Club replies you’ve studied, first five moves: {clubPercent(club.studied)}% of {clubPercent(club.available)}%
               </span>
             </span>
           ) : (
