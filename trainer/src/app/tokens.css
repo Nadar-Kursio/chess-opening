@@ -432,3 +432,22 @@
     --cover-soft-mix: 22%;
   }
 }
+
+/* move feedback: the board's motion on a move, the coach's current message, the combo meter and the
+   phone's feedback sheet */
+:root {
+  --shake: 5px;
+  --land-pop: 1.12;
+  --coach-face: 52px;
+  --coach-face-sm: 36px;
+  --sheet-edge: 3px;
+  --sheet-shadow: 0 -10px 24px rgba(14, 59, 46, 0.12);
+  --combo-hot-ink: #14161a;
+  --combo-pulse: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --sheet-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
+  }
+}

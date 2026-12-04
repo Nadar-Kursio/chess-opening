@@ -2,16 +2,16 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { BoardArrow, BoardBadge, BoardFlash } from '@/components/Board';
-import { Flame } from '@/components/ui/icons';
+import type { BoardArrow, BoardFlash } from '@/components/Board';
 import type { Graded } from '@/lib/cards';
 import { colourName, otherTurn } from '@/lib/course';
-import { verdictOf, verdictWords } from '@/lib/engineView';
+import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Variation } from '@/lib/types';
-import { Coach, CoachAvatar, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
+import { useCombo } from './Combo';
+import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Pill, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
 import { MoveTape, SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
 import '@/app/prep.css';
@@ -135,10 +135,10 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   const [flipped, setFlipped] = useState(false);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
   const make = useMessages();
   const [msgs, setMsgs] = useState<Msg[]>(() => (run ? [make(opening(run))] : []));
-  const [combo, setCombo] = useState(0);
-  const [best, setBest] = useState(0);
+  const combo = useCombo();
   const [answers, setAnswers] = useState<Answer[]>([]);
   const askedAt = useRef(0);
   const say = (m: Omit<Msg, 'id'>) => {
@@ -223,6 +223,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     if (!run) return;
     setAuto(false);
     setFlash(null);
+    setGrade(null);
     setTone('idle');
     setMisses(0);
     setTried(null);
@@ -264,7 +265,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   }, [phase, tried, sound]);
 
   /** Saves a first attempt and tags the coach's message with when the move comes back. */
-  const grade = (hit: boolean, msgId: number) => {
+  const gradeCard = (hit: boolean, msgId: number) => {
     if (!run || !ask || !expected) return;
     const answer: Answer = {
       openingId: run.openingId,
@@ -296,9 +297,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   /** The first miss at a question: graded unless this is already a retry, and asked again later. */
   const missed = (msgId: number) => {
     if (!run || !ask) return;
-    if (judgeTry(misses, false, !!run.retry).grade !== null) grade(false, msgId);
+    if (judgeTry(misses, false, !!run.retry).grade !== null) gradeCard(false, msgId);
     if (misses > 0) return;
-    setCombo(0);
+    combo.miss();
     // Found again later in the round, a miss is relearned while the correction is fresh.
     const again: Queued = { ...retryRun(run, ask), retry: true };
     setQueue((q) => {
@@ -313,12 +314,13 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     const position = run.plies[ask.at];
     const alt = ask.alternatives.find((a) => a.from === from && a.to === to);
     const verdict = verdictOf(position, from, to, alt?.sev);
-    const words = verdict && verdictWords(verdict, position, expected.num);
+    const words = verdict && verdictWords(verdict, position, expected.num, { from: expected.from!, to: expected.to! });
     const then = reveal ? `The move here is ${expected.num}. Play it to lock it in.` : 'Taking it back. Have another go.';
     const move = ask.wrong?.[from + to];
     play(capture ? 'capture' : 'move', sound);
     play('bad', sound);
     setTone('bad');
+    setGrade(gradeOf(verdict));
     setUndo(null);
     const id = say({
       ...(alt
@@ -328,13 +330,14 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     });
     missed(id);
     setMisses(misses + 1);
+    const kind = verdict?.sev === 'good' ? 'fine' : 'bad';
     if (move) {
       if (move.ev !== undefined) setBarShown(true);
       setTried({ from, to, move, then: reveal ? 'reveal' : 'ask' });
-      setFlash({ sq: to, kind: 'bad' });
+      setFlash({ sq: to, from, kind, verdict });
       setPhase('tried');
     } else {
-      setFlash({ sq: to, kind: 'bad', verdict });
+      setFlash({ sq: to, from, kind, verdict, bounce: true });
       setPhase(reveal ? 'reveal' : 'ask');
     }
   };
@@ -347,7 +350,8 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       play(capture ? 'capture' : 'move', sound);
       play('good', sound);
       setUndo(null);
-      setFlash({ sq: expected.to!, kind: 'good' });
+      setFlash({ sq: expected.to!, from: expected.from!, kind: 'good' });
+      setGrade('correct');
       setTone('good');
       setPly(ask.at + 1);
       // Another repertoire move is right too; the board goes on with the line this run replays.
@@ -362,12 +366,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
           link: misses ? rewind : undefined,
         });
       } else {
-        const streak = combo + 1;
-        setCombo(streak);
-        setBest((b) => Math.max(b, streak));
+        combo.hit();
         const id = say({ kind: 'yours', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
-        grade(true, id);
-        if (streak % 5 === 0) say({ kind: 'info', title: `${streak} in a row!`, text: streak >= 15 ? 'Unstoppable.' : streak >= 10 ? 'On fire.' : 'Keep it going.' });
+        gradeCard(true, id);
       }
       setAuto(true);
       setPhase('answered');
@@ -375,8 +376,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     }
     if (phase === 'reveal' && from === expected.from && to === expected.to) {
       play(capture ? 'capture' : 'move', sound);
+      play('good', sound);
       setUndo(null);
-      setFlash({ sq: to, kind: 'good' });
+      setFlash({ sq: to, from, kind: 'good' });
       setTone('info');
       setPly(ask.at + 1);
       say({ kind: 'yours', title: expected.num, html: expected.note ?? undefined, text: expected.note ? undefined : 'It comes back in a moment.' });
@@ -390,7 +392,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     }
     if (phase === 'reveal') {
       play('bad', sound);
-      setFlash({ sq: to, kind: 'bad' });
+      setFlash({ sq: to, from, kind: 'bad', bounce: true });
     }
   };
 
@@ -412,10 +414,22 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   const orientation = flipped ? otherTurn(run.side) : run.side;
   const arrows: BoardArrow[] =
     phase === 'reveal' && expected?.from && expected.to ? [{ from: expected.from, to: expected.to, kind: 'hint' }] : [];
-  const cross: BoardBadge | null = tried ? { sq: tried.to, glyph: '✕', mark: 'wrong' } : null;
   const barOn = barShown || phase === 'reveal' || phase === 'answered' || phase === 'done';
   // A wrong move the course has no score for leaves the bar where it was.
   const engine = run.engineView ? { hidden: !barOn, upTo: tried && tried.move.ev === undefined ? ask?.at : undefined } : null;
+
+  const pill: Pill =
+    phase === 'tried' && grade
+      ? { tone: grade, label: GRADE_LABEL[grade] }
+      : phase === 'answered'
+        ? tone === 'good'
+          ? { tone: 'correct', label: GRADE_LABEL.correct }
+          : { tone: 'wait', label: 'Locked in' }
+        : phase === 'reveal'
+          ? { tone: 'wrong', label: 'Play the arrow' }
+          : phase === 'ask'
+            ? { tone: 'turn', label: misses ? 'One more try' : 'Your move' }
+            : { tone: 'wait', label: 'Watch the line' };
 
   const footer =
     phase === 'done' ? (
@@ -449,7 +463,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
                   : PRAISE[answers.length % PRAISE.length]
                 : 'Locked in'
               : phase === 'tried'
-                ? 'Not this one'
+                ? grade
+                  ? GRADE_LABEL[grade]
+                  : 'Not this one'
                 : phase === 'reveal'
                   ? 'Play the arrow'
                   : phase === 'ask'
@@ -492,7 +508,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       title={title}
       progress={total ? answers.length / total : 0}
       counter={`${answers.length}/${total}`}
+      combo={combo.count}
       tone={tone}
+      grade={phase === 'tried' || (phase === 'answered' && tone === 'good') ? grade : null}
       cheer={phase === 'done' ? (answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed') : undefined}
       board={
         <SessionBoard
@@ -502,7 +520,6 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
           onMove={onMove}
           arrows={arrows}
           flash={flash}
-          badge={cross}
           undo={undo}
           coordinates={coordinates}
           engine={engine}
@@ -510,20 +527,16 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       }
       side={
         phase === 'done' ? (
-          <Summary answers={answers} best={best} />
+          <Summary answers={answers} best={combo.count.best} />
         ) : (
           <>
-            <div className="recall-head">
-              <CoachAvatar />
-              <Combo combo={combo} />
-            </div>
             <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
                 From your game vs {ask.game.opponent}, move {ask.game.move}
               </Link>
             ) : null}
-            <Coach msgs={msgs} />
+            <Coach msgs={msgs} pill={pill} />
             <MoveTape review={review} marks={run.engineView} />
           </>
         )
@@ -553,20 +566,6 @@ function Place({ course, variation, where }: { course: string; variation: Variat
         </span>
       ) : null}
     </div>
-  );
-}
-
-/** The run of moves found first time without a miss. */
-function Combo({ combo }: { combo: number }) {
-  if (combo < 2) return null;
-  return (
-    <span className={`combo${combo >= 10 ? ' combo--blazing' : combo >= 5 ? ' combo--hot' : ''}`} aria-label={`${combo} in a row`}>
-      <Flame size={18} />
-      <b key={combo} className="combo__n">
-        {combo}
-      </b>
-      in a row
-    </span>
   );
 }
 
