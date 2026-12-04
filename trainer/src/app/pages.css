@@ -6,6 +6,9 @@
   display: flex;
   flex-direction: column;
 }
+.pg > .page {
+  width: 100%;
+}
 
 /* ---------- the band ---------- */
 
@@ -116,6 +119,31 @@
 .band[data-cover] .btn--ghost {
   --btn-ink: var(--cover-ink);
   --btn-edge: var(--cover-glyph);
+}
+
+/* The level ring and the week's flames, as the header draws them on the felt. */
+.band .level-ring b {
+  color: var(--brand-ink);
+}
+.band .level-ring__track {
+  fill: var(--brand-2);
+  stroke: var(--brand-line);
+}
+.band .level-ring__fill {
+  stroke: var(--gold);
+}
+.band .week__day {
+  color: var(--brand-muted);
+}
+.band .week__day--today {
+  color: var(--brand-ink);
+}
+.band .week__dot {
+  background: var(--brand-wash);
+  color: var(--brand-deep);
+}
+.band .week__day--on .week__dot {
+  background: var(--gold);
 }
 
 /* A figure on the band: a big number over what it counts. */
@@ -332,6 +360,33 @@
 @media (max-width: 640px) {
   .band__inner {
     padding: var(--space-5) var(--gutter) var(--space-8);
+  }
+  /* Two small covers a row, so a long list of courses stays a short scroll. */
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .tile__field {
+    height: auto;
+    min-height: var(--tile-field);
+    padding: var(--space-3);
+  }
+  .tile__name {
+    max-width: none;
+    font-size: var(--text-md);
+  }
+  .tile__glyph {
+    width: calc(var(--tile-glyph) * 0.7);
+    height: calc(var(--tile-glyph) * 0.7);
+    bottom: calc(var(--space-4) * -1);
+  }
+  .tile__body {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+  .tile__go {
+    justify-content: center;
   }
   .band__actions .btn {
     flex: 1 1 auto;
