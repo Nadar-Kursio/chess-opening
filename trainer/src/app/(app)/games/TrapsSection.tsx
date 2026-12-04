@@ -66,7 +66,7 @@ export default function TrapsSection({
   const count = (o: TrapOutcome) => met.reduce((n, e) => n + e.events[o].length, 0);
   const collected = entries.filter((e) => e.events.sprung.length).length;
   return (
-    <section className="card trap-games" aria-labelledby="trap-games-title">
+    <section className="trap-games" aria-labelledby="trap-games-title">
       <header className="trap-games__head">
         <span className="trap-games__icon" aria-hidden="true">
           <Trap size={22} />
