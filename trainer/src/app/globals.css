@@ -2389,3 +2389,23 @@ a.card:hover {
 [data-cover='7'] {
   --cover: var(--cover-7);
 }
+
+/* the piece a course's opening move sends out, drawn as a silhouette */
+.glyph--P {
+  --glyph: url('/pieces/wP.svg');
+}
+.glyph--N {
+  --glyph: url('/pieces/wN.svg');
+}
+.glyph--B {
+  --glyph: url('/pieces/wB.svg');
+}
+.glyph--R {
+  --glyph: url('/pieces/wR.svg');
+}
+.glyph--Q {
+  --glyph: url('/pieces/wQ.svg');
+}
+.glyph--K {
+  --glyph: url('/pieces/wK.svg');
+}

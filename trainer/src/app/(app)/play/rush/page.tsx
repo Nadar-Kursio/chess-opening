@@ -1,13 +1,12 @@
 import Link from 'next/link';
-import Badge from '@/components/fun/Badge';
-import MiniBoard from '@/components/ui/MiniBoard';
+import CourseTile from '@/components/ui/CourseTile';
+import PageHead from '@/components/ui/PageHead';
 import { Play } from '@/components/ui/icons';
-import { courseCard, courses, sideLabel } from '@/lib/catalog';
+import { courseCard, courses } from '@/lib/catalog';
 import { rushBests } from '@/lib/fun';
 import { getProgress } from '@/lib/progress';
 import { RUSH_SECONDS, RUSH_STRIKES } from '@/lib/rush';
 import { requirePageUser } from '@/lib/session';
-import '@/app/fun.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Opening Rush' };
@@ -27,53 +26,55 @@ export default async function RushPage() {
   const allBest = bests.get('all')?.best ?? 0;
 
   return (
-    <main className="page">
-      <section className="card rush-hero">
-        <Badge emblem="bolt" tier="gold" size="lg" />
-        <div className="rush-hero__body">
-          <span className="eyebrow">Play</span>
-          <h1>Opening Rush</h1>
-          <p className="lead">
-            Find your move in as many of your positions as you can before the clock runs out. A run of right answers
-            multiplies your points.
-          </p>
-          <ul className="rush-rules" aria-label="Rules">
-            <li>
-              <b>{RUSH_SECONDS / 60}:00</b> on the clock
+    <main className="pg">
+      <PageHead
+        title="Opening Rush"
+        lead="Find your move in as many of your positions as you can before the clock runs out. A run of right answers multiplies your points."
+        back={{ href: '/play', label: 'Play' }}
+        actions={
+          <>
+            <Link href="/play/rush/run?course=all" className="btn btn--gold btn--lg">
+              <Play size={18} /> Rush all my courses
+            </Link>
+            <span className="band__meta">
+              {started.length
+                ? `Positions from the ${started.reduce((k, c) => k + c.learned, 0)} chapters you’ve learned in ${started.length} course${started.length === 1 ? '' : 's'}`
+                : 'You haven’t learned a chapter yet, so this asks from every course'}
+              {allBest ? (
+                <>
+                  . Best: <b>{allBest}</b>
+                </>
+              ) : null}
+            </span>
+          </>
+        }
+      >
+        <ul className="band-figs" aria-label="Rules">
+          <li className="band-fig">
+            <b>{RUSH_SECONDS / 60}:00</b>
+            <span>on the clock</span>
+          </li>
+          <li className="band-fig">
+            <b>{RUSH_STRIKES}</b>
+            <span>strikes and you’re out</span>
+          </li>
+          <li className="band-fig">
+            <b>×2 to ×4</b>
+            <span>after 5 in a row</span>
+          </li>
+          {overall ? (
+            <li className="band-fig band-fig--gold">
+              <b>{overall}</b>
+              <span>your personal best</span>
             </li>
-            <li>
-              <b>{RUSH_STRIKES}</b> strikes and you’re out
-            </li>
-            <li>
-              <b>×2</b> after 5 in a row, up to <b>×4</b>
-            </li>
-          </ul>
-        </div>
-        {overall ? (
-          <div className="rush-hero__best">
-            <span className="muted small">Personal best</span>
-            <b>{overall}</b>
-          </div>
-        ) : null}
-      </section>
+          ) : null}
+        </ul>
+      </PageHead>
 
-      <Link href="/play/rush/run?course=all" className="card rush-all">
-        <span className="rush-all__icon" aria-hidden="true">
-          <Play size={26} />
-        </span>
-        <span className="rush-all__body">
-          <b>All my courses</b>
-          <span className="muted small">
-            {started.length
-              ? `Positions from the ${started.reduce((k, c) => k + c.learned, 0)} chapters you’ve learned in ${started.length} course${started.length === 1 ? '' : 's'}.`
-              : 'You haven’t learned a chapter yet, so this asks from every course.'}
-          </span>
-        </span>
-        <Best score={allBest} />
-      </Link>
-
-      {started.length ? <CourseList title="Your courses" items={started} /> : null}
-      <CourseList title={started.length ? 'Every other course' : 'Pick a course'} items={rest} />
+      <div className="page">
+        {started.length ? <CourseList title="Your courses" items={started} /> : null}
+        <CourseList title={started.length ? 'Every other course' : 'Or rush one course'} items={rest} />
+      </div>
     </main>
   );
 }
@@ -89,34 +90,25 @@ function CourseList({
   return (
     <section className="section">
       <h2 className="section__title">{title}</h2>
-      <div className="rush-courses">
+      <div className="tiles">
         {items.map(({ card, learned, best }) => (
-          <Link key={card.summary.id} href={`/play/rush/run?course=${card.summary.id}`} className="card rush-course">
-            <span className="rush-course__board">
-              <MiniBoard fen={card.hero.fen} flipped={card.summary.orientation === 'black'} last={card.hero} />
-            </span>
-            <span className="rush-course__body">
-              <b>{card.summary.name}</b>
-              <span className="muted small">
-                {learned
-                  ? `${learned} chapter${learned === 1 ? '' : 's'} learned`
-                  : `${sideLabel(card.summary.orientation)} · every position`}
-              </span>
-            </span>
-            <Best score={best} />
-          </Link>
+          <CourseTile
+            key={card.summary.id}
+            id={card.summary.id}
+            href={`/play/rush/run?course=${card.summary.id}`}
+            name={card.summary.name}
+            side={card.summary.orientation === 'white' ? 'As White' : 'As Black'}
+            action={
+              <>
+                <Play size={14} /> Rush
+              </>
+            }
+          >
+            <b>{best ? `Best ${best}` : 'No run yet'}</b>
+            {learned ? `${learned} chapter${learned === 1 ? '' : 's'} learned` : 'Every position'}
+          </CourseTile>
         ))}
       </div>
     </section>
-  );
-}
-
-function Best({ score }: { score: number }) {
-  if (!score) return null;
-  return (
-    <span className="rush-best">
-      <span className="muted small">Best</span>
-      <b>{score}</b>
-    </span>
   );
 }

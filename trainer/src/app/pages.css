@@ -1,0 +1,352 @@
+/* The pages outside home, the course and the sessions: the felt band each one opens with, the
+   course marks and tiles they name courses with, and the short entrance they share. Four type
+   sizes on a page: --page-display, --text-xl, --text-md and --text-sm. */
+
+.pg {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- the band ---------- */
+
+.band {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.band :focus-visible {
+  outline-color: var(--gold);
+}
+.band[data-cover] {
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+.band__inner {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) var(--space-10);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+}
+.band--split .band__inner {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.band__main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  animation: pg-rise var(--slow) var(--ease) backwards;
+}
+.band__aside {
+  min-width: 0;
+  animation: pg-rise var(--slow) var(--ease) var(--fast) backwards;
+}
+.band__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1);
+  color: var(--brand-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+.band__back:hover {
+  color: var(--brand-ink);
+}
+.band__title {
+  font-size: var(--page-display);
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.band__lead {
+  max-width: 62ch;
+  color: var(--brand-muted);
+}
+.band__meta {
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.band__lead b,
+.band__meta b {
+  color: var(--brand-ink);
+}
+.band[data-cover] .band__back,
+.band[data-cover] .band__lead,
+.band[data-cover] .band__meta {
+  color: var(--cover-ink-soft);
+}
+.band[data-cover] .band__back:hover,
+.band[data-cover] .band__lead b,
+.band[data-cover] .band__meta b {
+  color: var(--cover-ink);
+}
+.band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.band a:not(.btn) {
+  color: inherit;
+}
+
+/* On the felt the main button is cream, so it stands off the field; gold stays for reward. */
+.band .btn--primary {
+  --btn-bg: var(--brand-pill);
+  --btn-ink: var(--brand-pill-ink);
+  --btn-edge: var(--brand-deep);
+}
+.band[data-cover] .btn--primary {
+  --btn-bg: var(--cover-ink);
+  --btn-ink: var(--cover);
+  --btn-edge: var(--cover-btn-edge);
+}
+.band .btn--ghost {
+  --btn-bg: transparent;
+  --btn-ink: var(--brand-ink);
+  --btn-edge: var(--brand-line);
+  border-bottom-width: var(--border);
+}
+.band[data-cover] .btn--ghost {
+  --btn-ink: var(--cover-ink);
+  --btn-edge: var(--cover-glyph);
+}
+
+/* A figure on the band: a big number over what it counts. */
+.band-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band-fig {
+  display: flex;
+  flex-direction: column;
+}
+.band-fig b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  color: var(--brand-ink);
+}
+.band-fig span {
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.band-fig--gold b {
+  color: var(--gold);
+}
+
+/* A bar on the felt that fills when the page arrives. */
+.band-bar {
+  width: 100%;
+  max-width: calc(var(--welcome-form) * 1.2);
+  height: var(--bar-thin);
+  border-radius: var(--radius-pill);
+  background: var(--brand-wash);
+  overflow: hidden;
+}
+.band-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transform-origin: left;
+  animation: pg-fill calc(var(--slow) * 2) var(--ease) var(--mid) backwards;
+}
+
+/* ---------- course marks and tiles ---------- */
+
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background: var(--cover);
+}
+.mark--sm {
+  width: var(--mark-sm);
+  height: var(--mark-sm);
+}
+.mark--md {
+  width: var(--mark-md);
+  height: var(--mark-md);
+  border-radius: var(--radius-md);
+}
+.mark__glyph {
+  width: 68%;
+  height: 68%;
+  background: var(--cover-ink);
+  mask: var(--glyph) center / contain no-repeat;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min)), 1fr));
+  gap: var(--space-4);
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: var(--hairline) solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform var(--mid) var(--ease),
+    border-color var(--mid) var(--ease);
+}
+.tile:hover {
+  transform: translateY(calc(var(--space-1) * -1));
+  border-color: var(--line-strong);
+}
+.tile__field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  height: var(--tile-field);
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+.tile__side {
+  position: relative;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cover-ink-soft);
+}
+.tile__name {
+  position: relative;
+  max-width: 78%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.tile__glyph {
+  position: absolute;
+  right: calc(var(--space-2) * -1);
+  bottom: calc(var(--space-6) * -1);
+  width: var(--tile-glyph);
+  height: var(--tile-glyph);
+  background: var(--cover-glyph);
+  mask: var(--glyph) center / contain no-repeat;
+  transition: transform var(--slow) var(--ease);
+}
+.tile:hover .tile__glyph {
+  transform: translateY(calc(var(--space-2) * -1)) rotate(-6deg);
+}
+.tile__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  flex: 1;
+}
+.tile__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.tile__meta b {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.tile__go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  min-height: calc(var(--tap) - var(--space-2));
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--cover-soft);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  transition: background var(--mid) var(--ease);
+}
+.tile:hover .tile__go {
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+
+/* A list of rows parted by hairlines rather than boxes. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rows > li {
+  padding: var(--space-4) 0;
+  border-top: var(--hairline) solid var(--line);
+}
+.rows > li:last-child {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+/* ---------- entrance ---------- */
+
+.rise {
+  animation: pg-rise var(--slow) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--fast) * 0.6);
+}
+@keyframes pg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}
+@keyframes pg-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .band--split .band__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 640px) {
+  .band__inner {
+    padding: var(--space-5) var(--gutter) var(--space-8);
+  }
+  .band__actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band__main,
+  .band__aside,
+  .band-bar > span,
+  .rise {
+    animation: none;
+  }
+  .tile:hover,
+  .tile:hover .tile__glyph {
+    transform: none;
+  }
+}
