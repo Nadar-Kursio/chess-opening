@@ -274,7 +274,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
     phase === 'over'
       ? {
           eyebrow: `Opening Rush · ${title}`,
-          title: record ? 'New personal best' : ending === 'time' ? 'Time' : 'Three strikes',
+          title: ending === 'time' ? 'Time' : 'Three strikes',
           note: record ? `Your old best was ${record}.` : record === 0 ? 'Your first score: the one to beat next time.' : best ? `Your best is ${best}.` : null,
           status: run.answers.length ? saved : 'saved',
           stats: [
