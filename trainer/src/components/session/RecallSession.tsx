@@ -324,8 +324,8 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     setUndo(null);
     const id = say({
       ...(alt
-        ? { kind: 'oops', title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`, html: `${alt.why} <em>${then}</em>` }
-        : { kind: 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}${then}` }),
+        ? { kind: verdict?.sev === 'good' ? 'info' : 'oops', title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`, html: `${alt.why} <em>${then}</em>` }
+        : { kind: verdict?.sev === 'good' ? 'info' : 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}${then}` }),
       link: reveal ? rewind : undefined,
     });
     missed(id);
@@ -376,7 +376,6 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     }
     if (phase === 'reveal' && from === expected.from && to === expected.to) {
       play(capture ? 'capture' : 'move', sound);
-      play('good', sound);
       setUndo(null);
       setFlash({ sq: to, from, kind: 'good' });
       setTone('info');

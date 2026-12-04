@@ -2125,7 +2125,7 @@ a.card:hover {
     opacity: 1;
   }
   to {
-    opacity: 0.25;
+    opacity: 0.5;
   }
 }
 .sq--check {

@@ -299,9 +299,9 @@ function Run({
     }
     if (alt) {
       say({
-        kind: 'oops',
+        kind: fine ? 'info' : 'oops',
         title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`,
-        html: `${alt.why} <em>The course plays something else here. Try again.</em>`,
+        html: `${alt.why} ${words && !fine ? `${words.text} ` : ''}<em>The course plays something else here. Try again.</em>`,
       });
     } else if (words) {
       say({ kind: fine ? 'info' : 'oops', title: words.title, text: `${words.text} ${wrongHere >= 1 ? 'Follow the arrow.' : 'Try again.'}` });
@@ -407,20 +407,24 @@ function Run({
             : `${youDone} of ${asked} moves`}
         </span>
       </div>
-      {grade && grade !== 'correct' && mode !== 'learn' ? (
-        <button type="button" className="btn btn--primary" onClick={tryAgain}>
-          Try again
-        </button>
-      ) : null}
-      {canSkip ? (
-        <button type="button" className="btn btn--secondary" onClick={skip}>
-          Skip to move {plies[shared!.plies + 1]?.num.split('.')[0]}
-        </button>
-      ) : null}
-      {mode === 'drill' ? (
-        <button type="button" className="btn btn--ghost" onClick={hint} disabled={!yourTurn || hintLevel >= 2}>
-          {hintLevel === 1 ? 'Show move' : 'Hint'}
-        </button>
+      {canSkip || mode === 'drill' || (grade && grade !== 'correct' && mode !== 'learn') ? (
+        <div className="foot__actions">
+          {canSkip ? (
+            <button type="button" className="btn btn--secondary" onClick={skip}>
+              Skip to move {plies[shared!.plies + 1]?.num.split('.')[0]}
+            </button>
+          ) : null}
+          {mode === 'drill' ? (
+            <button type="button" className="btn btn--ghost" onClick={hint} disabled={!yourTurn || hintLevel >= 2}>
+              {hintLevel === 1 ? 'Show move' : 'Hint'}
+            </button>
+          ) : null}
+          {grade && grade !== 'correct' && mode !== 'learn' ? (
+            <button type="button" className="btn btn--primary" onClick={tryAgain}>
+              Try again
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </>
   );
