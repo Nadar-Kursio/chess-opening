@@ -162,19 +162,42 @@
   min-width: 0;
   display: flex;
   align-items: flex-end;
-  cursor: default;
+  cursor: pointer;
 }
-.viz__bar {
-  display: block;
+.viz__stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--border);
   width: 100%;
   max-width: var(--chart-bar);
   margin: 0 auto;
-  min-height: var(--border);
-  border-radius: var(--space-1) var(--space-1) 0 0;
-  background: var(--viz-series);
 }
-.viz__col--on .viz__bar {
-  filter: brightness(1.2);
+.viz__seg {
+  display: block;
+  flex: 1 1 0;
+  min-height: var(--hairline);
+}
+.viz__stack .viz__seg:last-child {
+  border-radius: var(--space-1) var(--space-1) 0 0;
+}
+.viz__seg--learn {
+  background: var(--activity-learn);
+}
+.viz__seg--practice {
+  background: var(--activity-practice);
+}
+.viz__seg--recall {
+  background: var(--activity-recall);
+}
+.viz__seg--play {
+  background: var(--activity-play);
+}
+.viz__col--on .viz__stack {
+  filter: brightness(1.15);
+}
+.viz__col--picked {
+  background: var(--viz-wash);
+  box-shadow: inset 0 calc(-1 * var(--border)) 0 var(--ink-soft);
 }
 .viz__col--on {
   background: var(--viz-wash);
@@ -335,8 +358,15 @@
 .cal__day--future {
   background: none;
 }
+.cal__grid .cal__day:not(.cal__day--future) {
+  cursor: pointer;
+}
 .cal__grid .cal__day:not(.cal__day--future):hover {
   outline: var(--hairline) solid var(--ink);
+}
+.cal__grid .cal__day--picked {
+  outline: var(--border) solid var(--ink);
+  outline-offset: var(--hairline);
 }
 .cal__key {
   list-style: none;

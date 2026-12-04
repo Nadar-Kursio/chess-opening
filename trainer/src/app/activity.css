@@ -1,0 +1,123 @@
+/* Daily activity: the profile's Today card and the stats page's day card and stacked columns.
+   Every value comes from tokens.css. */
+
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.activity__row {
+  display: grid;
+  grid-template-columns: var(--activity-swatch) auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+.activity__detail {
+  min-width: 0;
+  color: var(--ink-soft);
+}
+.activity__moves {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.activity-empty {
+  margin: 0;
+}
+
+.activity__swatch {
+  display: inline-block;
+  width: var(--activity-swatch);
+  height: var(--activity-swatch);
+  border-radius: var(--border);
+}
+.activity__swatch--learn {
+  background: var(--activity-learn);
+}
+.activity__swatch--practice {
+  background: var(--activity-practice);
+}
+.activity__swatch--recall {
+  background: var(--activity-recall);
+}
+.activity__swatch--play {
+  background: var(--activity-play);
+}
+
+/* ---------- profile: Today ---------- */
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.today__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.today__goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.today__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.today__foot .week {
+  margin-top: 0;
+}
+
+/* ---------- stats: the legend and the chosen day ---------- */
+
+.activity-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+.activity-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.day-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.day-card__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.day-card__nav h3 {
+  min-width: 0;
+  text-align: center;
+}
+.day-card__total {
+  font-variant-numeric: tabular-nums;
+}
+.day-card .icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.day-card .icon-btn:disabled:hover {
+  background: none;
+  color: var(--muted);
+}

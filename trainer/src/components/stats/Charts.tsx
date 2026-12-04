@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { rollingAccuracy, sumDays, type CalendarDay, type DayRow } from '@/lib/stats';
+import { ACTIVITIES, rollingAccuracy, sumDays, type CalendarDay, type DayActivity, type DayRow } from '@/lib/stats';
+import { usePicked } from './DayPick';
 
 /* The stats page's charts. Thin marks on a recessive grid, one hue per chart, a tooltip on every
-   mark and a table under each for anyone who'd rather read the numbers. Colours are tokens. */
+   mark and a table under each for anyone who'd rather read the numbers. Colours are tokens. The
+   one exception to one hue: the daily columns stack the kinds of activity, keyed by a legend. */
 
 const RANGES = [30, 90] as const;
 
@@ -106,11 +108,24 @@ function Tile({ label, value, note }: { label: string; value: ReactNode; note?: 
 }
 
 /** The range toggle, the numbers it scopes, and the two charts over it. `days` is the last 96 days. */
-export function PracticeCharts({ days, goal, streak, longest }: { days: DayRow[]; goal: number; streak: number; longest: number }) {
+export function PracticeCharts({
+  days,
+  activity,
+  goal,
+  streak,
+  longest,
+}: {
+  days: DayRow[];
+  activity: DayActivity[];
+  goal: number;
+  streak: number;
+  longest: number;
+}) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const shown = days.slice(-range);
   const accuracy = rollingAccuracy(days).slice(-range);
   const t = sumDays(shown);
+  const byDay = new Map(activity.map((a) => [a.day, a]));
   return (
     <section className="section stats-practice" aria-label="Practice">
       <div className="stats-filter" role="group" aria-label="Time range">
@@ -129,12 +144,13 @@ export function PracticeCharts({ days, goal, streak, longest }: { days: DayRow[]
       <div className="stats-charts">
         <div className="card viz-card">
           <h3>Moves found per day</h3>
-          <p className="muted small">The line is your daily goal of {goal}.</p>
-          <Columns days={shown} goal={goal} />
+          <p className="muted small">Coloured by what you did. The line is your daily goal of {goal}. Pick a day to see it in full.</p>
+          <ActivityKey />
+          <Columns days={shown} byDay={byDay} goal={goal} />
           <TableView
-            caption="Moves found per day"
-            head={['Day', 'Moves found']}
-            rows={[...shown].reverse().map((d) => [fmtDay(d.day), d.moves])}
+            caption="Moves found per day, by activity"
+            head={['Day', ...ACTIVITIES.map((a) => a.label), 'Total']}
+            rows={[...shown].reverse().map((d) => [fmtDay(d.day), ...ACTIVITIES.map((a) => byDay.get(d.day)?.moves[a.id] ?? 0), d.moves])}
           />
         </div>
         <div className="card viz-card">
@@ -152,8 +168,22 @@ export function PracticeCharts({ days, goal, streak, longest }: { days: DayRow[]
   );
 }
 
-function Columns({ days, goal }: { days: DayRow[]; goal: number }) {
+function ActivityKey() {
+  return (
+    <ul className="activity-key" aria-label="Colour key">
+      {ACTIVITIES.map((a) => (
+        <li key={a.id}>
+          <span className={`activity__swatch activity__swatch--${a.id}`} aria-hidden="true" />
+          {a.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Columns({ days, byDay, goal }: { days: DayRow[]; byDay: Map<string, DayActivity>; goal: number }) {
   const box = useRef<HTMLDivElement>(null);
+  const { day: picked, pick } = usePicked();
   const [tip, setTip] = useState<TipState | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const top = niceMax(Math.max(goal, ...days.map((d) => d.moves)));
@@ -175,13 +205,21 @@ function Columns({ days, goal }: { days: DayRow[]; goal: number }) {
           {days.map((d, i) => (
             <span
               key={d.day}
-              className={`viz__col${active === i ? ' viz__col--on' : ''}`}
+              className={`viz__col${active === i ? ' viz__col--on' : ''}${picked === d.day ? ' viz__col--picked' : ''}`}
+              onClick={() => pick(d.day, true)}
               onPointerMove={(e) => {
                 setActive(i);
                 setTip({ ...within(e, box.current), value: `${d.moves} move${d.moves === 1 ? '' : 's'}`, label: fmtDay(d.day) });
               }}
             >
-              {d.moves ? <span className="viz__bar" style={{ height: `${(d.moves / top) * 100}%` }} /> : null}
+              {d.moves ? (
+                <span className="viz__stack" style={{ height: `${(d.moves / top) * 100}%` }}>
+                  {ACTIVITIES.map(({ id }) => {
+                    const moves = byDay.get(d.day)?.moves[id] ?? 0;
+                    return moves ? <span key={id} className={`viz__seg viz__seg--${id}`} style={{ flexGrow: moves }} /> : null;
+                  })}
+                </span>
+              ) : null}
             </span>
           ))}
         </div>
@@ -288,6 +326,7 @@ const CAL_LABEL = ['No practice', 'Under half your goal', 'Under your goal', 'Go
 
 export function YearCalendar({ weeks }: { weeks: CalendarDay[][] }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const { day: picked, pick } = usePicked();
   const [tip, setTip] = useState<TipState | null>(null);
   useEffect(() => {
     const el = scroller.current;
@@ -309,7 +348,8 @@ export function YearCalendar({ weeks }: { weeks: CalendarDay[][] }) {
             w.map((d) => (
               <span
                 key={d.day}
-                className={`cal__day cal__day--${d.future ? 'future' : d.level}`}
+                className={`cal__day cal__day--${d.future ? 'future' : d.level}${picked === d.day ? ' cal__day--picked' : ''}`}
+                onClick={d.future ? undefined : () => pick(d.day, true)}
                 onPointerMove={(e) => {
                   if (d.future) return setTip(null);
                   const r = e.currentTarget.getBoundingClientRect();

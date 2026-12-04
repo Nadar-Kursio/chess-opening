@@ -3,14 +3,16 @@ import MiniBoard from '@/components/ui/MiniBoard';
 import { LevelLegend, MemoryBar, WeakMark } from '@/components/ui/Memory';
 import { Play } from '@/components/ui/icons';
 import { DueColumns, PracticeCharts, StabilityBars, YearCalendar } from '@/components/stats/Charts';
+import { DayCard, DayProvider } from '@/components/stats/DayPick';
 import { endOfDay, syncDeck } from '@/lib/cards';
 import { courseCard, courses, sideLabel } from '@/lib/catalog';
 import { LEVEL_LABEL, tallyTotal } from '@/lib/mastery';
 import { dayIn, getProgress, getPulse, getSettings, learnerTimezone } from '@/lib/progress';
 import { courseTallies, deckFacts } from '@/lib/repertoireData';
 import { requirePageUser } from '@/lib/session';
-import { calendar, fillDays, longestStreak, weakest } from '@/lib/stats';
-import { deckStability, dueForecast, placeWeak, practiceDays, retention } from '@/lib/statsData';
+import { calendar, dayActivity, dayRows, fillDays, longestStreak, shiftDay, weakest } from '@/lib/stats';
+import { deckStability, dueForecast, placeWeak, practiceByMode, retention } from '@/lib/statsData';
+import '../../activity.css';
 import '../../repertoire.css';
 import '../../stats.css';
 
@@ -18,6 +20,8 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Stats' };
 
 const DAY_MS = 86_400_000;
+/** Days back the page reads: the year calendar's 53 weeks, whatever weekday today is. */
+const DAYS_SHOWN = 371;
 /** What Recall schedules for: a card is asked again when its odds fall to this. */
 const TARGET_RETENTION = 90;
 
@@ -27,8 +31,8 @@ export default async function StatsPage() {
   const today = dayIn(tz);
   const end = endOfDay(tz);
   await syncDeck(user.id);
-  const [rows, pulse, settings, buckets, due, kept, facts, progress] = await Promise.all([
-    practiceDays(user.id, today, 371),
+  const [modes, pulse, settings, buckets, due, kept, facts, progress] = await Promise.all([
+    practiceByMode(user.id, today, DAYS_SHOWN),
     getPulse(user.id),
     getSettings(user.id),
     deckStability(user.id),
@@ -38,6 +42,8 @@ export default async function StatsPage() {
     getProgress(user.id),
   ]);
 
+  const rows = dayRows(modes);
+  const activity = dayActivity(modes);
   const practised = rows.filter((r) => r.moves > 0).map((r) => r.day);
   const weeks = calendar(rows, today, settings.daily_goal);
   const weak = weakest(facts, 10)
@@ -78,17 +84,27 @@ export default async function StatsPage() {
         <h1>How your openings are coming along</h1>
       </header>
 
-      <PracticeCharts days={fillDays(rows, today, 96)} goal={settings.daily_goal} streak={pulse.streak} longest={Math.max(pulse.streak, longestStreak(practised))} />
+      <DayProvider today={today}>
+        <PracticeCharts
+          days={fillDays(rows, today, 96)}
+          activity={activity}
+          goal={settings.daily_goal}
+          streak={pulse.streak}
+          longest={Math.max(pulse.streak, longestStreak(practised))}
+        />
 
-      <section className="card viz-card" aria-label="The last year">
-        <div className="viz-card__head">
-          <h3>The last year</h3>
-          <span className="muted small">
-            {practised.length} day{practised.length === 1 ? '' : 's'} practised · {yearMoves.toLocaleString('en-GB')} moves found
-          </span>
-        </div>
-        <YearCalendar weeks={weeks} />
-      </section>
+        <DayCard activity={activity} first={shiftDay(today, 1 - DAYS_SHOWN)} today={today} />
+
+        <section className="card viz-card" aria-label="The last year">
+          <div className="viz-card__head">
+            <h3>The last year</h3>
+            <span className="muted small">
+              {practised.length} day{practised.length === 1 ? '' : 's'} practised · {yearMoves.toLocaleString('en-GB')} moves found
+            </span>
+          </div>
+          <YearCalendar weeks={weeks} />
+        </section>
+      </DayProvider>
 
       <section className="section" aria-label="Memory">
         <div className="section__head">

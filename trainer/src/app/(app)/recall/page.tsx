@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LevelRing } from '@/components/fun/LevelChip';
+import WeekStrip from '@/components/ui/WeekStrip';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Retry, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
 import { courseCard, courses, isFeatured } from '@/lib/catalog';
@@ -208,18 +209,7 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
           <span className="rh-tile__label">
             {today.practised ? 'Streak, and today counts' : pulse.streak ? 'Streak: practise today to keep it' : 'Practise today to start a streak'}
           </span>
-          <span className="week rh-week" aria-label="This week">
-            {pulse.week.map((d) => (
-              <span
-                key={d.day}
-                className={`week__day${d.practised ? ' week__day--on' : ''}${d.today ? ' week__day--today' : ''}`}
-                title={d.day}
-              >
-                <span className="week__dot">{d.practised ? <Flame size={12} /> : null}</span>
-                {d.label}
-              </span>
-            ))}
-          </span>
+          <WeekStrip week={pulse.week} size={12} className="rh-week" />
         </span>
       </Link>
       <Link href="/profile" className="rh-tile rh-rise" style={{ '--i': 2 } as React.CSSProperties}>
