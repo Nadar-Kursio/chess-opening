@@ -71,7 +71,11 @@
   background: var(--brand-wash);
   color: var(--brand-ink);
 }
-/* Beside the board an ordinary finish needs no emblem; the room goes to what comes back. */
+/* Beside the board an ordinary finish needs no emblem, and a milestone's is smaller: the room goes
+   to what comes back. */
+.moment {
+  --moment-badge: var(--moment-badge-side);
+}
 .moment__badge:not(.moment__badge--gold) {
   display: none;
 }
@@ -94,7 +98,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: var(--text-3xl);
+  font-size: var(--text-2xl);
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--brand-ink);
@@ -235,6 +239,7 @@
 /* The companion stands in the screen's flow here, not over the footer. */
 .moment .mascot-cheer {
   position: static;
+  z-index: auto;
   flex-direction: row;
   align-self: flex-start;
   pointer-events: auto;
@@ -252,6 +257,7 @@
 /* The way on stays in reach however long the lists are. */
 .moment__actions {
   position: sticky;
+  z-index: 1;
   bottom: calc(var(--moment-pad) * -1);
   margin: auto calc(var(--moment-pad) * -1) calc(var(--moment-pad) * -1);
   padding: var(--space-3) var(--moment-pad) var(--moment-pad);
@@ -322,6 +328,12 @@
   }
   .moment__badge:not(.moment__badge--gold) {
     display: grid;
+  }
+  .moment {
+    --moment-badge: var(--moment-badge-full);
+  }
+  .moment__title {
+    font-size: var(--text-3xl);
   }
 }
 @media (max-height: 640px) {
