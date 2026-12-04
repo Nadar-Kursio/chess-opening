@@ -156,14 +156,14 @@
   gap: var(--space-1);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--cover-text);
+  background: var(--cover-ink);
+  color: var(--cover);
   box-shadow: 0 var(--press) 0 var(--course-go-edge);
   text-decoration: none;
   transition: transform var(--fast) var(--ease);
 }
 .course-band .course-band__go {
-  color: var(--cover-text);
+  color: var(--cover);
 }
 .course-band__go:hover {
   transform: translateY(-2px);
@@ -183,7 +183,6 @@
 .course-band__go-sub {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--ink-soft);
 }
 .course-band :focus-visible {
   outline-color: var(--cover-ink);
@@ -633,8 +632,7 @@
 
 @media (max-width: 760px) {
   .course-band__glyph {
-    top: auto;
-    bottom: calc(var(--space-12) * 2);
+    top: var(--space-4);
     right: calc(var(--space-6) * -1);
     width: var(--course-glyph-sm);
     height: var(--course-glyph-sm);
