@@ -26,10 +26,10 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 600;
-  line-height: 1.15;
+  font-weight: 800;
+  line-height: 1.1;
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 h1 {
@@ -262,8 +262,7 @@ img {
 
 .card {
   background: var(--surface);
-  border: var(--border) solid var(--line);
-  border-bottom-width: var(--press);
+  border: var(--hairline) solid var(--line);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   box-shadow: var(--card-shadow);
@@ -296,9 +295,8 @@ a.card:hover {
   background: var(--btn-bg);
   color: var(--btn-ink);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--text-md);
-  letter-spacing: 0.02em;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -319,16 +317,14 @@ a.card:hover {
   cursor: default;
 }
 .btn--primary {
-  --btn-bg: var(--green);
-  --btn-ink: var(--surface);
-  --btn-edge: var(--green-deep);
-  text-transform: uppercase;
+  --btn-bg: var(--brand);
+  --btn-ink: var(--brand-ink);
+  --btn-edge: var(--brand-deep);
 }
 .btn--gold {
   --btn-bg: var(--gold);
-  --btn-ink: var(--ink);
+  --btn-ink: var(--brand-deep);
   --btn-edge: var(--gold-deep);
-  text-transform: uppercase;
 }
 .btn--danger {
   --btn-bg: var(--red);
@@ -2678,4 +2674,34 @@ a.card:hover {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* ---------- course covers ---------- */
+
+[data-cover] {
+  --cover-soft: color-mix(in srgb, var(--cover) var(--cover-soft-mix), var(--surface));
+}
+[data-cover='0'] {
+  --cover: var(--cover-0);
+}
+[data-cover='1'] {
+  --cover: var(--cover-1);
+}
+[data-cover='2'] {
+  --cover: var(--cover-2);
+}
+[data-cover='3'] {
+  --cover: var(--cover-3);
+}
+[data-cover='4'] {
+  --cover: var(--cover-4);
+}
+[data-cover='5'] {
+  --cover: var(--cover-5);
+}
+[data-cover='6'] {
+  --cover: var(--cover-6);
+}
+[data-cover='7'] {
+  --cover: var(--cover-7);
 }
