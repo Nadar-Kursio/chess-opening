@@ -166,9 +166,13 @@
   line-height: 1.2;
   color: var(--brand-ink);
 }
-.band-fig span {
+.band-fig span,
+.band-fig a {
   font-size: var(--text-sm);
   color: var(--brand-muted);
+}
+.band-fig a:hover {
+  color: var(--brand-ink);
 }
 .band-fig--gold b {
   color: var(--gold);
