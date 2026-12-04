@@ -158,7 +158,7 @@
   border-radius: var(--radius-md);
   background: var(--cover-ink);
   color: var(--cover);
-  box-shadow: 0 var(--press) 0 var(--course-go-edge);
+  box-shadow: 0 var(--press) 0 var(--cover-btn-edge);
   text-decoration: none;
   transition: transform var(--fast) var(--ease);
 }
@@ -170,7 +170,7 @@
 }
 .course-band__go:active {
   transform: translateY(2px);
-  box-shadow: 0 calc(var(--press) / 2) 0 var(--course-go-edge);
+  box-shadow: 0 calc(var(--press) / 2) 0 var(--cover-btn-edge);
 }
 .course-band__go-label {
   display: inline-flex;

@@ -1,0 +1,266 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { momentSnapshot } from '@/app/fun-actions';
+import Burst from '@/components/fun/Burst';
+import MascotCheer from '@/components/mascot/MascotCheer';
+import { Board, Bolt, Check, Flame } from '@/components/ui/icons';
+import { levelTravel, milestoneOf, type Milestone, type Snapshot } from '@/lib/moments';
+import { QUEUED_NOTE } from '@/lib/outbox';
+import { usePrimaryKey } from './Frame';
+import '@/app/moments.css';
+
+/* The end of a session: what was done, the XP it earned counting up as the level bar fills, and one
+   way on. A felt-green screen of its own on a phone, the side panel on a wider screen. Confetti is
+   kept for milestones (a chapter or course finished, a full crown, a streak milestone, a personal
+   best); an ordinary session ends calmly. The level-up card is FunNews's own. */
+
+export type MomentState =
+  | { status: 'waiting' }
+  | { status: 'none' }
+  | { status: 'ready'; gained: number; from: number; to: number; level: Snapshot['level']; milestone: Milestone | null };
+
+/** Reads the learner's standing when the session opens and again once its save lands; `settle` takes the second read. */
+export function useMoment(openingId: string | null) {
+  const before = useRef<Promise<Snapshot | null> | null>(null);
+  const [state, setState] = useState<MomentState>({ status: 'waiting' });
+  const begin = useCallback(() => {
+    before.current = momentSnapshot(openingId).catch(() => null);
+    setState((s) => (s.status === 'waiting' ? s : { status: 'waiting' }));
+  }, [openingId]);
+  useEffect(begin, [begin]);
+  const settle = useCallback(() => {
+    void Promise.all([before.current, momentSnapshot(openingId).catch(() => null)]).then(([was, now]) =>
+      setState(was && now ? { status: 'ready', ...levelTravel(was, now), level: now.level, milestone: milestoneOf(was, now) } : { status: 'none' }),
+    );
+  }, [openingId]);
+  const skip = useCallback(() => setState({ status: 'none' }), []);
+  return { state, begin, settle, skip };
+}
+
+export interface EndAction {
+  label: string;
+  href?: string;
+  /** A full page load, for a page that must be read fresh from the server. */
+  reload?: boolean;
+  onClick?: () => void;
+}
+
+export interface Ending {
+  /** What was done: the line, the course or the mode. */
+  eyebrow: string;
+  title: string;
+  note?: string | null;
+  status: 'saving' | 'saved' | 'queued' | 'rejected';
+  stats: { value: string; label: string }[];
+  cheer: 'good' | 'mixed';
+  moment: MomentState;
+  /** A milestone the session knows itself, such as a personal best. */
+  milestone?: Milestone | null;
+  primary: EndAction;
+  secondary?: EndAction;
+  /** What comes back in Recall, or what's worth another look. */
+  detail?: ReactNode;
+}
+
+const COUNT_MS = 1100;
+
+function milestoneWords(m: Milestone) {
+  switch (m.kind) {
+    case 'course':
+      return 'Course finished';
+    case 'chapter':
+      return 'Chapter finished';
+    case 'crown':
+      return 'A chapter fully crowned';
+    case 'streak':
+      return `${m.days} days in a row`;
+    case 'level':
+      return `Level ${m.level}: ${m.name}`;
+    case 'best':
+      return 'New personal best';
+  }
+}
+
+function MilestoneIcon({ m }: { m: Milestone | null }) {
+  if (m?.kind === 'streak') return <Flame size={44} />;
+  if (m?.kind === 'best') return <Bolt size={44} />;
+  if (m?.kind === 'level') return <b className="moment__badge-n">{m.level}</b>;
+  return <Check size={44} />;
+}
+
+/** 0 to 1 over the count, eased out; at once when the learner asks for less motion. */
+function useCountUp(run: boolean) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setT(1);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / COUNT_MS);
+      setT(1 - (1 - k) ** 3);
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [run]);
+  return t;
+}
+
+export function Moment({
+  end,
+  bestRun,
+  closeHref,
+  onLook,
+}: {
+  end: Ending;
+  /** The session's longest run of first tries, when it counts them. */
+  bestRun?: number;
+  closeHref: string;
+  onLook: () => void;
+}) {
+  const router = useRouter();
+  const title = useRef<HTMLHeadingElement>(null);
+  const { moment } = end;
+  const ready = moment.status === 'ready' ? moment : null;
+  const milestone = end.milestone ?? ready?.milestone ?? null;
+  const t = useCountUp(!!ready);
+
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+
+  const act = (a: EndAction) => {
+    if (a.onClick) a.onClick();
+    else if (a.reload) window.location.href = a.href!;
+    else router.push(a.href!);
+  };
+  usePrimaryKey(() => act(end.primary));
+
+  const stats = [...end.stats, ...(bestRun !== undefined ? [{ value: String(bestRun), label: 'best run' }] : [])];
+  const status =
+    end.status === 'saving'
+      ? 'Saving…'
+      : end.status === 'queued'
+        ? QUEUED_NOTE
+        : end.status === 'rejected'
+          ? 'This run can’t be saved: the chapter has changed since you opened it.'
+          : null;
+
+  return (
+    <section className={`moment${milestone ? ' moment--milestone' : ''}`} aria-labelledby="moment-title">
+      {milestone && milestone.kind !== 'level' ? <Burst big /> : null}
+      <div className="moment__bar">
+        <Link href={closeHref} className="icon-btn moment__close" aria-label="Leave this session">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
+        </Link>
+        <button type="button" className="moment__look" onClick={onLook}>
+          <Board size={18} /> Look back
+        </button>
+      </div>
+
+      <div className="moment__hero">
+        <span className={`moment__badge${milestone ? ' moment__badge--gold' : ''}`} aria-hidden="true">
+          <MilestoneIcon m={milestone} />
+        </span>
+        <span className="moment__eyebrow">{end.eyebrow}</span>
+        <h2 id="moment-title" className="moment__title" ref={title} tabIndex={-1}>
+          {end.title}
+        </h2>
+        {milestone ? <span className="moment__milestone">{milestoneWords(milestone)}</span> : null}
+        {end.note ? <p className="moment__note">{end.note}</p> : null}
+      </div>
+
+      <dl className="moment__stats">
+        {moment.status !== 'none' ? (
+          <div className="moment__stat moment__stat--xp">
+            <dt>XP</dt>
+            <dd>{ready ? `+${Math.round(ready.gained * t)}` : '…'}</dd>
+          </div>
+        ) : null}
+        {stats.map((s) => (
+          <div key={s.label} className="moment__stat">
+            <dt>{s.label}</dt>
+            <dd>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {ready ? (
+        <div className="moment__level">
+          <div className="moment__level-text">
+            <b>
+              Level {ready.level.level} · {ready.level.name}
+            </b>
+            <span>
+              {Math.round(ready.level.span * (ready.from + (ready.to - ready.from) * t))} of {ready.level.span} XP
+            </span>
+          </div>
+          <div
+            className="moment__level-bar"
+            role="progressbar"
+            aria-label={`Level ${ready.level.level}`}
+            aria-valuemin={0}
+            aria-valuemax={ready.level.span}
+            aria-valuenow={ready.level.into}
+          >
+            <span style={{ width: `${(ready.from + (ready.to - ready.from) * t) * 100}%` }} />
+          </div>
+        </div>
+      ) : null}
+
+      {status ? (
+        <p className="moment__status" role="status">
+          {status}
+        </p>
+      ) : null}
+
+      {end.detail}
+
+      <MascotCheer result={end.cheer} />
+
+      <div className="moment__actions">
+        <Action action={end.primary} className="btn btn--gold moment__primary" act={act} />
+        {end.secondary ? <Action action={end.secondary} className="moment__secondary" act={act} /> : null}
+      </div>
+    </section>
+  );
+}
+
+function Action({ action, className, act }: { action: EndAction; className: string; act: (a: EndAction) => void }) {
+  if (action.onClick) {
+    return (
+      <button type="button" className={className} onClick={() => act(action)}>
+        {action.label}
+      </button>
+    );
+  }
+  if (action.reload) {
+    return (
+      <a className={className} href={action.href}>
+        {action.label}
+      </a>
+    );
+  }
+  return (
+    <Link className={className} href={action.href!}>
+      {action.label}
+    </Link>
+  );
+}
+
+/** One row of what comes back, or of what's worth another look. */
+export function MomentList({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="moment__list">
+      <h3>{title}</h3>
+      <ul>{children}</ul>
+    </div>
+  );
+}

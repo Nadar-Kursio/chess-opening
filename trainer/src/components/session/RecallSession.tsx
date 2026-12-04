@@ -7,12 +7,14 @@ import type { Graded } from '@/lib/cards';
 import { colourName, otherTurn } from '@/lib/course';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
+import { comesBack, interval } from '@/lib/moments';
 import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Variation } from '@/lib/types';
 import { useCombo } from './Combo';
 import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Pill, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
+import { MomentList, useMoment, type Ending } from './Moment';
 import { MoveTape, SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
 import '@/app/prep.css';
 import '@/app/recall.css';
@@ -73,14 +75,6 @@ const SEV_WORD: Record<Severity, string> = {
 
 const PRAISE = ['Nice!', 'Correct!', 'Remembered!', 'That’s it!', 'Sharp!'];
 
-export function interval(days: number) {
-  if (days <= 1) return 'tomorrow';
-  if (days < 14) return `in ${days} days`;
-  if (days < 60) return `in ${Math.round(days / 7)} weeks`;
-  if (days < 365) return `in ${Math.round(days / 30)} months`;
-  return 'in a year';
-}
-
 function badgeFor(g: Graded | null) {
   if (!g) return 'Not saved';
   if (g.repeat) return 'Practised today';
@@ -140,6 +134,8 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   const [msgs, setMsgs] = useState<Msg[]>(() => (run ? [make(opening(run))] : []));
   const combo = useCombo();
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const moment = useMoment(null);
+  const [saved, setSaved] = useState<Ending['status']>('saving');
   const askedAt = useRef(0);
   const say = (m: Omit<Msg, 'id'>) => {
     const msg = make(m);
@@ -212,10 +208,19 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
         else c.wrong++;
         byCourse.set(a.openingId, c);
       }
+      let waiting = byCourse.size;
+      let kept = false;
       for (const c of byCourse.values()) {
-        saveSession({ ...c, lineSlug: null, mode: 'review', hints: 0, score: null, positions: [] });
+        saveSession({ ...c, lineSlug: null, mode: 'review', hints: 0, score: null, positions: [] }, (state) => {
+          kept ||= state.status !== 'saved';
+          if (--waiting) return;
+          setSaved(kept ? 'queued' : 'saved');
+          if (kept) moment.skip();
+          else moment.settle();
+        });
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sound],
   );
 
@@ -406,7 +411,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     setPhase('reveal');
   };
 
-  usePrimaryKey(phase === 'answered' ? advance : phase === 'done' && remaining > 0 ? () => (window.location.href = againHref) : null);
+  usePrimaryKey(phase === 'answered' ? advance : null);
 
   if (!run) return empty;
   const hits = answers.filter((a) => a.hit).length;
@@ -430,28 +435,51 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
             ? { tone: 'turn', label: misses ? 'One more try' : 'Your move' }
             : { tone: 'wait', label: 'Watch the line' };
 
+  const longTerm = answers.filter((a) => a.graded?.mastered).length;
+  const back = { label: remaining > 0 ? 'Done for now' : 'Done', href: closeHref };
+  const rows = comesBack(answers.map((a) => ({ num: a.num, hit: a.hit, days: a.graded ? a.graded.days : null, repeat: !!a.graded?.repeat })));
+  const ending: Ending | undefined =
+    phase === 'done'
+      ? {
+          eyebrow: title,
+          title: hits === answers.length ? 'Every move remembered' : 'Round done',
+          note: remaining > 0 ? `${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due.` : 'Nothing else is due. All caught up.',
+          status: saved,
+          stats: [
+            { value: `${hits}/${answers.length}`, label: 'first try' },
+            ...(longTerm ? [{ value: String(longTerm), label: 'into long-term memory' }] : []),
+          ],
+          cheer: answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed',
+          moment: moment.state,
+          primary: remaining > 0 ? { label: 'Next round', href: againHref, reload: true } : back,
+          secondary: remaining > 0 ? back : undefined,
+          detail: rows.length ? (
+            <MomentList title="Comes back in Recall">
+              {rows.map((row) => {
+                const miss = row.at === undefined ? null : answers[row.at];
+                return (
+                  <li key={`${row.label}-${row.when}-${row.at ?? ''}`} className={row.hit ? undefined : 'moment__miss'}>
+                    <b>{row.label}</b>
+                    <span>
+                      {miss ? `${miss.course}${miss.where ? `, ${miss.where.name}` : ''}` : row.note}
+                      {miss?.where && miss.isLearned ? (
+                        <>
+                          {' '}
+                          <Link href={learnHref(miss.openingId, miss.where)}>Rewind in Learn</Link>
+                        </>
+                      ) : null}
+                    </span>
+                    <em>{row.when}</em>
+                  </li>
+                );
+              })}
+            </MomentList>
+          ) : null,
+        }
+      : undefined;
+
   const footer =
-    phase === 'done' ? (
-      <>
-        <div className="foot__text">
-          <strong>{hits === answers.length ? 'Flawless round!' : hits / Math.max(1, answers.length) >= 0.7 ? 'Good round' : 'Round complete'}</strong>
-          <span>
-            {hits} of {answers.length} found first time
-            {remaining > 0 ? ` · ${remaining} more due` : ' · all caught up'}
-          </span>
-        </div>
-        <div className="foot__actions">
-          <Link className="btn btn--ghost" href={closeHref}>
-            Done
-          </Link>
-          {remaining > 0 ? (
-            <a className="btn btn--primary" href={againHref}>
-              Next round
-            </a>
-          ) : null}
-        </div>
-      </>
-    ) : (
+    phase === 'done' ? null : (
       <>
         <div className="foot__text">
           <strong>
@@ -510,7 +538,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       combo={combo.count}
       tone={tone}
       grade={phase === 'tried' || (phase === 'answered' && tone === 'good') ? grade : null}
-      cheer={phase === 'done' ? (answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed') : undefined}
+      end={ending}
       board={
         <SessionBoard
           review={review}
@@ -526,7 +554,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       }
       side={
         phase === 'done' ? (
-          <Summary answers={answers} best={combo.count.best} />
+          <Coach msgs={msgs} />
         ) : (
           <>
             <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
@@ -565,61 +593,5 @@ function Place({ course, variation, where }: { course: string; variation: Variat
         </span>
       ) : null}
     </div>
-  );
-}
-
-function Summary({ answers, best }: { answers: Answer[]; best: number }) {
-  const hits = answers.filter((a) => a.hit);
-  const missed = answers.filter((a) => !a.hit);
-  const mastered = answers.filter((a) => a.graded?.mastered).length;
-  const furthest = hits.reduce((d, a) => Math.max(d, a.graded && !a.graded.repeat ? a.graded.days : 0), 0);
-  return (
-    <section className="recap" aria-label="Round summary">
-      <h2 className="recap__title">Round summary</h2>
-      <div className="recap__tiles">
-        <div className="recap__tile recap__tile--green">
-          <b>
-            {hits.length}/{answers.length}
-          </b>
-          <span>found first time</span>
-        </div>
-        <div className="recap__tile recap__tile--gold">
-          <b>{best}</b>
-          <span>best streak</span>
-        </div>
-        <div className="recap__tile recap__tile--purple">
-          <b>{mastered}</b>
-          <span>into long-term memory</span>
-        </div>
-      </div>
-      {furthest > 1 ? (
-        <p className="muted small">
-          Your strongest answer won’t be asked again until {interval(furthest).replace(/^in /, '')} from now. Each right answer
-          stretches the gap; each miss brings the move back tomorrow.
-        </p>
-      ) : null}
-      {missed.length ? (
-        <div className="recap__missed">
-          <h3>Back tomorrow</h3>
-          <ul>
-            {missed.map((a, i) => (
-              <li key={i}>
-                <div className="recap__card">
-                  <b>{a.num}</b>
-                  <Place course={a.course} variation={a.variation} where={a.where} />
-                </div>
-                {a.where && a.isLearned ? (
-                  <Link className="btn btn--secondary btn--sm recap__rewind" href={learnHref(a.openingId, a.where)}>
-                    Rewind in Learn
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p className="recap__clean">No misses. Every move this round will wait longer next time.</p>
-      )}
-    </section>
   );
 }

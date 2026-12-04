@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { sideLabel } from '@/lib/catalog';
+import PageHead from '@/components/ui/PageHead';
 import { getOpening, hasOpening } from '@/lib/content';
+import { coverIndex } from '@/lib/cover';
 import { sidesTaught } from '@/lib/course';
 import { requirePageUser } from '@/lib/session';
 import type { Colour } from '@/lib/types';
@@ -25,15 +26,13 @@ export default async function RepertoirePage({ params, searchParams }: PageProps
   const side: Colour = sides.includes(sideParam as Colour) ? (sideParam as Colour) : sides.includes(op.orientation) ? op.orientation : sides[0];
 
   return (
-    <main className="page rep-page">
-      <Link href="/repertoire" className="back-link">
-        ← All repertoires
-      </Link>
-      <header className="rep-head">
-        <div>
-          <span className="eyebrow">Repertoire</span>
-          <h1>{op.name}</h1>
-        </div>
+    <main className="pg">
+      <PageHead
+        title={op.name}
+        lead={`Every move the course teaches you as ${side === 'white' ? 'White' : 'Black'}, with how well you remember each one.`}
+        back={{ href: '/repertoire', label: 'All repertoires' }}
+        cover={coverIndex(id)}
+      >
         {sides.length > 1 ? (
           <nav className="rep-sides" aria-label="Which side">
             {sides.map((s) => (
@@ -43,14 +42,11 @@ export default async function RepertoirePage({ params, searchParams }: PageProps
               </Link>
             ))}
           </nav>
-        ) : (
-          <span className={`chip chip--side-${side}`}>
-            <img src={`/pieces/${side === 'white' ? 'w' : 'b'}P.svg`} alt="" />
-            {sideLabel(side)}
-          </span>
-        )}
-      </header>
-      <Explorer key={side} src={`/api/repertoire/${id}?side=${side}${typeof at === 'string' && at ? `&at=${encodeURIComponent(at)}` : ''}`} />
+        ) : null}
+      </PageHead>
+      <div className="page rep-page">
+        <Explorer key={side} src={`/api/repertoire/${id}?side=${side}${typeof at === 'string' && at ? `&at=${encodeURIComponent(at)}` : ''}`} />
+      </div>
     </main>
   );
 }

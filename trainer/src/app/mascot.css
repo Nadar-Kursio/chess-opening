@@ -416,16 +416,14 @@
 
 /* ---------- /mascot ---------- */
 
-.mascot-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-.mascot-hero__body h1 {
-  margin: 0;
-}
-.mascot-hero__body p {
-  margin: var(--space-1) 0 0;
+/* The companion stands on a cream disc on the felt. */
+.mascot-stage {
+  display: grid;
+  place-items: center;
+  width: calc(var(--mascot-xl) + var(--space-8));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--brand-wash);
 }
 .wardrobe {
   display: grid;
@@ -442,18 +440,17 @@
   gap: var(--space-1);
   padding: var(--space-3) var(--space-2);
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
   text-align: center;
 }
 .wardrobe__look--now {
-  background: var(--purple-soft);
-  outline: var(--border) solid var(--purple);
+  background: var(--gold-soft);
+  outline: var(--border) solid var(--gold);
 }
 .wardrobe__look b {
   font-family: var(--font-display);
 }
 .wardrobe__look span {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -474,10 +471,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--surface-2);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+.next-look:hover {
+  background: var(--brand-line);
 }
 .next-look p {
   margin: 0;
@@ -557,11 +560,6 @@
 }
 
 @media (max-width: 640px) {
-  .mascot-hero {
-    flex-direction: column;
-    text-align: center;
-    gap: var(--space-3);
-  }
   .mascot-pick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);

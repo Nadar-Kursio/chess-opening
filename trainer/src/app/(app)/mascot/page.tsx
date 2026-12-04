@@ -10,7 +10,7 @@ export default async function MascotPage() {
   const user = await requirePageUser('/mascot');
   const [mascot, { level }] = await Promise.all([getMascot(user.id).catch(() => null), getFun(user.id)]);
   return (
-    <main className="page">
+    <main className="pg">
       <MascotStudio saved={mascot} level={level.level} rank={level.name} />
     </main>
   );

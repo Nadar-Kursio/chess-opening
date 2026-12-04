@@ -2,78 +2,52 @@
 
 /* ---------- the hub ---------- */
 
-.spar-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-8);
-  align-items: center;
-  padding: var(--space-8);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  border: var(--border) solid var(--line);
-}
-.spar-hero__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 .spar-hero__faces {
   display: grid;
   grid-template-columns: repeat(3, var(--spar-face-lg));
   gap: var(--space-6) var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.spar-hero__faces .spar-face {
+  animation: spar-bob calc(var(--slow) * 6) var(--ease) infinite alternate;
 }
 .spar-hero__faces .spar-face:nth-child(even) {
   transform: translateY(var(--space-4));
+  animation-delay: calc(var(--slow) * -3);
+}
+@keyframes spar-bob {
+  to {
+    translate: 0 calc(var(--space-1) * -1);
+  }
 }
 .spar-rules {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-min)), 1fr));
+  gap: var(--space-4) var(--space-8);
   color: var(--ink-soft);
+  counter-reset: rule;
 }
 .spar-rules li {
-  padding-left: var(--space-4);
-  border-left: var(--ring) solid var(--green);
-}
-/* The shared grid's columns are wider than a 320px phone. */
-.spar-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--side) - var(--space-6))), 1fr));
-}
-.spar-card {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-  padding: var(--space-4);
-}
-.spar-card__board {
-  width: 30%;
-  max-width: calc(var(--tap) * 3);
-  flex: none;
-}
-.spar-card__body {
+  counter-increment: rule;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  min-width: 0;
-  flex: 1;
 }
-.spar-card__best {
+.spar-rules li::before {
+  content: counter(rule);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
+  font-size: var(--text-xl);
+  color: var(--green-ink);
+}
+.spar-rules b {
+  color: var(--ink);
+}
+.spar-best {
   color: var(--gold-ink);
-}
-.spar-card__best--none {
-  color: var(--muted);
-}
-.spar-card__go {
-  align-self: flex-start;
-  margin-top: var(--space-2);
-}
-.spar-source {
-  margin-top: var(--space-4);
 }
 
 /* ---------- faces and lives ---------- */
@@ -319,23 +293,25 @@
   font-size: var(--text-lg);
 }
 
-@media (max-width: 960px) {
-  .spar-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 760px) {
   .spar-hero__faces {
     grid-template-columns: repeat(6, minmax(0, var(--spar-face-lg)));
+    gap: var(--space-2);
     justify-content: start;
+    padding-bottom: 0;
   }
   .spar-hero__faces .spar-face {
     width: 100%;
     height: auto;
   }
+  .spar-hero__faces .spar-face:nth-child(even) {
+    transform: none;
+  }
 }
 
-@media (max-width: 640px) {
-  .spar-hero {
-    padding: var(--space-5);
+@media (prefers-reduced-motion: reduce) {
+  .spar-hero__faces .spar-face {
+    animation: none;
   }
 }
 
