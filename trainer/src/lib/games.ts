@@ -379,6 +379,7 @@ export function walkPlies(op: Opening, w: Walk): Ply[] {
       mate: n?.mate,
       // A mark judges the course's move into a position; a transposition got there another way.
       mark: n && n.from === s.from && n.to === s.to ? n.mark : undefined,
+      nm: n?.nm,
     };
   });
 }

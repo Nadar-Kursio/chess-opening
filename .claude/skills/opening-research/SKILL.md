@@ -74,6 +74,11 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   them to the emitted `club/<id>.json` as `answers`; sparring shows the one it needs
   on "End of your prep", with a dashed purple arrow, labelled as the engine's
   choice and not the course's.
+- **`opening-names.py`** (net, every course at once). Lichess's chess-openings
+  dataset (CC0) keyed by EPD into `src/content/opening-names.json`, pinned to a
+  commit. The build names every course position from it (`names` and each ply's
+  `nm`), so Recall, a sideline and a game report say which variation they are in.
+  Re-run only to take a newer dataset.
 
 `sidelines.py`, `exits.py` and `trap-scan.py` share `.engine/sideline-cache.json`
 (same depth, keyed by position), so a position one of them searched costs the

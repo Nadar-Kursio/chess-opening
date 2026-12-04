@@ -5,6 +5,7 @@ import Burst from '@/components/fun/Burst';
 import type { BoardStep } from '@/components/session/SessionBoard';
 import { Play, Trap } from '@/components/ui/icons';
 import { getClub, getOpening } from '@/lib/content';
+import { variationOf } from '@/lib/course';
 import { evalText } from '@/lib/engineView';
 import { allOpenings, getGame, learnedLines } from '@/lib/gameImport';
 import { prepReport, type PracticeLink, type ScoredMove } from '@/lib/gamePrep';
@@ -114,7 +115,10 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
   const club = getClub(op.id);
   const report = prepReport(op, walk, game, deviation, club);
   const { prep, yours, theirs, practice } = report;
-  const plies: BoardStep[] = walkPlies(op, walk)
+  const walked = walkPlies(op, walk);
+  // As far as the course followed the game: the variation the two parted in.
+  const variation = variationOf(op, walked.findLast((p) => p.nm !== undefined)?.nm);
+  const plies: BoardStep[] = walked
     .slice(0, report.upTo + 1)
     .map(({ san, fen, from, to, num, turn, check, ev, mate, mark }) => ({ san, fen, from, to, num, turn, check, ev, mate, mark }));
   if (report.upTo === plies.length) {
@@ -165,6 +169,11 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
               {isStudied ? '' : ' · not started'}
             </Link>
             <PrepBadge prep={prep} />
+            {variation ? (
+              <span className="prep-course__variation">
+                {variation.name} <span className="eco">{variation.eco}</span>
+              </span>
+            ) : null}
           </div>
 
           {prep.kind === 'you' && yours && deviation ? (

@@ -23,3 +23,11 @@
     grid-area: text;
   }
 }
+
+/* The opening the sideline turns the game into, read as the title's subtitle. */
+.sideline-detail__variation {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--ink);
+}

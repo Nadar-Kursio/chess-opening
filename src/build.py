@@ -46,6 +46,7 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 NOTES = os.path.join(SRC, "content", "notes")
 EVALS = os.path.join(SRC, "content", "evals")
 PRIMER = os.path.join(SRC, "content", "primer.html")
+OPENING_NAMES = os.path.join(SRC, "content", "opening-names.json")
 WEB_CONTENT = os.path.join(os.path.dirname(SRC), "web", "content")
 
 # The openings the app under web/ ships. --emit writes only these; validation
@@ -1224,6 +1225,87 @@ def relate_traps(records):
             course["traps"] = sorted(found, key=lambda t: (t["group"] != "set", order.index(t["chapter"])))
 
 
+# The dataset spells American; the courses ("Caro-Kann Defence") don't.
+HOUSE_SPELLING = ((re.compile(r"\bDefense\b"), "Defence"), (re.compile(r"\bCenter\b"), "Centre"))
+
+
+def load_opening_names():
+    """Lichess's opening names (opening-names.py), keyed as the trainer keys a position.
+
+    The board and who is to move, without castling rights: a name belongs to the arrangement of
+    the pieces, and the trainer's key is what every ply can be matched on. Each keeps the
+    dataset's move order, for name_positions to tell its own way in from a transposition."""
+    with open(OPENING_NAMES, encoding="utf-8") as f:
+        positions = json.load(f)["positions"]
+    out = {}
+    for epd, (eco, name, pgn) in positions.items():
+        board = chess.Board(epd + " 0 1")
+        for pattern, word in HOUSE_SPELLING:
+            name = pattern.sub(word, name)
+        out.setdefault(board_array(board) + ("w" if board.turn == chess.WHITE else "b"), (eco, name, pgn))
+    return out
+
+
+def dataset_parent(pgn):
+    """The position a dataset line names its last position from, keyed as the trainer keys one."""
+    board = chess.Board()
+    sans = [t for t in pgn.split() if not t[0].isdigit()]
+    for san in sans[:-1]:
+        board.push_san(san)
+    return board_array(board) + ("w" if board.turn == chess.WHITE else "b")
+
+
+def name_positions(record, named):
+    """Give every position the course shows its opening's name: `nm` on the ply, indexing the
+    course's `names` ([eco, name]).
+
+    A position the dataset doesn't name takes the name of the deepest named one before it, so a
+    line that leaves the books stays the variation it left. So does a position the line reaches
+    by transposition into another opening: the London's 3...cxd4 4.exd4 is, by position, the
+    Caro-Kann Exchange with 4.Bf4, which tells a London player nothing. A transposition within
+    the same opening (the part of the name before the colon) still takes the deeper name.
+
+    Settled once per position, the chapters first, then their deviations, then the sidelines, so a
+    transposition reads the same wherever the learner meets it and a chapter's own moves decide
+    what its positions are called."""
+    names, index, settled = [], {}, {}
+    sets = record.get("branchsets") or []
+
+    def name_of(key, parent, before):
+        entry = named.get(key)
+        if not entry:
+            return before
+        eco, name, pgn = entry
+        if before and name.split(":")[0] != before[1].split(":")[0] and dataset_parent(pgn) != parent:
+            return before
+        return eco, name
+
+    def walk(plies, parent, before, deviations):
+        for p in plies:
+            key = position_key(p)
+            if key not in settled:
+                settled[key] = name_of(key, parent, before)
+            parent, before = key, settled[key]
+            if before:
+                if before not in index:
+                    index[before] = len(names)
+                    names.append(list(before))
+                p["nm"] = index[before]
+            if p.get("bx") is not None:
+                deviations.extend((br["plies"], key, before) for br in sets[p["bx"]])
+
+    deviations = []
+    for line in record["lines"]:
+        walk(line["plies"], None, None, deviations)
+    for plies, parent, before in deviations:
+        walk(plies, parent, before, [])
+    for item in ((record.get("coaching") or {}).get("sidelines") or {}).get("items", []):
+        if item.get("line"):
+            walk(item["line"]["plies"], None, None, [])
+    if names:
+        record["names"] = names
+
+
 def feedback_level(line):
     """How sharp the drill's feedback can be for this built line, 0..2.
 
@@ -1265,6 +1347,9 @@ def emit_files():
     ported_games = [g for g in games if g["op"] in PORTED]
     # Among the ported only, so a link never names a course the site has no page for.
     relate_traps(ported)
+    named = load_opening_names()
+    for op in ported:
+        name_positions(op, named)
 
     def line_summary(line):
         out = {"slug": line["slug"], "name": line["name"], "note": line["note"],
