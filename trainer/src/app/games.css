@@ -176,7 +176,7 @@
 }
 .tally__head b {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   color: var(--ink);
 }
 .tally__bar {
@@ -229,7 +229,7 @@
   gap: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  border: var(--border) solid var(--line);
+  border: var(--hairline) solid var(--line);
   min-width: 0;
 }
 .forgot__top {
@@ -252,7 +252,7 @@
 }
 .forgot__times {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   line-height: 1;
   color: var(--red-ink);
 }
