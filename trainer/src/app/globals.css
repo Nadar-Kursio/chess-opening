@@ -920,6 +920,10 @@ a.card:hover {
 .profile-mascot:hover {
   transform: rotate(-4deg) scale(1.03);
 }
+.profile-mascot .mascot {
+  width: 80%;
+  height: 80%;
+}
 .profile-mascot--initial {
   background: var(--brand-pill);
   color: var(--brand-pill-ink);
@@ -2351,6 +2355,13 @@ a.card:hover {
   }
   .course-hero__actions .btn {
     flex: 1 1 auto;
+  }
+  .profile-mascot {
+    width: calc(var(--mascot-md) + var(--space-6));
+    height: calc(var(--mascot-md) + var(--space-6));
+  }
+  .profile-mascot--initial {
+    font-size: var(--text-3xl);
   }
   .profile-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
