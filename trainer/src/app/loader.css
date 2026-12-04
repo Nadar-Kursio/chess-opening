@@ -1,15 +1,34 @@
-/* The short wait while a page's tree arrives (src/lib/usePacked.ts). */
+/* The short wait while a page's tree arrives (src/lib/usePacked.ts): a bar that keeps sweeping
+   until it does, and a plain note with a retry when it doesn't. */
 .loading-note {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-height: var(--loader-height);
   text-align: center;
 }
 .loading-note p {
   margin: 0;
+}
+.loading-note:has(> p.muted)::before {
+  content: '';
+  width: var(--loader-track);
+  height: var(--loader-bar-h);
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(var(--brand), var(--brand)) 0 0 / 40% 100% no-repeat,
+    var(--surface-3);
+  animation: loader-sweep calc(var(--slow) * 3) var(--ease) infinite;
+}
+@keyframes loader-sweep {
+  from {
+    background-position: -70% 0, 0 0;
+  }
+  to {
+    background-position: 170% 0, 0 0;
+  }
 }
 .loading-note--session {
   min-height: 100dvh;
@@ -20,4 +39,11 @@
 .loading-note__actions {
   display: flex;
   gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-note:has(> p.muted)::before {
+    animation: none;
+    background-position: 50% 0, 0 0;
+  }
 }

@@ -95,9 +95,6 @@
   gap: var(--space-3);
   margin-top: var(--space-2);
 }
-.band a:not(.btn) {
-  color: inherit;
-}
 
 /* On the felt the main button is cream, so it stands off the field; gold stays for reward. */
 .band .btn--primary {
