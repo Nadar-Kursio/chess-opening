@@ -1,0 +1,50 @@
+/* The badges page under its band: badges, quests, where XP comes from and the ranks, grouped by
+   space and hairlines. The level reads in gold, as it does in the header. */
+
+.ach .badge-grid {
+  gap: 0 var(--space-6);
+}
+.ach .badge-card {
+  padding: var(--space-4) 0;
+  border-top: var(--hairline) solid var(--line);
+}
+.ach .badge-card__body h3 {
+  font-size: var(--text-md);
+}
+.ach .tier {
+  font-size: var(--text-sm);
+}
+.ach .fun-side {
+  gap: var(--space-8);
+}
+.ach .xp-card,
+.ach .ranks {
+  padding-top: var(--space-5);
+  border-top: var(--hairline) solid var(--line);
+}
+.ach .xp-card h3,
+.ach .ranks h3 {
+  font-size: var(--text-xl);
+}
+.ach .xp-parts__bar span {
+  background: var(--gold);
+  transform-origin: left;
+  animation: pg-fill calc(var(--slow) * 2) var(--ease) var(--mid) backwards;
+}
+.ach .rank,
+.ach .rank__xp,
+.ach .rank__line {
+  font-size: var(--text-sm);
+}
+.ach .rank--on .rank__lvl {
+  color: var(--gold-ink);
+}
+.ach .rank--now {
+  background: var(--gold-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach .xp-parts__bar span {
+    animation: none;
+  }
+}

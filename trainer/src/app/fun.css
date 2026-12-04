@@ -534,36 +534,6 @@
 
 /* ---------- the badges page ---------- */
 
-.level-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  border-color: var(--purple);
-  background: linear-gradient(120deg, var(--purple-soft), var(--surface) 70%);
-}
-.level-hero__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.level-hero .eyebrow {
-  color: var(--purple);
-}
-.level-hero h1 {
-  font-size: var(--text-3xl);
-}
-.level-hero__bar span {
-  background: var(--purple);
-}
-.level-hero p {
-  margin: 0;
-}
-.level-hero__xp {
-  color: var(--ink);
-  font-family: var(--font-display);
-}
 .fun-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side);
@@ -993,13 +963,6 @@
   .level-chip {
     padding: 0;
     background: none;
-  }
-  .level-hero {
-    flex-wrap: wrap;
-    gap: var(--space-4);
-  }
-  .level-hero h1 {
-    font-size: var(--text-2xl);
   }
   .badge-grid {
     grid-template-columns: minmax(0, 1fr);

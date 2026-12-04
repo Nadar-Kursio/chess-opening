@@ -48,6 +48,7 @@ export default async function ProfilePage() {
       <PageHead
         title={user.name}
         lead={user.email}
+        narrow
         aside={
           mascot ? (
             <Link

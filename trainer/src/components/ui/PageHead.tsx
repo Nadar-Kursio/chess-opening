@@ -10,6 +10,7 @@ export default function PageHead({
   lead,
   back,
   cover,
+  narrow = false,
   actions,
   aside,
   children,
@@ -18,12 +19,14 @@ export default function PageHead({
   lead?: React.ReactNode;
   back?: { href: string; label: string };
   cover?: number;
+  /** Line the band up with a narrow page below it. */
+  narrow?: boolean;
   actions?: React.ReactNode;
   aside?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <header className={`band${aside ? ' band--split' : ''}`} data-cover={cover}>
+    <header className={`band${aside ? ' band--split' : ''}${narrow ? ' band--narrow' : ''}`} data-cover={cover}>
       <div className="band__inner">
         <div className="band__main">
           {back ? (
