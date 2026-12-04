@@ -96,7 +96,7 @@ export function SessionFrame({
   const [looking, setLooking] = useState(false);
   const ended = !!end && !looking;
   return (
-    <div className={`session session--${tone}${ended ? ' session--ended' : ''}`}>
+    <div className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}`}>
       <header className="session__top">
         <Link href={closeHref} className="icon-btn" aria-label="Leave this session">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">

@@ -322,3 +322,11 @@
     display: none;
   }
 }
+
+/* A toast that lands on the end screen sits above its buttons, not over what was done. */
+@media (max-width: 960px) and (orientation: portrait) {
+  body:has(.moment) .toasts {
+    top: auto;
+    bottom: calc(var(--tap) * 3);
+  }
+}

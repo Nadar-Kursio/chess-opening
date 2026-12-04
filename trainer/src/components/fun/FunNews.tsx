@@ -21,6 +21,7 @@ import '@/app/fun.css';
 const TOAST_MS = 4500;
 const LEVEL_MS = 7000;
 const ASK_DELAY_MS = 300;
+const HOLD_CHECK_MS = 400;
 
 type Shown = News & { id: number };
 
@@ -55,9 +56,10 @@ export default function FunNews({ refresh = false }: { refresh?: boolean }) {
     return () => clearTimeout(t);
   }, [path, saved, refresh, router]);
 
+  const held = useHeld(items.length > 0);
   const dismiss = (id: number) => setItems((list) => list.filter((i) => i.id !== id));
-  const level = items.find((i) => i.kind === 'level');
-  const toast = level ? undefined : items.find((i) => i.kind !== 'level');
+  const level = held ? undefined : items.find((i) => i.kind === 'level');
+  const toast = level || held ? undefined : items.find((i) => i.kind !== 'level');
 
   return (
     <>
@@ -70,6 +72,21 @@ export default function FunNews({ refresh = false }: { refresh?: boolean }) {
       </div>
     </>
   );
+}
+
+/** A session still being played (the misses-first round runs after the save lands): news waits for its end. */
+const playing = () => !!document.querySelector('.session:not(.session--over)');
+
+function useHeld(waiting: boolean) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const check = () => setHeld(playing());
+    check();
+    const t = setInterval(check, HOLD_CHECK_MS);
+    return () => clearInterval(t);
+  }, [waiting]);
+  return waiting && held;
 }
 
 function useAutoClose(onClose: () => void, ms: number | null) {
