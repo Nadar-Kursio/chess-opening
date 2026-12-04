@@ -662,165 +662,11 @@ a.card:hover {
 
 /* ---------- course ---------- */
 
-.course-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.42fr);
-  gap: var(--space-8);
-  align-items: center;
-  padding: var(--space-8);
-}
-.course-hero__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.course-hero h1 {
-  font-size: var(--text-4xl);
-}
-.course-hero__progress {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.course-hero__nums {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  align-items: baseline;
-}
-.course-hero__nums b {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  color: var(--green-ink);
-}
-.course-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
 .course-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side);
   gap: var(--space-6);
   align-items: start;
-}
-.chapters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.chapter {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.chapter--next {
-  border-color: var(--green);
-}
-.chapter__head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-}
-.chapter__num {
-  width: calc(var(--tap) - var(--space-1));
-  height: calc(var(--tap) - var(--space-1));
-  border-radius: var(--radius-md);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-lg);
-  background: var(--surface-2);
-  color: var(--ink-soft);
-  flex: none;
-}
-.chapter--done .chapter__num {
-  background: var(--gold);
-  color: var(--ink);
-}
-.chapter__titles {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.chapter__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-.path {
-  list-style: none;
-  margin: var(--space-1) 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  position: relative;
-}
-.path::before {
-  content: '';
-  position: absolute;
-  top: calc(var(--node) / 2 - 2px);
-  left: 12.5%;
-  right: 12.5%;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surface-3);
-}
-.path__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  position: relative;
-}
-.path__label {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-}
-.path__label em {
-  font-style: normal;
-  color: var(--green-ink);
-}
-.node {
-  width: var(--node);
-  height: var(--node);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  color: var(--muted);
-  border: var(--border) solid var(--line-strong);
-  border-bottom-width: var(--press);
-  transition: transform var(--fast) var(--ease);
-}
-.node:hover {
-  transform: translateY(-2px);
-  color: var(--ink);
-}
-.node--done {
-  background: var(--green);
-  color: var(--surface);
-  border-color: var(--green-deep);
-}
-.node--current {
-  background: var(--surface);
-  color: var(--green-ink);
-  border-color: var(--green);
-  animation: pulse 1.8s var(--ease) infinite;
-}
-@keyframes pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 40%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--green) 0%, transparent);
-  }
 }
 
 .sidebar {
@@ -898,36 +744,35 @@ a.card:hover {
 .overview {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  gap: var(--space-5);
 }
 .tabs {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: var(--border) solid var(--line);
-  margin: 0 calc(var(--space-6) * -1);
-  padding: 0 var(--space-6);
 }
 .tab {
   flex: none;
-  padding: var(--space-2) var(--space-4) var(--space-3);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
   border: 0;
-  border-bottom: var(--press) solid transparent;
-  background: none;
-  color: var(--muted);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink-soft);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--text-md);
   cursor: pointer;
 }
 .tab:hover {
   color: var(--ink);
+  background: var(--surface-3);
 }
-.tab--on {
-  color: var(--green-ink);
-  border-bottom-color: var(--green);
+.tab--on,
+.tab--on:hover {
+  background: var(--cover);
+  color: var(--cover-ink);
 }
 .illustrated {
   display: grid;
@@ -966,19 +811,16 @@ a.card:hover {
   margin: 0 1px;
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--green-soft);
-  color: var(--green-ink);
+  background: var(--cover-soft);
+  color: var(--cover-text);
   font: inherit;
   font-weight: 800;
   cursor: pointer;
 }
-.move-chip:hover {
-  background: var(--green);
-  color: var(--surface);
-}
+.move-chip:hover,
 .move-chip--on {
-  background: var(--green);
-  color: var(--surface);
+  background: var(--cover);
+  color: var(--cover-ink);
 }
 .stepper {
   display: flex;
@@ -1031,8 +873,8 @@ a.card:hover {
   display: grid;
   place-items: center;
   flex: none;
-  background: var(--purple-soft);
-  color: var(--purple);
+  background: var(--cover-soft);
+  color: var(--cover-text);
   font-family: var(--font-display);
   font-weight: 700;
 }
@@ -1828,7 +1670,6 @@ a.card:hover {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin-top: var(--space-8);
   scroll-margin-top: var(--header);
 }
 .sidelines__head {
@@ -1904,9 +1745,9 @@ a.card:hover {
   font-size: var(--text-xs);
 }
 .sidelines__filter[aria-pressed='true'] {
-  background: var(--green-soft);
-  border-color: var(--green-deep);
-  color: var(--green-ink);
+  background: var(--cover-soft);
+  border-color: var(--cover);
+  color: var(--cover-text);
 }
 .sidelines__body {
   display: grid;
@@ -1936,7 +1777,7 @@ a.card:hover {
   overflow: hidden;
 }
 .sideline--on {
-  border-color: var(--green);
+  border-color: var(--cover);
 }
 .sideline__row {
   display: flex;
@@ -2523,19 +2364,6 @@ a.card:hover {
   }
   .stat-chip--goal {
     display: none;
-  }
-  .course-hero {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-5);
-  }
-  .course-hero h1 {
-    font-size: var(--text-3xl);
-  }
-  .course-hero__board {
-    display: none;
-  }
-  .course-hero__actions .btn {
-    flex: 1 1 auto;
   }
   .resume {
     flex-direction: column;

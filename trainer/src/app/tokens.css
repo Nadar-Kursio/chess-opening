@@ -92,7 +92,6 @@
   --ring: 3px;
   --bar: 14px;
   --bar-thin: 8px;
-  --node: 44px;
   --icon: 20px;
   --icon-sm: 16px;
   --tap: 44px;
@@ -239,7 +238,6 @@
   --crown-sm: 26px;
   --crown-md: 40px;
   --crown-lg: 56px;
-  --crown-label: 56px;
   --crown-off: #e4e9f1;
   --crown-off-edge: #cdd5e1;
   --crown-body: #fff3d9;
@@ -430,5 +428,29 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --cover-soft-mix: 22%;
+  }
+}
+
+/* course page (stream: course): the cover band, the map of chapters and the chapter panel. Text in
+   the cover colour on a theme surface is mixed toward the ink, darker in light and lighter in dark,
+   so it keeps 4.5:1 on either. */
+:root {
+  --course-title: clamp(36px, 6vw, 60px);
+  --course-track: rgba(255, 255, 255, 0.3);
+  --course-go-edge: rgba(0, 0, 0, 0.25);
+  --course-panel: 400px;
+  --course-board: 340px;
+  --course-indent: 24px;
+  --course-indent-sm: 14px;
+  --course-rail: 3px;
+  --course-num: 36px;
+  --course-pip: 10px;
+  --course-side-col: 300px;
+  --cover-text-mix: 78%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --cover-text-mix: 52%;
   }
 }
