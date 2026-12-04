@@ -361,10 +361,10 @@ function Run({
     mode === 'learn' && yourTurn && !grade
       ? { kind: 'yours' as const, title: expected.num, html: expected.note, clip: `p${ply + 1}` }
       : null;
-  const pill = grade
-    ? { tone: grade, label: GRADE_LABEL[grade] }
-    : done
-      ? { tone: 'done' as const, label: 'Line complete' }
+  const pill = done
+    ? { tone: 'done' as const, label: 'Line complete' }
+    : grade
+      ? { tone: grade, label: GRADE_LABEL[grade] }
       : yourTurn
         ? { tone: 'turn' as const, label: 'Your move' }
         : { tone: 'wait' as const, label: `${opponent} to move` };

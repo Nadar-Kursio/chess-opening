@@ -47,14 +47,16 @@
   }
 }
 
-.bubble--now {
+.bubble.bubble--now {
   background: var(--surface);
   border-color: var(--line);
   color: var(--ink-soft);
   font-size: var(--text-md);
   line-height: 1.5;
 }
-.bubble--now .bubble__title {
+/* The pill carries the verdict's colour, so the title stays ink. */
+.bubble.bubble--now .bubble__title {
+  color: var(--ink);
   font-size: var(--text-xl);
   font-weight: 800;
   line-height: 1.15;
@@ -76,7 +78,7 @@
 }
 
 /* What the coach said before: smaller, and no box of its own. */
-.bubble--past {
+.bubble.bubble--past {
   background: none;
   border: 0;
   padding: 0 0 0 var(--space-1);
