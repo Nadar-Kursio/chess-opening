@@ -12,6 +12,30 @@
 .topbar :focus-visible {
   outline-color: var(--gold);
 }
+/* Hidden until a keyboard reaches it: the first tab stop jumps past the header to the page. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--gold);
+  color: var(--brand-deep);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-4)));
+}
+.skip-link:focus {
+  transform: none;
+  outline-color: var(--brand-deep);
+}
+.app__main:focus {
+  outline: none;
+}
 .topbar__inner {
   max-width: var(--content);
   margin: 0 auto;
@@ -25,6 +49,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: var(--tap);
   min-height: var(--tap);
   text-decoration: none;
   color: var(--brand-ink);
@@ -99,10 +124,16 @@
 .streak--cold svg {
   color: var(--brand-muted);
 }
+.streak__none {
+  color: var(--brand-muted);
+  font-weight: 600;
+}
 .topbar .level-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  min-width: var(--tap);
   min-height: var(--tap);
   padding: 0;
   background: none;

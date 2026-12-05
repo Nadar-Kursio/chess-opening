@@ -387,6 +387,13 @@
     gap: var(--space-2);
   }
 }
+/* Seven days need 44px each: on the narrowest phones the week reaches into the page's margins. */
+@media (max-width: 359px) {
+  .rh-forecast__days {
+    gap: 0;
+    margin-inline: calc((var(--gutter) - var(--space-1)) * -1);
+  }
+}
 @media (max-width: 640px) {
   .rh-course__head {
     flex-wrap: wrap;

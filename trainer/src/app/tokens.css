@@ -351,8 +351,8 @@
   --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   --scrim: rgba(0, 0, 0, 0.55);
   /* chapter crowns */
-  --crown-off: #263145;
-  --crown-off-edge: #3a4660;
+  --crown-off: #262b33;
+  --crown-off-edge: #67707e;
   --crown-body: #3a2f16;
   --crown-edge: #f5b83d;
   --crown-lost: #ff8f93;
@@ -463,8 +463,8 @@
   --sq-pick: rgba(30, 63, 120, 0.4);
 }
 [data-board='night'] {
-  --sq-light: #c7d0da;
-  --sq-dark: #56657a;
+  --sq-light: #d3dbe4;
+  --sq-dark: #7d8da3;
   --sq-last: rgba(75, 227, 162, 0.5);
   --sq-pick: rgba(11, 12, 14, 0.4);
 }
@@ -483,8 +483,6 @@
   --home-pick-swatch: 56px;
   --home-shelf-min: 156px;
   --home-shelf-glyph: 34px;
-  --home-bar: 6px;
-  --home-bar-taught-mix: 35%;
   --home-quest-check: 20px;
   /* the cream that sits on the felt: the active nav pill and the band's soft lines */
   --brand-pill: #f3efe4;
@@ -568,4 +566,9 @@
   --moment-bar: 10px;
   --moment-move: 56px;
   --moment-pad: var(--space-5);
+}
+
+/* fixes on the app pages (stream: fx-pages): the fade that says the course tabs scroll */
+:root {
+  --course-fade: 40px;
 }

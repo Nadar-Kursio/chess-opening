@@ -244,6 +244,20 @@ a.card:hover {
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }
+/* A finger needs the full target even where the small button and the text button look small. */
+@media (max-width: 640px), (pointer: coarse) {
+  .btn--sm,
+  .link-btn {
+    min-height: var(--tap);
+  }
+  /* A text link in a line of its own: the target grows to the full height, the line keeps its place. */
+  .tap-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin-block: calc((var(--tap) - 1lh) / -2);
+  }
+}
 .btn--block {
   width: 100%;
 }

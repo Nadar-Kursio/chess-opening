@@ -178,6 +178,7 @@ export default function SettingsForm({
           ))}
         </div>
       </fieldset>
+      <h3 className="look__title">Appearance</h3>
       <div className="look">
         <div className="look__preview">
           <Board
@@ -191,7 +192,7 @@ export default function SettingsForm({
         </div>
         <div className="look__pickers">
           <fieldset>
-            <legend>Appearance</legend>
+            <legend>Colour scheme</legend>
             <div className="look-options look-options--3">
               {THEMES.map((t) => (
                 <button

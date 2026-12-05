@@ -138,6 +138,14 @@
   border-radius: var(--radius-md);
   box-shadow: var(--brand-band-board);
 }
+.today__board-link {
+  display: block;
+  border-radius: var(--radius-md);
+  transition: transform var(--mid) var(--ease);
+}
+.today__board-link:hover {
+  transform: translateY(calc(var(--space-1) * -1));
+}
 .today__board figcaption {
   display: flex;
   justify-content: space-between;
@@ -552,24 +560,6 @@
 .cover__next {
   font-size: var(--text-md);
   font-weight: 700;
-}
-.cover__club {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.cover__bar {
-  display: flex;
-  height: var(--home-bar);
-  border-radius: var(--radius-pill);
-  background: var(--surface-3);
-  overflow: hidden;
-}
-.cover__bar span:first-child {
-  background: var(--cover);
-}
-.cover__bar span:last-child {
-  background: color-mix(in srgb, var(--cover) var(--home-bar-taught-mix), transparent);
 }
 .cover__meta {
   font-size: var(--text-sm);

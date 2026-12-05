@@ -108,18 +108,25 @@ export default async function ProfilePage() {
             </span>
           </div>
           <div className="day-today__goal">
-            <div className="bar bar--thin bar--gold" role="img" aria-label={`${pulse.today} of ${pulse.goal} moves toward today’s goal`}>
+            <div className="bar bar--thin bar--gold" role="img" aria-label={pulse.today >= pulse.goal ? `Daily goal of ${pulse.goal} moves done` : `${pulse.today} of ${pulse.goal} moves toward today’s goal`}>
               <span style={{ width: `${Math.min(100, (pulse.today / pulse.goal) * 100)}%` }} />
             </div>
             <span className="small">
-              <b>{pulse.today}</b> of {pulse.goal} moves
-              {pulse.today >= pulse.goal ? ', goal met' : ''}
+              {pulse.today >= pulse.goal ? (
+                <>
+                  <b>{pulse.today}</b> moves, daily goal of {pulse.goal} done
+                </>
+              ) : (
+                <>
+                  <b>{pulse.today}</b> of {pulse.goal} moves
+                </>
+              )}
             </span>
           </div>
           <ActivityList activity={activity} empty="Nothing yet today. Play a chapter or clear your Recall cards and it shows up here." />
           <div className="day-today__foot">
             <WeekStrip week={pulse.week} />
-            <Link href="/stats#day" className="small">
+            <Link href="/stats#day" className="small tap-link">
               Every day in Stats
             </Link>
           </div>
@@ -132,7 +139,9 @@ export default async function ProfilePage() {
               {started.map((c) => (
                 <li key={c.summary.id} className="profile-course">
                   <CourseMark id={c.summary.id} />
-                  <Link href={`/openings/${c.summary.id}`}>{c.summary.name}</Link>
+                  <Link href={`/openings/${c.summary.id}`} className="tap-link">
+                    {c.summary.name}
+                  </Link>
                   <div className="bar bar--thin" aria-hidden="true">
                     <span style={{ width: `${c.progress.pct}%` }} />
                   </div>

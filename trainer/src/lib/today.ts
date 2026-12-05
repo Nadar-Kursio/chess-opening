@@ -107,7 +107,7 @@ export function todayPlan({ due, dueCourses, roundSize, next, spar }: TodayInput
  * over what they have learned and the course's own is the sum over everything.
  */
 // A rare sideline adds a fraction of a percent, and studying it should still move the number.
-export const clubPercent = (n: number) => (n > 0 && n < 0.1 ? 'under 0.1' : n.toFixed(n < 10 ? 1 : 0));
+export const clubPercent = (n: number) => (n === 0 ? '0' : n < 0.1 ? 'under 0.1' : n.toFixed(n < 10 ? 1 : 0));
 
 export function clubShare(coverage: Record<string, number>, learned: Iterable<string>) {
   let studied = 0;
