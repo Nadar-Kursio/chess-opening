@@ -102,7 +102,7 @@ export default async function AchievementsPage() {
                       <h3>{b.def.name}</h3>
                       {b.next ? (
                         <>
-                          <p className="muted small">{b.next.label}</p>
+                          <p className="muted small">{b.top ? `Next: ${b.next.label}` : b.next.label}</p>
                           <div className="badge-card__progress">
                             <span className="bar bar--thin" aria-hidden="true">
                               <span style={{ width: `${Math.max(3, b.share * 100)}%` }} />

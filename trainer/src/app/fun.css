@@ -200,10 +200,8 @@
 }
 .toast__eyebrow {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  font-size: var(--text-sm);
   color: var(--purple);
 }
 .toast__icon {
@@ -246,6 +244,18 @@
   background: var(--surface-2);
   color: var(--ink);
 }
+/* In a session the toast keeps off the board: over the end of the top bar beside it, or over the
+   whole bar on a phone. An end screen shows news in its own flow instead (moments.css). */
+body:has(.session) .toasts {
+  top: var(--space-2);
+}
+@media (min-width: 961px), (orientation: landscape) {
+  body:has(.session) .toasts {
+    left: auto;
+    right: var(--gutter);
+    translate: none;
+  }
+}
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -258,18 +268,33 @@
   }
 }
 
+/* A modal <dialog> filling the screen: the scrim is the dialog itself, and a card too tall for a
+   small phone scrolls rather than losing its top. */
 .level-up {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   display: grid;
-  place-items: center;
   padding: var(--gutter);
+  overflow-y: auto;
   background: var(--scrim);
+  color: var(--ink);
   animation: fade-in var(--mid) var(--ease);
+}
+.level-up:not([open]) {
+  display: none;
+}
+.level-up::backdrop {
+  background: transparent;
 }
 .level-up__card {
   position: relative;
+  margin: auto;
   width: min(var(--narrow), 100%);
   display: flex;
   flex-direction: column;

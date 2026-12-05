@@ -182,6 +182,52 @@
   border-radius: var(--radius-pill);
   background: var(--gold);
 }
+/* What the session earned besides XP (FunNews puts it here): rows in the screen's flow, each a way
+   to the badges page. */
+.news-dock {
+  display: grid;
+  gap: var(--space-2);
+}
+.news-dock:empty {
+  display: none;
+}
+.news-dock__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--brand-line);
+  border-radius: var(--radius-md);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  text-decoration: none;
+  animation: moment-in var(--slow) var(--ease);
+}
+.news-dock__item:hover {
+  background: var(--brand-line);
+}
+.news-dock__item--badge .badge {
+  animation: badge-spin 900ms var(--ease);
+}
+.news-dock .toast__text {
+  color: var(--brand-muted);
+}
+.news-dock .toast__text b {
+  font-size: var(--text-md);
+  color: var(--brand-ink);
+}
+.news-dock .toast__eyebrow {
+  color: var(--gold);
+}
+.news-dock .burst {
+  position: absolute;
+  top: 50%;
+  left: var(--space-8);
+  --reach: calc(var(--confetti-reach) * 0.5);
+}
+
 .moment__status {
   margin: 0;
   font-size: var(--text-sm);
@@ -342,10 +388,3 @@
   }
 }
 
-/* A toast that lands on the end screen sits above its buttons, not over what was done. */
-@media (max-width: 960px) and (orientation: portrait) {
-  body:has(.moment) .toasts {
-    top: auto;
-    bottom: calc(var(--tap) * 3);
-  }
-}
