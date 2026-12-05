@@ -1,4 +1,4 @@
-/* Chapter crowns: the mark on each chapter card and the row in the course header. */
+/* Chapter crowns: the mark on each chapter of the course map and the row in the course band. */
 
 .crown {
   display: block;
@@ -58,56 +58,8 @@
   stroke-linecap: round;
 }
 
-.chapter__head .chapter__titles {
-  flex: 1 1 auto;
-}
-.chapter__crown {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-  min-width: var(--crown-label);
-}
-.chapter__crown-label {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.chapter--done .chapter__crown-label,
-.chapter__crown:has(.crown--l5) .chapter__crown-label {
-  color: var(--gold-ink);
-}
 .chip--fading {
   background: var(--red-soft);
   color: var(--red-ink);
   text-decoration: none;
-}
-
-.crown-sum {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.crown-sum__row {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.crown-sum__text {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.crown-sum__text b {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  color: var(--gold-ink);
-}
-.crown-sum__fading {
-  color: var(--red-ink);
 }

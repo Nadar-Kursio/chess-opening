@@ -66,7 +66,7 @@ export default function Overview({ op }: { op: OverviewData }) {
   const tabs = TABS.filter((t) => t.id !== 'traps' || op.theory.traps.length);
 
   return (
-    <section className="card overview" aria-label="About this opening">
+    <section className="overview" aria-label="About this opening">
       <div className="tabs" role="tablist">
         {tabs.map((t) => (
           <button

@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
+import type { Grade } from '@/lib/engineView';
 import type { Game, Turn } from '@/lib/types';
-import { Coach, CoachAvatar, SessionFrame, useMessages, type Msg, type Tone } from './Frame';
+import { useCombo } from './Combo';
+import { Coach, SessionFrame, useMessages, type Msg, type Tone } from './Frame';
 import { MoveTape, SessionBoard, useMoveReview } from './SessionBoard';
 import { useFlip } from './useFlip';
 
@@ -34,6 +36,8 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
   const [msgs, setMsgs] = useState<Msg[]>(() => [make({ kind: 'intro', title: game.name, html: game.note })]);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const combo = useCombo();
   const [tries, setTries] = useState(0);
   const [score, setScore] = useState({ found: 0, asked: 0 });
   const saved = useRef(false);
@@ -48,6 +52,7 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
     setPly(ply + 1);
     setTries(0);
     setFlash(null);
+    setGrade(null);
     setTone('idle');
     // Only annotated moves earn a bubble; the rest would bury the ones that matter.
     if (next.note) say({ kind: next.turn === guessSide ? 'yours' : 'theirs', title: next.num, html: next.note });
@@ -84,20 +89,25 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
   const onMove = (from: string, to: string) => {
     if (!asking) return;
     if (from === next.from && to === next.to) {
-      if (tries === 0) setScore((s) => ({ found: s.found + 1, asked: s.asked + 1 }));
+      if (tries === 0) {
+        setScore((s) => ({ found: s.found + 1, asked: s.asked + 1 }));
+        combo.hit();
+      }
       play('good', sound);
-      setFlash({ sq: to, kind: 'good' });
-      setTone('good');
       advance();
+      setFlash({ sq: to, from, kind: 'good' });
+      setGrade('correct');
       setTone('good');
       return;
     }
     if (tries === 0) setScore((s) => ({ ...s, asked: s.asked + 1 }));
     setTries(tries + 1);
     play('bad', sound);
-    setFlash({ sq: to, kind: 'bad' });
+    combo.miss();
+    setFlash({ sq: to, from, kind: 'bad', bounce: true });
+    setGrade('wrong');
     setTone('bad');
-    if (tries === 0) say({ kind: 'oops', text: 'Not the master’s move. One more try, then it’s shown.' });
+    if (tries === 0) say({ kind: 'oops', grade: 'wrong', text: 'One more try, then it’s shown.' });
   };
 
   const arrows: BoardArrow[] = asking && tries >= 2 && next.from && next.to ? [{ from: next.from, to: next.to, kind: 'hint' }] : [];
@@ -109,6 +119,7 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
     setTries(0);
     setScore({ found: 0, asked: 0 });
     setTone('idle');
+    setGrade(null);
     setFlash(null);
     saved.current = false;
     setMsgs([make({ kind: 'intro', title: game.name, html: game.note })]);
@@ -122,7 +133,9 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
       title={game.name}
       progress={ply / last}
       counter={mode === 'guess' ? `${score.found}/${score.asked}` : `${Math.ceil(ply / 2)}/${Math.ceil(last / 2)}`}
+      combo={mode === 'guess' ? combo.count : undefined}
       tone={tone}
+      grade={finished ? null : grade}
       board={
         <SessionBoard
           review={review}
@@ -156,7 +169,6 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
               </div>
             ) : null}
           </div>
-          <CoachAvatar />
           <Coach msgs={msgs} />
           <MoveTape review={review} marks={engineView} />
         </>
@@ -171,7 +183,7 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
                   : 'End of the game'
                 : asking
                   ? tone === 'bad'
-                    ? 'Not quite'
+                    ? 'Not the master’s move'
                     : 'What did the master play?'
                   : mode === 'watch'
                     ? next?.num ?? ''

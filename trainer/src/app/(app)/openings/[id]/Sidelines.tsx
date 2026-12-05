@@ -6,6 +6,7 @@ import Board from '@/components/Board';
 import { Check, Trap } from '@/components/ui/icons';
 import { turnOf } from '@/lib/course';
 import { evalText } from '@/lib/engineView';
+import { clubPercent, clubShare } from '@/lib/today';
 import { trapTitle } from '@/lib/traps';
 import type { Colour, CourseTrap, Sideline, SidelineKind, Sidelines as SidelineData, Variation } from '@/lib/types';
 
@@ -26,12 +27,11 @@ const KIND_LABEL: Record<SidelineKind, string> = {
 
 const isStudy = (s: Row) => s.kind === 'answer' || s.kind === 'dodge' || s.kind === 'set';
 const pctLabel = (s: Row) => (s.pct ? `${s.pct}%` : 'Rare');
-// Enough to see what the group is about on a phone; the rest is a tap away.
+// Enough to see what the group is about on a phone; the rest comes a page at a time.
 const SHOWN = 6;
+const PAGE = 12;
 // The filter for sidelines that leave before the chapters part (chapter null in the data).
 const BEFORE = 'before-the-chapters';
-// A rare sideline adds a fraction of a percent, and studying it should still move the number.
-const percent = (n: number) => (n > 0 && n < 0.1 ? 'under 0.1' : n.toFixed(n < 10 ? 1 : 0));
 
 export default function Sidelines({
   openingId,
@@ -61,15 +61,15 @@ export default function Sidelines({
   const [moment, setMoment] = useState<number | null>(null);
   const [selected, setSelected] = useState(items.find(isStudy)?.slug ?? items[0]?.slug);
   const [open, setOpen] = useState(false);
-  const [more, setMore] = useState({ study: false, keep: false });
+  const [shownCount, setShownCount] = useState({ study: SHOWN, keep: SHOWN });
 
   const group = chapter === BEFORE ? null : chapter;
   const inGroup = (s: Pick<Row, 'chapter'>) => !chapter || s.chapter === group;
   const shown = items.filter((s) => inGroup(s) && (moment === null || s.moment === moment));
   const study = shown.filter(isStudy);
   const keep = shown.filter((s) => !isStudy(s));
-  const studyShown = more.study ? study : study.slice(0, SHOWN);
-  const keepShown = more.keep ? keep : keep.slice(0, SHOWN);
+  const studyShown = study.slice(0, shownCount.study);
+  const keepShown = keep.slice(0, shownCount.keep);
   const before = items.filter((s) => s.chapter === null).length;
   const groupMoments = chapter
     ? moments
@@ -80,7 +80,7 @@ export default function Sidelines({
   const filter = (next: string | null, at: number | null) => {
     setChapter(next);
     setMoment(at);
-    setMore({ study: false, keep: false });
+    setShownCount({ study: SHOWN, keep: SHOWN });
     // The detail panel follows the list: never a row the filter has just hidden.
     const nextGroup = next === BEFORE ? null : next;
     const rows = items.filter((s) => (!next || s.chapter === nextGroup) && (at === null || s.moment === at));
@@ -90,8 +90,7 @@ export default function Sidelines({
   };
   const current = items.find((s) => s.slug === selected) ?? items[0];
 
-  const available = Object.values(coverage).reduce((n, w) => n + w, 0);
-  const studied = learned.reduce((n, slug) => n + (coverage[slug] ?? 0), 0);
+  const { studied, available } = clubShare(coverage, learned);
   const studyDone = items.filter((s) => isStudy(s) && learned.includes(s.slug)).length;
   const studyTotal = items.filter(isStudy).length;
 
@@ -142,10 +141,10 @@ export default function Sidelines({
           <div className="sidelines__meter-nums">
             <span>Club replies you’ve studied, first five moves</span>
             <span>
-              {percent(studied)}% of {percent(available)}%
+              {clubPercent(studied)}% of {clubPercent(available)}%
             </span>
           </div>
-          <div className="sidelines__meter-bar" role="img" aria-label={`${percent(studied)}% studied, ${percent(available)}% taught by this course`}>
+          <div className="sidelines__meter-bar" role="img" aria-label={`${clubPercent(studied)}% studied, ${clubPercent(available)}% taught by this course`}>
             <span style={{ width: `${studied}%` }} />
             <span style={{ width: `${Math.max(0, available - studied)}%` }} />
           </div>
@@ -201,8 +200,8 @@ export default function Sidelines({
               <h3>Worth studying</h3>
               {studyShown.map(row)}
               {studyShown.length < study.length ? (
-                <button type="button" className="btn btn--ghost" onClick={() => setMore({ ...more, study: true })}>
-                  Show {study.length - studyShown.length} more
+                <button type="button" className="btn btn--ghost" onClick={() => setShownCount({ ...shownCount, study: shownCount.study + PAGE })}>
+                  Show {Math.min(PAGE, study.length - studyShown.length)} more of {study.length - studyShown.length}
                 </button>
               ) : null}
             </div>
@@ -214,8 +213,8 @@ export default function Sidelines({
               <h3>Keep your setup</h3>
               {keepShown.map(row)}
               {keepShown.length < keep.length ? (
-                <button type="button" className="btn btn--ghost" onClick={() => setMore({ ...more, keep: true })}>
-                  Show {keep.length - keepShown.length} more
+                <button type="button" className="btn btn--ghost" onClick={() => setShownCount({ ...shownCount, keep: shownCount.keep + PAGE })}>
+                  Show {Math.min(PAGE, keep.length - keepShown.length)} more of {keep.length - keepShown.length}
                 </button>
               ) : null}
             </div>

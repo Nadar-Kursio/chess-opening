@@ -1,56 +1,23 @@
-/* The Recall page: what's due, the learner's pulse, memory by course and the week ahead. The memory
-   colours are the explorer's level ramp (.lvl--*, repertoire.css), so a level looks the same on
-   every page. */
+/* The Recall page: what's due and the learner's pulse on the felt, then memory by course and the
+   week ahead. The memory colours are the explorer's level ramp (.lvl--*, repertoire.css), so a
+   level looks the same on every page. */
 
-/* Backwards, not both: once the entrance ends, a card's own hover lift applies again. */
-.rh-rise {
-  animation: rh-rise var(--slow) var(--ease) backwards;
-  animation-delay: calc(var(--i, 0) * var(--fast) * 0.6);
-}
-@keyframes rh-rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-3));
-  }
-}
+/* ---------- on the felt ---------- */
 
-/* ---------- hero ---------- */
-
-.rh-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, var(--side));
-  gap: var(--space-6);
-  align-items: center;
-}
-.rh-hero--done {
-  background: linear-gradient(180deg, var(--green-soft), var(--surface) 70%);
-}
-.rh-hero__main {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.rh-eyebrow {
+.rh-done {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  color: var(--purple);
-}
-.rh-due-note {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
+  gap: var(--space-3);
 }
 .rh-medal {
   display: grid;
   place-items: center;
+  flex: none;
   width: var(--recall-icon);
   height: var(--recall-icon);
   border-radius: var(--radius-pill);
-  background: var(--green);
-  color: var(--on-accent);
+  background: var(--gold);
+  color: var(--brand-deep);
   animation:
     rh-pop var(--slow) var(--ease) backwards,
     rh-halo calc(var(--slow) * 3) var(--ease) var(--slow) 2;
@@ -66,35 +33,22 @@
 }
 @keyframes rh-halo {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 45%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 45%, transparent);
   }
   to {
-    box-shadow: 0 0 0 var(--space-4) color-mix(in srgb, var(--green) 0%, transparent);
+    box-shadow: 0 0 0 var(--space-4) color-mix(in srgb, var(--gold) 0%, transparent);
   }
 }
-.rh-deck {
-  margin: 0;
-  color: var(--ink-soft);
+.rh-due-note {
+  flex-basis: 100%;
 }
-.rh-deck b {
-  color: var(--ink);
-}
-.rh-panel {
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-.rh-side-title {
-  font-size: var(--text-lg);
-  margin-bottom: var(--space-3);
-}
-
-/* ---------- streak, goal, level ---------- */
 
 .rh-pulse {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  width: var(--side);
+  max-width: 100%;
 }
 .rh-tile {
   display: flex;
@@ -102,13 +56,13 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  color: var(--ink);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
   text-decoration: none;
   transition: background var(--fast) var(--ease);
 }
 .rh-tile:hover {
-  background: var(--surface-3);
+  background: var(--brand-line);
 }
 .rh-tile__body {
   display: flex;
@@ -117,12 +71,12 @@
 }
 .rh-tile__body b {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   line-height: 1.2;
 }
 .rh-tile__label {
   font-size: var(--text-sm);
-  color: var(--ink-soft);
+  color: var(--brand-muted);
 }
 .rh-flame {
   display: grid;
@@ -131,12 +85,11 @@
   width: var(--recall-icon);
   height: var(--recall-icon);
   border-radius: var(--radius-pill);
-  background: var(--gold-soft);
+  background: var(--brand-wash);
   color: var(--gold);
 }
 .rh-tile--cold .rh-flame {
-  background: var(--surface-3);
-  color: var(--muted);
+  color: var(--brand-muted);
 }
 .rh-week {
   margin-top: var(--space-2);
@@ -151,7 +104,7 @@
   height: var(--recall-icon);
 }
 .rh-tile .level-ring b {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 .rh-goal {
   flex: none;
@@ -167,11 +120,11 @@
   stroke-linejoin: round;
 }
 .rh-goal__track {
-  stroke: var(--surface-3);
+  stroke: var(--brand-line);
 }
 .rh-goal__fill,
 .rh-goal__check {
-  stroke: var(--green);
+  stroke: var(--gold);
 }
 .rh-goal__fill {
   animation: rh-fill calc(var(--slow) * 2) var(--ease) backwards;
@@ -206,15 +159,15 @@
   width: var(--recall-icon);
   height: var(--recall-icon);
   border-radius: var(--radius-md);
-  background: var(--purple-soft);
-  color: var(--purple);
+  background: var(--surface-2);
+  color: var(--ink-soft);
 }
 .rh-step--primary .rh-step__icon {
-  background: var(--green);
-  color: var(--on-accent);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 .rh-step--primary {
-  border-color: var(--green);
+  border-color: var(--brand);
 }
 .rh-step__body {
   display: flex;
@@ -224,7 +177,6 @@
 }
 .rh-step__body b {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
 }
 .rh-step__go {
   flex: none;
@@ -233,16 +185,21 @@
 
 /* ---------- memory by course ---------- */
 
-.rh-courses {
+.rh-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--side));
+  gap: var(--space-10);
+  align-items: start;
+}
+.rh-side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-10);
 }
 .rh-course {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 .rh-course__head {
   display: flex;
@@ -254,6 +211,9 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+}
+.rh-course__titles h3 {
+  font-size: var(--text-md);
 }
 .rh-course__titles a {
   color: inherit;
@@ -268,6 +228,9 @@
   height: var(--strength-bar);
   border-radius: var(--radius-pill);
   overflow: hidden;
+  transform-origin: left;
+  animation: pg-fill calc(var(--slow) * 2) var(--ease) backwards;
+  animation-delay: calc(var(--mid) + var(--i, 0) * var(--fast) * 0.5);
 }
 .rh-bar__part {
   min-width: var(--border);
@@ -320,6 +283,14 @@
 .rh-climb__miss {
   padding-top: var(--space-3);
   border-top: var(--hairline) solid var(--line);
+}
+.rh-climb--wide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--tile-min) * 0.8)), 1fr));
+  gap: var(--space-5);
+}
+.rh-climb--wide .rh-climb__miss {
+  grid-column: 1 / -1;
 }
 
 /* ---------- the week ahead ---------- */
@@ -397,33 +368,13 @@
 }
 
 @media (max-width: 960px) {
-  .rh-hero {
+  .rh-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 640px) {
-  .rh-hero {
-    padding: var(--space-4);
-    gap: var(--space-4);
-  }
-  .rh-hero h1 {
-    font-size: var(--text-2xl);
-  }
-  .rh-hero__main .btn--lg {
-    align-self: stretch;
-    white-space: normal;
-    text-align: center;
-  }
-  .rh-course__head {
-    flex-wrap: wrap;
-  }
-  .rh-course__titles {
-    flex-basis: calc(100% - var(--tap) - var(--space-3));
-  }
-  .rh-course__head > :last-child {
-    margin-left: calc(var(--tap) + var(--space-3));
-  }
+@media (max-width: 760px) {
   .rh-pulse {
+    width: auto;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -435,7 +386,31 @@
     align-items: flex-start;
     gap: var(--space-2);
   }
-  .rh-panel {
-    padding: var(--space-4);
+}
+/* Seven days need 44px each: on the narrowest phones the week reaches into the page's margins. */
+@media (max-width: 359px) {
+  .rh-forecast__days {
+    gap: 0;
+    margin-inline: calc((var(--gutter) - var(--space-1)) * -1);
+  }
+}
+@media (max-width: 640px) {
+  .rh-course__head {
+    flex-wrap: wrap;
+  }
+  .rh-course__titles {
+    flex-basis: calc(100% - var(--mark-md) - var(--space-3));
+  }
+  .rh-course__head > :last-child {
+    margin-left: calc(var(--mark-md) + var(--space-3));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-medal,
+  .rh-goal__fill,
+  .rh-bar,
+  .rh-forecast__bar {
+    animation: none;
   }
 }

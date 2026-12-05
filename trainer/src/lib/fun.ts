@@ -160,6 +160,8 @@ function build(s: {
   const xp = totalXp(source);
   return {
     ...s,
+    /** XP without badges and quests, which land later: what a session's end screen counts up. */
+    practiceXp: totalXp({ ...source, questsCleared: 0, questDays: 0, tiers: { bronze: 0, silver: 0, gold: 0 } }),
     totals,
     quests,
     questsDone: quests.every((q) => q.done),

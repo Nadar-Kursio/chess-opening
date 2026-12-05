@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { LevelRing } from '@/components/fun/LevelChip';
 import WeekStrip from '@/components/ui/WeekStrip';
-import { Bolt, Book, Check, ChevronRight, Flame, Play, Retry, Swords, Target } from '@/components/ui/icons';
+import CourseMark from '@/components/ui/CourseMark';
+import PageHead from '@/components/ui/PageHead';
+import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
 import { courseCard, courses, isFeatured } from '@/lib/catalog';
 import { STEP_INFO } from '@/lib/course';
@@ -72,29 +74,27 @@ export default async function RecallPage() {
 
   if (!cards) {
     return (
-      <main className="page">
-        <section className="card rh-hero rh-hero--empty">
-          <div className="rh-hero__main rh-rise">
-            <span className="eyebrow rh-eyebrow">
-              <Retry size={16} /> Recall
-            </span>
-            <h1>Your memory deck is empty</h1>
-            <p className="lead">
-              Every move you learn joins it. Recall then asks each one again just before you’d forget it, so your openings
-              stay with you.
-            </p>
-            {step ? (
-              <Link href={step.href} className="btn btn--primary btn--lg">
-                <Play size={18} /> Learn your first chapter
-              </Link>
-            ) : null}
-            {step ? <span className="muted small">{step.where}</span> : null}
-          </div>
-          <div className="rh-hero__side rh-panel rh-rise" style={{ '--i': 1 } as React.CSSProperties}>
-            <h2 className="rh-side-title">How a move sticks</h2>
-            <Climb />
-          </div>
-        </section>
+      <main className="pg">
+        <PageHead
+          title="Your memory deck is empty"
+          lead="Every move you learn joins it. Recall then asks each one again just before you’d forget it, so your openings stay with you."
+          actions={
+            step ? (
+              <>
+                <Link href={step.href} className="btn btn--primary btn--lg">
+                  <Play size={18} /> Learn your first chapter
+                </Link>
+                <span className="band__meta">{step.where}</span>
+              </>
+            ) : null
+          }
+        />
+        <div className="page">
+          <section className="section">
+            <h2 className="section__title">How a move sticks</h2>
+            <Climb wide />
+          </section>
+        </div>
       </main>
     );
   }
@@ -106,35 +106,35 @@ export default async function RecallPage() {
   const answered = decks.some((d) => d.odds !== null);
 
   return (
-    <main className="page">
+    <main className="pg">
       {due ? (
-        <section className="card rh-hero">
-          <div className="rh-hero__main rh-rise">
-            <span className="eyebrow rh-eyebrow">
-              <Retry size={16} /> Recall
-            </span>
-            <h1>{plural(due, 'move')} to recall</h1>
-            <p className="lead">
-              {list.format(dueCourses.map((d) => `${d.due} in ${d.name}`))}. A round of {round} takes about{' '}
-              {plural(minutes, 'minute')}.
-            </p>
-            <Link href="/recall/session" className="btn btn--primary btn--lg">
-              <Play size={18} /> Start recall
-            </Link>
-            <p className="rh-due-note">
-              A move is due when you’re likely to start forgetting it. Find it today and the next gap grows.
-            </p>
-          </div>
-          <PulseTiles pulse={pulse} level={fun.level} />
-        </section>
+        <PageHead
+          title={`${plural(due, 'move')} to recall`}
+          lead={`${list.format(dueCourses.map((d) => `${d.due} in ${d.name}`))}. A round of ${round} takes about ${plural(minutes, 'minute')}.`}
+          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          actions={
+            <>
+              <Link href="/recall/session" className="btn btn--primary btn--lg">
+                <Play size={18} /> Start recall
+              </Link>
+              <span className="band__meta rh-due-note">
+                A move is due when you’re likely to start forgetting it. Find it today and the next gap grows.
+              </span>
+            </>
+          }
+        />
       ) : (
-        <section className="card rh-hero rh-hero--done">
-          <div className="rh-hero__main rh-rise">
-            <span className="rh-medal" aria-hidden="true">
-              <Check size={30} />
+        <PageHead
+          title={
+            <span className="rh-done">
+              <span className="rh-medal" aria-hidden="true">
+                <Check size={26} />
+              </span>
+              All caught up
             </span>
-            <h1>All caught up</h1>
-            <p className="lead">
+          }
+          lead={
+            <>
               Nothing left to recall today.{' '}
               {next ? (
                 <>
@@ -143,53 +143,58 @@ export default async function RecallPage() {
               ) : (
                 'Learn a new chapter and its moves join your deck.'
               )}
-            </p>
-            <p className="rh-deck">
-              <b>{mastered}</b> of your <b>{cards}</b> learned moves are in long-term memory.
-            </p>
-          </div>
-          <PulseTiles pulse={pulse} level={fun.level} />
-        </section>
+            </>
+          }
+          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+        >
+          <p className="band__meta">
+            <b>{mastered}</b> of your <b>{cards}</b> learned moves are in long-term memory.
+          </p>
+        </PageHead>
       )}
 
-      {due ? null : (
-        <section className="section" aria-label="What to do next">
-          <h2 className="section__title">While your moves settle</h2>
-          <div className="rh-steps">
-            {step ? <StepLink href={step.href} icon={<Book size={22} />} title={step.title} sub={step.where} primary i={0} /> : null}
-            {answered ? (
-              <StepLink href="/stats/practice" icon={<Target size={22} />} title="Practise your shakiest moves" sub="The ten you’re likeliest to forget, asked early" i={1} />
-            ) : null}
-            <StepLink href="/play/spar" icon={<Swords size={22} />} title="Spar a club player" sub="Play your openings against moves real players choose" i={2} />
-            <StepLink href="/play/rush" icon={<Bolt size={22} />} title="Opening Rush" sub="Find your moves against the clock" i={3} />
-          </div>
-        </section>
-      )}
+      <div className="page">
+        {due ? null : (
+          <section className="section" aria-label="What to do next">
+            <h2 className="section__title">While your moves settle</h2>
+            <div className="rh-steps">
+              {step ? <StepLink href={step.href} icon={<Book size={22} />} title={step.title} sub={step.where} primary i={0} /> : null}
+              {answered ? (
+                <StepLink href="/stats/practice" icon={<Target size={22} />} title="Practise your shakiest moves" sub="The ten you’re likeliest to forget, asked early" i={1} />
+              ) : null}
+              <StepLink href="/play/spar" icon={<Swords size={22} />} title="Spar a club player" sub="Play your openings against moves real players choose" i={2} />
+              <StepLink href="/play/rush" icon={<Bolt size={22} />} title="Opening Rush" sub="Find your moves against the clock" i={3} />
+            </div>
+          </section>
+        )}
 
-      <div className="course-layout">
-        <section className="section" aria-label="Memory by course">
-          <div>
-            <h2 className="section__title">Memory by course</h2>
-            <p className="muted">Each bar is every move the course can ask you, the ones you’ll keep longest on the left.</p>
-          </div>
-          <div className="rh-courses">
-            {decks.map((d) => (
-              <CourseRow key={d.id} deck={d} />
-            ))}
-          </div>
-        </section>
+        <div className="rh-layout">
+          <section className="section" aria-label="Memory by course">
+            <div>
+              <h2 className="section__title">Memory by course</h2>
+              <p className="muted small">Each bar is every move the course can ask you, the ones you’ll keep longest on the left.</p>
+            </div>
+            <ul className="rows">
+              {decks.map((d, i) => (
+                <CourseRow key={d.id} deck={d} i={i} />
+              ))}
+            </ul>
+          </section>
 
-        <aside className="sidebar">
-          <div className="card side-card">
-            <h3>Coming up</h3>
-            <p className="muted small">Moves due each day. Today also holds any you didn’t get to. Tap a day for its courses.</p>
-            <Forecast days={days} />
-          </div>
-          <div className="card side-card">
-            <h3>How a move sticks</h3>
-            <Climb />
-          </div>
-        </aside>
+          <aside className="rh-side">
+            <section className="section">
+              <div>
+                <h2 className="section__title">Coming up</h2>
+                <p className="muted small">Moves due each day. Today also holds any you didn’t get to. Tap a day for its courses.</p>
+              </div>
+              <Forecast days={days} />
+            </section>
+            <section className="section">
+              <h2 className="section__title">How a move sticks</h2>
+              <Climb />
+            </section>
+          </aside>
+        </div>
       </div>
     </main>
   );
@@ -200,7 +205,7 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
   const left = Math.max(0, pulse.goal - pulse.today);
   return (
     <div className="rh-pulse">
-      <Link href="/stats" className={`rh-tile rh-rise${pulse.streak ? '' : ' rh-tile--cold'}`} style={{ '--i': 1 } as React.CSSProperties}>
+      <Link href="/stats" className={`rh-tile${pulse.streak ? '' : ' rh-tile--cold'}`}>
         <span className="rh-flame" aria-hidden="true">
           <Flame size={30} />
         </span>
@@ -212,7 +217,7 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
           <WeekStrip week={pulse.week} size={12} className="rh-week" />
         </span>
       </Link>
-      <Link href="/profile" className="rh-tile rh-rise" style={{ '--i': 2 } as React.CSSProperties}>
+      <Link href="/profile" className="rh-tile">
         <GoalRing share={Math.min(1, pulse.today / pulse.goal)} />
         <span className="rh-tile__body">
           <b>
@@ -221,7 +226,7 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
           <span className="rh-tile__label">{left ? `${plural(left, 'move')} to today’s goal` : 'Today’s goal done'}</span>
         </span>
       </Link>
-      <Link href="/achievements" className="rh-tile rh-rise" style={{ '--i': 3 } as React.CSSProperties}>
+      <Link href="/achievements" className="rh-tile">
         <LevelRing level={level.level} share={level.share} />
         <span className="rh-tile__body">
           <b>
@@ -246,7 +251,7 @@ function GoalRing({ share }: { share: number }) {
 
 function StepLink({ href, icon, title, sub, primary, i }: { href: string; icon: React.ReactNode; title: string; sub: string; primary?: boolean; i: number }) {
   return (
-    <Link href={href} className={`card rh-step rh-rise${primary ? ' rh-step--primary' : ''}`} style={{ '--i': i + 2 } as React.CSSProperties}>
+    <Link href={href} className={`card rh-step rise${primary ? ' rh-step--primary' : ''}`} style={{ '--i': i + 2 } as React.CSSProperties}>
       <span className="rh-step__icon">{icon}</span>
       <span className="rh-step__body">
         <b>{title}</b>
@@ -257,33 +262,38 @@ function StepLink({ href, icon, title, sub, primary, i }: { href: string; icon: 
   );
 }
 
-function CourseRow({ deck: d }: { deck: CourseMemory }) {
+function CourseRow({ deck: d, i }: { deck: CourseMemory; i: number }) {
   const learned = d.counts.new + d.counts.learning + d.counts.familiar + d.counts.mastered;
   const tally: Record<Level, number> = { none: Math.max(0, d.total - learned), ...d.counts };
   const parts = [...STRONGEST_FIRST, 'none' as const].filter((l) => tally[l]);
   return (
-    <article className="card rh-course">
+    <li className="rh-course">
       <div className="rh-course__head">
-        <span className={`pawn pawn--${d.orientation}`} aria-hidden="true">
-          <img src={`/pieces/${d.orientation === 'white' ? 'w' : 'b'}P.svg`} alt="" />
-        </span>
+        <CourseMark id={d.id} size="md" />
         <div className="rh-course__titles">
           <h3>
-            <Link href={`/openings/${d.id}`}>{d.name}</Link>
+            <Link href={`/openings/${d.id}`} className="tap-link">
+              {d.name}
+            </Link>
           </h3>
           <span className="muted small">
             {d.counts.mastered} of {d.total} moves in long-term memory
           </span>
         </div>
         {d.due ? (
-          <Link href={`/recall/session?course=${d.id}`} className="btn btn--secondary btn--sm">
+          <Link href={`/recall/session?course=${d.id}`} className="btn btn--primary btn--sm">
             {d.due} due
           </Link>
         ) : (
           <span className="chip chip--done">Caught up</span>
         )}
       </div>
-      <span className="rh-bar" role="img" aria-label={`${d.name}: ${tallyWords({ ...tally, weak: 0 })}`}>
+      <span
+        className="rh-bar"
+        role="img"
+        aria-label={`${d.name}: ${tallyWords({ ...tally, weak: 0 })}`}
+        style={{ '--i': i } as React.CSSProperties}
+      >
         {parts.map((l) => (
           <span key={l} className={`rh-bar__part lvl--${l}`} style={{ flexGrow: tally[l] }} />
         ))}
@@ -296,14 +306,14 @@ function CourseRow({ deck: d }: { deck: CourseMemory }) {
           </li>
         ))}
       </ul>
-    </article>
+    </li>
   );
 }
 
 /** The key, as the path a move takes: each level with what it means. */
-function Climb() {
+function Climb({ wide = false }: { wide?: boolean }) {
   return (
-    <ol className="rh-climb">
+    <ol className={`rh-climb${wide ? ' rh-climb--wide' : ''}`}>
       {CLIMB.map((l) => (
         <li key={l}>
           <span className={`lvl-dot lvl--${l}`} aria-hidden="true" />

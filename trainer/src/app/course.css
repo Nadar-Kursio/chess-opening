@@ -1,0 +1,714 @@
+/* The course page: a band in the course's cover colour (title, progress, the one button and the
+   section tabs), then one section at a time. The map draws the chapters as the tree of moves
+   where they part; the chapter panel sits beside it on a wide screen and opens in place on a phone. */
+
+.course {
+  --cover-text: color-mix(in srgb, var(--cover) var(--cover-text-mix), var(--ink));
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- the band ---------- */
+
+.course-band {
+  position: relative;
+  overflow: hidden;
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+/* The piece the course's opening move sends out, the same silhouette as its cover on Home. */
+.course-band__glyph {
+  position: absolute;
+  top: calc(var(--space-8) * -1);
+  right: max(var(--gutter), calc((100% - var(--content)) / 2 + var(--course-side-col)));
+  width: var(--course-glyph);
+  height: var(--course-glyph);
+  background: var(--cover-glyph);
+  mask: var(--glyph) center / contain no-repeat;
+  pointer-events: none;
+}
+.course-band__inner {
+  position: relative;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) var(--space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--course-side-col);
+  gap: var(--space-6) var(--space-10);
+  align-items: end;
+}
+.course-band__inner--nav {
+  display: block;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.course-band__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.course-band a {
+  color: inherit;
+}
+.course-band__back,
+.course-band__parent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.course-band__back:hover,
+.course-band__parent:hover {
+  text-decoration: underline;
+}
+.course-band__parent {
+  min-height: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--course-track);
+}
+.course-band__title {
+  font-size: var(--course-title);
+  line-height: 1;
+}
+.course-band__lead {
+  max-width: 36em;
+  font-size: var(--text-md);
+}
+.course-band__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.course-band__side {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.course-band__side img {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.course-band__side-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.course-band__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.course-band__nums {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.course-band__nums b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+}
+.course-band__bar {
+  height: var(--bar-thin);
+  border-radius: var(--radius-pill);
+  background: var(--course-track);
+  overflow: hidden;
+}
+.course-band__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cover-ink);
+  transition: width var(--slow) var(--ease);
+}
+.course-band__crowns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.course-band__crown-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.course-band__fading {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 700;
+}
+.course-band__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.course-band__go {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--cover-ink);
+  color: var(--cover);
+  box-shadow: 0 var(--press) 0 var(--cover-btn-edge);
+  text-decoration: none;
+  transition: transform var(--fast) var(--ease);
+}
+.course-band .course-band__go {
+  color: var(--cover);
+}
+.course-band__go:hover {
+  transform: translateY(calc(var(--nudge) * -1));
+}
+.course-band__go:active {
+  transform: translateY(var(--nudge));
+  box-shadow: 0 calc(var(--press) / 2) 0 var(--cover-btn-edge);
+}
+.course-band__go-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+}
+.course-band__go-sub {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.course-band :focus-visible {
+  outline-color: var(--cover-ink);
+}
+
+/* The section tabs: folder tabs on the band's lower edge, the open one in the page's colour. */
+.course-nav {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-margin-top: var(--header);
+}
+/* When the strip runs past the screen, the side with more tabs fades out, so it reads as scrollable. */
+.course-nav[data-more='end'] {
+  mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--course-fade)), transparent);
+}
+.course-nav[data-more='start'] {
+  mask-image: linear-gradient(to left, var(--ink) calc(100% - var(--course-fade)), transparent);
+}
+.course-nav[data-more='both'] {
+  mask-image: linear-gradient(to right, transparent, var(--ink) var(--course-fade), var(--ink) calc(100% - var(--course-fade)), transparent);
+}
+.course-nav__tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-md);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--fast) var(--ease);
+}
+.course-nav__tab:hover {
+  background: var(--course-track);
+}
+.course-band .course-nav__tab[aria-current] {
+  background: var(--bg);
+  color: var(--cover-text);
+}
+.course-nav__count {
+  min-width: calc(var(--text-md) * 1.4);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--course-track);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.course-nav__tab[aria-current] .course-nav__count {
+  background: var(--cover-soft);
+}
+.course-nav__tab:focus-visible {
+  outline-offset: calc(var(--ring) * -1);
+}
+
+/* ---------- sections ---------- */
+
+.course-body {
+  width: 100%;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-8) var(--gutter) var(--space-12);
+}
+.course-panel {
+  animation: course-in var(--mid) var(--ease);
+}
+@keyframes course-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--nudge-lg));
+  }
+}
+.course-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.course-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.course-section__head h2 {
+  font-size: var(--text-xl);
+}
+.course-source {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  max-width: 48em;
+}
+
+/* ---------- the map ---------- */
+
+.cmap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--course-panel);
+  gap: var(--space-10);
+  align-items: start;
+}
+.cmap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cmap__trunk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.cmap__trunk-moves {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+.cmap__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--course-indent);
+  margin-left: calc(var(--course-num) / 2);
+  border-left: var(--course-rail) solid var(--cover-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cmap__list--leaf {
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+.cmap__branch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cmap__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  padding-top: var(--space-2);
+}
+.cmap__moves {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-md);
+  color: var(--cover-text);
+  overflow-wrap: anywhere;
+}
+.cmap__share {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.cmap__note {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.cmap__label .cmap__note:first-child {
+  flex-basis: 100%;
+}
+.cmap__else {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.cmap__else a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--cover-text);
+  font-weight: 700;
+}
+
+/* A chapter on the map: one button, selected in the cover colour. */
+.cnode-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: calc(var(--header) + var(--space-3));
+}
+.cnode {
+  display: grid;
+  grid-template-columns: var(--course-num) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: var(--hairline) solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.cnode:hover {
+  border-color: var(--line-strong);
+  transform: translateX(var(--nudge));
+}
+.cnode[aria-current='true'] {
+  border-color: var(--cover);
+  background: var(--cover-soft);
+  box-shadow: inset 0 0 0 var(--hairline) var(--cover);
+}
+.cnode__num {
+  width: var(--course-num);
+  height: var(--course-num);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-md);
+}
+.cnode__num--on {
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+.cnode--done .cnode__num {
+  background: var(--gold);
+  color: var(--brand-deep);
+}
+.cnode__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cnode__name {
+  font-weight: 700;
+  font-size: var(--text-md);
+  line-height: 1.3;
+}
+.cnode__stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cnode__pips {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+.cnode__meta {
+  margin-left: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.pip {
+  width: var(--course-pip);
+  height: var(--course-pip);
+  border-radius: 50%;
+  border: var(--border) solid var(--line-strong);
+  background: var(--surface);
+}
+.pip--done {
+  border-color: var(--cover);
+  background: var(--cover);
+}
+.pip--next {
+  border-color: var(--cover);
+}
+.cmap__inline {
+  display: none;
+}
+.cmap__aside {
+  position: sticky;
+  top: calc(var(--header) + var(--space-4));
+}
+
+/* ---------- the chapter panel ---------- */
+
+.cpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: course-in var(--mid) var(--ease);
+}
+.cpanel__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.cpanel__eyebrow {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cover-text);
+}
+.cpanel__title {
+  font-size: var(--text-xl);
+}
+.cpanel__board {
+  width: 100%;
+  max-width: var(--course-board);
+}
+.cpanel__board .mini {
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.cpanel__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.cstep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+.cstep:hover {
+  background: var(--surface-2);
+}
+.cstep__dot {
+  width: calc(var(--course-pip) * 2);
+  height: calc(var(--course-pip) * 2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: var(--border) solid var(--line-strong);
+  color: var(--cover-ink);
+}
+.cstep--done .cstep__dot {
+  border-color: var(--cover);
+  background: var(--cover);
+}
+.cstep--next {
+  color: var(--cover-text);
+}
+.cstep--next .cstep__dot {
+  border-color: var(--cover);
+  box-shadow: 0 0 0 var(--ring) var(--cover-soft);
+}
+.cstep__score {
+  color: var(--muted);
+  font-weight: 600;
+}
+.cpanel__note {
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+}
+.cpanel__crown {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.cpanel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cpanel__point {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.cpanel__point h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+/* ---------- practice and model games ---------- */
+
+.course-ways {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--course-panel)), 1fr));
+  gap: var(--space-2) var(--space-6);
+}
+.course-way {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--space-3);
+  margin: 0 calc(var(--space-3) * -1);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+.course-way:hover {
+  background: var(--cover-soft);
+}
+.course-way__icon {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--cover-soft);
+  color: var(--cover-text);
+}
+.course-way__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.course-way__text b {
+  font-size: var(--text-md);
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 960px) {
+  .cmap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cmap__aside {
+    display: none;
+  }
+  .cmap__inline {
+    display: block;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: var(--hairline) solid var(--cover);
+  }
+  .cpanel__board {
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .course-band__glyph {
+    top: var(--space-4);
+    right: calc(var(--space-6) * -1);
+    width: var(--course-glyph-sm);
+    height: var(--course-glyph-sm);
+  }
+  .course-band__inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-5);
+  }
+  .course-band__inner--nav {
+    padding: 0 var(--gutter);
+  }
+  .course-body {
+    padding-top: var(--space-6);
+  }
+}
+
+@media (max-width: 640px) {
+  .course-band__inner {
+    gap: var(--space-4);
+  }
+  .course-band__title {
+    font-size: var(--text-3xl);
+  }
+  .course-band__lead {
+    font-size: var(--text-sm);
+  }
+  .course-band__back {
+    margin: calc(var(--space-2) * -1) 0;
+  }
+  .course-band__crown-row {
+    display: none;
+  }
+  .course-band__side-col {
+    gap: var(--space-3);
+  }
+  .course-band__go {
+    padding: var(--space-2) var(--space-4);
+  }
+  .cmap__list:not(.cmap__list--leaf) {
+    padding-left: var(--course-indent-sm);
+    margin-left: 0;
+    border-left-width: var(--hairline);
+  }
+  .cnode {
+    grid-template-columns: var(--course-num-sm) minmax(0, 1fr) auto;
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+  .cnode__num {
+    width: var(--course-num-sm);
+    height: var(--course-num-sm);
+    font-size: var(--text-sm);
+  }
+  .cnode__meta {
+    display: none;
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Board, { type BoardArrow, type BoardBadge, type BoardFlash } from '@/components/Board';
-import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
+import { ChevronLeft, ChevronRight, EyeOff } from '@/components/ui/icons';
 import { otherTurn } from '@/lib/course';
 import { MARK_GLYPH, evalBarText, evalShare, evalText } from '@/lib/engineView';
 import type { Ply, Turn } from '@/lib/types';
@@ -79,7 +79,6 @@ export function SessionBoard({
   onMove,
   arrows = [],
   flash,
-  badge: ownBadge,
   undo,
   coordinates,
   engine,
@@ -90,8 +89,6 @@ export function SessionBoard({
   onMove: (from: string, to: string) => void;
   arrows?: BoardArrow[];
   flash?: BoardFlash | null;
-  /** In place of the engine's mark on the live position. */
-  badge?: BoardBadge | null;
   undo?: { from: string; to: string } | null;
   coordinates: boolean;
   /** The eval bar and marks, for a course that has them. */
@@ -110,21 +107,31 @@ export function SessionBoard({
 
   const scored = verdict ?? (engine?.upTo !== undefined ? review.history[Math.min(review.at, engine.upTo)] : shown);
   const hasScore = !!engine && (!!verdict || !engine.hidden) && scored?.ev !== undefined;
-  const tried: BoardArrow[] = verdict ? [{ from: verdict.from, to: verdict.to, kind: verdict.sev === 'good' ? 'good' : 'bad' }] : [];
-  const badge: BoardBadge | null = !engine
-    ? null
-    : verdict
-      ? verdict.sev === 'good'
-        ? null
-        : { sq: verdict.to, glyph: verdict.glyph, mark: verdict.sev }
-      : shown.mark && shown.to && !engine.hidden
-        ? { sq: shown.to, glyph: MARK_GLYPH[shown.mark], mark: shown.mark }
-        : null;
+  // A wrong move the board doesn't keep is left as an arrow once its piece has gone home.
+  const played = !!verdict && shown.from === verdict.from && shown.to === verdict.to;
+  // A sound one is left to its lit squares: an arrow there would read as the answer.
+  const tried: BoardArrow[] = verdict && !played && verdict.sev !== 'good' ? [{ from: verdict.from, to: verdict.to, kind: 'bad' }] : [];
+  const mark: BoardBadge | null =
+    engine && !engine.hidden && shown.mark && shown.to ? { sq: shown.to, glyph: MARK_GLYPH[shown.mark], mark: shown.mark } : null;
+  // The move just tried carries its grade; a right move the engine marks brilliant or great keeps that mark.
+  const badge: BoardBadge | null = !flash || review.isReviewing
+    ? mark
+    : flash.kind === 'good'
+      ? mark && mark.sq === flash.sq && (mark.mark === 'brilliant' || mark.mark === 'great')
+        ? mark
+        : { sq: flash.sq, glyph: '✓', mark: 'correct' }
+      : flash.kind === 'fine'
+        ? { sq: flash.sq, glyph: '✓', mark: 'fine' }
+        : flash.kind === 'bad'
+          ? verdict && verdict.sev !== 'good'
+            ? { sq: verdict.to, glyph: verdict.glyph, mark: verdict.sev }
+            : { sq: flash.sq, glyph: '✕', mark: 'wrong' }
+          : mark;
 
   return (
     <div className={review.isReviewing ? 'review-board review-board--back' : 'review-board'}>
       <div className="review-board__row">
-        {engine ? <EvalBar score={hasScore ? scored! : null} orientation={orientation} /> : null}
+        {engine ? <EvalBar score={hasScore ? scored! : null} closed={!!engine.hidden && !verdict} orientation={orientation} /> : null}
         <div className="review-board__board">
           <Board
             fen={shown.fen}
@@ -136,7 +143,7 @@ export function SessionBoard({
             onMove={onMove}
             arrows={review.isReviewing ? [] : [...arrows, ...tried]}
             flash={review.isReviewing ? null : flash}
-            badge={ownBadge && !review.isReviewing ? ownBadge : badge}
+            badge={badge}
             checkSide={shown.check ? otherTurn(shown.turn) : null}
             coordinates={coordinates}
           />
@@ -172,20 +179,23 @@ export function SessionBoard({
   );
 }
 
-/** White's share of the position, drawn from the side of the board White sits on. */
-export function EvalBar({ score, orientation }: { score: Pick<Ply, 'ev' | 'mate'> | null; orientation: Turn }) {
+/** White's share of the position, drawn from the side of the board White sits on. `closed` is a
+    score held back until the learner answers, marked as such so the bar never reads as empty. */
+export function EvalBar({ score, closed = false, orientation }: { score: Pick<Ply, 'ev' | 'mate'> | null; closed?: boolean; orientation: Turn }) {
   const share = score ? evalShare(score) : 50;
   return (
     <div
       className={`eval-bar eval-bar--${orientation}${score ? '' : ' eval-bar--hidden'}`}
       role="img"
-      aria-label={score ? `Engine score ${evalText(score)}` : 'Engine score hidden until you answer'}
+      aria-label={score ? `Engine score ${evalText(score)}` : closed ? 'Engine score hidden until you answer' : 'No engine score here'}
     >
       <span className="eval-bar__white" style={{ height: `${share}%` }} />
       {score ? (
         <span className={`eval-bar__num eval-bar__num--${share >= 50 ? 'white' : 'black'}`} aria-hidden="true">
           {evalBarText(score)}
         </span>
+      ) : closed ? (
+        <EyeOff size={16} className="eval-bar__closed" />
       ) : null}
     </div>
   );
