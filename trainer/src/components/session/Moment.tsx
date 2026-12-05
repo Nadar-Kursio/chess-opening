@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { momentSnapshot } from '@/app/fun-actions';
 import Burst from '@/components/fun/Burst';
+import { NewsDock } from '@/components/fun/FunNews';
 import MascotCheer from '@/components/mascot/MascotCheer';
 import { Board, Bolt, Check, Flame } from '@/components/ui/icons';
 import { levelTravel, milestoneOf, type Milestone, type Snapshot } from '@/lib/moments';
@@ -15,7 +16,8 @@ import '@/app/moments.css';
 /* The end of a session: what was done, the XP it earned counting up as the level bar fills, and one
    way on. A felt-green screen of its own on a phone, the side panel on a wider screen. Confetti is
    kept for milestones (a chapter or course finished, a full crown, a streak milestone, a personal
-   best); an ordinary session ends calmly. The level-up card is FunNews's own. */
+   best); an ordinary session ends calmly. The level-up card and the rows of news (a badge, a quest)
+   are FunNews's own. */
 
 export type MomentState =
   | { status: 'waiting' }
@@ -217,6 +219,8 @@ export function Moment({
           </div>
         </div>
       ) : null}
+
+      <NewsDock />
 
       {status ? (
         <p className="moment__status" role="status">

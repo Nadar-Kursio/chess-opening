@@ -563,7 +563,6 @@
 /* moments: a session's end screen (moments.css) */
 :root {
   --moment-badge-full: 88px;
-  --moment-badge-side: 64px;
   --moment-bar: 10px;
   --moment-move: 56px;
   --moment-pad: var(--space-5);

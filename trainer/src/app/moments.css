@@ -62,8 +62,8 @@
   gap: var(--space-1);
 }
 .moment__badge {
-  width: var(--moment-badge);
-  height: var(--moment-badge);
+  width: var(--moment-badge-full);
+  height: var(--moment-badge-full);
   display: grid;
   place-items: center;
   margin-bottom: var(--space-2);
@@ -71,12 +71,9 @@
   background: var(--brand-wash);
   color: var(--brand-ink);
 }
-/* Beside the board an ordinary finish needs no emblem, and a milestone's is smaller: the room goes
-   to what comes back. */
-.moment {
-  --moment-badge: var(--moment-badge-side);
-}
-.moment__badge:not(.moment__badge--gold) {
+/* Beside the board the room goes to what comes back and what the session earned: no emblem, and a
+   milestone is the gold pill under the title, which pops in its place. */
+.moment__badge {
   display: none;
 }
 .moment__badge--gold {
@@ -115,6 +112,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-sm);
+  animation: moment-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 .moment__note {
   margin: 0;
@@ -182,6 +180,52 @@
   border-radius: var(--radius-pill);
   background: var(--gold);
 }
+/* What the session earned besides XP (FunNews puts it here): rows in the screen's flow, each a way
+   to the badges page. */
+.news-dock {
+  display: grid;
+  gap: var(--space-2);
+}
+.news-dock:empty {
+  display: none;
+}
+.news-dock__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--brand-line);
+  border-radius: var(--radius-md);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  text-decoration: none;
+  animation: moment-in var(--slow) var(--ease);
+}
+.news-dock__item:hover {
+  background: var(--brand-line);
+}
+.news-dock__item--badge .badge {
+  animation: badge-spin 900ms var(--ease);
+}
+.news-dock .toast__text {
+  color: var(--brand-muted);
+}
+.news-dock .toast__text b {
+  font-size: var(--text-md);
+  color: var(--brand-ink);
+}
+.news-dock .toast__eyebrow {
+  color: var(--gold);
+}
+.news-dock .burst {
+  position: absolute;
+  top: 50%;
+  left: var(--space-8);
+  --reach: calc(var(--confetti-reach) * 0.5);
+}
+
 .moment__status {
   margin: 0;
   font-size: var(--text-sm);
@@ -254,6 +298,24 @@
   border-right: var(--space-2) solid var(--line);
 }
 
+/* Beside the board the panel is full, so the companion stands just below it, in the room the
+   session's footer leaves, rather than scrolled away under the buttons. It escapes the panel's
+   scrolling by taking the side column as its containing block, which a sliding panel would break. */
+@media (min-width: 961px), (orientation: landscape) {
+  .session__side:has(> .moment) {
+    position: relative;
+  }
+  .moment {
+    position: static;
+    animation-name: fade-in;
+  }
+  .moment .mascot-cheer {
+    position: absolute;
+    inset: 100% auto auto 0;
+    margin-top: var(--space-3);
+  }
+}
+
 /* The way on stays in reach however long the lists are. */
 .moment__actions {
   position: sticky;
@@ -265,6 +327,17 @@
   flex-direction: column;
   gap: var(--space-1);
   background: var(--brand);
+}
+/* What scrolls under the buttons fades out, so a row cut short reads as more to scroll to. */
+.moment__actions::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--space-6);
+  background: linear-gradient(transparent, var(--brand));
+  pointer-events: none;
 }
 .moment__primary {
   width: 100%;
@@ -326,11 +399,8 @@
   .moment__close {
     display: grid;
   }
-  .moment__badge:not(.moment__badge--gold) {
+  .moment__badge {
     display: grid;
-  }
-  .moment {
-    --moment-badge: var(--moment-badge-full);
   }
   .moment__title {
     font-size: var(--text-3xl);
@@ -342,10 +412,3 @@
   }
 }
 
-/* A toast that lands on the end screen sits above its buttons, not over what was done. */
-@media (max-width: 960px) and (orientation: portrait) {
-  body:has(.moment) .toasts {
-    top: auto;
-    bottom: calc(var(--tap) * 3);
-  }
-}
