@@ -300,6 +300,24 @@
   border-right: var(--space-2) solid var(--line);
 }
 
+/* Beside the board the panel is full, so the companion stands just below it, in the room the
+   session's footer leaves, rather than scrolled away under the buttons. It escapes the panel's
+   scrolling by taking the side column as its containing block, which a sliding panel would break. */
+@media (min-width: 961px), (orientation: landscape) {
+  .session__side:has(> .moment) {
+    position: relative;
+  }
+  .moment {
+    position: static;
+    animation-name: fade-in;
+  }
+  .moment .mascot-cheer {
+    position: absolute;
+    inset: 100% auto auto 0;
+    margin-top: var(--space-3);
+  }
+}
+
 /* The way on stays in reach however long the lists are. */
 .moment__actions {
   position: sticky;
@@ -311,6 +329,17 @@
   flex-direction: column;
   gap: var(--space-1);
   background: var(--brand);
+}
+/* What scrolls under the buttons fades out, so a row cut short reads as more to scroll to. */
+.moment__actions::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--space-6);
+  background: linear-gradient(transparent, var(--brand));
+  pointer-events: none;
 }
 .moment__primary {
   width: 100%;

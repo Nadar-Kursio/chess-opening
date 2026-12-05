@@ -21,6 +21,7 @@ import '@/app/fun.css';
    behind it, so the header's level catches up. */
 
 const TOAST_MS = 4500;
+const SEEN_MS = 1500;
 const ASK_DELAY_MS = 300;
 const HOLD_CHECK_MS = 400;
 
@@ -137,9 +138,11 @@ function useHeld(waiting: boolean) {
   return useSyncExternalStore(subscribe, () => waiting && playing(), () => false);
 }
 
+/** Counts as seen once it has been up long enough to read: an end screen left at once brings it back as a toast. */
 function useSeen(id: number) {
   useEffect(() => {
-    seen.add(id);
+    const t = setTimeout(() => seen.add(id), SEEN_MS);
+    return () => clearTimeout(t);
   }, [id]);
 }
 

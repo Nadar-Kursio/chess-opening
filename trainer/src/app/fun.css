@@ -244,16 +244,21 @@
   background: var(--surface-2);
   color: var(--ink);
 }
-/* In a session the toast keeps off the board: over the end of the top bar beside it, or over the
-   whole bar on a phone. An end screen shows news in its own flow instead (moments.css). */
-body:has(.session) .toasts {
-  top: var(--space-2);
-}
+/* In a session the toast keeps off the board: over the end of the top bar beside it, or on a phone
+   just above the footer, over the coach's words. An end screen shows news in its own flow instead
+   (moments.css). */
 @media (min-width: 961px), (orientation: landscape) {
   body:has(.session) .toasts {
+    top: var(--space-2);
     left: auto;
     right: var(--gutter);
     translate: none;
+  }
+}
+@media (max-width: 960px) and (orientation: portrait) {
+  body:has(.session) .toasts {
+    top: auto;
+    bottom: calc(var(--foot-compact) + var(--space-4));
   }
 }
 @keyframes toast-in {
