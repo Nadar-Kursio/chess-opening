@@ -2274,22 +2274,23 @@ a.card:hover {
   --cover: var(--cover-7);
 }
 
-/* the piece a course's opening move sends out, drawn as a silhouette */
+/* the piece a course's opening move sends out, drawn as a silhouette. A luminance mask keeps the
+   piece's own dark lines as gaps, so the shape reads as a piece rather than a blob. */
 .glyph--P {
-  --glyph: url('/pieces/wP.svg');
+  --glyph: url('/pieces/wP.svg') luminance;
 }
 .glyph--N {
-  --glyph: url('/pieces/wN.svg');
+  --glyph: url('/pieces/wN.svg') luminance;
 }
 .glyph--B {
-  --glyph: url('/pieces/wB.svg');
+  --glyph: url('/pieces/wB.svg') luminance;
 }
 .glyph--R {
-  --glyph: url('/pieces/wR.svg');
+  --glyph: url('/pieces/wR.svg') luminance;
 }
 .glyph--Q {
-  --glyph: url('/pieces/wQ.svg');
+  --glyph: url('/pieces/wQ.svg') luminance;
 }
 .glyph--K {
-  --glyph: url('/pieces/wK.svg');
+  --glyph: url('/pieces/wK.svg') luminance;
 }
