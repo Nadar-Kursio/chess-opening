@@ -126,7 +126,7 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       setFlash({ sq: to, from, kind: 'good' });
       setGrade('correct');
       setTone('good');
-      say({ kind: 'yours', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
+      say({ kind: 'yours', grade: 'correct', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
       setWrongHere(0);
       setPath((steps) => [...steps, { key: hit.next, san: hit.san }]);
       return;
@@ -137,13 +137,15 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
     const fine = verdict?.sev === 'good';
     play('bad', sound);
     setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
-    setGrade(gradeOf(verdict));
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     setTone(fine ? 'info' : 'bad');
     combo.miss();
     if (wrongHere === 0) setTally((t) => ({ ...t, wrong: t.wrong + 1 }));
     setWrongHere((n) => n + 1);
     say({
       kind: fine ? 'info' : 'oops',
+      grade: graded,
       title: words?.title,
       text: `${words ? `${words.text} ` : ''}${wrongHere >= 1 ? 'The arrow shows your repertoire move.' : 'Not your repertoire move here. Try again.'}`,
     });
@@ -192,18 +194,7 @@ export default function FreeSession({ openingId, title, tree, closeHref, sound, 
       }
       side={
         <>
-          <Coach
-            msgs={msgs}
-            pill={
-              grade
-                ? { tone: grade, label: GRADE_LABEL[grade] }
-                : over
-                  ? { tone: 'done', label: 'Game over' }
-                  : yourTurn
-                    ? { tone: 'turn', label: 'Your move' }
-                    : { tone: 'wait', label: 'Opponent to move' }
-            }
-          />
+          <Coach msgs={msgs} />
           <MoveTape review={review} marks={engineView} />
         </>
       }

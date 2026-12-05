@@ -275,6 +275,7 @@ function Run({
       setTone('good');
       say({
         kind: 'yours',
+        grade: 'correct',
         title: `${expected.num} ✓`,
         html: mode === 'recall' || mode === 'learn' ? null : expected.note,
       });
@@ -291,6 +292,7 @@ function Run({
       setTone('info');
       say({
         kind: 'info',
+        grade: 'repertoire',
         title: `${yours.num} is in your repertoire too`,
         text: `Chapter ${yours.chapter}, “${yours.name}”, plays it. ${
           mode === 'learn' ? `This chapter plays ${expected.num}.` : 'This chapter plays something else here. Try again.'
@@ -306,30 +308,33 @@ function Run({
     const fine = verdict?.sev === 'good';
     play('bad', sound);
     setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
-    setGrade(gradeOf(verdict));
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     setTone(fine ? 'info' : 'bad');
     if (mode === 'learn') {
-      say({ kind: fine ? 'info' : 'oops', title: words?.title, text: `${words ? `${words.text} ` : ''}Follow the arrow: this line plays ${expected.num}.` });
+      say({ kind: fine ? 'info' : 'oops', grade: graded, title: words?.title, text: `${words ? `${words.text} ` : ''}Follow the arrow: this line plays ${expected.num}.` });
       return;
     }
     if (wrongHere === 0) setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
     combo.miss();
     setWrongHere((n) => n + 1);
     if (mode === 'recall') {
-      say({ kind: fine ? 'info' : 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}The move here is ${expected.num}. Play it to carry on.` });
+      say({ kind: fine ? 'info' : 'oops', grade: graded, title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}The move here is ${expected.num}. Play it to carry on.` });
       return;
     }
     if (alt) {
       say({
         kind: fine ? 'info' : 'oops',
+        grade: graded,
         title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`,
         html: `${alt.why} ${words && !fine ? `${words.text} ` : ''}<em>The course plays something else here. Try again.</em>`,
       });
     } else if (words) {
-      say({ kind: fine ? 'info' : 'oops', title: words.title, text: `${words.text} ${wrongHere >= 1 ? 'Follow the arrow.' : 'Try again.'}` });
+      say({ kind: fine ? 'info' : 'oops', grade: graded, title: words.title, text: `${words.text} ${wrongHere >= 1 ? 'Follow the arrow.' : 'Try again.'}` });
     } else {
       say({
         kind: 'oops',
+        grade: graded,
         text: wrongHere >= 1 ? 'Still not it. Follow the arrow.' : 'Not the course move. Try again.',
       });
     }
@@ -383,13 +388,6 @@ function Run({
     mode === 'learn' && yourTurn && !grade
       ? { kind: 'yours' as const, title: expected.num, html: expected.note, clip: `p${ply + 1}` }
       : null;
-  const pill = done
-    ? { tone: 'done' as const, label: 'Line complete' }
-    : grade
-      ? { tone: grade, label: GRADE_LABEL[grade] }
-      : yourTurn
-        ? { tone: 'turn' as const, label: 'Your move' }
-        : { tone: 'wait' as const, label: `${opponent} to move` };
 
   const youDone = stats.correct;
   // Drill holds the bar at the learner's own last move, so it can't hint at the next one.
@@ -516,7 +514,7 @@ function Run({
       side={
         <>
           {voice ? <CoachVoice voice={voice} /> : null}
-          <Coach msgs={msgs} voice={voice} prompt={prompt} pill={pill} />
+          <Coach msgs={msgs} voice={voice} prompt={prompt} />
           <MoveTape review={review} marks={engineView} />
         </>
       }

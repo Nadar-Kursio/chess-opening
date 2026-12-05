@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Board, { type BoardArrow, type BoardBadge, type BoardFlash } from '@/components/Board';
-import { ChevronLeft, ChevronRight } from '@/components/ui/icons';
+import { ChevronLeft, ChevronRight, EyeOff } from '@/components/ui/icons';
 import { otherTurn } from '@/lib/course';
 import { MARK_GLYPH, evalBarText, evalShare, evalText } from '@/lib/engineView';
 import type { Ply, Turn } from '@/lib/types';
@@ -131,7 +131,7 @@ export function SessionBoard({
   return (
     <div className={review.isReviewing ? 'review-board review-board--back' : 'review-board'}>
       <div className="review-board__row">
-        {engine ? <EvalBar score={hasScore ? scored! : null} orientation={orientation} /> : null}
+        {engine ? <EvalBar score={hasScore ? scored! : null} closed={!!engine.hidden && !verdict} orientation={orientation} /> : null}
         <div className="review-board__board">
           <Board
             fen={shown.fen}
@@ -179,20 +179,23 @@ export function SessionBoard({
   );
 }
 
-/** White's share of the position, drawn from the side of the board White sits on. */
-export function EvalBar({ score, orientation }: { score: Pick<Ply, 'ev' | 'mate'> | null; orientation: Turn }) {
+/** White's share of the position, drawn from the side of the board White sits on. `closed` is a
+    score held back until the learner answers, marked as such so the bar never reads as empty. */
+export function EvalBar({ score, closed = false, orientation }: { score: Pick<Ply, 'ev' | 'mate'> | null; closed?: boolean; orientation: Turn }) {
   const share = score ? evalShare(score) : 50;
   return (
     <div
       className={`eval-bar eval-bar--${orientation}${score ? '' : ' eval-bar--hidden'}`}
       role="img"
-      aria-label={score ? `Engine score ${evalText(score)}` : 'Engine score hidden until you answer'}
+      aria-label={score ? `Engine score ${evalText(score)}` : closed ? 'Engine score hidden until you answer' : 'No engine score here'}
     >
       <span className="eval-bar__white" style={{ height: `${share}%` }} />
       {score ? (
         <span className={`eval-bar__num eval-bar__num--${share >= 50 ? 'white' : 'black'}`} aria-hidden="true">
           {evalBarText(score)}
         </span>
+      ) : closed ? (
+        <EyeOff size={16} className="eval-bar__closed" />
       ) : null}
     </div>
   );

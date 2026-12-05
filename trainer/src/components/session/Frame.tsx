@@ -32,6 +32,8 @@ export interface Msg {
   badge?: string;
   /** Somewhere to go from here; it opens in a new tab, so the session keeps its place. */
   link?: { href: string; label: string };
+  /** The grade of the move this message is about. It only tints the bubble: the footer names it. */
+  grade?: Grade;
 }
 
 /** What the coach panel needs from useNarration to show and control the voice. */
@@ -96,7 +98,9 @@ export function SessionFrame({
   const [looking, setLooking] = useState(false);
   const ended = !!end && !looking;
   return (
-    <div className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}`}>
+    <div
+      className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}${end && looking ? ' session--looking' : ''}`}
+    >
       <header className="session__top">
         <Link href={closeHref} className="icon-btn" aria-label="Leave this session">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -107,6 +111,7 @@ export function SessionFrame({
         <div
           className="bar bar--session"
           role="progressbar"
+          aria-label="Session progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
@@ -152,24 +157,16 @@ export function SessionFrame({
   );
 }
 
-/** Where the session stands, as a pill on the coach's current message. */
-export interface Pill {
-  tone: Grade | 'turn' | 'wait' | 'done';
-  label: string;
-}
-
 /** The coach's messages: the newest one large beside the learner's companion, the earlier ones small
     above it. Learn's prompt for the coming move, when there is one, is the newest. */
 export function Coach({
   msgs,
   voice,
   prompt,
-  pill,
 }: {
   msgs: Msg[];
   voice?: Voice;
   prompt?: Omit<Msg, 'id'> | null;
-  pill?: Pill | null;
 }) {
   const feed = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
@@ -177,17 +174,21 @@ export function Coach({
   const now = prompt ?? msgs.at(-1);
   const past = prompt ? msgs : msgs.slice(0, -1);
   // Only ever scrolls the feed, never the page, and to the start of what's new: a long note is read
-  // from its first line. Several messages at once are read in order, from the first of them.
+  // from its first line. Several messages at once are read in order, from the first of them, except
+  // at the start: there what to do now matters most, and the intro above it is a scroll away.
   useEffect(() => {
     const box = feed.current;
     if (!box) return;
-    const target = count - shown.current > 1 ? box.children[shown.current] : box.lastElementChild;
+    const opening = shown.current === 0;
+    const target = !opening && count - shown.current > 1 ? box.children[shown.current] : box.lastElementChild;
     shown.current = count;
     if (!target) return;
-    const top = box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    box.scrollTo({ top, behavior: 'smooth' });
+    const rect = target.getBoundingClientRect();
+    const top = box.scrollTop + rect.top - box.getBoundingClientRect().top;
+    if (opening) box.scrollTo({ top: Math.max(0, Math.min(top, top + rect.height - box.clientHeight)) });
+    else box.scrollTo({ top, behavior: 'smooth' });
   }, [count, prompt?.clip]);
-  const happy = pill?.tone === 'correct' || pill?.tone === 'done';
+  const happy = !prompt && (now?.grade === 'correct' || now?.kind === 'done');
   return (
     <section className="coach" aria-label="Coach">
       <div className="coach__feed" ref={feed}>
@@ -197,7 +198,7 @@ export function Coach({
         {now ? (
           <div className="coach__now">
             <CoachFace key={happy ? count : 'face'} happy={happy} speaking={!!voice?.speaking} />
-            <Message msg={now} kind={prompt ? 'prompt' : now.kind} voice={voice} pill={pill} />
+            <Message msg={now} kind={prompt ? 'prompt' : now.kind} voice={voice} />
           </div>
         ) : null}
       </div>
@@ -205,9 +206,9 @@ export function Coach({
   );
 }
 
-function Message({ msg, kind, voice, past, pill }: { msg: Omit<Msg, 'id'>; kind?: string; voice?: Voice; past?: boolean; pill?: Pill | null }) {
+function Message({ msg, kind, voice, past }: { msg: Omit<Msg, 'id'>; kind?: string; voice?: Voice; past?: boolean }) {
   return (
-    <Bubble kind={kind ?? msg.kind} title={msg.title} badge={msg.badge} clip={msg.clip} voice={voice} past={past} pill={pill}>
+    <Bubble kind={kind ?? msg.kind} title={msg.title} badge={msg.badge} clip={msg.clip} voice={voice} past={past} grade={msg.grade}>
       {msg.html ? <div className="bubble__text" dangerouslySetInnerHTML={{ __html: msg.html }} /> : null}
       {msg.text ? <p className="bubble__text">{msg.text}</p> : null}
       {msg.link ? (
@@ -227,7 +228,7 @@ function Bubble({
   clip,
   voice,
   past,
-  pill,
+  grade,
   children,
 }: {
   kind: string;
@@ -237,14 +238,14 @@ function Bubble({
   voice?: Voice;
   /** Said before the current message: shown smaller. */
   past?: boolean;
-  pill?: Pill | null;
+  grade?: Grade;
   children?: ReactNode;
 }) {
   const playing = !!clip && voice?.speaking === clip;
   return (
     <div
       className={`bubble bubble--${kind}${past ? ' bubble--past' : ' bubble--now'}${playing ? ' bubble--speaking' : ''}`}
-      data-tone={pill?.tone}
+      data-grade={grade}
     >
       {clip && voice ? (
         <button
@@ -257,7 +258,6 @@ function Bubble({
           {playing ? <Wave /> : <Speaker size={16} />}
         </button>
       ) : null}
-      {pill ? <span className={`coach-pill coach-pill--${pill.tone}`}>{pill.label}</span> : null}
       {title ? (
         <div className="bubble__title">
           {title}
