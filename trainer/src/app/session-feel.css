@@ -1,6 +1,7 @@
 /* How a session answers a move: the coach's current message beside the learner's companion, the
-   state pill in it, the combo meter in the header, and the footer that grades the move (a sheet on a
-   phone). The board's own motion lives with the board in globals.css. */
+   combo meter in the header, and the footer that grades the move (a sheet on a phone). The footer
+   names the grade; a message about a graded move only takes its colour. The board's own motion
+   lives with the board in globals.css. */
 
 /* ---------- the coach ---------- */
 
@@ -54,26 +55,25 @@
   font-size: var(--text-md);
   line-height: 1.5;
 }
-/* The pill carries the verdict's colour, so the title stays ink. */
+/* The border carries the grade's colour, so the title stays ink. */
 .bubble.bubble--now .bubble__title {
   color: var(--ink);
   font-size: var(--text-xl);
   font-weight: 800;
   line-height: 1.15;
 }
-.bubble--now[data-tone='correct'],
-.bubble--now[data-tone='done'] {
+.bubble--now[data-grade='correct'] {
   border-color: var(--green);
 }
-.bubble--now[data-tone='fine'],
-.bubble--now[data-tone='repertoire'] {
+.bubble--now[data-grade='fine'],
+.bubble--now[data-grade='repertoire'] {
   border-color: var(--blue);
 }
-.bubble--now[data-tone='inaccuracy'] {
+.bubble--now[data-grade='inaccuracy'] {
   border-color: var(--gold);
 }
-.bubble--now[data-tone='blunder'],
-.bubble--now[data-tone='wrong'] {
+.bubble--now[data-grade='blunder'],
+.bubble--now[data-grade='wrong'] {
   border-color: var(--red);
 }
 
@@ -96,39 +96,6 @@
 }
 .bubble--past.bubble--oops .bubble__title {
   color: var(--red-ink);
-}
-
-.coach-pill {
-  display: inline-block;
-  margin-bottom: var(--space-1);
-  padding: var(--hairline) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  font-weight: 800;
-}
-.coach-pill--correct,
-.coach-pill--done {
-  background: var(--green-soft);
-  color: var(--green-ink);
-}
-.coach-pill--fine,
-.coach-pill--repertoire {
-  background: var(--blue-soft);
-  color: var(--blue-ink);
-}
-.coach-pill--inaccuracy {
-  background: var(--gold-soft);
-  color: var(--gold-ink);
-}
-.coach-pill--blunder,
-.coach-pill--wrong {
-  background: var(--red-soft);
-  color: var(--red-ink);
-}
-.coach-pill--wait {
-  color: var(--muted);
 }
 
 /* ---------- the combo meter ---------- */
@@ -167,8 +134,8 @@
   color: var(--red-deep);
 }
 .combo-meter--blazing {
-  background: var(--red-deep);
-  color: var(--on-accent);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 .combo-meter--blazing svg {
   color: var(--gold);

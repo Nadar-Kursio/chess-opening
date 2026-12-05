@@ -274,7 +274,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
       setHintLevel(0);
       trail.current = [...trail.current, hit.next];
       setPath((list) => [...list, { key: hit.next, san: hit.san }]);
-      say({ kind: 'yours', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
+      say({ kind: 'yours', grade: 'correct', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
       if (!tree.nodes[hit.next].moves.length) finish({ kind: 'book' }, t, reached);
       return;
     }
@@ -292,15 +292,17 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
     play('bad', sound);
     combo.miss();
     setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
-    setGrade(gradeOf(verdict));
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     if (remaining === 0) {
-      say({ kind: 'oops', title: words?.title ?? 'Out of lives', text: `${words ? `${words.text} ` : ''}The course plays ${expected.num} here.` });
+      say({ kind: 'oops', grade: graded, title: words?.title ?? 'Out of lives', text: `${words ? `${words.text} ` : ''}The course plays ${expected.num} here.` });
       finish({ kind: 'lives', at: key, answer: expected }, t, depth);
       return;
     }
     setTone(fine ? 'info' : 'bad');
     say({
       kind: fine ? 'info' : 'oops',
+      grade: graded,
       title: words?.title ?? 'Not the course’s move',
       text: `${words ? `${words.text} ` : ''}${fine ? 'No life lost. ' : `${remaining} ${remaining === 1 ? 'life' : 'lives'} left. `}Try again, or take a hint.`,
     });
@@ -410,16 +412,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
               lastKey={key}
             />
           ) : (
-            <Coach
-              msgs={msgs}
-              pill={
-                grade
-                  ? { tone: grade, label: GRADE_LABEL[grade] }
-                  : yourTurn
-                    ? { tone: 'turn', label: 'Your move' }
-                    : { tone: 'wait', label: `${opponent.name} is thinking` }
-              }
-            />
+            <Coach msgs={msgs} />
           )}
         </>
       }

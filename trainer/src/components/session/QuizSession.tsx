@@ -127,7 +127,7 @@ function Run({
       play('good', sound);
       setMsgs((list) => [
         ...list,
-        make({ kind: 'yours', title: `${q.answer.num} ✓`, html: q.explain }),
+        make({ kind: 'yours', grade: 'correct', title: `${q.answer.num} ✓`, html: q.explain }),
         ...(q.kind === 'deviation' && q.why
           ? [make({ kind: 'info', title: `About ${q.position.num}`, html: q.why })]
           : []),
@@ -144,6 +144,7 @@ function Run({
         ...list,
         make({
           kind: 'info',
+          grade: 'repertoire',
           title: `${yours.num} is in your repertoire too`,
           text: `Chapter ${yours.chapter}, “${yours.name}”, plays it. This question asks for the move this chapter plays. Have another look.`,
         }),
@@ -155,7 +156,8 @@ function Run({
     const fine = verdict?.sev === 'good';
     play('bad', sound);
     setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
-    setGrade(gradeOf(verdict));
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     setTone(fine ? 'info' : 'bad');
     combo.miss();
     if (attempts === 0) setScore((s) => ({ ...s, wrong: s.wrong + 1 }));
@@ -164,6 +166,7 @@ function Run({
       ...list,
       make({
         kind: fine ? 'info' : 'oops',
+        grade: graded,
         title: words?.title,
         text: `${words ? `${words.text} ` : ''}${attempts === 0 ? 'Have another look.' : `The answer is ${q.answer.num}. Play it to continue.`}`,
       }),
@@ -231,11 +234,6 @@ function Run({
     setGrade(null);
     setTone('idle');
   };
-  const pill = grade
-    ? { tone: grade, label: GRADE_LABEL[grade] }
-    : shown === 'position'
-      ? { tone: 'turn' as const, label: 'Your move' }
-      : { tone: 'wait' as const, label: 'Their move' };
 
   const passes = mode === 'quiz' ? !!done && done.pct >= 80 : true;
   const back: EndAction = { label: 'Back to course', href: closeHref };
@@ -309,7 +307,7 @@ function Run({
       side={
         <>
           {q.sev ? <span className={`chip chip--${q.sev}`}>{SEV_LABEL[q.sev]}</span> : null}
-          <Coach msgs={msgs} pill={pill} />
+          <Coach msgs={msgs} />
         </>
       }
       footer={footer}

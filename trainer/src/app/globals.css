@@ -1391,6 +1391,13 @@ a.card:hover {
 .eval-bar--hidden .eval-bar__white {
   display: none;
 }
+.eval-bar__closed {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--space-2);
+  margin: 0 auto;
+  color: var(--muted);
+}
 .eval-bar__white {
   display: block;
   background: var(--eval-white);
@@ -2111,6 +2118,9 @@ a.card:hover {
   .goal-options--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .session__top {
+    gap: var(--space-2);
+  }
   .session__title {
     display: none;
   }
@@ -2165,8 +2175,9 @@ a.card:hover {
   .session:has(.game-modes) {
     --coach-reading: calc(var(--tap) * 6);
   }
-  /* The run is over and what's left is to read: the board makes room for the coach's last word. */
-  .session--done .session__board:not(:has(.review-board--back)) {
+  /* The run is over and what's left is to read: the board makes room for the coach's last word,
+     unless the learner put the end screen aside to look back at the board. */
+  .session--done:not(.session--looking) .session__board:not(:has(.review-board--back)) {
     width: min(50%, var(--board-max));
   }
   .session__foot {
@@ -2184,6 +2195,13 @@ a.card:hover {
   }
 }
 
+/* A short phone gives the board its full width and reads in what's left below it. */
+@media (max-width: 960px) and (orientation: portrait) and (max-height: 700px) {
+  .session {
+    --coach-reading: var(--coach-reading-short);
+  }
+}
+
 @media (max-width: 640px) and (orientation: portrait) {
   /* The board shows the position; on a phone that height is worth more as reading room. */
   .session .tape:not(.tape--strip) {
@@ -2197,11 +2215,13 @@ a.card:hover {
     flex: 1;
     min-width: 0;
     flex-wrap: nowrap;
-    padding: 0;
+    padding: 0 var(--space-3);
     gap: var(--space-1);
     border: 0;
     background: none;
     overflow-x: auto;
+    /* A move cut off at either edge fades out rather than reading as broken text. */
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--space-3), var(--ink) calc(100% - var(--space-3)), transparent);
     align-items: center;
     max-height: none;
     scrollbar-width: none;

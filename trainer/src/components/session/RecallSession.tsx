@@ -12,7 +12,7 @@ import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } f
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Variation } from '@/lib/types';
 import { useCombo } from './Combo';
-import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Pill, type Tone } from './Frame';
+import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
 import { MomentList, useMoment, type Ending } from './Moment';
 import { MoveTape, SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
@@ -325,13 +325,15 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     play(capture ? 'capture' : 'move', sound);
     play('bad', sound);
     setTone('bad');
-    setGrade(gradeOf(verdict));
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     setUndo(null);
     const id = say({
       ...(alt
         ? { kind: verdict?.sev === 'good' ? 'info' : 'oops', title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`, html: `${alt.why} <em>${then}</em>` }
         : { kind: verdict?.sev === 'good' ? 'info' : 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}${then}` }),
       link: reveal ? rewind : undefined,
+      grade: graded,
     });
     missed(id);
     setMisses(misses + 1);
@@ -366,13 +368,14 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       if (first === null) {
         say({
           kind: 'yours',
+          grade: 'correct',
           title,
           text: `${aside ? `${aside} ` : ''}${misses ? 'Found it on the second try. It comes back once more this round.' : 'Found it this time.'}`,
           link: misses ? rewind : undefined,
         });
       } else {
         combo.hit();
-        const id = say({ kind: 'yours', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
+        const id = say({ kind: 'yours', grade: 'correct', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
         gradeCard(true, id);
       }
       setAuto(true);
@@ -421,19 +424,6 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   const barOn = barShown || phase === 'reveal' || phase === 'answered' || phase === 'done';
   // A wrong move the course has no score for leaves the bar where it was.
   const engine = run.engineView ? { hidden: !barOn, upTo: tried && tried.move.ev === undefined ? ask?.at : undefined } : null;
-
-  const pill: Pill =
-    phase === 'tried' && grade
-      ? { tone: grade, label: GRADE_LABEL[grade] }
-      : phase === 'answered'
-        ? tone === 'good'
-          ? { tone: 'correct', label: GRADE_LABEL.correct }
-          : { tone: 'wait', label: 'Locked in' }
-        : phase === 'reveal'
-          ? { tone: 'wrong', label: 'Play the arrow' }
-          : phase === 'ask'
-            ? { tone: 'turn', label: misses ? 'One more try' : 'Your move' }
-            : { tone: 'wait', label: 'Watch the line' };
 
   const longTerm = answers.filter((a) => a.graded?.mastered).length;
   const back = { label: remaining > 0 ? 'Done for now' : 'Done', href: closeHref };
@@ -563,7 +553,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
                 From your game vs {ask.game.opponent}, move {ask.game.move}
               </Link>
             ) : null}
-            <Coach msgs={msgs} pill={pill} />
+            <Coach msgs={msgs} />
             <MoveTape review={review} marks={run.engineView} />
           </>
         )

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { saveSession } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
-import { GRADE_LABEL, type Grade } from '@/lib/engineView';
+import type { Grade } from '@/lib/engineView';
 import type { Game, Turn } from '@/lib/types';
 import { useCombo } from './Combo';
 import { Coach, SessionFrame, useMessages, type Msg, type Tone } from './Frame';
@@ -107,7 +107,7 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
     setFlash({ sq: to, from, kind: 'bad', bounce: true });
     setGrade('wrong');
     setTone('bad');
-    if (tries === 0) say({ kind: 'oops', text: 'One more try, then it’s shown.' });
+    if (tries === 0) say({ kind: 'oops', grade: 'wrong', text: 'One more try, then it’s shown.' });
   };
 
   const arrows: BoardArrow[] = asking && tries >= 2 && next.from && next.to ? [{ from: next.from, to: next.to, kind: 'hint' }] : [];
@@ -169,20 +169,7 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
               </div>
             ) : null}
           </div>
-          <Coach
-            msgs={msgs}
-            pill={
-              grade === 'wrong'
-                ? { tone: 'wrong', label: 'Not the master’s move' }
-                : grade
-                  ? { tone: grade, label: GRADE_LABEL[grade] }
-                  : finished
-                    ? { tone: 'done', label: 'End of the game' }
-                    : asking
-                      ? { tone: 'turn', label: 'Your guess' }
-                      : { tone: 'wait', label: mode === 'watch' ? 'Watching' : 'Their move' }
-            }
-          />
+          <Coach msgs={msgs} />
           <MoveTape review={review} marks={engineView} />
         </>
       }
