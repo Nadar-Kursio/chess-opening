@@ -272,7 +272,9 @@ function CourseRow({ deck: d, i }: { deck: CourseMemory; i: number }) {
         <CourseMark id={d.id} size="md" />
         <div className="rh-course__titles">
           <h3>
-            <Link href={`/openings/${d.id}`}>{d.name}</Link>
+            <Link href={`/openings/${d.id}`} className="tap-link">
+              {d.name}
+            </Link>
           </h3>
           <span className="muted small">
             {d.counts.mastered} of {d.total} moves in long-term memory

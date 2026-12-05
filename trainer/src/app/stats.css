@@ -30,6 +30,14 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
+@media (max-width: 640px), (pointer: coarse) {
+  .stats-filter__btn {
+    min-height: var(--tap);
+  }
+  .viz-table summary {
+    padding-block: calc((var(--tap) - 1lh) / 2);
+  }
+}
 .stats-filter__btn[aria-pressed='true'] {
   background: var(--surface);
   color: var(--ink);

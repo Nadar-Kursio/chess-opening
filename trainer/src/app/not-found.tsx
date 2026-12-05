@@ -1,8 +1,11 @@
 import Link from 'next/link';
+import { getSession } from '@/lib/session';
+import AppFrame from './(app)/AppFrame';
 import '@/app/pages.css';
 
-export default function NotFound() {
-  return (
+export default async function NotFound() {
+  const session = await getSession();
+  const lost = (
     <main className="lost">
       <div className="lost__board" aria-hidden="true">
         {Array.from({ length: 16 }, (_, i) => (
@@ -16,4 +19,5 @@ export default function NotFound() {
       </Link>
     </main>
   );
+  return session ? <AppFrame user={session.user}>{lost}</AppFrame> : lost;
 }

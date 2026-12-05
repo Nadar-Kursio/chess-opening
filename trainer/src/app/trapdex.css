@@ -267,6 +267,25 @@
   text-align: center;
 }
 
+/* Two to a row on a phone, so the shelf reads as a collection rather than one card a screen. */
+@media (max-width: 640px) {
+  .trapdex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .trap-slot__board {
+    padding: var(--space-2);
+  }
+  .trap-slot__body {
+    padding: var(--space-3);
+  }
+  .trap-slot__go {
+    align-self: stretch;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trap-slot:hover {
     transform: none;

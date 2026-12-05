@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clubShare, countWord, headline, movedPiece, shortName, todayPlan, type TodayInput } from '../src/lib/today.ts';
+import { clubPercent, clubShare, countWord, headline, movedPiece, shortName, todayPlan, type TodayInput } from '../src/lib/today.ts';
 
 const next = { courseId: 'london', courseName: 'London System', chapter: 0, chapterName: 'Main Line vs ...e6: The Ne5 Attack', slug: 'ne5-attack', step: 'drill' as const };
 const spar = { href: '/play/spar/london', courseName: 'London System', elo: [1200, 2000] as [number, number] };
@@ -46,4 +46,11 @@ test('the cover piece is the one the hero move moves', () => {
   assert.equal(movedPiece('O-O-O'), 'K');
   assert.equal(movedPiece('exd5'), 'P');
   assert.equal(movedPiece(''), 'P');
+});
+
+test('club percentages: nothing studied is 0, a sliver is under 0.1, small shares keep a decimal', () => {
+  assert.equal(clubPercent(0), '0');
+  assert.equal(clubPercent(0.04), 'under 0.1');
+  assert.equal(clubPercent(4.25), '4.3');
+  assert.equal(clubPercent(88.2), '88');
 });

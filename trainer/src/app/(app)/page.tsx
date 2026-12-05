@@ -15,7 +15,7 @@ import { getPlayRecord } from '@/lib/playRecord';
 import { getProgress, getPulse, lastOpening, learnerTimezone } from '@/lib/progress';
 import { ROUND_SIZE } from '@/lib/recall';
 import { requirePageUser } from '@/lib/session';
-import { clubShare, headline, movedPiece, todayPlan, type PlanItem, type TodayInput } from '@/lib/today';
+import { headline, movedPiece, todayPlan, type PlanItem, type TodayInput } from '@/lib/today';
 import { trapEntries } from '@/lib/trapAlbum';
 import { XP } from '@/lib/xp';
 import '../home.css';
@@ -43,10 +43,6 @@ export default async function Home() {
   const isTrap = (c: Card) => c.summary.section === 'traps';
   const repertoire = cards.filter((c) => !isTrap(c));
   const learned = (id: string) => [...(progress.get(id)?.values() ?? [])].filter((l) => l.learned_at).map((l) => l.line_slug);
-  const club = (id: string) => {
-    const coverage = getOpening(id).sidelines?.coverage;
-    return coverage ? clubShare(coverage, learned(id)) : null;
-  };
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
 
@@ -68,10 +64,19 @@ export default async function Home() {
             <div className="pulse__part">
               <GoalRing share={Math.min(1, pulse.today / pulse.goal)} />
               <span className="pulse__text">
-                <b>
-                  {pulse.today} of {pulse.goal} moves
-                </b>
-                <span className="pulse__meta">played today</span>
+                {pulse.today >= pulse.goal ? (
+                  <>
+                    <b>{pulse.today} moves today</b>
+                    <span className="pulse__meta">Daily goal of {pulse.goal} done</span>
+                  </>
+                ) : (
+                  <>
+                    <b>
+                      {pulse.today} of {pulse.goal} moves
+                    </b>
+                    <span className="pulse__meta">played today</span>
+                  </>
+                )}
               </span>
             </div>
             <div className="pulse__part">
@@ -126,7 +131,7 @@ export default async function Home() {
                 <h3 className="home__sub">{side === 'white' ? 'As White' : 'As Black'}</h3>
                 <div className="covers">
                   {group.map((c) => (
-                    <CourseCard key={c.summary.id} card={c} club={club(c.summary.id)} />
+                    <CourseCard key={c.summary.id} card={c} />
                   ))}
                 </div>
               </div>
@@ -242,7 +247,10 @@ function Today({
       </div>
       {resume && ply && line ? (
         <figure className="today__board">
-          <MiniBoard fen={ply.fen} flipped={resume.summary.orientation === 'black'} last={ply} />
+          {/* The same place as the plan's chapter step, for a tap on the picture; the plan's link is the one in the tab order. */}
+          <Link href={`/openings/${input.next!.courseId}/${input.next!.slug}/${input.next!.step}`} className="today__board-link" tabIndex={-1} aria-hidden="true">
+            <MiniBoard fen={ply.fen} flipped={resume.summary.orientation === 'black'} last={ply} />
+          </Link>
           <figcaption>
             <span>
               {resume.summary.name}, chapter {input.next!.chapter + 1}

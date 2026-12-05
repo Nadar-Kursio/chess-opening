@@ -264,26 +264,28 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
               <div className="course-band__nums">
                 <b>{p.pct}%</b>
                 <span>
-                  {p.done} of {p.total} steps · {p.chaptersDone} of {chs.length} chapters mastered
+                  {p.done} of {p.total} steps done
                 </span>
               </div>
               <div className="course-band__bar" role="progressbar" aria-label="Course progress" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100}>
                 <span style={{ width: `${p.pct}%` }} />
               </div>
-              <div className="course-band__crowns">
-                <ol className="course-band__crown-row">
-                  {chapterViews.map((ch) => (
-                    <li key={ch.index} title={`${ch.name}. ${ch.crownWords}`}>
-                      <Crown crown={ch.crown} size="sm" />
-                    </li>
-                  ))}
-                </ol>
-                <span>
-                  {crownSum.levels} of {crownSum.possible} crown levels
-                  {crownSum.full ? ` · ${crownSum.full} full` : ''}
-                  {crownSum.fading ? ` · ${crownSum.fading} fading` : ''}
-                </span>
-              </div>
+              {crownSum.levels ? (
+                <div className="course-band__crowns">
+                  <ol className="course-band__crown-row" aria-label="Chapter crowns">
+                    {chapterViews.map((ch) => (
+                      <li key={ch.index} title={`${ch.name}. ${ch.crownWords}`}>
+                        <Crown crown={ch.crown} size="sm" label={`Chapter ${ch.index + 1}: ${ch.crownWords}`} />
+                      </li>
+                    ))}
+                  </ol>
+                  {crownSum.fading ? (
+                    <Link href={recallHref} className="course-band__fading">
+                      {crownSum.fading} {crownSum.fading === 1 ? 'chapter' : 'chapters'} fading: recall {crownSum.fading === 1 ? 'it' : 'them'}
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             {!p.next ? (
               <span className="course-band__done">

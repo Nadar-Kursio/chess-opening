@@ -197,7 +197,9 @@ export default async function StatsPage() {
                     <span className="stats-course__name">
                       <CourseMark id={o.id} size="md" />
                       <span>
-                        <Link href={`/openings/${o.id}`}>{o.name}</Link>
+                        <Link href={`/openings/${o.id}`} className="tap-link">
+                          {o.name}
+                        </Link>
                         <span className="muted small">{sideLabel(o.orientation)}</span>
                       </span>
                     </span>

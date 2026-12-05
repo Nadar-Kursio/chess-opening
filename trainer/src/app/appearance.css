@@ -1,5 +1,11 @@
 /* The Appearance settings: a live board beside the scheme, board and piece pickers. */
 
+.look__title {
+  margin-top: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: var(--hairline) solid var(--line);
+  font-size: var(--text-xl);
+}
 .look {
   display: grid;
   gap: var(--space-5);

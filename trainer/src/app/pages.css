@@ -53,6 +53,7 @@
 .band__back {
   display: inline-flex;
   align-items: center;
+  min-width: var(--tap);
   min-height: var(--tap);
   margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1);
   color: var(--brand-muted);
@@ -425,6 +426,15 @@
   text-align: center;
   background: var(--brand);
   color: var(--brand-ink);
+}
+/* Signed in, the 404 sits under the header and above the phone's tab bar. */
+.app .lost {
+  min-height: calc(100dvh - var(--header));
+}
+@media (max-width: 640px) {
+  .app .lost {
+    min-height: calc(100dvh - var(--header) - var(--tabbar));
+  }
 }
 .lost :focus-visible {
   outline-color: var(--gold);

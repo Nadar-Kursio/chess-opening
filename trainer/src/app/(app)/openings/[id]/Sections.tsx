@@ -55,6 +55,25 @@ export function SectionNav({ tabs }: { tabs: SectionTab[] }) {
   }, [tabs]);
 
   useEffect(() => {
+    const strip = nav.current;
+    if (!strip) return;
+    const mark = () => {
+      const start = strip.scrollLeft > 1;
+      const end = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+      const more = start && end ? 'both' : start ? 'start' : end ? 'end' : null;
+      if (more) strip.dataset.more = more;
+      else delete strip.dataset.more;
+    };
+    mark();
+    strip.addEventListener('scroll', mark, { passive: true });
+    window.addEventListener('resize', mark);
+    return () => {
+      strip.removeEventListener('scroll', mark);
+      window.removeEventListener('resize', mark);
+    };
+  }, []);
+
+  useEffect(() => {
     // On a phone the strip scrolls sideways: keep the open section in it, without moving the page.
     const strip = nav.current;
     const tab = strip?.querySelector<HTMLElement>('[aria-current]');

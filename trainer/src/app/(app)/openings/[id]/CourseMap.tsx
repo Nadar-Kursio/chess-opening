@@ -63,7 +63,7 @@ export default function CourseMap({
   useEffect(() => {
     if (!open) return;
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelector('.cmap__inline')?.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+    document.querySelector('.cnode-wrap--open')?.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
   }, [open, selected]);
 
   const pick = (i: number) => {
@@ -77,14 +77,22 @@ export default function CourseMap({
     const on = i === selected;
     return (
       <li key={i} className={`cnode-wrap${on && open ? ' cnode-wrap--open' : ''}`}>
-        <button type="button" className={`cnode${allDone ? ' cnode--done' : ''}`} aria-pressed={on} onClick={() => pick(i)}>
+        <button
+          type="button"
+          className={`cnode${allDone ? ' cnode--done' : ''}`}
+          aria-expanded={on && open}
+          aria-current={on ? 'true' : undefined}
+          onClick={() => pick(i)}
+        >
           <span className={`cnode__num${ch.steps[0].done ? ' cnode__num--on' : ''}`}>{allDone ? <Check size={18} /> : i + 1}</span>
           <span className="cnode__text">
             <span className="cnode__name">{ch.name}</span>
-            <span className="cnode__stages" role="img" aria-label={stagesLabel(ch.steps)}>
-              {ch.steps.map((s) => (
-                <span key={s.label} className={`pip${s.done ? ' pip--done' : s.next ? ' pip--next' : ''}`} />
-              ))}
+            <span className="cnode__stages">
+              <span className="cnode__pips" role="img" aria-label={stagesLabel(ch.steps)}>
+                {ch.steps.map((s) => (
+                  <span key={s.label} className={`pip${s.done ? ' pip--done' : s.next ? ' pip--next' : ''}`} />
+                ))}
+              </span>
               <span className="cnode__meta">{ch.meta}</span>
             </span>
           </span>
