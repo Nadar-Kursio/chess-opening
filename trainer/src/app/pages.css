@@ -1,0 +1,488 @@
+/* The pages outside home, the course and the sessions: the felt band each one opens with, the
+   course marks and tiles they name courses with, and the short entrance they share. Four type
+   sizes on a page: --page-display, --text-xl, --text-md and --text-sm. */
+
+.pg {
+  display: flex;
+  flex-direction: column;
+}
+.pg > .page {
+  width: 100%;
+}
+
+/* ---------- the band ---------- */
+
+.band {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.band :focus-visible {
+  outline-color: var(--gold);
+}
+.band[data-cover] {
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+.band__inner {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) var(--space-10);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+}
+.band--split .band__inner {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.band--narrow .band__inner {
+  max-width: calc(var(--content) * 0.66);
+}
+.band__main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  animation: pg-rise var(--slow) var(--ease) backwards;
+}
+.band__aside {
+  min-width: 0;
+  animation: pg-rise var(--slow) var(--ease) var(--fast) backwards;
+}
+.band__back {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1);
+  color: var(--brand-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+.band__back:hover {
+  color: var(--brand-ink);
+}
+.band__title {
+  font-size: var(--page-display);
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.band__lead {
+  max-width: 62ch;
+  color: var(--brand-muted);
+}
+.band__meta {
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.band__lead b,
+.band__meta b {
+  color: var(--brand-ink);
+}
+.band[data-cover] .band__back,
+.band[data-cover] .band__lead,
+.band[data-cover] .band__meta {
+  color: var(--cover-ink-soft);
+}
+.band[data-cover] .band__back:hover,
+.band[data-cover] .band__lead b,
+.band[data-cover] .band__meta b {
+  color: var(--cover-ink);
+}
+.band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* On the felt the main button is cream, so it stands off the field; gold stays for reward. */
+.band .btn--primary {
+  --btn-bg: var(--btn-felt-bg);
+  --btn-ink: var(--btn-felt-ink);
+  --btn-lip: var(--btn-felt-lip);
+}
+.band[data-cover] .btn--primary {
+  --btn-bg: var(--btn-cover-bg);
+  --btn-ink: var(--cover);
+  --btn-lip: var(--btn-cover-lip);
+}
+.band .btn--ghost {
+  --btn-bg: transparent;
+  --btn-ink: var(--btn-felt-ghost-ink);
+  --btn-line: var(--btn-felt-ghost-line);
+  --btn-lip: transparent;
+}
+.band[data-cover] .btn--ghost {
+  --btn-ink: var(--btn-cover-bg);
+  --btn-line: var(--btn-cover-ghost-line);
+}
+
+/* The level ring and the week's flames, as the header draws them on the felt. */
+.band .level-ring b {
+  color: var(--brand-ink);
+}
+.band .level-ring__track {
+  fill: var(--brand-2);
+  stroke: var(--brand-line);
+}
+.band .level-ring__fill {
+  stroke: var(--gold);
+}
+.band .week__day {
+  color: var(--brand-muted);
+}
+.band .week__day--today {
+  color: var(--brand-ink);
+}
+.band .week__dot {
+  background: var(--brand-wash);
+  color: var(--brand-deep);
+}
+.band .week__day--on .week__dot {
+  background: var(--gold);
+}
+
+/* A figure on the band: a big number over what it counts. */
+.band-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band-fig {
+  display: flex;
+  flex-direction: column;
+}
+.band-fig b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  color: var(--brand-ink);
+}
+.band-fig span,
+.band-fig a {
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.band-fig a:hover {
+  color: var(--brand-ink);
+}
+.band-fig--gold b {
+  color: var(--gold);
+}
+
+/* A bar on the felt that fills when the page arrives. */
+.band-bar {
+  width: 100%;
+  max-width: calc(var(--welcome-form) * 1.2);
+  height: var(--bar-thin);
+  border-radius: var(--radius-pill);
+  background: var(--brand-wash);
+  overflow: hidden;
+}
+.band-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transform-origin: left;
+  animation: pg-fill calc(var(--slow) * 2) var(--ease) var(--mid) backwards;
+}
+
+/* ---------- course marks and tiles ---------- */
+
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background: var(--cover);
+}
+.mark--sm {
+  width: var(--mark-sm);
+  height: var(--mark-sm);
+}
+.mark--md {
+  width: var(--mark-md);
+  height: var(--mark-md);
+  border-radius: var(--radius-md);
+}
+.mark__glyph {
+  width: 68%;
+  height: 68%;
+  background: var(--cover-ink);
+  mask: var(--glyph) center / contain no-repeat;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min)), 1fr));
+  gap: var(--space-4);
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: var(--hairline) solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform var(--mid) var(--ease),
+    border-color var(--mid) var(--ease);
+}
+.tile:hover {
+  transform: translateY(calc(var(--space-1) * -1));
+  border-color: var(--line-strong);
+}
+.tile__field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: calc(var(--space-1) / 2);
+  height: var(--tile-field);
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+.tile__side {
+  position: relative;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cover-ink-soft);
+}
+.tile__name {
+  position: relative;
+  max-width: 78%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.tile__glyph {
+  position: absolute;
+  right: calc(var(--space-2) * -1);
+  bottom: calc(var(--space-6) * -1);
+  width: var(--tile-glyph);
+  height: var(--tile-glyph);
+  background: var(--cover-glyph);
+  mask: var(--glyph) center / contain no-repeat;
+  transition: transform var(--slow) var(--ease);
+}
+.tile:hover .tile__glyph {
+  transform: translateY(calc(var(--space-2) * -1)) rotate(-6deg);
+}
+.tile__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  flex: 1;
+}
+.tile__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.tile__meta b {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.tile__go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  min-height: calc(var(--tap) - var(--space-2));
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--cover-soft);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  transition: background var(--mid) var(--ease);
+}
+.tile:hover .tile__go {
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+
+/* A list of rows parted by hairlines rather than boxes. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rows > li {
+  padding: var(--space-4) 0;
+  border-top: var(--hairline) solid var(--line);
+}
+.rows > li:last-child {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+/* ---------- entrance ---------- */
+
+.rise {
+  animation: pg-rise var(--slow) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--fast) * 0.6);
+}
+@keyframes pg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}
+@keyframes pg-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .band--split .band__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 640px) {
+  .band__inner {
+    padding: var(--space-5) var(--gutter) var(--space-8);
+  }
+  /* Two small covers a row, so a long list of courses stays a short scroll. */
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .tile__field {
+    height: auto;
+    min-height: var(--tile-field);
+    padding: var(--space-3);
+  }
+  .tile__name {
+    max-width: none;
+    font-size: var(--text-md);
+  }
+  .tile__glyph {
+    width: calc(var(--tile-glyph) * 0.7);
+    height: calc(var(--tile-glyph) * 0.7);
+    bottom: calc(var(--space-4) * -1);
+  }
+  .tile__body {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+  .tile__go {
+    justify-content: center;
+  }
+  .band__actions .btn {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band__main,
+  .band__aside,
+  .band-bar > span,
+  .rise {
+    animation: none;
+  }
+  .tile:hover,
+  .tile:hover .tile__glyph {
+    transform: none;
+  }
+}
+
+/* ---------- not found ---------- */
+
+.lost {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--gutter);
+  text-align: center;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+/* Signed in, the 404 sits under the header and above the phone's tab bar. */
+.app .lost {
+  min-height: calc(100dvh - var(--header));
+}
+@media (max-width: 640px) {
+  .app .lost {
+    min-height: calc(100dvh - var(--header) - var(--tabbar));
+  }
+}
+.lost :focus-visible {
+  outline-color: var(--gold);
+}
+.lost__board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: var(--lost-board);
+  aspect-ratio: 1;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.lost__sq {
+  background: var(--lost-sq-b);
+}
+.lost__sq:nth-child(8n + 1),
+.lost__sq:nth-child(8n + 3),
+.lost__sq:nth-child(8n + 6),
+.lost__sq:nth-child(8n + 8) {
+  background: var(--lost-sq-a);
+}
+.lost__sq--here {
+  box-shadow: inset 0 0 0 var(--ring) var(--gold);
+  border-radius: var(--radius-sm);
+  animation: lost-pulse calc(var(--slow) * 3) var(--ease) infinite alternate;
+}
+@keyframes lost-pulse {
+  to {
+    box-shadow: inset 0 0 0 calc(var(--ring) * 2) var(--gold);
+  }
+}
+.lost__title {
+  font-size: var(--page-display);
+  line-height: 1.04;
+}
+.lost__lead {
+  color: var(--brand-muted);
+  margin-bottom: var(--space-2);
+}
+.lost .btn--primary {
+  --btn-bg: var(--btn-felt-bg);
+  --btn-ink: var(--btn-felt-ink);
+  --btn-lip: var(--btn-felt-lip);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lost__sq--here {
+    animation: none;
+  }
+}

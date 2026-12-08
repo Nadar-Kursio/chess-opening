@@ -28,7 +28,7 @@ export default function Traps({
         </h2>
         <p className="muted">Short courses of their own, met on the way through this one. They don’t count toward its progress.</p>
       </div>
-      <div className="card course-traps__card">
+      <div className="course-traps__card">
         {(['set', 'watch'] as const).map((group) => {
           const views = traps.filter((t) => t.trap.group === group);
           if (!views.length) return null;

@@ -200,10 +200,8 @@
 }
 .toast__eyebrow {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  font-size: var(--text-sm);
   color: var(--purple);
 }
 .toast__icon {
@@ -246,6 +244,23 @@
   background: var(--surface-2);
   color: var(--ink);
 }
+/* In a session the toast keeps off the board: over the end of the top bar beside it, or on a phone
+   just above the footer, over the coach's words. An end screen shows news in its own flow instead
+   (moments.css). */
+@media (min-width: 961px), (orientation: landscape) {
+  body:has(.session) .toasts {
+    top: var(--space-2);
+    left: auto;
+    right: var(--gutter);
+    translate: none;
+  }
+}
+@media (max-width: 960px) and (orientation: portrait) {
+  body:has(.session) .toasts {
+    top: auto;
+    bottom: calc(var(--foot-compact) * 2);
+  }
+}
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -258,18 +273,33 @@
   }
 }
 
+/* A modal <dialog> filling the screen: the scrim is the dialog itself, and a card too tall for a
+   small phone scrolls rather than losing its top. */
 .level-up {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   display: grid;
-  place-items: center;
   padding: var(--gutter);
+  overflow-y: auto;
   background: var(--scrim);
+  color: var(--ink);
   animation: fade-in var(--mid) var(--ease);
+}
+.level-up:not([open]) {
+  display: none;
+}
+.level-up::backdrop {
+  background: transparent;
 }
 .level-up__card {
   position: relative;
+  margin: auto;
   width: min(var(--narrow), 100%);
   display: flex;
   flex-direction: column;
@@ -534,36 +564,6 @@
 
 /* ---------- the badges page ---------- */
 
-.level-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  border-color: var(--purple);
-  background: linear-gradient(120deg, var(--purple-soft), var(--surface) 70%);
-}
-.level-hero__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.level-hero .eyebrow {
-  color: var(--purple);
-}
-.level-hero h1 {
-  font-size: var(--text-3xl);
-}
-.level-hero__bar span {
-  background: var(--purple);
-}
-.level-hero p {
-  margin: 0;
-}
-.level-hero__xp {
-  color: var(--ink);
-  font-family: var(--font-display);
-}
 .fun-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side);
@@ -757,119 +757,6 @@
 .rank--now {
   background: var(--purple-soft);
   color: var(--ink);
-}
-
-/* ---------- Opening Rush: choosing a course ---------- */
-
-.rush-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  border-color: var(--gold);
-  background: linear-gradient(120deg, var(--gold-soft), var(--surface) 70%);
-}
-.rush-hero__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.rush-hero .eyebrow {
-  color: var(--gold-ink);
-}
-.rush-hero h1 {
-  font-size: var(--text-3xl);
-}
-.rush-hero .lead {
-  margin: 0;
-}
-.rush-rules {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.rush-rules li {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: var(--border) solid var(--line);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-.rush-rules b {
-  font-family: var(--font-display);
-  color: var(--ink);
-}
-.rush-hero__best,
-.rush-best {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: none;
-  min-width: var(--rush-best-min);
-}
-.rush-hero__best b {
-  font-family: var(--font-display);
-  font-size: var(--text-4xl);
-  line-height: 1;
-  color: var(--gold-ink);
-}
-.rush-best b {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  line-height: 1.1;
-  color: var(--gold-ink);
-}
-.rush-all {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-color: var(--green);
-  background: var(--green-soft);
-}
-.rush-all__icon {
-  width: var(--recall-icon);
-  height: var(--recall-icon);
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--green);
-  color: var(--surface);
-  box-shadow: 0 var(--press) 0 var(--green-deep);
-}
-.rush-all__body,
-.rush-course__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.rush-all__body b,
-.rush-course__body b {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-}
-.rush-courses {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--side) - var(--space-6))), 1fr));
-  gap: var(--space-4);
-}
-.rush-course {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
-.rush-course__board {
-  width: calc(var(--tap) * 1.5);
-  flex: none;
 }
 
 /* ---------- Opening Rush: the run ---------- */
@@ -1067,29 +954,6 @@
 .rush-trail__miss {
   background: var(--red);
 }
-.rush-recap {
-  overflow-y: auto;
-}
-.rush-final {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-.rush-final b {
-  font-family: var(--font-display);
-  font-size: var(--rush-count);
-  line-height: 1;
-  animation: level-pop var(--slow) var(--ease);
-}
-.rush-final--record {
-  background: var(--gold-soft);
-}
-.rush-final--record b {
-  color: var(--gold-ink);
-}
 
 /* ---------- narrow screens ---------- */
 
@@ -1106,26 +970,6 @@
   .level-chip {
     padding: 0;
     background: none;
-  }
-  .level-hero,
-  .rush-hero {
-    flex-wrap: wrap;
-    gap: var(--space-4);
-  }
-  .level-hero h1,
-  .rush-hero h1 {
-    font-size: var(--text-2xl);
-  }
-  .rush-hero .badge {
-    width: var(--badge-md);
-    height: var(--badge-md);
-  }
-  .rush-hero__body {
-    flex-basis: 100%;
-    order: 1;
-  }
-  .rush-hero__best {
-    margin-left: auto;
   }
   .badge-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1145,12 +989,6 @@
   .rush-panel__score {
     padding: var(--space-2) var(--space-3);
   }
-  .rush-final {
-    padding: var(--space-2);
-  }
-  .rush-final b {
-    font-size: var(--text-4xl);
-  }
 }
 
 /* The header gains the level ring, so a phone's header tightens to keep everything on one line.
@@ -1164,9 +1002,6 @@
   }
   .nav__link {
     padding: var(--space-2);
-  }
-  .stat-chip--streak {
-    padding: var(--space-1) var(--space-2);
   }
 }
 @media (max-width: 359px) {

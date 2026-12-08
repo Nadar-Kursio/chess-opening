@@ -70,56 +70,29 @@
 
 /* ---------- index ---------- */
 
-.rep-index {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--side)), 1fr));
-  gap: var(--space-4);
-}
-.rep-card {
-  display: grid;
-  grid-template-columns: calc(var(--tap) * 2) minmax(0, 1fr);
-  gap: var(--space-4);
+.rep-tile__mem {
+  display: flex;
   align-items: center;
-}
-.rep-card__body {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-2);
-  min-width: 0;
+  margin-bottom: var(--space-1);
 }
-.rep-card__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.rep-card__top h3 {
-  font-size: var(--text-md);
-}
-.rep-card__weak {
+.rep-tile__weak {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   white-space: nowrap;
-  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink-soft);
 }
 
 /* ---------- the explorer ---------- */
 
-.rep-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
+/* The side switch sits on the course's colour in the page's band. */
 .rep-sides {
   display: flex;
   gap: var(--space-1);
   padding: var(--space-1);
-  background: var(--surface-2);
+  background: var(--cover-shade);
   border-radius: var(--radius-md);
 }
 .rep-sides__link {
@@ -131,7 +104,7 @@
   border-radius: var(--radius-sm);
   font-weight: 700;
   font-size: var(--text-sm);
-  color: var(--ink-soft);
+  color: var(--cover-ink);
   text-decoration: none;
 }
 .rep-sides__link img {
@@ -139,9 +112,8 @@
   height: var(--icon);
 }
 .rep-sides__link[aria-current='page'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--card-shadow);
+  background: var(--cover-ink);
+  color: var(--cover);
 }
 
 .explorer {
@@ -181,6 +153,8 @@
 .explorer__map {
   grid-area: map;
   min-width: 0;
+  padding-top: var(--space-6);
+  border-top: var(--hairline) solid var(--line);
 }
 
 .rep-nav {
@@ -427,7 +401,11 @@
   background: var(--viz-series);
 }
 .rep-end {
-  padding: var(--space-4);
+  padding: var(--space-4) 0;
+}
+.rep-alts {
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--line);
 }
 .rep-alts h3 {
   font-size: var(--text-md);
@@ -617,9 +595,6 @@
 @media (max-width: 640px) {
   .rep-page {
     gap: var(--space-4);
-  }
-  .rep-page h1 {
-    font-size: var(--text-2xl);
   }
   .rep-move__go {
     padding: var(--space-3);

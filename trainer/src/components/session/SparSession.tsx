@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { colourName, otherTurn, type TreeEdge } from '@/lib/course';
-import { evalText, verdictOf, verdictWords } from '@/lib/engineView';
+import { GRADE_LABEL, evalText, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { usePacked } from '@/lib/usePacked';
 import '@/app/loader.css';
 import { play, type SoundSet } from '@/lib/sound';
 import { LIVES, answerTo, leaving, pickOpponent, pickReply, shareOf, type EngineAnswer, type Leave, type Opponent, type SparBook } from '@/lib/spar';
 import type { Colour, Ply } from '@/lib/types';
+import { useCombo } from './Combo';
 import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
 import { SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
@@ -96,6 +97,8 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
   const [hintLevel, setHintLevel] = useState(0);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const combo = useCombo();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [best, setBest] = useState(startBest);
   const [isNewBest, setIsNewBest] = useState(false);
@@ -176,6 +179,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
       const share = choice.forced || choice.thin ? null : shareOf(move, choice);
       play(node.fen[squareIndex(move.to)] !== '.' ? 'capture' : 'move', sound);
       setFlash(null);
+      setGrade(null);
       setTone('idle');
       setPlayed((list) => [...list, { num: move.num, share, forced: choice.forced }]);
       const sprung = traps.find((t) => t.taken === ('fen' in move ? move.fen + you : move.next));
@@ -243,7 +247,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
   }, [yourTurn, key, over, openingId]);
 
   /** The first try at a position is the one Recall hears about. */
-  const grade = (hit: boolean) => {
+  const gradeCard = (hit: boolean) => {
     if (asked.current.key !== key || asked.current.graded) return;
     asked.current.graded = true;
     saveGrade({ openingId, key, hit, ms: Math.round(performance.now() - asked.current.at) });
@@ -255,27 +259,29 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
     if (!yourTurn || !expected) return;
     const hit = node.moves.find((e) => e.from === from && e.to === to);
     if (hit) {
-      grade(wrongHere === 0 && hintLevel === 0);
+      gradeCard(wrongHere === 0 && hintLevel === 0);
       const t = { ...tally, correct: tally.correct + 1 };
       const reached = depth + 1;
       setTally(t);
       setDepth(reached);
       play(node.fen[squareIndex(to)] !== '.' ? 'capture' : 'move', sound);
       play('good', sound);
-      setFlash({ sq: to, kind: 'good' });
+      if (wrongHere === 0 && hintLevel === 0) combo.hit();
+      setFlash({ sq: to, from, kind: 'good' });
+      setGrade('correct');
       setTone('good');
       setWrongHere(0);
       setHintLevel(0);
       trail.current = [...trail.current, hit.next];
       setPath((list) => [...list, { key: hit.next, san: hit.san }]);
-      say({ kind: 'yours', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
+      say({ kind: 'yours', grade: 'correct', title: `${hit.num} ✓`, html: tree.nodes[hit.next].note });
       if (!tree.nodes[hit.next].moves.length) finish({ kind: 'book' }, t, reached);
       return;
     }
 
-    grade(false);
+    gradeCard(false);
     const verdict = verdictOf({ verdicts: node.verdicts ?? verdicts.current[key] ?? undefined }, from, to);
-    const words = verdict && verdictWords(verdict, node, expected.num);
+    const words = verdict && verdictWords(verdict, { ...node, verdicts: node.verdicts ?? verdicts.current[key] ?? undefined }, expected.num, { from: expected.from, to: expected.to });
     const fine = verdict?.sev === 'good';
     const lost = fine ? 0 : 1;
     const remaining = lives - lost;
@@ -284,15 +290,19 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
     setLives(remaining);
     setWrongHere((n) => n + 1);
     play('bad', sound);
-    setFlash({ sq: to, kind: fine ? 'hint' : 'bad', verdict });
+    combo.miss();
+    setFlash({ sq: to, from, kind: fine ? 'fine' : 'bad', verdict, bounce: true });
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     if (remaining === 0) {
-      say({ kind: 'oops', title: words?.title ?? 'Out of lives', text: `${words ? `${words.text} ` : ''}The course plays ${expected.num} here.` });
+      say({ kind: 'oops', grade: graded, title: words?.title ?? 'Out of lives', text: `${words ? `${words.text} ` : ''}The course plays ${expected.num} here.` });
       finish({ kind: 'lives', at: key, answer: expected }, t, depth);
       return;
     }
     setTone(fine ? 'info' : 'bad');
     say({
       kind: fine ? 'info' : 'oops',
+      grade: graded,
       title: words?.title ?? 'Not the course’s move',
       text: `${words ? `${words.text} ` : ''}${fine ? 'No life lost. ' : `${remaining} ${remaining === 1 ? 'life' : 'lives'} left. `}Try again, or take a hint.`,
     });
@@ -302,6 +312,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
     if (!yourTurn || !expected || hintLevel >= 2) return;
     if (hintLevel === 0) {
       setTally((t) => ({ ...t, hints: t.hints + 1 }));
+      combo.miss();
       setFlash({ sq: expected.from, kind: 'hint' });
       say({ kind: 'hint', text: 'This piece moves. Where to?' });
     } else {
@@ -322,6 +333,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
     setWrongHere(0);
     setHintLevel(0);
     setTone('idle');
+    setGrade(null);
     setFlash(null);
     setOutcome(null);
     setIsNewBest(false);
@@ -348,8 +360,11 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
       title={`Sparring · ${course}`}
       progress={over ? 1 : Math.min(0.95, depth / book.longest)}
       counter={`${depth} in book`}
+      combo={combo.count}
       tone={tone}
+      grade={over ? null : grade}
       cheer={outcome ? (outcome.kind === 'lives' ? 'mixed' : 'good') : undefined}
+      celebrate={isNewBest && startBest > 0}
       board={
         <SessionBoard
           review={review}
@@ -423,7 +438,7 @@ function SparGame({ openingId, course, side, book, opponent: first, best: startB
           <>
             <div className="foot__text">
               <strong>
-                {tone === 'good' ? 'In book' : tone === 'bad' ? 'Not quite' : yourTurn ? 'Your move' : `${opponent.name} is thinking`}
+                {tone === 'good' ? 'In book' : grade ? GRADE_LABEL[grade] : yourTurn ? 'Your move' : `${opponent.name} is thinking`}
               </strong>
               <span>
                 {depth} in book · {lives} {lives === 1 ? 'life' : 'lives'} left

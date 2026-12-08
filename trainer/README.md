@@ -18,6 +18,7 @@ since the trainer, branch positions too), scores are the shipped evals.
 | Progress | `src/lib/progress.ts` + `db/migrations/`. Step completion is decided server-side from the counts a session reports (`stepPassed`). |
 | Saving | `src/lib/outbox.ts` writes every result to the browser first, posts it to `/api/saves` (three tries) and keeps what fails until `OutboxSync` gets it through. The server ignores a repeat of the same id. |
 | Sessions | `src/components/session/` — `LineSession` (learn/drill/recall), `QuizSession` (quiz, punish, review), `FreeSession`. |
+| End screens | `components/session/Moment.tsx`, in `SessionFrame`'s `end`: what was done, the XP it earned counting up as the level bar fills (`momentSnapshot` reads the learner's standing when the session opens and once its save lands; badges and quests are left to FunNews), first tries, the best run, and one way on. Confetti only for a milestone (`src/lib/moments.ts`: a course or chapter finished, a full crown, a 7/14/30/50/100-day streak, a personal best beaten); the level-up card stays FunNews's, which holds its news until the session is over. Learn ends on "Play it back from memory" (the chapter's Drill), and Drill and Test ask each missed move once more before the results (`AgainRound.tsx`), after the run is saved and without saving anything, so XP and Recall grades are the run's own. |
 | Recall | `src/lib/memory.ts` (FSRS scheduling, grades from behaviour), `src/lib/recall.ts` (cards and the runs that ask them), `src/lib/cards.ts` (the deck in `review_cards`), `RecallSession`. See below. |
 | Looking back | `components/session/SessionBoard.tsx` is the board every session draws, plus the arrow keys, the buttons under it and the clickable move list. A session passes only the positions already reached, so stepping forward can't show the move it's about to ask for. |
 | Sparring | `/play/spar`: the course against a club opponent that draws each move from `club/<id>.json` (`club-moves.py` in the `opening-research` skill), so common lines come up most and a move the course doesn't answer ends the game: "End of your prep", with the engine's reply drawn as an arrow and labelled as the engine's, not the course's (`answers` in the same file, from `exits.py`). `src/lib/spar.ts` makes the choices, `SparSession` plays them, fetching the book from `/api/spar/[id]` after the page loads (`forBrowser` keeps only what the game reads, `src/lib/pack.ts` writes each board once) and each position's wrong-move verdicts from `/api/spar/[id]/verdicts` as the learner reaches it; three lives, a book-depth score, personal bests in `spar_bests`. A course gets it by having the file. |
@@ -43,13 +44,32 @@ npm run dev               # http://localhost:3021
 npm test                  # course model against trainer/content (or CONTENT_DIR)
 ```
 
+## Appearance
+
+Settings → Appearance picks the colour scheme (System, Light, Dark), the board and the piece set
+for this browser. They live in the `theme`, `board` and `pieces` cookies (`src/lib/appearance.ts`),
+not the database. A script in the root layout's `<head>` sets `data-theme` (always `light` or `dark`;
+on System it follows the OS, live) and `data-board` on `<html>` before anything paints, and the
+server reads `pieces` so boards render the chosen set. In `tokens.css`, dark values go in
+`:root[data-theme='dark']` blocks and each board theme sets the `--sq-*` tokens on `[data-board]`.
+
 ## Piece images
 
-The pieces are the SVGs in `public/pieces/`. At one device pixel per CSS pixel the browser's
+The pieces are the SVGs in `public/pieces/`: the default set at the top, each other set in its own
+folder (`PIECE_SETS` in `src/lib/pieces.ts`). The logo and the small icons outside boards always use
+the default.
+
+| Set | Folder | Author | Licence |
+| --- | --- | --- | --- |
+| Chessnut (default) | `public/pieces/` | Alexis Luengas, [chessnut-pieces](https://github.com/LexLuengas/chessnut-pieces), as shipped by Lichess | Apache 2.0, `public/pieces/LICENSE.txt` |
+| Classic | `public/pieces/cburnett/` | Colin M.L. Burnett, [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces) | BSD (one of the three licences offered there), `public/pieces/cburnett/LICENSE.txt` |
+| Fantasy | `public/pieces/fantasy/` | Maurizio Monge, [chess-art](https://github.com/maurimo/chess-art), as configured by Lichess | MIT, `public/pieces/fantasy/LICENSE.txt` |
+
+At one device pixel per CSS pixel the browser's
 antialiasing leaves their heavy outlines stair-stepped, so below 2x `Board` and `MiniBoard` draw
-PNGs from `public/pieces/<size>/` instead, at a size 10-33% larger than the piece is drawn: the
+PNGs from a `<size>/` folder beside the SVGs instead, at a size 10-33% larger than the piece is drawn: the
 browser's slight shrink is what smooths the edges (`src/lib/pieces.ts`, `usePieceRaster`). From 2x
-up they keep the SVG. The PNGs are committed; after changing a piece SVG or `PIECE_SIZES`, run
+up they keep the SVG. The PNGs are committed; after changing a piece SVG, a set or `PIECE_SIZES`, run
 `npm run pieces` (sharp, 8x supersampled) and commit what it writes. The small piece icons outside
 boards (logo, coach, side pawns) stay SVG.
 

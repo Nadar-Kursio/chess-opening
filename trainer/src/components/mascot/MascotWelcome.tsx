@@ -1,52 +1,59 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
 import { mascotById, stageFor, type MascotId } from '@/lib/mascots';
+import Mascot from './Mascot';
 import MascotPicker, { useChoose } from './MascotPicker';
-import { askLater, askedLater } from './store';
+import { askLater, askedLater, useMascot } from './store';
 
-/** Asks once, on the first visit without a companion; "Later" leaves the choice to the profile. */
+/**
+ * Home's invitation to pick a companion, in the page rather than over it, until the learner picks
+ * one or says not now; the profile keeps the choice after that.
+ */
 export default function MascotWelcome({ level }: { level: number }) {
+  const live = useMascot();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<MascotId | null>(null);
-  const { choose, saving } = useChoose();
-  const card = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<MascotId | null>(null);
+  const { choose, saving, note } = useChoose();
 
   useEffect(() => {
     if (!askedLater()) setOpen(true);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    card.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') later();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  function later() {
-    askLater();
-    setOpen(false);
-  }
-
-  if (!open) return null;
-  const name = mascotById(picked)?.name;
-  // On the body: the header's backdrop blur would otherwise pin a fixed overlay inside the header.
-  return createPortal(
-    <div className="mascot-sheet" role="dialog" aria-modal="true" aria-labelledby="mascot-welcome-title">
-      <div className="mascot-sheet__card" ref={card} tabIndex={-1}>
-        <span className="eyebrow">New</span>
-        <h2 id="mascot-welcome-title">Pick a companion</h2>
-        <p className="muted">
-          They cheer you on after each session and dress up as you climb the ranks. You can switch any time from your profile.
+  if (chosen) {
+    const m = mascotById(chosen)!;
+    return (
+      <section className="companion companion--chosen" aria-live="polite">
+        <Mascot id={chosen} stage={stageFor(level)} size="md" face="happy" motion="hop" />
+        <p>
+          <b>{m.name} is with you now.</b> They cheer you on after each session and dress up as you climb the ranks.
+          {note ? <span className="companion__note"> {note}</span> : null}
         </p>
-        <MascotPicker value={picked} onChange={setPicked} stage={stageFor(level)} />
-        <div className="mascot-pick__actions">
-          <button type="button" className="btn btn--ghost" onClick={later}>
-            Later
+      </section>
+    );
+  }
+  if (!open || live?.id) return null;
+  const name = mascotById(picked)?.name;
+  return (
+    <section className="companion" aria-labelledby="companion-title">
+      <div className="companion__head">
+        <div>
+          <h2 id="companion-title" className="home__title">
+            Pick a companion
+          </h2>
+          <p className="home__note">They cheer you on after each session and dress up as you climb the ranks. Switch any time from your profile.</p>
+        </div>
+        <div className="companion__actions">
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              askLater();
+              setOpen(false);
+            }}
+          >
+            Not now
           </button>
           <button
             type="button"
@@ -55,14 +62,14 @@ export default function MascotWelcome({ level }: { level: number }) {
             onClick={async () => {
               if (!picked) return;
               await choose(picked);
-              setOpen(false);
+              setChosen(picked);
             }}
           >
             {name ? `Go with ${name}` : 'Choose one'}
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
+      <MascotPicker value={picked} onChange={setPicked} stage={stageFor(level)} />
+    </section>
   );
 }

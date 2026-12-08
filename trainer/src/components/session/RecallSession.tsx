@@ -2,17 +2,19 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { BoardArrow, BoardBadge, BoardFlash } from '@/components/Board';
-import { Flame } from '@/components/ui/icons';
+import type { BoardArrow, BoardFlash } from '@/components/Board';
 import type { Graded } from '@/lib/cards';
 import { colourName, otherTurn } from '@/lib/course';
-import { verdictOf, verdictWords } from '@/lib/engineView';
+import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
+import { comesBack, interval } from '@/lib/moments';
 import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Variation } from '@/lib/types';
-import { Coach, CoachAvatar, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
+import { useCombo } from './Combo';
+import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
+import { MomentList, useMoment, type Ending } from './Moment';
 import { MoveTape, SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
 import '@/app/prep.css';
 import '@/app/recall.css';
@@ -73,14 +75,6 @@ const SEV_WORD: Record<Severity, string> = {
 
 const PRAISE = ['Nice!', 'Correct!', 'Remembered!', 'That’s it!', 'Sharp!'];
 
-export function interval(days: number) {
-  if (days <= 1) return 'tomorrow';
-  if (days < 14) return `in ${days} days`;
-  if (days < 60) return `in ${Math.round(days / 7)} weeks`;
-  if (days < 365) return `in ${Math.round(days / 30)} months`;
-  return 'in a year';
-}
-
 function badgeFor(g: Graded | null) {
   if (!g) return 'Not saved';
   if (g.repeat) return 'Practised today';
@@ -135,11 +129,13 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   const [flipped, setFlipped] = useState(false);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [grade, setGrade] = useState<Grade | null>(null);
   const make = useMessages();
   const [msgs, setMsgs] = useState<Msg[]>(() => (run ? [make(opening(run))] : []));
-  const [combo, setCombo] = useState(0);
-  const [best, setBest] = useState(0);
+  const combo = useCombo();
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const moment = useMoment(null);
+  const [saved, setSaved] = useState<Ending['status']>('saving');
   const askedAt = useRef(0);
   const say = (m: Omit<Msg, 'id'>) => {
     const msg = make(m);
@@ -212,10 +208,19 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
         else c.wrong++;
         byCourse.set(a.openingId, c);
       }
+      let waiting = byCourse.size;
+      let worst: Ending['status'] = 'saved';
       for (const c of byCourse.values()) {
-        saveSession({ ...c, lineSlug: null, mode: 'review', hints: 0, score: null, positions: [] });
+        saveSession({ ...c, lineSlug: null, mode: 'review', hints: 0, score: null, positions: [] }, (state) => {
+          if (state.status === 'rejected' || (state.status === 'queued' && worst === 'saved')) worst = state.status;
+          if (--waiting) return;
+          setSaved(worst);
+          if (worst !== 'saved') moment.skip();
+          else moment.settle();
+        });
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sound],
   );
 
@@ -223,6 +228,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     if (!run) return;
     setAuto(false);
     setFlash(null);
+    setGrade(null);
     setTone('idle');
     setMisses(0);
     setTried(null);
@@ -264,7 +270,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   }, [phase, tried, sound]);
 
   /** Saves a first attempt and tags the coach's message with when the move comes back. */
-  const grade = (hit: boolean, msgId: number) => {
+  const gradeCard = (hit: boolean, msgId: number) => {
     if (!run || !ask || !expected) return;
     const answer: Answer = {
       openingId: run.openingId,
@@ -296,9 +302,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
   /** The first miss at a question: graded unless this is already a retry, and asked again later. */
   const missed = (msgId: number) => {
     if (!run || !ask) return;
-    if (judgeTry(misses, false, !!run.retry).grade !== null) grade(false, msgId);
+    if (judgeTry(misses, false, !!run.retry).grade !== null) gradeCard(false, msgId);
     if (misses > 0) return;
-    setCombo(0);
+    combo.miss();
     // Found again later in the round, a miss is relearned while the correction is fresh.
     const again: Queued = { ...retryRun(run, ask), retry: true };
     setQueue((q) => {
@@ -313,28 +319,32 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     const position = run.plies[ask.at];
     const alt = ask.alternatives.find((a) => a.from === from && a.to === to);
     const verdict = verdictOf(position, from, to, alt?.sev);
-    const words = verdict && verdictWords(verdict, position, expected.num);
+    const words = verdict && verdictWords(verdict, position, expected.num, { from: expected.from!, to: expected.to! });
     const then = reveal ? `The move here is ${expected.num}. Play it to lock it in.` : 'Taking it back. Have another go.';
     const move = ask.wrong?.[from + to];
     play(capture ? 'capture' : 'move', sound);
     play('bad', sound);
     setTone('bad');
+    const graded = gradeOf(verdict);
+    setGrade(graded);
     setUndo(null);
     const id = say({
       ...(alt
-        ? { kind: 'oops', title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`, html: `${alt.why} <em>${then}</em>` }
-        : { kind: 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}${then}` }),
+        ? { kind: verdict?.sev === 'good' ? 'info' : 'oops', title: `${alt.san} is ${SEV_WORD[alt.sev]}${alt.name ? ` (${alt.name})` : ''}`, html: `${alt.why} <em>${then}</em>` }
+        : { kind: verdict?.sev === 'good' ? 'info' : 'oops', title: words?.title ?? 'Not this time', text: `${words ? `${words.text} ` : ''}${then}` }),
       link: reveal ? rewind : undefined,
+      grade: graded,
     });
     missed(id);
     setMisses(misses + 1);
+    const kind = verdict?.sev === 'good' ? 'fine' : 'bad';
     if (move) {
       if (move.ev !== undefined) setBarShown(true);
       setTried({ from, to, move, then: reveal ? 'reveal' : 'ask' });
-      setFlash({ sq: to, kind: 'bad' });
+      setFlash({ sq: to, from, kind, verdict });
       setPhase('tried');
     } else {
-      setFlash({ sq: to, kind: 'bad', verdict });
+      setFlash({ sq: to, from, kind, verdict, bounce: true });
       setPhase(reveal ? 'reveal' : 'ask');
     }
   };
@@ -347,7 +357,8 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       play(capture ? 'capture' : 'move', sound);
       play('good', sound);
       setUndo(null);
-      setFlash({ sq: expected.to!, kind: 'good' });
+      setFlash({ sq: expected.to!, from: expected.from!, kind: 'good' });
+      setGrade('correct');
       setTone('good');
       setPly(ask.at + 1);
       // Another repertoire move is right too; the board goes on with the line this run replays.
@@ -357,17 +368,15 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       if (first === null) {
         say({
           kind: 'yours',
+          grade: 'correct',
           title,
           text: `${aside ? `${aside} ` : ''}${misses ? 'Found it on the second try. It comes back once more this round.' : 'Found it this time.'}`,
           link: misses ? rewind : undefined,
         });
       } else {
-        const streak = combo + 1;
-        setCombo(streak);
-        setBest((b) => Math.max(b, streak));
-        const id = say({ kind: 'yours', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
-        grade(true, id);
-        if (streak % 5 === 0) say({ kind: 'info', title: `${streak} in a row!`, text: streak >= 15 ? 'Unstoppable.' : streak >= 10 ? 'On fire.' : 'Keep it going.' });
+        combo.hit();
+        const id = say({ kind: 'yours', grade: 'correct', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
+        gradeCard(true, id);
       }
       setAuto(true);
       setPhase('answered');
@@ -376,7 +385,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     if (phase === 'reveal' && from === expected.from && to === expected.to) {
       play(capture ? 'capture' : 'move', sound);
       setUndo(null);
-      setFlash({ sq: to, kind: 'good' });
+      setFlash({ sq: to, from, kind: 'good' });
       setTone('info');
       setPly(ask.at + 1);
       say({ kind: 'yours', title: expected.num, html: expected.note ?? undefined, text: expected.note ? undefined : 'It comes back in a moment.' });
@@ -390,7 +399,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     }
     if (phase === 'reveal') {
       play('bad', sound);
-      setFlash({ sq: to, kind: 'bad' });
+      setFlash({ sq: to, from, kind: 'bad', bounce: true });
     }
   };
 
@@ -405,40 +414,62 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
     setPhase('reveal');
   };
 
-  usePrimaryKey(phase === 'answered' ? advance : phase === 'done' && remaining > 0 ? () => (window.location.href = againHref) : null);
+  usePrimaryKey(phase === 'answered' ? advance : null);
 
   if (!run) return empty;
   const hits = answers.filter((a) => a.hit).length;
   const orientation = flipped ? otherTurn(run.side) : run.side;
   const arrows: BoardArrow[] =
     phase === 'reveal' && expected?.from && expected.to ? [{ from: expected.from, to: expected.to, kind: 'hint' }] : [];
-  const cross: BoardBadge | null = tried ? { sq: tried.to, glyph: '✕', mark: 'wrong' } : null;
   const barOn = barShown || phase === 'reveal' || phase === 'answered' || phase === 'done';
   // A wrong move the course has no score for leaves the bar where it was.
   const engine = run.engineView ? { hidden: !barOn, upTo: tried && tried.move.ev === undefined ? ask?.at : undefined } : null;
 
+  const longTerm = answers.filter((a) => a.graded?.mastered).length;
+  const back = { label: remaining > 0 ? 'Done for now' : 'Done', href: closeHref };
+  const rows = comesBack(answers.map((a) => ({ num: a.num, hit: a.hit, days: a.graded ? a.graded.days : null, repeat: !!a.graded?.repeat })));
+  const ending: Ending | undefined =
+    phase === 'done'
+      ? {
+          eyebrow: title,
+          title: hits === answers.length ? 'Every move remembered' : 'Round done',
+          note: remaining > 0 ? `${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due.` : 'Nothing else is due. All caught up.',
+          status: saved,
+          stats: [
+            { value: `${hits}/${answers.length}`, label: 'first try' },
+            ...(longTerm ? [{ value: String(longTerm), label: 'into long-term memory' }] : []),
+          ],
+          cheer: answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed',
+          moment: moment.state,
+          primary: remaining > 0 ? { label: 'Next round', href: againHref, reload: true } : back,
+          secondary: remaining > 0 ? back : undefined,
+          detail: rows.length ? (
+            <MomentList title="Comes back in Recall">
+              {rows.map((row) => {
+                const miss = row.at === undefined ? null : answers[row.at];
+                return (
+                  <li key={`${row.label}-${row.when}-${row.at ?? ''}`} className={row.hit ? undefined : 'moment__miss'}>
+                    <b>{row.label}</b>
+                    <span>
+                      {miss ? `${miss.course}${miss.where ? `, ${miss.where.name}` : ''}` : row.note}
+                      {miss?.where && miss.isLearned ? (
+                        <>
+                          {' '}
+                          <Link href={learnHref(miss.openingId, miss.where)}>Rewind in Learn</Link>
+                        </>
+                      ) : null}
+                    </span>
+                    <em>{row.when}</em>
+                  </li>
+                );
+              })}
+            </MomentList>
+          ) : null,
+        }
+      : undefined;
+
   const footer =
-    phase === 'done' ? (
-      <>
-        <div className="foot__text">
-          <strong>{hits === answers.length ? 'Flawless round!' : hits / Math.max(1, answers.length) >= 0.7 ? 'Good round' : 'Round complete'}</strong>
-          <span>
-            {hits} of {answers.length} found first time
-            {remaining > 0 ? ` · ${remaining} more due` : ' · all caught up'}
-          </span>
-        </div>
-        <div className="foot__actions">
-          <Link className="btn btn--ghost" href={closeHref}>
-            Done
-          </Link>
-          {remaining > 0 ? (
-            <a className="btn btn--primary" href={againHref}>
-              Next round
-            </a>
-          ) : null}
-        </div>
-      </>
-    ) : (
+    phase === 'done' ? null : (
       <>
         <div className="foot__text">
           <strong>
@@ -449,7 +480,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
                   : PRAISE[answers.length % PRAISE.length]
                 : 'Locked in'
               : phase === 'tried'
-                ? 'Not this one'
+                ? grade
+                  ? GRADE_LABEL[grade]
+                  : 'Not this one'
                 : phase === 'reveal'
                   ? 'Play the arrow'
                   : phase === 'ask'
@@ -492,8 +525,10 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       title={title}
       progress={total ? answers.length / total : 0}
       counter={`${answers.length}/${total}`}
+      combo={combo.count}
       tone={tone}
-      cheer={phase === 'done' ? (answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed') : undefined}
+      grade={phase === 'tried' || (phase === 'answered' && tone === 'good') ? grade : null}
+      end={ending}
       board={
         <SessionBoard
           review={review}
@@ -502,7 +537,6 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
           onMove={onMove}
           arrows={arrows}
           flash={flash}
-          badge={cross}
           undo={undo}
           coordinates={coordinates}
           engine={engine}
@@ -510,13 +544,9 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       }
       side={
         phase === 'done' ? (
-          <Summary answers={answers} best={best} />
+          <Coach msgs={msgs} />
         ) : (
           <>
-            <div className="recall-head">
-              <CoachAvatar />
-              <Combo combo={combo} />
-            </div>
             <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
@@ -553,75 +583,5 @@ function Place({ course, variation, where }: { course: string; variation: Variat
         </span>
       ) : null}
     </div>
-  );
-}
-
-/** The run of moves found first time without a miss. */
-function Combo({ combo }: { combo: number }) {
-  if (combo < 2) return null;
-  return (
-    <span className={`combo${combo >= 10 ? ' combo--blazing' : combo >= 5 ? ' combo--hot' : ''}`} aria-label={`${combo} in a row`}>
-      <Flame size={18} />
-      <b key={combo} className="combo__n">
-        {combo}
-      </b>
-      in a row
-    </span>
-  );
-}
-
-function Summary({ answers, best }: { answers: Answer[]; best: number }) {
-  const hits = answers.filter((a) => a.hit);
-  const missed = answers.filter((a) => !a.hit);
-  const mastered = answers.filter((a) => a.graded?.mastered).length;
-  const furthest = hits.reduce((d, a) => Math.max(d, a.graded && !a.graded.repeat ? a.graded.days : 0), 0);
-  return (
-    <section className="recap" aria-label="Round summary">
-      <h2 className="recap__title">Round summary</h2>
-      <div className="recap__tiles">
-        <div className="recap__tile recap__tile--green">
-          <b>
-            {hits.length}/{answers.length}
-          </b>
-          <span>found first time</span>
-        </div>
-        <div className="recap__tile recap__tile--gold">
-          <b>{best}</b>
-          <span>best streak</span>
-        </div>
-        <div className="recap__tile recap__tile--purple">
-          <b>{mastered}</b>
-          <span>into long-term memory</span>
-        </div>
-      </div>
-      {furthest > 1 ? (
-        <p className="muted small">
-          Your strongest answer won’t be asked again until {interval(furthest).replace(/^in /, '')} from now. Each right answer
-          stretches the gap; each miss brings the move back tomorrow.
-        </p>
-      ) : null}
-      {missed.length ? (
-        <div className="recap__missed">
-          <h3>Back tomorrow</h3>
-          <ul>
-            {missed.map((a, i) => (
-              <li key={i}>
-                <div className="recap__card">
-                  <b>{a.num}</b>
-                  <Place course={a.course} variation={a.variation} where={a.where} />
-                </div>
-                {a.where && a.isLearned ? (
-                  <Link className="btn btn--secondary btn--sm recap__rewind" href={learnHref(a.openingId, a.where)}>
-                    Rewind in Learn
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p className="recap__clean">No misses. Every move this round will wait longer next time.</p>
-      )}
-    </section>
   );
 }

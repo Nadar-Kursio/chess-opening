@@ -23,6 +23,13 @@ export function pieceCode(ch: string) {
   return (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
 }
 
-export function pieceUrl(code: string, raster: number | null) {
-  return raster ? `/pieces/${raster}/${code}.png` : `/pieces/${code}.svg`;
+/** The piece sets a learner can pick. The default lives at the top of public/pieces/, where the
+    logo and the small icons outside boards also take it from; each other set has its own folder. */
+export const PIECE_SETS = ['chessnut', 'cburnett', 'fantasy'] as const;
+export type PieceSet = (typeof PIECE_SETS)[number];
+export const DEFAULT_PIECE_SET: PieceSet = 'chessnut';
+
+export function pieceUrl(code: string, raster: number | null, set: PieceSet = DEFAULT_PIECE_SET) {
+  const dir = set === DEFAULT_PIECE_SET ? '/pieces' : `/pieces/${set}`;
+  return raster ? `${dir}/${raster}/${code}.png` : `${dir}/${code}.svg`;
 }

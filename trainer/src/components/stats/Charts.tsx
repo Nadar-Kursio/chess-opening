@@ -142,7 +142,7 @@ export function PracticeCharts({
         <Tile label="Days practised" value={t.active} note={`of the last ${range}`} />
       </div>
       <div className="stats-charts">
-        <div className="card viz-card">
+        <div className="viz-card">
           <h3>Moves found per day</h3>
           <p className="muted small">Coloured by what you did. The line is your daily goal of {goal}. Pick a day to see it in full.</p>
           <ActivityKey />
@@ -153,7 +153,7 @@ export function PracticeCharts({
             rows={[...shown].reverse().map((d) => [fmtDay(d.day), ...ACTIVITIES.map((a) => byDay.get(d.day)?.moves[a.id] ?? 0), d.moves])}
           />
         </div>
-        <div className="card viz-card">
+        <div className="viz-card">
           <h3>Accuracy</h3>
           <p className="muted small">Share of moves found first time, over the week up to each day.</p>
           <AccuracyLine points={accuracy} />
