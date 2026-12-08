@@ -1,3 +1,5 @@
+import type { CrownLevel } from './crowns.ts';
+
 /* What a session's end screen celebrates and what it lists. Pure, so tests/moments.test.ts can pin
    the rules: confetti is kept for milestones, and an ordinary session ends calmly. */
 
@@ -7,8 +9,8 @@ export interface Snapshot {
   xp: number;
   level: { level: number; name: string; into: number; span: number };
   streak: number;
-  /** Chapters with all four crowns' worth of memory (crowns.ts), across every course. */
-  crowns: number;
+  /** Each crowned chapter's level (crowns.ts), by `course/chapter`, across every course. */
+  crowns: Record<string, CrownLevel>;
   courses: number;
   /** Chapters finished in the session's course; null when the session has no single course. */
   chapters: number | null;
@@ -17,7 +19,7 @@ export interface Snapshot {
 export type Milestone =
   | { kind: 'course' }
   | { kind: 'chapter' }
-  | { kind: 'crown' }
+  | { kind: 'crown'; level: CrownLevel }
   | { kind: 'streak'; days: number }
   | { kind: 'level'; level: number; name: string }
   | { kind: 'best'; score: number };
@@ -33,7 +35,8 @@ export function isStreakMilestone(days: number) {
 export function milestoneOf(before: Snapshot, after: Snapshot): Milestone | null {
   if (after.courses > before.courses) return { kind: 'course' };
   if (before.chapters !== null && after.chapters !== null && after.chapters > before.chapters) return { kind: 'chapter' };
-  if (after.crowns > before.crowns) return { kind: 'crown' };
+  const risen = Object.entries(after.crowns).filter(([k, level]) => level > (before.crowns[k] ?? 0));
+  if (risen.length) return { kind: 'crown', level: Math.max(...risen.map(([, level]) => level)) as CrownLevel };
   if (after.streak > before.streak && isStreakMilestone(after.streak)) return { kind: 'streak', days: after.streak };
   if (after.level.level > before.level.level) return { kind: 'level', level: after.level.level, name: after.level.name };
   return null;

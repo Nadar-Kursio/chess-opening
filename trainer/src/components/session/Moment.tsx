@@ -8,6 +8,7 @@ import Burst from '@/components/fun/Burst';
 import { NewsDock } from '@/components/fun/FunNews';
 import MascotCheer from '@/components/mascot/MascotCheer';
 import { Board, Bolt, Check, Flame } from '@/components/ui/icons';
+import { crownName } from '@/lib/crowns';
 import { levelTravel, milestoneOf, type Milestone, type Snapshot } from '@/lib/moments';
 import { QUEUED_NOTE } from '@/lib/outbox';
 import { usePrimaryKey } from './Frame';
@@ -15,7 +16,7 @@ import '@/app/moments.css';
 
 /* The end of a session: what was done, the XP it earned counting up as the level bar fills, and one
    way on. A felt-green screen of its own on a phone, the side panel on a wider screen. Confetti is
-   kept for milestones (a chapter or course finished, a full crown, a streak milestone, a personal
+   kept for milestones (a chapter or course finished, a new crown level, a streak milestone, a personal
    best); an ordinary session ends calmly. The level-up card and the rows of news (a badge, a quest)
    are FunNews's own. */
 
@@ -76,7 +77,7 @@ function milestoneWords(m: Milestone) {
     case 'chapter':
       return 'Chapter finished';
     case 'crown':
-      return 'A chapter fully crowned';
+      return `A chapter earned a ${crownName(m.level).toLowerCase()} crown`;
     case 'streak':
       return `${m.days} days in a row`;
     case 'level':

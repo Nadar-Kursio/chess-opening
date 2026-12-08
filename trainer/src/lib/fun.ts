@@ -1,8 +1,9 @@
 import 'server-only';
 import { cache } from 'react';
 import { badgeById, badgeStates, longestRun, newlyMet, tierCounts, tierName, type Emblem, type Totals, type Unlock } from './achievements';
-import { endOfDay, fullCrowns } from './cards';
+import { chapterCrowns, endOfDay } from './cards';
 import { courses } from './catalog';
+import { GOLD, type CrownLevel } from './crowns';
 import { getOpening } from './content';
 import { chapters, courseProgress } from './course';
 import { query, queryOne, transaction } from './db';
@@ -58,7 +59,7 @@ async function readTotals(userId: string, tz: string) {
     query<{ day: string }>(`select distinct day from practice_sessions where user_id = $1`, [userId]),
     getProgress(userId),
     getPlayRecord(userId),
-    fullCrowns(userId, tz),
+    chapterCrowns(userId, tz),
   ]);
   const r = { ...row!, games_xp: play.xp };
   const coursesFinished = courses().filter((o) => {
@@ -78,9 +79,10 @@ async function readTotals(userId: string, tz: string) {
       sparSessions: r.spar,
       gameSessions: r.games,
       questDays: 0,
-      fullCrowns: crowns,
+      goldCrowns: Object.values(crowns).filter((l) => l === GOLD).length,
       trapsSprung: play.sprung,
     } satisfies Totals,
+    crowns,
   };
 }
 
@@ -113,7 +115,7 @@ async function readToday(userId: string, tz: string, day: string): Promise<{ tod
 export const getFun = cache(async (userId: string) => {
   const tz = await learnerTimezone();
   const day = dayIn(tz);
-  const [{ r, totals }, { today, hasDeck }, unlockRows, clears] = await Promise.all([
+  const [{ r, totals, crowns }, { today, hasDeck }, unlockRows, clears] = await Promise.all([
     readTotals(userId, tz),
     readToday(userId, tz, day),
     query<{ badge: string; tier: number; at: string }>(
@@ -123,7 +125,7 @@ export const getFun = cache(async (userId: string) => {
     ),
     query<Clear>(`select day, quest from quest_clears where user_id = $1`, [userId]),
   ]);
-  return build({ userId, day, r, totals, today, hasDeck, unlocks: unlockRows, clears });
+  return build({ userId, day, r, totals, crowns, today, hasDeck, unlocks: unlockRows, clears });
 });
 
 function build(s: {
@@ -131,6 +133,8 @@ function build(s: {
   day: string;
   r: Awaited<ReturnType<typeof readTotals>>['r'];
   totals: Totals;
+  /** Each crowned chapter's level, by `course/chapter`. */
+  crowns: Record<string, CrownLevel>;
   today: Today;
   hasDeck: boolean;
   unlocks: Unlock[];
