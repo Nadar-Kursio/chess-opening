@@ -180,6 +180,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
           initial={Math.max(0, nextIndex)}
           hasLeave={!!sidelines}
           explore={`/repertoire/${id}`}
+          orientation={op.orientation}
         />
         {club ? (
           <p className="course-source">
