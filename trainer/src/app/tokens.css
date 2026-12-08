@@ -538,11 +538,10 @@
   --cover-text-mix: 52%;
 }
 
-/* course map (stream: map): every move a button, the walked path lit along the rails down to the
-   middle of its label, and the board that steps through it */
+/* course map (stream: map): every move a button, the walked path lit along the rails, and the board
+   that steps through it */
 :root {
   --map-rail-sm: 2px;
-  --map-rail-lit: calc(var(--space-3) + var(--tap) / 2);
   --map-move-pad: var(--space-2);
 }
 

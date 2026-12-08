@@ -50,7 +50,7 @@ export interface MapLine {
   plies: MapStop[];
 }
 
-export interface MapStop {
+interface MapStop {
   fen: string;
   from: string | null;
   to: string | null;

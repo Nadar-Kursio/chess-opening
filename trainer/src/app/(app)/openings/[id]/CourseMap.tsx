@@ -126,32 +126,26 @@ export default function CourseMap({
     );
   };
 
-  const moves = (b: MapBranch, key: string) => {
-    // A mouse over the label, or focus inside it, shows where its moves lead without moving there.
-    const ahead = () => setPeek({ line: lineOf(b.moves.at(-1)!), ply: b.moves.at(-1)!.ply });
-    return (
-      <span
-        className="cmap__moves"
-        data-moves={key}
-        onPointerEnter={(e) => e.pointerType === 'mouse' && ahead()}
-        onPointerLeave={() => setPeek(null)}
-        onFocus={ahead}
-        onBlur={() => setPeek(null)}
-      >
-        {b.moves.map((m) => (
-          <button
-            key={m.ply}
-            type="button"
-            className={`cmove${walked(m) ? ' cmove--walked' : ''}`}
-            aria-current={walked(m) && m.ply === ply ? 'step' : undefined}
-            onClick={() => visit(m, key)}
-          >
-            {m.label}
-          </button>
-        ))}
-      </span>
-    );
-  };
+  // A mouse resting on a move, or focus on it, shows it on the wide screen's board without going there.
+  const glance = (m: MapMove) => setPeek(walked(m) && m.ply === ply ? null : { line: lineOf(m), ply: m.ply });
+
+  const moves = (b: MapBranch, key: string) => (
+    <span className="cmap__moves" data-moves={key} onPointerLeave={() => setPeek(null)} onBlur={() => setPeek(null)}>
+      {b.moves.map((m) => (
+        <button
+          key={m.ply}
+          type="button"
+          className={`cmove${walked(m) ? ' cmove--walked' : ''}`}
+          aria-current={walked(m) && m.ply === ply ? 'step' : undefined}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && glance(m)}
+          onFocus={() => glance(m)}
+          onClick={() => visit(m, key)}
+        >
+          {m.label}
+        </button>
+      ))}
+    </span>
+  );
 
   const stop = (key: string) =>
     open === key ? (
@@ -216,8 +210,8 @@ export default function CourseMap({
       <li key={key} className={`cmap__branch${walked(b.moves[0]) ? ' cmap--on' : ''}`}>
         <div className="cmap__label">
           {continues !== null ? <span className="cmap__note">Continues chapter {continues + 1}</span> : null}
-          {moves(b, key)}
           {b.club !== null ? <span className="cmap__share">{pct(b.club)}% of club games</span> : null}
+          {moves(b, key)}
         </div>
         {stop(key)}
         {b.chapters.length || b.branches.length ? (
@@ -289,6 +283,7 @@ function MapBoard({
   const sans = line.plies.slice(1, ply + 1).map((p) => p.san);
   const href = `${explore}?side=${line.side}${sans.length ? `&at=${encodeURIComponent(sans.join('.'))}` : ''}`;
   const keys = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && onClose) return onClose();
     const to = KEYS[e.key];
     if (!to || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
@@ -299,7 +294,7 @@ function MapBoard({
       className={`mboard${peek ? ' mboard--peek' : ''}`}
       role="group"
       aria-label="Board. The arrow keys step through the moves."
-      aria-keyshortcuts="ArrowLeft ArrowRight Home End"
+      aria-keyshortcuts={`ArrowLeft ArrowRight Home End${onClose ? ' Escape' : ''}`}
       tabIndex={0}
       onKeyDown={keys}
     >

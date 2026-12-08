@@ -347,11 +347,25 @@
 .cmap__list:not(.cmap__list--leaf) > li:first-child::before {
   top: 0;
 }
-.cmap__list:not(.cmap__list--leaf) > li.cmap--on::before {
-  background: linear-gradient(var(--cover) var(--map-rail-lit), var(--cover-soft) 0);
-}
-.cmap__list:not(.cmap__list--leaf) > li:has(~ li.cmap--on)::before {
+/* Lit down to the path's row: whole rows above it, and on its own row as far as its moves. */
+.cmap__list:not(.cmap__list--leaf) > li:has(~ li.cmap--on)::before,
+.cmap__list:not(.cmap__list--leaf) > li.cnode-wrap.cmap--on::before {
   background: var(--cover);
+}
+.cmap__list:not(.cmap__list--leaf) > li.cmap--on > .cmap__label {
+  position: relative;
+}
+.cmap__list:not(.cmap__list--leaf) > li.cmap--on > .cmap__label::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-3) * -1);
+  bottom: calc(var(--tap) / 2);
+  left: calc((var(--rail-indent) + var(--rail)) * -1);
+  width: var(--rail);
+  background: var(--cover);
+}
+.cmap__list:not(.cmap__list--leaf) > li.cmap--on:first-child > .cmap__label::before {
+  top: 0;
 }
 .cmap__branch {
   display: flex;
@@ -408,6 +422,7 @@
   color: var(--ink-soft);
 }
 .cmap__share {
+  flex-basis: 100%;
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink-soft);
