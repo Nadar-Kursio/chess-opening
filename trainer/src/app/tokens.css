@@ -236,17 +236,7 @@
   --trap-board-sm: 84px;
   --trap-row-min: 440px;
   --trap-badge: 36px;
-  /* chapter crowns and the trap collection */
-  --crown-sm: 26px;
-  --crown-md: 40px;
-  --crown-lg: 56px;
-  --crown-off: #e4e9f1;
-  --crown-off-edge: #cdd5e1;
-  --crown-body: #fff3d9;
-  --crown-edge: #d0901a;
-  --crown-jewel: #f5b83d;
-  --crown-gem: #e5484d;
-  --crown-lost: #e5484d;
+  /* the trap collection */
   --trap-title-min: 220px;
   --trap-slot-min: 220px;
   --trap-slot-board: 200px;
@@ -350,12 +340,6 @@
   --badge-shine: rgba(255, 255, 255, 0.24);
   --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   --scrim: rgba(0, 0, 0, 0.55);
-  /* chapter crowns */
-  --crown-off: #262b33;
-  --crown-off-edge: #67707e;
-  --crown-body: #3a2f16;
-  --crown-edge: #f5b83d;
-  --crown-lost: #ff8f93;
   color-scheme: dark;
 }
 
@@ -608,4 +592,39 @@
   --btn-cover-bg: var(--cover-ink);
   --btn-cover-lip: var(--cover-shade);
   --btn-cover-ghost-line: var(--cover-glyph);
+}
+
+/* crowns (stream: crowns): bronze, silver and gold metal with a ruby for each level's jewels. The
+   edges are dark on the light ground and light on the dark one, so each crown keeps 3:1 against it. */
+:root {
+  --crown-sm: 30px;
+  --crown-md: 40px;
+  --crown-lg: 52px;
+  --crown-stroke: 1.5;
+  --crown-dash: 2.2 1.8;
+  --crown-lift: -2px;
+  --crown-sheet: 460px;
+  --crown-empty: #9a958c;
+  --crown-bronze: #d9925a;
+  --crown-bronze-edge: #8a4b1c;
+  --crown-silver: #d3dae4;
+  --crown-silver-edge: #66738a;
+  --crown-gold: #f7c843;
+  --crown-gold-edge: #9a6a00;
+  --crown-jewel: #d3304a;
+  --crown-shine: rgba(255, 255, 255, 0.7);
+  --crown-hover: var(--surface-2);
+  --crown-hover-felt: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme='dark'] {
+  --crown-empty: #757b85;
+  --crown-bronze: #c27a43;
+  --crown-bronze-edge: #f0b487;
+  --crown-silver: #aeb8c6;
+  --crown-silver-edge: #eef2f7;
+  --crown-gold: #e8b62e;
+  --crown-gold-edge: #ffe49a;
+  --crown-jewel: #ff5f78;
+  --crown-shine: rgba(255, 255, 255, 0.55);
 }

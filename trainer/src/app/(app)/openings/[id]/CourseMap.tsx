@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Crown from '@/components/ui/Crown';
+import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
 import MiniBoard from '@/components/ui/MiniBoard';
 import WinBar from '@/components/ui/WinBar';
 import { Check, ChevronLeft, ChevronRight, Trap } from '@/components/ui/icons';
 import type { MapBranch, MapFork, MapLine, MapMove } from '@/lib/courseMap';
-import type { Crown as CrownState } from '@/lib/crowns';
+import type { CrownView } from '@/lib/crowns';
 import type { LineRecord } from '@/lib/types';
 import { SectionLink } from './Sections';
 
@@ -33,11 +34,10 @@ export interface ChapterView {
   meta: string;
   steps: ChapterStep[];
   go: { label: string; href: string };
-  crown: CrownState;
-  crownWords: string;
-  crownLabel: string;
+  crown: CrownView;
+  crownAbout: CrownAbout;
+  recallHref: string;
   progress: string[];
-  fading: { label: string; href: string } | null;
   traps: { id: string; label: string; group: 'set' | 'watch' }[];
   point: string | null;
   record: LineRecord | null;
@@ -160,7 +160,7 @@ export default function CourseMap({
     const on = i === selected;
     const shown = on && open === CHAPTER;
     return (
-      <li key={i} className={`cnode-wrap${shown ? ' cnode-wrap--open' : ''}${on && ply === end(i) ? ' cmap--on' : ''}`}>
+      <li key={i} className={`cnode-wrap cnode-wrap--crown${shown ? ' cnode-wrap--open' : ''}${on && ply === end(i) ? ' cmap--on' : ''}`}>
         <button
           type="button"
           className={`cnode${allDone ? ' cnode--done' : ''}`}
@@ -180,8 +180,10 @@ export default function CourseMap({
               <span className="cnode__meta">{ch.meta}</span>
             </span>
           </span>
-          <Crown crown={ch.crown} size="sm" label={ch.crownWords} />
         </button>
+        <CrownHelp about={ch.crownAbout} label={`Chapter ${i + 1}: ${ch.crown.label}. How crowns work`}>
+          <Crown level={ch.crown.level} size="sm" />
+        </CrownHelp>
         {shown ? (
           <div className="cmap__inline">
             <Panel ch={ch} board={board()} />
@@ -363,21 +365,31 @@ function Panel({ ch, board }: { ch: ChapterView; board: React.ReactNode }) {
         ))}
       </ol>
       <p className="cpanel__note" dangerouslySetInnerHTML={{ __html: ch.note }} />
-      <div className="cpanel__crown">
-        <Crown crown={ch.crown} size="md" />
-        <span>
-          <b>{ch.crownLabel}</b>
-          {ch.crown.next ? <span className="muted"> · {ch.crown.next}</span> : null}
-          {ch.progress.length ? <span className="muted"> · {ch.progress.join(' · ')}</span> : null}
-        </span>
+      <div className="cmemory">
+        <div className="cmemory__head">
+          <CrownHelp about={ch.crownAbout} label={`${ch.crown.label}. How crowns work`}>
+            <Crown level={ch.crown.level} size="md" />
+          </CrownHelp>
+          <div>
+            <h4>Memory</h4>
+            <span>{ch.crown.label}</span>
+          </div>
+        </div>
+        <p className="cmemory__lead">
+          {ch.steps.every((s) => s.done) ? 'Chapter complete.' : 'The steps finish the chapter.'} The crown grows as you find its
+          moves again on later days.
+        </p>
+        <p>{ch.crown.progress}</p>
+        {ch.crown.next ? <p>{ch.crown.next}</p> : null}
+        {ch.crown.due ? (
+          <p className="cmemory__due">
+            {ch.crown.due} <Link href={ch.recallHref}>Recall now</Link>
+          </p>
+        ) : null}
+        {ch.progress.length ? <p className="muted">{ch.progress.join(' · ')}</p> : null}
       </div>
-      {ch.fading || ch.traps.length ? (
+      {ch.traps.length ? (
         <div className="cpanel__chips">
-          {ch.fading ? (
-            <Link href={ch.fading.href} className="chip chip--fading">
-              {ch.fading.label}
-            </Link>
-          ) : null}
           {ch.traps.map((t) => (
             <SectionLink key={t.id} tab="traps" hash={`trap-${t.id}`} className={`chip trap-chip trap-chip--${t.group}`}>
               <Trap size={14} /> {t.label}

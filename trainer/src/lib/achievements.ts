@@ -16,8 +16,8 @@ export interface Totals {
   sparSessions: number;
   gameSessions: number;
   questDays: number;
-  /** Chapters at the full crown right now. */
-  fullCrowns: number;
+  /** Chapters at the gold crown right now. */
+  goldCrowns: number;
   /** Different trap courses the learner has sprung in a real game or a sparring game. */
   trapsSprung: number;
 }
@@ -133,8 +133,8 @@ export const BADGES: BadgeDef[] = [
     id: 'crowned',
     name: 'Crowned',
     emblem: 'jewels',
-    metric: 'fullCrowns',
-    tiers: [{ goal: 1, label: 'Earn the full crown on a chapter' }],
+    metric: 'goldCrowns',
+    tiers: [{ goal: 1, label: 'Earn a gold crown on a chapter' }],
   },
   {
     id: 'traps',

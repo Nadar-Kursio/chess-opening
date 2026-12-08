@@ -5,7 +5,7 @@ import { courseCard, sideLabel } from '@/lib/catalog';
 import { getCatalog, getClub, getOpening, hasOpening } from '@/lib/content';
 import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variationOf } from '@/lib/course';
 import { courseMap, mapLines } from '@/lib/courseMap';
-import { courseMemory, endOfDay, syncDeck } from '@/lib/cards';
+import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
 import { getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
@@ -13,8 +13,10 @@ import { requirePageUser } from '@/lib/session';
 import { movedPiece } from '@/lib/today';
 import { trapChip, trapView } from '@/lib/traps';
 import Overview from '@/components/lesson/Overview';
-import Crown, { crownWords } from '@/components/ui/Crown';
-import { CROWN_LABEL, crownSummary } from '@/lib/crowns';
+import Crown from '@/components/ui/Crown';
+import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
+import { crownSummary, crownView, memoryLine, type CrownLevel } from '@/lib/crowns';
+import { dayName } from '@/lib/dueDays';
 import '@/app/crowns.css';
 import CourseMap, { type ChapterView } from './CourseMap';
 import ResetCourse from './ResetCourse';
@@ -43,14 +45,17 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const [progress, tz] = await Promise.all([getProgress(user.id), learnerTimezone(), syncDeck(user.id)]);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
-  const { due, chapters: memory } = await courseMemory(user.id, id, endOfDay(tz), learned);
+  const now = new Date();
+  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, now);
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine);
   const sides = sidesTaught(op);
   const club = getClub(id);
   const punish = punishQuestions(op, op.orientation).length;
   const games = getCatalog().games.filter((g) => g.op === id);
   const sidelines = op.sidelines;
-  const crownSum = crownSummary(chs.map((ch) => memory.get(ch.slug)!.crown));
+  const crowns = chs.map((ch) => memory.get(ch.slug)!);
+  const crownSum = crownSummary(crowns);
+  const memoryNow = memoryLine(crownSum);
   const traps = (op.traps ?? []).map((t) => trapView(op, t, getOpening(t.id), progress.get(t.id) ?? new Map(), byLine));
   const parents = (op.partOf ?? []).filter(hasOpening).map((pid) => ({ id: pid, name: getOpening(pid).name }));
   const recallHref = `/recall/session?course=${id}`;
@@ -60,7 +65,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     const lp = byLine.get(ch.slug);
     const line = op.lines[ch.index];
     const firstGap = STEP_KINDS.find((k) => !stepDone(lp, k));
-    const mem = memory.get(ch.slug)!;
+    const crown = crownView(memory.get(ch.slug)!, tz, now);
     const href = (k: string) => `/openings/${id}/${ch.slug}/${k}`;
     return {
       index: ch.index,
@@ -79,19 +84,32 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       go: firstGap
         ? { label: `${STEP_INFO[firstGap].label} this chapter`, href: href(firstGap) }
         : { label: 'Drill it again', href: href('drill') },
-      crown: mem.crown,
-      crownWords: crownWords(mem.crown),
-      crownLabel: CROWN_LABEL[mem.crown.level],
-      progress: [
-        lp?.clean_runs ? `${lp.clean_runs} clean run${lp.clean_runs === 1 ? '' : 's'}` : null,
-        mem.mastered ? `${mem.mastered}/${mem.total} in long-term memory` : null,
-      ].filter((s): s is string => !!s),
-      fading: mem.crown.level < mem.crown.earned ? { label: `Fading: ${mem.crown.overdue} overdue`, href: recallHref } : null,
+      crown,
+      crownAbout: {
+        subject: `Chapter ${ch.index + 1}: ${ch.name}`,
+        marks: crown.level ? { [crown.level]: 'This chapter' } : { 0: 'No crown yet.' },
+        lines: [crown.due ?? crown.next, crown.progress].filter((s): s is string => !!s),
+      },
+      recallHref,
+      progress: lp?.clean_runs ? [`${lp.clean_runs} clean run${lp.clean_runs === 1 ? '' : 's'}`] : [],
       traps: traps.filter((t) => t.trap.chapter === ch.slug).map((t) => ({ id: t.trap.id, label: trapChip(t.trap), group: t.trap.group })),
       point: line.plan?.point ?? null,
       record: line.record ?? null,
     };
   });
+  const nextCheck = Math.min(...crowns.flatMap((c) => (c.next === null ? [] : [c.next])));
+  const courseCrown: CrownAbout = {
+    subject: op.name,
+    marks: Object.fromEntries(
+      crownSum.byLevel.flatMap((n, level) =>
+        n ? [[level, level ? `${n} chapter${n === 1 ? '' : 's'}` : `Not crowned yet: ${n} chapter${n === 1 ? '' : 's'}.`]] : [],
+      ),
+    ),
+    lines: [
+      due ? `${due} move${due === 1 ? '' : 's'} due in Recall today.` : Number.isFinite(nextCheck) ? `Next check ${dayName(nextCheck, tz, now).phrase}.` : null,
+    ].filter((s): s is string => !!s),
+  };
+  const bestCrown = Math.max(...crowns.map((c) => c.level)) as CrownLevel;
   const nextIndex = p.next ? chs.findIndex((ch) => ch.slug === p.next!.slug) : 0;
 
   const primary = p.next
@@ -275,18 +293,16 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
               <div className="course-band__bar" role="progressbar" aria-label="Course progress" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100}>
                 <span style={{ width: `${p.pct}%` }} />
               </div>
-              {crownSum.levels ? (
-                <div className="course-band__crowns">
-                  <ol className="course-band__crown-row" aria-label="Chapter crowns">
-                    {chapterViews.map((ch) => (
-                      <li key={ch.index} title={`${ch.name}. ${ch.crownWords}`}>
-                        <Crown crown={ch.crown} size="sm" label={`Chapter ${ch.index + 1}: ${ch.crownWords}`} />
-                      </li>
-                    ))}
-                  </ol>
-                  {crownSum.fading ? (
+              {memoryNow ? (
+                <div className="course-band__memory">
+                  <CrownHelp about={courseCrown} label={`${memoryNow}. How crowns work`}>
+                    <Crown level={bestCrown} size="sm" />
+                    <span>{memoryNow}</span>
+                  </CrownHelp>
+                  {crownSum.overdue ? (
                     <Link href={recallHref} className="course-band__fading">
-                      {crownSum.fading} {crownSum.fading === 1 ? 'chapter' : 'chapters'} fading: recall {crownSum.fading === 1 ? 'it' : 'them'}
+                      {due} move{due === 1 ? '' : 's'} due: recall {due === 1 ? 'it' : 'them'}
+                      {crownSum.byLevel[0] < crownSum.chapters ? ' to keep your crowns' : ''}
                     </Link>
                   ) : null}
                 </div>

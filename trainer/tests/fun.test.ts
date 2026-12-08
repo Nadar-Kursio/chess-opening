@@ -129,7 +129,7 @@ const ZERO: Totals = {
   sparSessions: 0,
   gameSessions: 0,
   questDays: 0,
-  fullCrowns: 0,
+  goldCrowns: 0,
   trapsSprung: 0,
 };
 
@@ -142,7 +142,7 @@ test('about twenty badge tiers, with unique ids and rising goals', () => {
     for (let i = 1; i < b.tiers.length; i++) assert.ok(b.tiers[i].goal > b.tiers[i - 1].goal, b.id);
     assert.equal(tierName(b, b.tiers.length - 1), 'gold', `${b.id} tops out at gold`);
   }
-  for (const metric of ['sparSessions', 'gameSessions', 'rushBest', 'fullCrowns', 'trapsSprung'] as const) {
+  for (const metric of ['sparSessions', 'gameSessions', 'rushBest', 'goldCrowns', 'trapsSprung'] as const) {
     assert.ok(BADGES.some((b) => b.metric === metric), `a badge for ${metric}`);
   }
 });
