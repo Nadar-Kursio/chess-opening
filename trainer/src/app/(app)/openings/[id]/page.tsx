@@ -4,7 +4,7 @@ import { Book, Check, Play, Retry, Shuffle, Swords, Target, Trap } from '@/compo
 import { courseCard, sideLabel } from '@/lib/catalog';
 import { getCatalog, getClub, getOpening, hasOpening } from '@/lib/content';
 import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variationOf } from '@/lib/course';
-import { courseMap } from '@/lib/courseMap';
+import { courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, endOfDay, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
 import { getProgress, learnerTimezone } from '@/lib/progress';
@@ -59,7 +59,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const chapterViews: ChapterView[] = chs.map((ch) => {
     const lp = byLine.get(ch.slug);
     const line = op.lines[ch.index];
-    const last = line.plies[line.plies.length - 1];
     const firstGap = STEP_KINDS.find((k) => !stepDone(lp, k));
     const mem = memory.get(ch.slug)!;
     const href = (k: string) => `/openings/${id}/${ch.slug}/${k}`;
@@ -89,7 +88,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ].filter((s): s is string => !!s),
       fading: mem.crown.level < mem.crown.earned ? { label: `Fading: ${mem.crown.overdue} overdue`, href: recallHref } : null,
       traps: traps.filter((t) => t.trap.chapter === ch.slug).map((t) => ({ id: t.trap.id, label: trapChip(t.trap), group: t.trap.group })),
-      board: { fen: last.fen, from: last.from, to: last.to, flipped: ch.side === 'black' },
       point: line.plan?.point ?? null,
       record: line.record ?? null,
     };
@@ -155,9 +153,16 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       <section className="course-section" aria-labelledby="course-map-title">
         <div className="course-section__head">
           <h2 id="course-map-title">The map</h2>
-          <p className="muted">Where the chapters part. Pick one to see where it goes.</p>
+          <p className="muted">Where the chapters part. Pick any move to see it on the board, or a chapter to see where it goes.</p>
         </div>
-        <CourseMap map={courseMap(op, club ? clubIndex(club) : null)} chapters={chapterViews} initial={Math.max(0, nextIndex)} hasLeave={!!sidelines} />
+        <CourseMap
+          map={courseMap(op, club ? clubIndex(club) : null)}
+          lines={mapLines(op)}
+          chapters={chapterViews}
+          initial={Math.max(0, nextIndex)}
+          hasLeave={!!sidelines}
+          explore={`/repertoire/${id}`}
+        />
         {club ? (
           <p className="course-source">
             Club games: {club.source}, players rated {club.elo[0]} to {club.elo[1]}, no bullet. Each share is of the games reaching
