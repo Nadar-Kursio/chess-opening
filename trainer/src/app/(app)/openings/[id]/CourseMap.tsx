@@ -104,7 +104,9 @@ export default function CourseMap({
   }, [open, selected]);
 
   // A new chapter beside the map starts from its title.
-  useEffect(() => aside.current?.scrollTo({ top: 0 }), [selected]);
+  useEffect(() => {
+    aside.current?.scrollTo({ top: 0 });
+  }, [selected]);
 
   useEffect(() => {
     if (!moved.current) {
@@ -147,10 +149,11 @@ export default function CourseMap({
   };
 
   const jump = (b: MapBranch, key: string) => {
-    visit(b.moves[0], key);
     const first = document.querySelector<HTMLElement>(`[data-moves='${key}'] button`);
     first?.scrollIntoView({ block: 'center', behavior: smooth() });
+    // Focus first: it would otherwise preview the move it has just pinned.
     first?.focus({ preventScroll: true });
+    visit(b.moves[0], key);
   };
 
   const board = (onClose?: () => void, peeking = false) => {
