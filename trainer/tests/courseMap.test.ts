@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { courseMap, scoresheet, type MapBranch } from '../src/lib/courseMap.ts';
+import { courseMap, mapLines, scoresheet, type MapBranch } from '../src/lib/courseMap.ts';
 import { clubIndex } from '../src/lib/repertoire.ts';
 import type { Catalog, Opening } from '../src/lib/types.ts';
 
@@ -41,13 +41,14 @@ test('every chapter of every course sits on the map exactly once', () => {
 
 test('the London: 1.d4, then the replies, with the deep dive below the chapter it continues', () => {
   const map = courseMap(opening('london'), club('london'));
-  assert.deepEqual(map.moves, ['1.d4']);
+  const labels = (b: MapBranch) => b.moves.map((m) => m.label);
+  assert.deepEqual(labels(map), ['1.d4']);
   assert.equal(map.chooser, 'you');
   assert.equal(map.club, null);
   const [d5, nf6] = map.branches;
-  assert.deepEqual(d5.moves, ['1...d5', '2.Bf4']);
+  assert.deepEqual(labels(d5), ['1...d5', '2.Bf4']);
   assert.equal(d5.chooser, 'them');
-  assert.equal(nf6.moves[0], '1...Nf6');
+  assert.equal(nf6.moves[0].label, '1...Nf6');
   assert.deepEqual(nf6.chapters, [1]);
   const ne5 = d5.branches.find((b) => b.chapters.includes(0))!;
   assert.deepEqual(ne5.branches[0].chapters, [3]);
@@ -67,4 +68,40 @@ test('club numbers only where the opponent picks and the course ships them', () 
   assert.ok(trap.every((b) => b.club === null && b.elsewhere === null));
   // Its chapters are taught from both chairs, so a fork above both belongs to neither.
   assert.equal(trap[0].chooser, null);
+});
+
+test('every move on the map is a stop on each chapter that plays it', () => {
+  for (const { id } of (read('catalog.json') as Catalog).openings) {
+    const op = opening(id);
+    const lines = mapLines(op);
+    assert.equal(lines.length, op.lines.length, id);
+    for (const b of walk(courseMap(op, club(id)))) {
+      for (const m of b.moves) {
+        assert.ok(m.lines.length > 0, id);
+        for (const l of m.lines) {
+          const stop = lines[l].plies[m.ply];
+          assert.ok(m.label.endsWith(stop.san), `${id} ${m.label} on line ${l}`);
+          assert.equal(stop.fen, op.lines[l].plies[m.ply].fen, id);
+        }
+      }
+      // A branch's chapters end on its last move.
+      const last = b.moves.at(-1);
+      if (last) for (const c of b.chapters) assert.equal(last.ply, op.lines[c].plies.length - 1, id);
+    }
+  }
+});
+
+test('a fork says whose move splits it and at which move number', () => {
+  const london = courseMap(opening('london'), club('london'));
+  assert.deepEqual(london.fork, { side: 'b', move: 1, chooser: 'them' });
+  const caro = walk(courseMap(opening('carokann'), club('carokann')));
+  assert.ok(caro.some((b) => b.fork?.chooser === 'you' && b.fork.side === 'b' && b.fork.move === 3));
+  for (const id of ['london', 'carokann', 'ruylopez', 'friedliver']) {
+    for (const b of walk(courseMap(opening(id), club(id)))) {
+      assert.equal(b.fork !== null, b.branches.length > 1, id);
+      if (b.fork) assert.ok(b.branches.every((c) => c.moves[0].label.startsWith(`${b.fork!.move}.`)), id);
+    }
+  }
+  // Taught from both chairs: the split above both kinds of chapter is nobody's in particular.
+  assert.equal(courseMap(opening('friedliver'), club('friedliver')).fork?.chooser ?? null, null);
 });

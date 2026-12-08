@@ -538,6 +538,13 @@
   --cover-text-mix: 52%;
 }
 
+/* course map (stream: map): every move a button, the walked path lit along the rails, and the board
+   that steps through it */
+:root {
+  --map-rail-sm: 2px;
+  --map-move-pad: var(--space-2);
+}
+
 /* pages: the felt band that opens every page outside home and the course, course marks and tiles,
    the welcome on sign-in and sign-up, and the loader */
 :root {

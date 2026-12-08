@@ -306,21 +306,18 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
-.cmap__trunk-moves {
-  padding: var(--space-2) var(--space-3);
+.cmap__trunk .cmap__moves {
+  margin-left: 0;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-md);
-  background: var(--ink);
-  color: var(--bg);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-md);
+  border: var(--hairline) solid var(--line-strong);
+  background: var(--surface);
 }
 .cmap__list {
   list-style: none;
   margin: 0;
   padding: 0 0 0 var(--course-indent);
   margin-left: calc(var(--course-num) / 2);
-  border-left: var(--course-rail) solid var(--cover-soft);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -328,7 +325,47 @@
 .cmap__list--leaf {
   padding-left: 0;
   margin-left: 0;
-  border-left: 0;
+}
+/* The rails: each row draws its stretch, so the stretch down to the row the board is on can be lit. */
+.cmap__list:not(.cmap__list--leaf) {
+  --rail: var(--course-rail);
+  --rail-indent: var(--course-indent);
+}
+.cmap__list:not(.cmap__list--leaf) > li {
+  position: relative;
+}
+.cmap__list:not(.cmap__list--leaf) > li::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-3) * -1);
+  bottom: 0;
+  left: calc((var(--rail-indent) + var(--rail)) * -1);
+  width: var(--rail);
+  background: var(--cover-soft);
+  transition: background var(--mid) var(--ease);
+}
+.cmap__list:not(.cmap__list--leaf) > li:first-child::before {
+  top: 0;
+}
+/* Lit down to the path's row: whole rows above it, and on its own row as far as its moves. */
+.cmap__list:not(.cmap__list--leaf) > li:has(~ li.cmap--on)::before,
+.cmap__list:not(.cmap__list--leaf) > li.cnode-wrap.cmap--on::before {
+  background: var(--cover);
+}
+.cmap__list:not(.cmap__list--leaf) > li.cmap--on > .cmap__label {
+  position: relative;
+}
+.cmap__list:not(.cmap__list--leaf) > li.cmap--on > .cmap__label::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-3) * -1);
+  bottom: calc(var(--tap) / 2);
+  left: calc((var(--rail-indent) + var(--rail)) * -1);
+  width: var(--rail);
+  background: var(--cover);
+}
+.cmap__list:not(.cmap__list--leaf) > li.cmap--on:first-child > .cmap__label::before {
+  top: 0;
 }
 .cmap__branch {
   display: flex;
@@ -339,18 +376,53 @@
 .cmap__label {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0 var(--space-3);
-  padding-top: var(--space-2);
 }
 .cmap__moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nudge);
+  margin-left: calc(var(--map-move-pad) * -1);
+  min-width: 0;
+}
+/* A move: a stop on the map. The moves up to the board's position are tinted, the one it shows filled. */
+.cmove {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--map-move-pad);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--cover-text);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-md);
-  color: var(--cover-text);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.cmove:hover {
+  background: var(--surface-2);
+}
+.cmove--walked,
+.cmove--walked:hover {
+  background: var(--cover-soft);
+}
+.cmove[aria-current] {
+  background: var(--cover);
+  color: var(--cover-ink);
+}
+.cmap__fork {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-soft);
 }
 .cmap__share {
+  flex-basis: 100%;
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink-soft);
@@ -470,12 +542,65 @@
 .pip--next {
   border-color: var(--cover);
 }
-.cmap__inline {
+.cmap__inline,
+.cmap__stop {
   display: none;
 }
 .cmap__aside {
   position: sticky;
   top: calc(var(--header) + var(--space-4));
+}
+
+/* ---------- the map's board ---------- */
+
+.mboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+}
+.mboard__board .mini {
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: box-shadow var(--fast) var(--ease);
+}
+.mboard--peek .mboard__board .mini {
+  box-shadow: 0 0 0 var(--ring) var(--cover-soft);
+}
+.mboard__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.mboard__bar .icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.mboard__caption {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.mboard__caption b {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.mboard__explore {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cover-text);
 }
 
 /* ---------- the chapter panel ---------- */
@@ -639,14 +764,22 @@
   .cmap__aside {
     display: none;
   }
-  .cmap__inline {
+  .cmap__inline,
+  .cmap__stop {
     display: block;
     padding: var(--space-4);
     border-radius: var(--radius-md);
     background: var(--surface);
     border: var(--hairline) solid var(--cover);
   }
+  .cmap__stop {
+    padding: var(--space-3);
+    scroll-margin-top: calc(var(--header) + var(--space-3));
+    animation: course-in var(--mid) var(--ease);
+  }
+  .cmap__stop .mboard,
   .cpanel__board {
+    max-width: var(--course-board);
     margin: 0 auto;
   }
 }
@@ -694,9 +827,10 @@
     padding: var(--space-2) var(--space-4);
   }
   .cmap__list:not(.cmap__list--leaf) {
+    --rail: var(--map-rail-sm);
+    --rail-indent: var(--course-indent-sm);
     padding-left: var(--course-indent-sm);
-    margin-left: 0;
-    border-left-width: var(--hairline);
+    margin-left: var(--map-rail-sm);
   }
   .cnode {
     grid-template-columns: var(--course-num-sm) minmax(0, 1fr) auto;

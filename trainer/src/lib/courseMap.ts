@@ -1,16 +1,33 @@
-import { lineSide, positionKey, turnOf } from './course.ts';
+import { lineSide, positionKey, turnOf, variationOf } from './course.ts';
 import type { ClubIndex } from './repertoire.ts';
 import { THIN } from './spar.ts';
-import type { Opening, Ply } from './types.ts';
+import type { Colour, Opening, Ply, Turn } from './types.ts';
 
 /* The course page's map: the chapters drawn as a tree of the moves where they part, found by
    grouping their move lists on a shared start (SAN strings only, nothing is played out). A chapter
-   that carries on from another one's last move hangs below it. Pure, so tests/courseMap.test.ts
+   that carries on from another one's last move hangs below it. The board beside it shows the
+   chapters' own shipped positions, so every move on the map can be looked at. Pure, so tests/courseMap.test.ts
    drives it against the real compiled courses. */
 
+export interface MapMove {
+  /** As on a scoresheet: the branch's first move numbered, then every White move. */
+  label: string;
+  /** Where the move sits in a chapter's plies: the same index in every chapter that plays it. */
+  ply: number;
+  /** The chapters (indexes into the course's lines) that play it, in course order. */
+  lines: number[];
+}
+
+/** The split under a branch: whose move picks between its branches, and at which move number. */
+export interface MapFork {
+  side: Turn;
+  move: number;
+  chooser: 'you' | 'them' | null;
+}
+
 export interface MapBranch {
-  /** The moves from the fork above, as a scoresheet: the first one numbered, then every White move. */
-  moves: string[];
+  /** The moves from the fork above. */
+  moves: MapMove[];
   /** Who picks the branch's first move: the learner, the opponent, or null where the chapters below
       are taught from both chairs (a trap course). */
   chooser: 'you' | 'them' | null;
@@ -23,10 +40,30 @@ export interface MapBranch {
   /** Of the club games reaching this branch's last position, the percent whose next move is none of
       the branches below. Null unless the opponent picks there and the course has numbers for it. */
   elsewhere: number | null;
+  /** Null unless more than one branch leaves the end of this one. */
+  fork: MapFork | null;
+}
+
+/** One chapter's positions, start to end, for the map's board to step through. */
+export interface MapLine {
+  side: Colour;
+  plies: MapStop[];
+}
+
+interface MapStop {
+  fen: string;
+  from: string | null;
+  to: string | null;
+  san: string;
+  /** "3...Bf5"; empty on the starting position. */
+  num: string;
+  /** The variation the position is in, as the Lichess openings dataset names it. */
+  variation: string | null;
 }
 
 interface Node {
   ply: Ply;
+  depth: number;
   children: Map<string, Node>;
   chapters: number[];
   /** The chapters whose lines pass through or end here, in course order. */
@@ -42,14 +79,15 @@ export function scoresheet(plies: Pick<Ply, 'num' | 'san' | 'turn'>[]) {
 }
 
 export function courseMap(op: Opening, club: ClubIndex | null): MapBranch {
-  const root: Node = { ply: op.lines[0].plies[0], children: new Map(), chapters: [], under: [] };
+  const root: Node = { ply: op.lines[0].plies[0], depth: 0, children: new Map(), chapters: [], under: [] };
   op.lines.forEach((line, index) => {
     let node = root;
     node.under.push(index);
-    for (const ply of line.plies.slice(1)) {
+    for (const [k, ply] of line.plies.entries()) {
+      if (k === 0) continue;
       let next = node.children.get(ply.san);
       if (!next) {
-        next = { ply, children: new Map(), chapters: [], under: [] };
+        next = { ply, depth: k, children: new Map(), chapters: [], under: [] };
         node.children.set(ply.san, next);
       }
       next.under.push(index);
@@ -58,13 +96,23 @@ export function courseMap(op: Opening, club: ClubIndex | null): MapBranch {
     node.chapters.push(index);
   });
 
-  const sides = (n: Node) => new Set(n.under.map((i) => turnOf(lineSide(op, op.lines[i]))));
+  // Whether the chapters through a set of moves are all taught from the chair that plays them.
+  const chooserOf = (under: number[], turn: Turn) => {
+    const sides = new Set(under.map((i) => turnOf(lineSide(op, op.lines[i]))));
+    return sides.size > 1 ? null : sides.has(turn) ? 'you' : 'them';
+  };
   const shares = (at: Node) => {
     const counts = club?.get(positionKey(at.ply));
     if (!counts) return null;
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     if (total < THIN) return null;
     return (san: string) => ((counts.get(bare(san)) ?? 0) / total) * 100;
+  };
+
+  const forkAt = (kids: Node[]): MapFork | null => {
+    if (kids.length < 2) return null;
+    const side = kids[0].ply.turn;
+    return { side, move: parseInt(kids[0].ply.num, 10), chooser: chooserOf(kids.flatMap((k) => k.under), side) };
   };
 
   const branch = (fork: Node, first: Node): MapBranch => {
@@ -74,20 +122,20 @@ export function courseMap(op: Opening, club: ClubIndex | null): MapBranch {
       end = [...end.children.values()][0];
       run.push(end);
     }
-    const mover = sides(first);
-    const chooser = mover.size > 1 ? null : mover.has(first.ply.turn) ? 'you' : 'them';
+    const chooser = chooserOf(first.under, first.ply.turn);
     const share = chooser === 'them' ? shares(fork) : null;
     const kids = order([...end.children.values()]);
     const below = kids.map((child) => branch(end, child));
     const after = shares(end);
     const theirs = below.length > 0 && below.every((b) => b.chooser === 'them');
     return {
-      moves: scoresheet(run.map((n) => n.ply)),
+      moves: scoresheet(run.map((n) => n.ply)).map((label, i) => ({ label, ply: run[i].depth, lines: run[i].under })),
       chooser,
       club: share ? tenth(share(first.ply.san)) : null,
       chapters: end.chapters,
       branches: below,
       elsewhere: theirs && after ? tenth(Math.max(0, 100 - kids.reduce((n, c) => n + after(c.ply.san), 0))) : null,
+      fork: forkAt(kids),
     };
   };
 
@@ -96,5 +144,27 @@ export function courseMap(op: Opening, club: ClubIndex | null): MapBranch {
 
   const firsts = order([...root.children.values()]);
   if (firsts.length === 1 && !root.chapters.length) return branch(root, firsts[0]);
-  return { moves: [], chooser: null, club: null, chapters: root.chapters, branches: firsts.map((c) => branch(root, c)), elsewhere: null };
+  return {
+    moves: [],
+    chooser: null,
+    club: null,
+    chapters: root.chapters,
+    branches: firsts.map((c) => branch(root, c)),
+    elsewhere: null,
+    fork: forkAt(firsts),
+  };
+}
+
+export function mapLines(op: Opening): MapLine[] {
+  return op.lines.map((line) => ({
+    side: lineSide(op, line),
+    plies: line.plies.map((p) => ({
+      fen: p.fen,
+      from: p.from,
+      to: p.to,
+      san: p.san,
+      num: p.num,
+      variation: variationOf(op, p.nm)?.name ?? null,
+    })),
+  }));
 }
