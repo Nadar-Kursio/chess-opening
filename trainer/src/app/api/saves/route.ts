@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     if (!hasOpening(save.grade.openingId)) return new Response('No such opening', { status: 400 });
     // A card only moves on its first grade of the day, so a repeat of this is already harmless.
     const [graded] = await transaction((client) =>
-      gradeCards(client, user.id, save.grade.openingId, [save.grade], day),
+      gradeCards(client, user.id, save.grade.openingId, [save.grade], day, new Date(at)),
     );
     return Response.json({ graded: graded ?? null });
   }
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   if (session.rush && session.rush.scope !== 'all' && !hasOpening(session.rush.scope)) {
     return new Response('No such course', { status: 400 });
   }
-  const result = await recordSession(user.id, session, { clientId: save.id, day });
+  const result = await recordSession(user.id, session, { clientId: save.id, day, at: new Date(at) });
   if (session.rush) await recordRush(user.id, save.id, day, session.rush);
   if (session.mode === 'spar' && session.spar) {
     await recordSparBest(user.id, session.openingId, session.spar);

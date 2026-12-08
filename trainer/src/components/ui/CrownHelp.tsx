@@ -4,15 +4,15 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Crown from '@/components/ui/Crown';
 import { LEVELS, type CrownLevel } from '@/lib/crowns';
 
-/* A crown you can tap: it opens "How crowns work", the three levels with the gap each asks for, where
-   this chapter (or course) stands on them and when to come back. */
+/* A crown you can tap, or a "How crowns work" link: it opens the sheet of that name, the three levels
+   with the gap each asks for, where this chapter (or course) stands on them and when to come back. */
 
 export interface CrownAbout {
   /** Whose crown: a chapter's name, or the course's. */
   subject: string;
   /** Said beside each level, 0 being not yet crowned: "This chapter", or how many chapters. */
   marks: Partial<Record<CrownLevel, string>>;
-  /** Where it stands and when to come back. */
+  /** The goal, when Recall asks next, and how far it is: the panel's lines, in its order. */
   lines: string[];
 }
 
@@ -23,8 +23,9 @@ export default function CrownHelp({
   children,
 }: {
   about: CrownAbout;
-  /** The button's accessible name: the level, then what tapping does. */
-  label: string;
+  /** For a crown drawn without words: the level, then what tapping does. */
+  label?: string;
+  /** In place of the crown button's look, as for a text link. */
   className?: string;
   children: ReactNode;
 }) {
@@ -32,7 +33,7 @@ export default function CrownHelp({
   const button = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={button} type="button" className={`crown-btn${className ? ` ${className}` : ''}`} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button ref={button} type="button" className={className ?? 'crown-btn'} aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {children}
       </button>
       {open ? (
@@ -52,12 +53,13 @@ function CrownSheet({ about, onClose }: { about: CrownAbout; onClose: () => void
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
+  // No cleanup: closing here would fire `close`, and StrictMode's rehearsal unmount would shut the
+  // sheet as it opens. Taking the dialog out of the page on unmount ends the modal by itself.
   useEffect(() => {
     const el = dialog.current!;
-    el.showModal();
+    if (!el.open) el.showModal();
     // The sheet can be taller than a phone: start at its title, not scrolled down to its one button.
     heading.current!.focus();
-    return () => el.close();
   }, []);
   const notYet = about.marks[0];
   return (
@@ -88,7 +90,7 @@ function CrownSheet({ about, onClose }: { about: CrownAbout; onClose: () => void
                 <Crown level={level} size="md" />
                 <span className="crown-ladder__text">
                   <b>{l.name}</b>
-                  <span>Every move found again {l.gap} or more after you last played it.</span>
+                  <span>Every move found again {l.gap}.</span>
                 </span>
                 {mark ? <span className="crown-ladder__mark">{mark}</span> : null}
               </li>
@@ -104,8 +106,12 @@ function CrownSheet({ about, onClose }: { about: CrownAbout; onClose: () => void
         </div>
         <ul className="crown-sheet__rules">
           <li>Found means the right move on the first try. A slow find counts.</li>
+          <li>
+            Answering a move in any session restarts its clock: the gap counts calendar days from your last answer (from Learn,
+            the first time).
+          </li>
           <li>A miss sends that move back to the start. The chapter wears its weakest move&apos;s crown.</li>
-          <li>Recall brings each move back when it&apos;s due. Coming back late costs nothing: the moves wait for you.</li>
+          <li>Answering late never lowers a crown. Only a miss does.</li>
         </ul>
         <form method="dialog">
           <button className="btn btn--primary btn--block">

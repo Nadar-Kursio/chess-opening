@@ -179,8 +179,11 @@ export interface SessionResult {
   partial?: boolean;
 }
 
-/** Saves a session once: a repeat of the same `clientId` changes nothing and gets the same answer. */
-export async function recordSession(userId: string, r: SessionResult, { clientId, day }: { clientId: string; day: string }) {
+/**
+ * Saves a session once: a repeat of the same `clientId` changes nothing and gets the same answer.
+ * `at` is when it was played, so Recall and crowns date a late save by its play, not its arrival.
+ */
+export async function recordSession(userId: string, r: SessionResult, { clientId, day, at }: { clientId: string; day: string; at: Date }) {
   const passed = stepPassed(r);
   await transaction(async (client) => {
     const { rowCount } = await client.query(
@@ -221,9 +224,9 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
     }
     // Learn adds the chapter's moves to the learner's Recall deck; every other session grades them.
     if (r.mode === 'learn' && r.lineSlug) {
-      await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug));
+      await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug), at);
     } else {
-      await gradeCards(client, userId, r.openingId, r.positions, day);
+      await gradeCards(client, userId, r.openingId, r.positions, day, at);
     }
   });
   return { passed };

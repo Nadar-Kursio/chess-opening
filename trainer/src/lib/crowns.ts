@@ -1,19 +1,19 @@
 import { dayName } from './dueDays.ts';
 
 /* A chapter's crown: memory earned over time, apart from the steps that finish the chapter. Each
-   move earns a level by being found again after a real gap: bronze after a day, silver after a week,
-   gold after three weeks, each gap counted from the answer before (or from the Learn that added the
-   move). A miss sends the move back to the start, and the chapter wears its weakest move's level.
-   Overdue moves keep their level: the crown only says when to come back. Pure, so
-   tests/crowns.test.ts checks the rules. */
+   move earns a level by being found again after a gap in calendar days: bronze on a later day, silver
+   7 or more days later, gold 21 or more, each gap counted from the answer before in any session (or
+   from the Learn that added the move). A miss sends the move back to the start, and the chapter wears
+   its weakest move's level. Overdue moves keep their level: the crown only says when to come back.
+   Pure, so tests/crowns.test.ts checks the rules. */
 
 export type CrownLevel = 0 | 1 | 2 | 3;
 export const GOLD = 3;
 
 export const LEVELS = [
-  { name: 'Bronze', days: 1, gap: 'a day' },
-  { name: 'Silver', days: 7, gap: 'a week' },
-  { name: 'Gold', days: 21, gap: 'three weeks' },
+  { name: 'Bronze', days: 1, gap: 'on a later day' },
+  { name: 'Silver', days: 7, gap: '7 or more days later' },
+  { name: 'Gold', days: 21, gap: '21 or more days later' },
 ] as const;
 
 const DAY_MS = 86_400_000;
@@ -37,8 +37,6 @@ export interface Crown {
   ready: number;
   /** Moves Recall asks by the end of today. */
   due: number;
-  /** Some move was due before today began. */
-  overdue: boolean;
   /** Learner days from today to the next check: 0 when something is due today; null with no cards. */
   next: number | null;
   /** Learner days from today until the next level, if every move below it is found when it's due; null when that won't earn it. */
@@ -78,7 +76,7 @@ export function moveGap(m: MoveHistory, day: (at: Date) => number) {
  */
 export function crownOf(learned: boolean, keys: string[], moves: Map<string, MoveHistory>, tz: string, now: Date): Crown {
   const unique = [...new Set(keys)];
-  const none: Crown = { learned, level: 0, moves: unique.length, ready: 0, due: 0, overdue: false, next: null, earnIn: null };
+  const none: Crown = { learned, level: 0, moves: unique.length, ready: 0, due: 0, next: null, earnIn: null };
   if (!learned || !unique.length) return none;
   const day = learnerDays(tz);
   const today = day(now);
@@ -104,74 +102,60 @@ export function crownOf(learned: boolean, keys: string[], moves: Map<string, Mov
     moves: unique.length,
     ready: held.filter((h) => h && h.level >= goal).length,
     due: cards.filter((h) => h.due <= today).length,
-    overdue: cards.some((h) => h.due < today),
     next: cards.length ? Math.max(0, Math.min(...cards.map((h) => h.due)) - today) : null,
     earnIn,
   };
 }
 
 const moveCount = (n: number) => `${n} move${n === 1 ? '' : 's'}`;
-const lower = (level: CrownLevel) => LEVELS[level - 1].name.toLowerCase();
 
 export function crownName(level: CrownLevel) {
   return level ? LEVELS[level - 1].name : 'No crown yet';
 }
 
-/** The level in words, for a crown drawn without its name beside it. */
-export function crownLabel(level: CrownLevel) {
-  return level ? `${LEVELS[level - 1].name} crown` : 'No crown yet';
-}
-
-/** What the chapter panel says about a crown: each line is null when it has nothing to say. */
+/** What the chapter panel and its sheet say about a crown, in this order: goal, then when, then how far. */
 export interface CrownView {
   level: CrownLevel;
   /** "Silver crown", or "No crown yet": the crown's accessible name and the panel's heading. */
   label: string;
-  /** How far the moves are toward the next level. */
-  progress: string;
-  /** When to come back, and what that earns. */
-  next: string | null;
-  /** Moves due now, with what recalling them does. */
-  due: string | null;
-  overdue: boolean;
+  /** The one thing that earns the next level (at gold, what gold means). */
+  goal: string;
+  /** Moves Recall asks now ("8 moves due."), or the day it asks next. */
+  when: string | null;
+  /** Moves Recall asks now, for the link beside `when`. */
+  due: number;
+  /** How many moves already hold the next level. */
+  progress: string | null;
 }
 
 export function crownView(c: Crown, tz: string, now: Date): CrownView {
-  const when = (offset: number) => dayName(offset, tz, now).phrase;
-  const base = { level: c.level, label: crownLabel(c.level), overdue: c.overdue };
-  if (!c.learned) return { ...base, progress: 'Learn the chapter to start its crown.', next: null, due: null };
+  const day = (offset: number) => dayName(offset, tz, now).phrase;
+  const base = { level: c.level, label: c.level ? `${LEVELS[c.level - 1].name} crown` : 'No crown yet', due: c.due };
+  if (!c.learned) return { ...base, goal: 'Learn the chapter to start its crown.', when: null, progress: null };
 
-  const goal = Math.min(c.level + 1, GOLD) as CrownLevel;
-  const progress =
+  const next = LEVELS[Math.min(c.level, GOLD - 1)];
+  const name = next.name.toLowerCase();
+  // The promise names Recall: practising a move sooner restarts its gap (crowns.test.ts).
+  const goal =
     c.level === GOLD
-      ? `Every move found again after ${LEVELS[GOLD - 1].gap} or more.`
-      : `${LEVELS[goal - 1].name}: ${c.ready} of ${moveCount(c.moves)} found again after ${LEVELS[goal - 1].gap} or more.`;
-
-  if (c.due) {
-    const them = c.due === 1 ? 'it' : 'them';
-    // Found again the day they were played, moves without a crown earn nothing yet: say what will.
-    const aim =
-      c.earnIn === 0
-        ? `Recall ${them} to earn ${lower(goal)}.`
-        : c.level
-          ? `Recall ${them} to keep ${lower(c.level)}.`
-          : `Recall ${them}, then find ${them} again on a later day to earn bronze.`;
-    return { ...base, progress, next: null, due: `${moveCount(c.due)} due${c.overdue ? '' : ' today'}. ${aim}` };
-  }
-  if (c.next === null) return { ...base, progress, next: null, due: null };
-  let next = `Next check ${when(c.next)}.`;
-  if (c.earnIn === c.next) next += ` Find these moves then to earn ${lower(goal)}.`;
-  else if (c.earnIn !== null) next += ` Find each move when it's due to earn ${lower(goal)} ${when(c.earnIn)}.`;
-  return { ...base, progress, next, due: null };
+      ? `Every move found again ${LEVELS[GOLD - 1].gap}.`
+      : c.earnIn === null
+        ? `${next.name} needs every move found again ${next.gap}.`
+        : c.earnIn === 0
+          ? `Find the due moves in Recall today to earn ${name}.`
+          : c.earnIn === c.next
+            ? `Find this chapter's moves in Recall ${day(c.earnIn)} to earn ${name}.`
+            : `${next.name} ${day(c.earnIn)}, if you find each move when Recall asks for it.`;
+  const when = c.due ? `${moveCount(c.due)} due.` : c.next !== null ? `Next check ${day(c.next)}.` : null;
+  const progress = c.level === GOLD ? null : `${next.name} so far: ${c.ready} of ${moveCount(c.moves)}.`;
+  return { ...base, goal, when, progress };
 }
 
-export interface CrownSummary {
+interface CrownSummary {
   chapters: number;
   learned: number;
   /** Chapters at each level, index 0 for no crown. */
   byLevel: [number, number, number, number];
-  /** Chapters with a move due before today began. */
-  overdue: number;
 }
 
 export function crownSummary(crowns: Crown[]): CrownSummary {
@@ -181,7 +165,6 @@ export function crownSummary(crowns: Crown[]): CrownSummary {
     chapters: crowns.length,
     learned: crowns.filter((c) => c.learned).length,
     byLevel,
-    overdue: crowns.filter((c) => c.overdue).length,
   };
 }
 

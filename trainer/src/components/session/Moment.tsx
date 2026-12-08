@@ -25,8 +25,11 @@ export type MomentState =
   | { status: 'none' }
   | { status: 'ready'; gained: number; from: number; to: number; level: Snapshot['level']; milestone: Milestone | null };
 
-/** Reads the learner's standing when the session opens and again once its save lands; `settle` takes the second read. */
-export function useMoment(openingId: string | null) {
+/**
+ * Reads the learner's standing when the session opens and again once its save lands; `settle` takes
+ * the second read. `learn` marks a Learn session, which earns no crown milestone.
+ */
+export function useMoment(openingId: string | null, learn = false) {
   const before = useRef<Promise<Snapshot | null> | null>(null);
   const [state, setState] = useState<MomentState>({ status: 'waiting' });
   const begin = useCallback(() => {
@@ -36,9 +39,9 @@ export function useMoment(openingId: string | null) {
   useEffect(begin, [begin]);
   const settle = useCallback(() => {
     void Promise.all([before.current, momentSnapshot(openingId).catch(() => null)]).then(([was, now]) =>
-      setState(was && now ? { status: 'ready', ...levelTravel(was, now), level: now.level, milestone: milestoneOf(was, now) } : { status: 'none' }),
+      setState(was && now ? { status: 'ready', ...levelTravel(was, now), level: now.level, milestone: milestoneOf(was, now, { learn }) } : { status: 'none' }),
     );
-  }, [openingId]);
+  }, [openingId, learn]);
   const skip = useCallback(() => setState({ status: 'none' }), []);
   return { state, begin, settle, skip };
 }
