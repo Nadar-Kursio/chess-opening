@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { courseMap, mapLines, scoresheet, type MapBranch } from '../src/lib/courseMap.ts';
+import { courseMap, mapAt, mapAtParam, mapLines, scoresheet, type MapBranch } from '../src/lib/courseMap.ts';
 import { clubIndex } from '../src/lib/repertoire.ts';
 import type { Catalog, Opening } from '../src/lib/types.ts';
 
@@ -104,4 +104,17 @@ test('a fork says whose move splits it and at which move number', () => {
   }
   // Taught from both chairs: the split above both kinds of chapter is nobody's in particular.
   assert.equal(courseMap(opening('friedliver'), club('friedliver')).fork?.chooser ?? null, null);
+});
+
+test('a position on the map survives the URL, and a stale one is dropped', () => {
+  const lines = mapLines(opening('carokann'));
+  for (const [i, line] of lines.entries()) {
+    for (const ply of [0, line.plies.length - 1]) assert.deepEqual(mapAt(mapAtParam(line, ply), lines), { line: i, ply });
+  }
+  const last = lines[0];
+  assert.equal(mapAt(mapAtParam(last, last.plies.length), lines), null);
+  assert.equal(mapAt('no-such-chapter.3', lines), null);
+  assert.equal(mapAt(`${last.slug}.x`, lines), null);
+  assert.equal(mapAt(`${last.slug}.-1`, lines), null);
+  assert.equal(mapAt(null, lines), null);
 });

@@ -1,22 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
 import MiniBoard from '@/components/ui/MiniBoard';
 import WinBar from '@/components/ui/WinBar';
 import { Check, ChevronLeft, ChevronRight, Trap } from '@/components/ui/icons';
-import type { MapBranch, MapFork, MapLine, MapMove } from '@/lib/courseMap';
+import { mapAt, mapAtParam, type MapBranch, type MapFork, type MapLine, type MapMove } from '@/lib/courseMap';
 import type { CrownView } from '@/lib/crowns';
-import type { LineRecord } from '@/lib/types';
+import type { Colour, LineRecord } from '@/lib/types';
 import { SectionLink } from './Sections';
 
 /* The course as a map of where its chapters part, and a board that shows any move on it. The board
    walks one chapter at a time: a move puts it on a chapter that plays that move (the one already
    shown, when it does), and the arrows step along that chapter. On a wide screen the board and the
    chapter sit beside the map; on a phone a move opens a board under its label and a chapter opens
-   in place. The CSS decides which of the two is seen. */
+   in place. The CSS decides which of the two is seen. The position lives in the URL (?at=chapter
+   slug and ply), so coming back from the explorer lands on it again. */
 
 export interface ChapterStep {
   label: string;
@@ -50,6 +52,22 @@ type Step = 'back' | 'forward' | 'start' | 'end';
 const KEYS: Record<string, Step> = { ArrowLeft: 'back', ArrowRight: 'forward', Home: 'start', End: 'end' };
 
 const pct = (n: number) => (n > 0 && n < 1 ? 'under 1' : String(Math.round(n)));
+const smooth = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+const after = (num: string) => (num ? `After ${num}` : 'The starting position');
+
+/** Arrow keys between the buttons of one row, which keeps a single tab stop; `press` also clicks. */
+function rove(e: React.KeyboardEvent<HTMLElement>, press: boolean) {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button')];
+  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+  const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: items.length - 1 }[e.key];
+  if (at < 0 || to === undefined) return;
+  e.preventDefault();
+  if (to < 0 || to >= items.length || to === at) return;
+  items.forEach((b, i) => (b.tabIndex = i === to ? 0 : -1));
+  items[to].focus();
+  if (press) items[to].click();
+}
 
 export default function CourseMap({
   map,
@@ -58,6 +76,7 @@ export default function CourseMap({
   initial,
   hasLeave,
   explore,
+  orientation,
 }: {
   map: MapBranch;
   lines: MapLine[];
@@ -67,18 +86,37 @@ export default function CourseMap({
   hasLeave: boolean;
   /** The course's explorer, which opens at a position given as ?at= and its moves. */
   explore: string;
+  /** The side the course is taught from, which the board is seen from unless a chapter says otherwise. */
+  orientation: Colour;
 }) {
   const end = (i: number) => lines[i].plies.length - 1;
-  const [selected, setSelected] = useState(initial);
-  const [ply, setPly] = useState(() => end(initial));
+  const asked = mapAt(useSearchParams().get('at'), lines);
+  const [selected, setSelected] = useState(asked?.line ?? initial);
+  const [ply, setPly] = useState(asked?.ply ?? end(initial));
   const [peek, setPeek] = useState<{ line: number; ply: number } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const aside = useRef<HTMLElement>(null);
+  const moved = useRef(false);
   // On a phone a chapter or a board opens under what was tapped: bring it into view as it opens.
   useEffect(() => {
     if (!open) return;
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelector('.cnode-wrap--open, .cmap__stop')?.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+    document.querySelector('.cnode-wrap--open, .cmap__stop')?.scrollIntoView({ block: 'nearest', behavior: smooth() });
   }, [open, selected]);
+
+  // A new chapter beside the map starts from its title.
+  useEffect(() => {
+    aside.current?.scrollTo({ top: 0 });
+  }, [selected]);
+
+  useEffect(() => {
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('at', mapAtParam(lines[selected], ply));
+    window.history.replaceState(null, '', url);
+  }, [lines, selected, ply]);
 
   const lineOf = (m: MapMove) => (m.lines.includes(selected) ? selected : m.lines[0]);
   const walked = (m: MapMove) => m.lines.includes(selected) && m.ply <= ply;
@@ -110,13 +148,23 @@ export default function CourseMap({
     (label?.querySelector<HTMLElement>('[aria-current]') ?? label?.querySelector<HTMLElement>('button'))?.focus();
   };
 
+  const jump = (b: MapBranch, key: string) => {
+    const first = document.querySelector<HTMLElement>(`[data-moves='${key}'] button`);
+    first?.scrollIntoView({ block: 'center', behavior: smooth() });
+    // Focus first: it would otherwise preview the move it has just pinned.
+    first?.focus({ preventScroll: true });
+    visit(b.moves[0], key);
+  };
+
   const board = (onClose?: () => void, peeking = false) => {
     const at = peeking && peek ? peek : { line: selected, ply };
+    const side = lines[at.line].side;
     return (
       <MapBoard
         line={lines[at.line]}
         ply={at.ply}
         peek={peeking && !!peek}
+        seen={side !== orientation ? `Seen from ${side === 'white' ? 'White' : 'Black'}` : null}
         canBack={ply > 0}
         canForward={ply < end(selected)}
         onStep={step}
@@ -129,23 +177,36 @@ export default function CourseMap({
   // A mouse resting on a move, or focus on it, shows it on the wide screen's board without going there.
   const glance = (m: MapMove) => setPeek(walked(m) && m.ply === ply ? null : { line: lineOf(m), ply: m.ply });
 
-  const moves = (b: MapBranch, key: string) => (
-    <span className="cmap__moves" data-moves={key} onPointerLeave={() => setPeek(null)} onBlur={() => setPeek(null)}>
-      {b.moves.map((m) => (
-        <button
-          key={m.ply}
-          type="button"
-          className={`cmove${walked(m) ? ' cmove--walked' : ''}`}
-          aria-current={walked(m) && m.ply === ply ? 'step' : undefined}
-          onPointerEnter={(e) => e.pointerType === 'mouse' && glance(m)}
-          onFocus={() => glance(m)}
-          onClick={() => visit(m, key)}
-        >
-          {m.label}
-        </button>
-      ))}
-    </span>
-  );
+  // One tab stop per row of moves: the move on the board when the row has it, else its first.
+  const moves = (b: MapBranch, key: string) => {
+    const stop = Math.max(0, b.moves.findIndex((m) => walked(m) && m.ply === ply));
+    return (
+      <span
+        className="cmap__moves"
+        role="toolbar"
+        aria-label="Moves"
+        data-moves={key}
+        onKeyDown={(e) => rove(e, true)}
+        onPointerLeave={() => setPeek(null)}
+        onBlur={() => setPeek(null)}
+      >
+        {b.moves.map((m, i) => (
+          <button
+            key={m.ply}
+            type="button"
+            tabIndex={i === stop ? 0 : -1}
+            className={`cmove${walked(m) ? ' cmove--walked' : ''}`}
+            aria-current={walked(m) && m.ply === ply ? 'step' : undefined}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && glance(m)}
+            onFocus={() => glance(m)}
+            onClick={() => visit(m, key)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </span>
+    );
+  };
 
   const stop = (key: string) =>
     open === key ? (
@@ -204,7 +265,29 @@ export default function CourseMap({
       </li>
     ) : null;
 
-  const fork = (f: MapFork | null) => (f ? <li className="cmap__fork">{forkWords(f)}</li> : null);
+  // The branches of a fork sit far apart on the map: the fork names each one, with the same club
+  // share its label shows, as a way to jump there.
+  const fork = (b: MapBranch, key: string) =>
+    b.fork ? (
+      <li className="cmap__fork">
+        <span>{forkWords(b.fork)}:</span>
+        <span className="cmap__alts" role="toolbar" aria-label="Go to a branch" onKeyDown={(e) => rove(e, false)}>
+          {b.branches.map((c, j) => (
+            <button
+              key={j}
+              type="button"
+              tabIndex={j ? -1 : 0}
+              className="cmap__alt"
+              aria-label={`${c.moves[0].label}${c.club !== null ? `, ${pct(c.club)}% of club games` : ''}`}
+              onClick={() => jump(c, `${key}-${j}`)}
+            >
+              {c.moves[0].label}
+              {c.club !== null ? <span className="cmap__alt-share">{pct(c.club)}%</span> : null}
+            </button>
+          ))}
+        </span>
+      </li>
+    ) : null;
 
   const branch = (b: MapBranch, parent: MapBranch, key: string) => {
     const continues = parent.chapters.length ? parent.chapters[parent.chapters.length - 1] : null;
@@ -220,7 +303,7 @@ export default function CourseMap({
           // A branch that only ends in its chapters keeps them under its label; a fork indents.
           <ul className={b.branches.length ? 'cmap__list' : 'cmap__list cmap__list--leaf'}>
             {b.chapters.map(node)}
-            {fork(b.fork)}
+            {fork(b, key)}
             {b.branches.map((c, j) => branch(c, b, `${key}-${j}`))}
             {elsewhere(b)}
           </ul>
@@ -229,9 +312,17 @@ export default function CourseMap({
     );
   };
 
+  const here = lines[selected].plies[ply];
   return (
     <div className="cmap-grid">
       <div className="cmap">
+        <button type="button" className="cmap__skip" onClick={() => document.querySelector<HTMLElement>('.cmap__aside .mboard')?.focus()}>
+          Skip to the board
+        </button>
+        {/* Said aloud when the board moves to a position, never for a preview. */}
+        <p className="cmap__said" aria-live="polite">
+          {after(here.num)}
+        </p>
         {map.moves.length ? (
           <>
             <div className="cmap__trunk">
@@ -243,12 +334,12 @@ export default function CourseMap({
         ) : null}
         <ul className="cmap__list cmap__list--top">
           {map.chapters.map(node)}
-          {fork(map.fork)}
-          {map.branches.map((b, k) => branch(b, map, `b${k}`))}
+          {fork(map, 'trunk')}
+          {map.branches.map((b, k) => branch(b, map, `trunk-${k}`))}
           {elsewhere(map)}
         </ul>
       </div>
-      <aside className="cmap__aside" aria-label={`Chapter ${selected + 1}`}>
+      <aside className="cmap__aside" aria-label={`Chapter ${selected + 1}`} ref={aside}>
         <Panel ch={chapters[selected]} board={board(undefined, true)} />
       </aside>
     </div>
@@ -265,6 +356,7 @@ function MapBoard({
   line,
   ply,
   peek,
+  seen,
   canBack,
   canForward,
   onStep,
@@ -273,8 +365,10 @@ function MapBoard({
 }: {
   line: MapLine;
   ply: number;
-  /** Shown while the pointer or focus rests on a label, without moving there. */
+  /** Shown while the pointer or focus rests on a move, without moving there. */
   peek: boolean;
+  /** "Seen from Black", where the board turns away from the course's own side. */
+  seen: string | null;
   canBack: boolean;
   canForward: boolean;
   onStep: (to: Step) => void;
@@ -304,14 +398,22 @@ function MapBoard({
         <MiniBoard fen={stop.fen} flipped={line.side === 'black'} last={stop} />
       </div>
       <div className="mboard__bar">
-        <button type="button" className="icon-btn" aria-label="Back one move" disabled={!canBack} onClick={() => onStep('back')}>
+        {/* aria-disabled rather than disabled: a disabled button would drop the focus at either end. */}
+        <button type="button" className="icon-btn" aria-label="Back one move" aria-disabled={!canBack} onClick={() => canBack && onStep('back')}>
           <ChevronLeft />
         </button>
-        <p className="mboard__caption" aria-live="polite">
-          <b>{stop.num ? `${peek ? 'Preview: after' : 'After'} ${stop.num}` : 'The starting position'}</b>
+        <p className="mboard__caption">
+          <b>{peek ? `Preview: ${stop.num ? `after ${stop.num}` : 'the starting position'}` : after(stop.num)}</b>
           {stop.variation ? <span>{stop.variation}</span> : null}
+          {seen ? <span className="mboard__seen">{seen}</span> : null}
         </p>
-        <button type="button" className="icon-btn" aria-label="Forward one move" disabled={!canForward} onClick={() => onStep('forward')}>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Forward one move"
+          aria-disabled={!canForward}
+          onClick={() => canForward && onStep('forward')}
+        >
           <ChevronRight />
         </button>
         {onClose ? (

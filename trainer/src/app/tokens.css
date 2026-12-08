@@ -522,11 +522,20 @@
   --cover-text-mix: 52%;
 }
 
-/* course map (stream: map): every move a button, the walked path lit along the rails, and the board
-   that steps through it */
+/* course map (stream: map): every move a button, the walked path tinted and underlined in the cover
+   colour and lit along the rails, and the board that steps through it. The board beside the map
+   leaves --map-aside-room of the window for its arrows, the explorer link and some of the chapter. */
 :root {
   --map-rail-sm: 2px;
   --map-move-pad: var(--space-2);
+  --map-walked-mix: 26%;
+  --map-walked-line: 3px;
+  --map-aside-room: 380px;
+  --map-stop-board: 260px;
+}
+
+:root[data-theme='dark'] {
+  --map-walked-mix: 40%;
 }
 
 /* pages: the felt band that opens every page outside home and the course, course marks and tiles,

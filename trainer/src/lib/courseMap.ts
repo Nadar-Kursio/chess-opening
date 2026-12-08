@@ -46,6 +46,7 @@ export interface MapBranch {
 
 /** One chapter's positions, start to end, for the map's board to step through. */
 export interface MapLine {
+  slug: string;
   side: Colour;
   plies: MapStop[];
 }
@@ -157,6 +158,7 @@ export function courseMap(op: Opening, club: ClubIndex | null): MapBranch {
 
 export function mapLines(op: Opening): MapLine[] {
   return op.lines.map((line) => ({
+    slug: line.slug,
     side: lineSide(op, line),
     plies: line.plies.map((p) => ({
       fen: p.fen,
@@ -167,4 +169,18 @@ export function mapLines(op: Opening): MapLine[] {
       variation: variationOf(op, p.nm)?.name ?? null,
     })),
   }));
+}
+
+/** A position on the map for the URL: the chapter's slug and the ply, "<slug>.<ply>". */
+export function mapAtParam(line: MapLine, ply: number) {
+  return `${line.slug}.${ply}`;
+}
+
+/** The position an ?at= names, or null when it names none of these chapters' plies. */
+export function mapAt(at: string | null, lines: MapLine[]) {
+  const dot = at?.lastIndexOf('.') ?? -1;
+  if (!at || dot < 0) return null;
+  const line = lines.findIndex((l) => l.slug === at.slice(0, dot));
+  const ply = Number(at.slice(dot + 1));
+  return line >= 0 && Number.isInteger(ply) && ply >= 0 && ply < lines[line].plies.length ? { line, ply } : null;
 }

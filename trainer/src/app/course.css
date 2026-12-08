@@ -396,16 +396,71 @@
 }
 .cmove--walked,
 .cmove--walked:hover {
-  background: var(--cover-soft);
+  background: color-mix(in srgb, var(--cover) var(--map-walked-mix), var(--surface));
+  box-shadow: inset 0 calc(var(--map-walked-line) * -1) 0 var(--cover);
 }
 .cmove[aria-current] {
   background: var(--cover);
   color: var(--cover-ink);
+  box-shadow: none;
 }
 .cmap__fork {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink-soft);
+}
+.cmap__alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nudge);
+}
+.cmap__alt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--cover-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cmap__alt:hover {
+  border-color: var(--cover);
+}
+.cmap__alt-share {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+/* Only for the keyboard: from the top of the map straight to the board beside it. */
+.cmap__skip {
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cmap__skip:not(:focus-visible),
+.cmap__said {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .cmap__share {
   flex-basis: 100%;
@@ -532,14 +587,36 @@
 .cmap__stop {
   display: none;
 }
+/* Beside the map the chapter can run taller than the window: it scrolls in its own column under a
+   board that stays in view, shrunk on a short window so some of the chapter shows below it. */
 .cmap__aside {
   position: sticky;
   top: calc(var(--header) + var(--space-4));
+  max-height: calc(100dvh - var(--header) - var(--space-4) * 2);
+  overflow-y: auto;
+  padding: var(--space-2);
+  margin: calc(var(--space-2) * -1);
+}
+.cmap__aside .cpanel__board {
+  position: sticky;
+  top: calc(var(--space-2) * -1);
+  z-index: 1;
+  width: auto;
+  max-width: none;
+  margin: 0 calc(var(--space-2) * -1);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  border-bottom: var(--hairline) solid var(--line);
+  background: var(--bg);
+}
+.cmap__aside .mboard__board {
+  align-self: center;
+  width: min(100%, var(--course-board), calc(100dvh - var(--map-aside-room)));
 }
 
 /* ---------- the map's board ---------- */
 
 .mboard {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -559,9 +636,12 @@
   align-items: center;
   gap: var(--space-1);
 }
-.mboard__bar .icon-btn:disabled {
+.mboard__bar .icon-btn[aria-disabled='true'] {
   opacity: 0.3;
   cursor: default;
+}
+.mboard__bar .icon-btn[aria-disabled='true']:hover {
+  background: none;
 }
 .mboard__caption {
   flex: 1;
@@ -578,6 +658,21 @@
   font-family: var(--font-display);
   font-size: var(--text-md);
   color: var(--ink);
+}
+.mboard__seen {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+/* A narrow board (a deep branch on a small phone) puts the caption on a row of its own. */
+@container (max-width: 300px) {
+  .mboard__bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mboard__caption {
+    order: -1;
+    flex-basis: 100%;
+  }
 }
 .mboard__explore {
   align-self: center;
@@ -757,10 +852,15 @@
     scroll-margin-top: calc(var(--header) + var(--space-3));
     animation: course-in var(--mid) var(--ease);
   }
-  .cmap__stop .mboard,
   .cpanel__board {
-    max-width: var(--course-board);
     margin: 0 auto;
+  }
+  .cmap__stop .mboard__board {
+    align-self: center;
+    width: min(100%, var(--map-stop-board));
+  }
+  .cmap__skip {
+    display: none;
   }
 }
 
