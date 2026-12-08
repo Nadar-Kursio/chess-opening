@@ -82,21 +82,21 @@
 }
 
 /* On the map, the crown sits over the end of its chapter's button: a button can't hold another. */
-.cnode-wrap--crown {
+.cnode-wrap.cnode-wrap--crown {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 0;
 }
-.cnode-wrap--crown > .cnode {
+.cnode-wrap.cnode-wrap--crown > .cnode {
   grid-area: 1 / 1 / 2 / 3;
   padding-inline-end: calc(var(--tap) + var(--space-2));
 }
-.cnode-wrap--crown > .crown-btn {
+.cnode-wrap.cnode-wrap--crown > .crown-btn {
   grid-area: 1 / 2;
   align-self: center;
   margin-inline-end: var(--space-1);
 }
-.cnode-wrap--crown > :not(.cnode):not(.crown-btn) {
+.cnode-wrap.cnode-wrap--crown > :not(.cnode):not(.crown-btn) {
   grid-column: 1 / -1;
 }
 
@@ -200,6 +200,9 @@
 }
 .crown-sheet__title {
   font-size: var(--text-xl);
+}
+.crown-sheet__title:focus {
+  outline: none;
 }
 .crown-sheet__card p {
   margin: 0;

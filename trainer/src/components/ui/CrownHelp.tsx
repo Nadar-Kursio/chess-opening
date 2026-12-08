@@ -50,10 +50,13 @@ export default function CrownHelp({
 
 function CrownSheet({ about, onClose }: { about: CrownAbout; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
   useEffect(() => {
     const el = dialog.current!;
     el.showModal();
+    // The sheet can be taller than a phone: start at its title, not scrolled down to its one button.
+    heading.current!.focus();
     return () => el.close();
   }, []);
   const notYet = about.marks[0];
@@ -69,7 +72,7 @@ function CrownSheet({ about, onClose }: { about: CrownAbout; onClose: () => void
       }}
     >
       <div className="crown-sheet__card">
-        <h2 id={title} className="crown-sheet__title">
+        <h2 ref={heading} id={title} className="crown-sheet__title" tabIndex={-1}>
           How crowns work
         </h2>
         <p className="crown-sheet__lead">
@@ -105,7 +108,7 @@ function CrownSheet({ about, onClose }: { about: CrownAbout; onClose: () => void
           <li>Recall brings each move back when it&apos;s due. Coming back late costs nothing: the moves wait for you.</li>
         </ul>
         <form method="dialog">
-          <button className="btn btn--primary btn--block" autoFocus>
+          <button className="btn btn--primary btn--block">
             Got it
           </button>
         </form>

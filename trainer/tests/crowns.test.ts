@@ -72,7 +72,7 @@ test('learned today: no crown yet, and the moves are due today', () => {
   const v = crownView(c, 'UTC', now);
   assert.equal(v.label, 'No crown yet');
   assert.equal(v.progress, 'Bronze: 0 of 2 moves found again after a day or more.');
-  assert.equal(v.due, '2 moves due today. Recall them to work toward bronze.');
+  assert.equal(v.due, '2 moves due today. Recall them, then find them again on a later day to earn bronze.');
 });
 
 test('the next check names the day and what finding the moves then earns', () => {

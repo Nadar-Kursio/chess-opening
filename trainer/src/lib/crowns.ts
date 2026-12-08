@@ -148,8 +148,15 @@ export function crownView(c: Crown, tz: string, now: Date): CrownView {
       : `${LEVELS[goal - 1].name}: ${c.ready} of ${moveCount(c.moves)} found again after ${LEVELS[goal - 1].gap} or more.`;
 
   if (c.due) {
-    const aim = c.earnIn === 0 ? `earn ${lower(goal)}` : c.level ? `keep ${lower(c.level)}` : 'work toward bronze';
-    return { ...base, progress, next: null, due: `${moveCount(c.due)} due${c.overdue ? '' : ' today'}. Recall ${c.due === 1 ? 'it' : 'them'} to ${aim}.` };
+    const them = c.due === 1 ? 'it' : 'them';
+    // Found again the day they were played, moves without a crown earn nothing yet: say what will.
+    const aim =
+      c.earnIn === 0
+        ? `Recall ${them} to earn ${lower(goal)}.`
+        : c.level
+          ? `Recall ${them} to keep ${lower(c.level)}.`
+          : `Recall ${them}, then find ${them} again on a later day to earn bronze.`;
+    return { ...base, progress, next: null, due: `${moveCount(c.due)} due${c.overdue ? '' : ' today'}. ${aim}` };
   }
   if (c.next === null) return { ...base, progress, next: null, due: null };
   let next = `Next check ${when(c.next)}.`;

@@ -108,7 +108,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ),
     ),
     lines: [
-      memoryNow ? `${memoryNow}.` : null,
       due ? `${due} move${due === 1 ? '' : 's'} due in Recall today.` : Number.isFinite(nextCheck) ? `Next check ${dayName(nextCheck, tz, now).phrase}.` : null,
     ].filter((s): s is string => !!s),
   };
