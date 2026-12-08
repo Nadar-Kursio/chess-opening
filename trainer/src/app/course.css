@@ -162,9 +162,9 @@
   gap: var(--space-1);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--cover-ink);
+  background: var(--btn-cover-bg);
   color: var(--cover);
-  box-shadow: 0 var(--press) 0 var(--cover-btn-edge);
+  box-shadow: 0 var(--press) 0 var(--btn-cover-lip);
   text-decoration: none;
   transition: transform var(--fast) var(--ease);
 }
@@ -176,7 +176,7 @@
 }
 .course-band__go:active {
   transform: translateY(var(--nudge));
-  box-shadow: 0 calc(var(--press) / 2) 0 var(--cover-btn-edge);
+  box-shadow: 0 calc(var(--press) - var(--btn-sink)) 0 var(--btn-cover-lip);
 }
 .course-band__go-label {
   display: inline-flex;

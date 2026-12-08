@@ -92,7 +92,7 @@
   display: flex;
   gap: var(--space-1);
   padding: var(--space-1);
-  background: var(--cover-btn-edge);
+  background: var(--cover-shade);
   border-radius: var(--radius-md);
 }
 .rep-sides__link {

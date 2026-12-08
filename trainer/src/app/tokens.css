@@ -552,7 +552,7 @@
   --tile-field: 92px;
   --tile-glyph: 112px;
   --cover-ink-soft: rgba(255, 255, 255, 0.86);
-  --cover-btn-edge: rgba(0, 0, 0, 0.28);
+  --cover-shade: rgba(0, 0, 0, 0.28);
   --loader-track: 160px;
   --loader-bar-h: 6px;
   --lost-sq-a: rgba(243, 239, 228, 0.16);
@@ -571,4 +571,35 @@
 /* fixes on the app pages (stream: fx-pages): the fade that says the course tabs scroll */
 :root {
   --course-fade: 40px;
+}
+
+/* Buttons: each kind is a fill, an ink and a lip, the lip a deeper shade of the fill and never an
+   outline in another colour. The plain kinds alone add a line, so white reads on white. On the
+   felt (the green bands) and on a course cover a button swaps to that surface's kind. */
+:root {
+  --btn-sink: var(--nudge);
+  --btn-plain-bg: var(--surface);
+  --btn-plain-ink: var(--ink);
+  --btn-plain-lip: var(--line-strong);
+  --btn-plain-line: var(--line-strong);
+  --btn-primary-bg: var(--brand);
+  --btn-primary-ink: var(--brand-ink);
+  --btn-primary-lip: var(--brand-deep);
+  --btn-gold-bg: var(--gold);
+  --btn-gold-ink: var(--brand-deep);
+  --btn-gold-lip: var(--gold-deep);
+  --btn-danger-bg: var(--red);
+  --btn-danger-ink: var(--surface);
+  --btn-danger-lip: var(--red-deep);
+  --btn-secondary-bg: var(--blue-soft);
+  --btn-secondary-ink: var(--blue-ink);
+  --btn-secondary-lip: color-mix(in srgb, var(--blue) 35%, var(--blue-soft));
+  --btn-felt-bg: var(--brand-pill);
+  --btn-felt-ink: var(--brand-pill-ink);
+  --btn-felt-lip: color-mix(in srgb, var(--brand-pill) 58%, var(--brand));
+  --btn-felt-ghost-ink: var(--brand-ink);
+  --btn-felt-ghost-line: var(--brand-line);
+  --btn-cover-bg: var(--cover-ink);
+  --btn-cover-lip: var(--cover-shade);
+  --btn-cover-ghost-line: var(--cover-glyph);
 }

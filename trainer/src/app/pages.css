@@ -102,24 +102,24 @@
 
 /* On the felt the main button is cream, so it stands off the field; gold stays for reward. */
 .band .btn--primary {
-  --btn-bg: var(--brand-pill);
-  --btn-ink: var(--brand-pill-ink);
-  --btn-edge: var(--brand-deep);
+  --btn-bg: var(--btn-felt-bg);
+  --btn-ink: var(--btn-felt-ink);
+  --btn-lip: var(--btn-felt-lip);
 }
 .band[data-cover] .btn--primary {
-  --btn-bg: var(--cover-ink);
+  --btn-bg: var(--btn-cover-bg);
   --btn-ink: var(--cover);
-  --btn-edge: var(--cover-btn-edge);
+  --btn-lip: var(--btn-cover-lip);
 }
 .band .btn--ghost {
   --btn-bg: transparent;
-  --btn-ink: var(--brand-ink);
-  --btn-edge: var(--brand-line);
-  border-bottom-width: var(--border);
+  --btn-ink: var(--btn-felt-ghost-ink);
+  --btn-line: var(--btn-felt-ghost-line);
+  --btn-lip: transparent;
 }
 .band[data-cover] .btn--ghost {
-  --btn-ink: var(--cover-ink);
-  --btn-edge: var(--cover-glyph);
+  --btn-ink: var(--btn-cover-bg);
+  --btn-line: var(--btn-cover-ghost-line);
 }
 
 /* The level ring and the week's flames, as the header draws them on the felt. */
@@ -476,9 +476,9 @@
   margin-bottom: var(--space-2);
 }
 .lost .btn--primary {
-  --btn-bg: var(--brand-pill);
-  --btn-ink: var(--brand-pill-ink);
-  --btn-edge: var(--brand-deep);
+  --btn-bg: var(--btn-felt-bg);
+  --btn-ink: var(--btn-felt-ink);
+  --btn-lip: var(--btn-felt-lip);
 }
 
 @media (prefers-reduced-motion: reduce) {

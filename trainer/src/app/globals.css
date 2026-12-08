@@ -174,10 +174,13 @@ a.card:hover {
   transform: translateY(-2px);
 }
 
+/* A button is one fill with a lip below it in a deeper shade of the same colour (the Buttons
+   tokens). Only the plain kinds draw an outline, so white still reads on white. */
 .btn {
-  --btn-bg: var(--surface);
-  --btn-ink: var(--ink);
-  --btn-edge: var(--line-strong);
+  --btn-bg: var(--btn-plain-bg);
+  --btn-ink: var(--btn-plain-ink);
+  --btn-lip: var(--btn-plain-lip);
+  --btn-line: var(--btn-plain-line);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -185,8 +188,9 @@ a.card:hover {
   min-height: var(--tap);
   padding: 0 var(--space-5);
   border-radius: var(--radius-md);
-  border: var(--border) solid var(--btn-edge);
-  border-bottom-width: var(--press);
+  border: 0;
+  border-bottom: var(--press) solid var(--btn-lip);
+  box-shadow: inset 0 0 0 var(--border) var(--btn-line);
   background: var(--btn-bg);
   color: var(--btn-ink);
   font-family: var(--font-display);
@@ -203,36 +207,37 @@ a.card:hover {
   filter: brightness(1.04);
 }
 .btn:active:not(:disabled) {
-  transform: translateY(2px);
-  border-bottom-width: var(--border);
-  margin-bottom: 2px;
+  transform: translateY(var(--btn-sink));
+  border-bottom-width: calc(var(--press) - var(--btn-sink));
+  margin-bottom: var(--btn-sink);
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
 }
 .btn--primary {
-  --btn-bg: var(--brand);
-  --btn-ink: var(--brand-ink);
-  --btn-edge: var(--brand-deep);
+  --btn-bg: var(--btn-primary-bg);
+  --btn-ink: var(--btn-primary-ink);
+  --btn-lip: var(--btn-primary-lip);
+  --btn-line: transparent;
 }
 .btn--gold {
-  --btn-bg: var(--gold);
-  --btn-ink: var(--brand-deep);
-  --btn-edge: var(--gold-deep);
+  --btn-bg: var(--btn-gold-bg);
+  --btn-ink: var(--btn-gold-ink);
+  --btn-lip: var(--btn-gold-lip);
+  --btn-line: transparent;
 }
 .btn--danger {
-  --btn-bg: var(--red);
-  --btn-ink: var(--surface);
-  --btn-edge: var(--red-deep);
+  --btn-bg: var(--btn-danger-bg);
+  --btn-ink: var(--btn-danger-ink);
+  --btn-lip: var(--btn-danger-lip);
+  --btn-line: transparent;
 }
 .btn--secondary {
-  --btn-bg: var(--blue-soft);
-  --btn-ink: var(--blue-ink);
-  --btn-edge: var(--blue);
-}
-.btn--ghost {
-  --btn-bg: var(--surface);
+  --btn-bg: var(--btn-secondary-bg);
+  --btn-ink: var(--btn-secondary-ink);
+  --btn-lip: var(--btn-secondary-lip);
+  --btn-line: transparent;
 }
 .btn--lg {
   min-height: calc(var(--tap) + var(--space-2));
@@ -806,10 +811,11 @@ a.card:hover {
   gap: 2px;
   padding: var(--space-3) var(--space-2);
   border-radius: var(--radius-md);
-  border: var(--border) solid var(--line-strong);
-  border-bottom-width: var(--press);
-  background: var(--surface);
-  color: var(--ink);
+  border: 0;
+  border-bottom: var(--press) solid var(--btn-plain-lip);
+  box-shadow: inset 0 0 0 var(--border) var(--btn-plain-line);
+  background: var(--btn-plain-bg);
+  color: var(--btn-plain-ink);
   font: inherit;
   cursor: pointer;
 }
@@ -821,7 +827,8 @@ a.card:hover {
   color: var(--muted);
 }
 .goal-option--on {
-  border-color: var(--green);
+  border-bottom-color: var(--green);
+  box-shadow: inset 0 0 0 var(--border) var(--green);
   background: var(--green-soft);
 }
 .toggle {
