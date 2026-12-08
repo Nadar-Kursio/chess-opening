@@ -35,6 +35,15 @@ test('a crown milestone is any chapter reaching a new level, even while another 
   assert.equal(milestoneOf(was, after({ crowns: { 'london/main': 2 } })), null);
 });
 
+test('a Learn session earns no crown, even when its chapter already had history', () => {
+  // Drill and games had answered these moves on other days; Learn makes the chapter count at gold.
+  const lit = after({ crowns: { 'london/main': 3 } });
+  assert.equal(milestoneOf(base, lit, { learn: true }), null);
+  assert.deepEqual(milestoneOf(base, lit), { kind: 'crown', level: 3 });
+  // Learn still finishes a chapter or reaches a streak milestone.
+  assert.deepEqual(milestoneOf(after({ streak: 6 }), after({ streak: 7, crowns: { 'london/main': 3 } }), { learn: true }), { kind: 'streak', days: 7 });
+});
+
 test('the XP bar travels from where the level stood to where it stands', () => {
   const moved = levelTravel(after({ level: { ...base.level, into: 60 } }), after({ xp: 390, level: { ...base.level, into: 150 } }));
   assert.equal(moved.gained, 90);

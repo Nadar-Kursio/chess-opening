@@ -49,7 +49,8 @@ test('a chapter not learned has no crown, whatever its moves hold', () => {
   const c = crownOf(false, keysOf(2), deck(move(30, [[0, true]]), move(30, [[0, true]])), 'UTC', now);
   assert.equal(c.level, 0);
   assert.equal(c.next, null);
-  assert.equal(crownView(c, 'UTC', now).progress, 'Learn the chapter to start its crown.');
+  const v = crownView(c, 'UTC', now);
+  assert.deepEqual([v.goal, v.when, v.progress], ['Learn the chapter to start its crown.', null, null]);
 });
 
 test('the chapter wears its weakest move', () => {
@@ -59,68 +60,94 @@ test('the chapter wears its weakest move', () => {
   assert.equal(crownOf(true, keysOf(3), deck(gold, gold, gold), 'UTC', now).level, 3);
   assert.equal(crownOf(true, keysOf(3), deck(gold, silver, gold), 'UTC', now).level, 2);
   assert.equal(crownOf(true, keysOf(3), deck(gold, silver, bronze), 'UTC', now).level, 1);
-  // A move with no card yet holds the chapter at no crown.
-  assert.equal(crownOf(true, keysOf(3), deck(gold, gold), 'UTC', now).level, 0);
   // A position listed twice counts once.
   assert.equal(crownOf(true, ['0', '0', '1'], deck(gold, gold), 'UTC', now).moves, 2);
+});
+
+test('a learned chapter with a move not yet in the deck: no crown, and no date promised for one', () => {
+  const c = crownOf(true, keysOf(3), deck(move(0, [[0, true]], 3), move(0, [[0, true]], 5)), 'UTC', now);
+  // The next check comes from the cards there are; the missing move keeps any level out of reach.
+  assert.deepEqual([c.level, c.moves, c.ready, c.due, c.next, c.earnIn], [0, 3, 0, 0, 3, null]);
+  const v = crownView(c, 'UTC', now);
+  assert.equal(v.goal, 'Bronze needs every move found again on a later day.');
+  assert.equal(v.when, 'Next check on Friday.');
+  assert.equal(v.progress, 'Bronze so far: 0 of 3 moves.');
 });
 
 test('learned today: no crown yet, and the moves are due today', () => {
   const fresh = { added: ago(0), due: ago(0), answers: [] };
   const c = crownOf(true, keysOf(2), deck(fresh, fresh), 'UTC', now);
-  assert.deepEqual([c.level, c.ready, c.due, c.overdue, c.next, c.earnIn], [0, 0, 2, false, 0, null]);
+  assert.deepEqual([c.level, c.ready, c.due, c.next, c.earnIn], [0, 0, 2, 0, null]);
   const v = crownView(c, 'UTC', now);
   assert.equal(v.label, 'No crown yet');
-  assert.equal(v.progress, 'Bronze: 0 of 2 moves found again after a day or more.');
-  assert.equal(v.due, '2 moves due today. Recall them, then find them again on a later day to earn bronze.');
+  // Found again today they earn nothing yet, so no promise is made for today.
+  assert.equal(v.goal, 'Bronze needs every move found again on a later day.');
+  assert.equal(v.when, '2 moves due.');
+  assert.equal(v.due, 2);
 });
 
-test('the next check names the day and what finding the moves then earns', () => {
-  // Drilled on the day of Learn, due on Friday: found then, both reach bronze that day.
+test('the goal names Recall and the day, then the next check', () => {
+  // Drilled on the day of Learn, due on Friday: found in Recall then, both reach bronze that day.
   const c = crownOf(true, keysOf(2), deck(move(0, [[0, true]], 3), move(0, [[0, true]], 3)), 'UTC', now);
   assert.deepEqual([c.level, c.next, c.earnIn], [0, 3, 3]);
-  assert.equal(crownView(c, 'UTC', now).next, 'Next check on Friday. Find these moves then to earn bronze.');
+  const v = crownView(c, 'UTC', now);
+  assert.equal(v.goal, "Find this chapter's moves in Recall on Friday to earn bronze.");
+  assert.equal(v.when, 'Next check on Friday.');
 
-  // Moves due on different days: bronze comes with the last of them.
-  const spread = crownOf(true, keysOf(2), deck(move(0, [[0, true]], 1), move(0, [[0, true]], 3)), 'UTC', now);
-  assert.equal(crownView(spread, 'UTC', now).next, "Next check tomorrow. Find each move when it's due to earn bronze on Friday.");
+  // Moves due on different days: the goal leads with the day bronze comes, the check follows.
+  const spread = crownView(crownOf(true, keysOf(2), deck(move(0, [[0, true]], 1), move(0, [[0, true]], 3)), 'UTC', now), 'UTC', now);
+  assert.equal(spread.goal, 'Bronze on Friday, if you find each move when Recall asks for it.');
+  assert.equal(spread.when, 'Next check tomorrow.');
 
-  // At bronze, a move due again in 3 days can't reach silver's week then: only the date is given.
+  // At bronze, a move due again in 3 days can't reach silver's 7 days then: the goal says what silver needs.
   const short = crownOf(true, keysOf(1), deck(move(4, [[4, true], [1, true]], 2)), 'UTC', now);
   assert.deepEqual([short.level, short.earnIn], [1, null]);
-  assert.equal(crownView(short, 'UTC', now).next, 'Next check on Thursday.');
-  assert.equal(crownView(short, 'UTC', now).progress, 'Silver: 0 of 1 move found again after a week or more.');
+  const sv = crownView(short, 'UTC', now);
+  assert.equal(sv.goal, 'Silver needs every move found again 7 or more days later.');
+  assert.equal(sv.when, 'Next check on Thursday.');
+  assert.equal(sv.progress, 'Silver so far: 0 of 1 move.');
 });
 
-test('at gold the next check keeps it, with nothing more to earn', () => {
+test('practising a move sooner restarts its gap, so the promised day moves with it', () => {
+  // Due Friday, but drilled again today: the gap now counts from today.
+  const m = move(0, [[0, true]], 3);
+  const drilled = { ...m, answers: [...m.answers, { at: new Date(now.getTime() + 1000), found: true }] };
+  assert.equal(moveGap(drilled, UTC).gap, 0);
+});
+
+test('at gold there is nothing more to earn, only the next check', () => {
   const c = crownOf(true, keysOf(1), deck(move(60, [[60, true], [30, true], [0, true]], 40)), 'UTC', now);
   const v = crownView(c, 'UTC', now);
   assert.equal(v.label, 'Gold crown');
-  assert.equal(v.progress, 'Every move found again after three weeks or more.');
-  assert.equal(v.next, 'Next check on 17 Jan.');
+  assert.equal(v.goal, 'Every move found again 21 or more days later.');
+  assert.equal(v.when, 'Next check on 17 Jan.');
+  assert.equal(v.progress, null);
 });
 
-test('overdue moves keep their level and ask to be recalled', () => {
-  // Silver, with one move a week overdue: still silver.
+test('overdue moves keep their level; the due line only counts them', () => {
+  // Silver, with one move a week overdue: still silver, and nothing claims it can be lost.
   const late = move(30, [[30, true], [20, true], [10, true]], -7);
   const fine = move(30, [[30, true], [20, true], [10, true]], 20);
   const c = crownOf(true, keysOf(2), deck(late, fine), 'UTC', now);
-  assert.deepEqual([c.level, c.due, c.overdue], [2, 1, true]);
-  // Found today it was last answered 10 days ago, short of gold's three weeks.
-  assert.equal(crownView(c, 'UTC', now).due, '1 move due. Recall it to keep silver.');
+  assert.deepEqual([c.level, c.due], [2, 1]);
+  const v = crownView(c, 'UTC', now);
+  assert.equal(v.when, '1 move due.');
+  // Found today it was last answered 10 days ago, short of gold's 21.
+  assert.equal(v.goal, 'Gold needs every move found again 21 or more days later.');
+  for (const line of [v.goal, v.when, v.progress]) assert.doesNotMatch(line ?? '', /keep/i);
 
   // Overdue long enough that finding it today earns the next level.
   const ready = crownOf(true, keysOf(1), deck(move(30, [[30, true], [25, true]], -1)), 'UTC', now);
   assert.deepEqual([ready.level, ready.earnIn], [1, 0]);
-  assert.equal(crownView(ready, 'UTC', now).due, '1 move due. Recall it to earn silver.');
+  assert.equal(crownView(ready, 'UTC', now).goal, 'Find the due moves in Recall today to earn silver.');
 });
 
 test('the course line counts chapters by level, and hides before anything is learned', () => {
-  const at = (level: 0 | 1 | 2 | 3, learned = true) => ({ learned, level, moves: 4, ready: 0, due: 0, overdue: false, next: null, earnIn: null });
+  const at = (level: 0 | 1 | 2 | 3, learned = true) => ({ learned, level, moves: 4, ready: 0, due: 0, next: null, earnIn: null });
   assert.equal(memoryLine(crownSummary([at(0, false), at(0, false)])), null);
   assert.equal(memoryLine(crownSummary([at(0), at(0, false)])), 'Memory: no chapter crowned yet');
   assert.equal(memoryLine(crownSummary([at(1), at(1), at(0)])), 'Memory: 2 of 3 chapters crowned');
   assert.equal(memoryLine(crownSummary([at(2), at(1), at(0)])), 'Memory: 2 of 3 chapters crowned, 1 at silver or better');
   assert.equal(memoryLine(crownSummary([at(3), at(2), at(1)])), 'Memory: 3 of 3 chapters crowned, 1 at gold');
-  assert.deepEqual(crownSummary([at(3), at(2), { ...at(1), overdue: true }]).byLevel, [0, 1, 1, 1]);
+  assert.deepEqual(crownSummary([at(3), at(2), at(1)]).byLevel, [0, 1, 1, 1]);
 });

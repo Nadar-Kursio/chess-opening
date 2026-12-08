@@ -88,7 +88,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       crownAbout: {
         subject: `Chapter ${ch.index + 1}: ${ch.name}`,
         marks: crown.level ? { [crown.level]: 'This chapter' } : { 0: 'No crown yet.' },
-        lines: [crown.due ?? crown.next, crown.progress].filter((s): s is string => !!s),
+        lines: [crown.goal, crown.when, crown.progress].filter((s): s is string => !!s),
       },
       recallHref,
       progress: lp?.clean_runs ? [`${lp.clean_runs} clean run${lp.clean_runs === 1 ? '' : 's'}`] : [],
@@ -106,7 +106,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ),
     ),
     lines: [
-      due ? `${due} move${due === 1 ? '' : 's'} due in Recall today.` : Number.isFinite(nextCheck) ? `Next check ${dayName(nextCheck, tz, now).phrase}.` : null,
+      due ? `${due} move${due === 1 ? '' : 's'} due.` : Number.isFinite(nextCheck) ? `Next check ${dayName(nextCheck, tz, now).phrase}.` : null,
     ].filter((s): s is string => !!s),
   };
   const bestCrown = Math.max(...crowns.map((c) => c.level)) as CrownLevel;
@@ -300,10 +300,9 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                     <Crown level={bestCrown} size="sm" />
                     <span>{memoryNow}</span>
                   </CrownHelp>
-                  {crownSum.overdue ? (
+                  {due ? (
                     <Link href={recallHref} className="course-band__fading">
-                      {due} move{due === 1 ? '' : 's'} due: recall {due === 1 ? 'it' : 'them'}
-                      {crownSum.byLevel[0] < crownSum.chapters ? ' to keep your crowns' : ''}
+                      {due} move{due === 1 ? '' : 's'} due: recall {due === 1 ? 'it' : 'them'} now
                     </Link>
                   ) : null}
                 </div>

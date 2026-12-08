@@ -481,14 +481,19 @@ function Panel({ ch, board }: { ch: ChapterView; board: React.ReactNode }) {
           {ch.steps.every((s) => s.done) ? 'Chapter complete.' : 'The steps finish the chapter.'} The crown grows as you find its
           moves again on later days.
         </p>
-        <p>{ch.crown.progress}</p>
-        {ch.crown.next ? <p>{ch.crown.next}</p> : null}
+        <p className="cmemory__goal">{ch.crown.goal}</p>
         {ch.crown.due ? (
           <p className="cmemory__due">
-            {ch.crown.due} <Link href={ch.recallHref}>Recall now</Link>
+            {ch.crown.when} <Link href={ch.recallHref}>Recall {ch.crown.due === 1 ? 'it' : 'them'} now</Link>
           </p>
+        ) : ch.crown.when ? (
+          <p>{ch.crown.when}</p>
         ) : null}
+        {ch.crown.progress ? <p className="muted">{ch.crown.progress}</p> : null}
         {ch.progress.length ? <p className="muted">{ch.progress.join(' · ')}</p> : null}
+        <CrownHelp about={ch.crownAbout} className="link-btn cmemory__how">
+          How crowns work
+        </CrownHelp>
       </div>
       {ch.traps.length ? (
         <div className="cpanel__chips">
