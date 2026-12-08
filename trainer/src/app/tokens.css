@@ -500,7 +500,6 @@
 /* move feedback: the board's motion on a move, the coach's current message, the combo meter and the
    phone's feedback sheet */
 :root {
-  --shake: 5px;
   --land-pop: 1.12;
   --coach-face: 52px;
   --coach-face-sm: 36px;

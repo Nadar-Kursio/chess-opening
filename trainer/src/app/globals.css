@@ -1903,19 +1903,6 @@ a.card:hover {
     transform: scale(var(--land-pop));
   }
 }
-.board-frame--shake {
-  animation: shake calc(var(--mid) * 1.4) var(--ease);
-}
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(calc(var(--shake) * -1));
-  }
-  40%,
-  80% {
-    transform: translateX(var(--shake));
-  }
-}
 .piece--lifted {
   opacity: 0.3;
 }

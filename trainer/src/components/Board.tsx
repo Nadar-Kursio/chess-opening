@@ -137,17 +137,11 @@ export default function Board({
   }
   if (beat.flash !== flash) setBeat({ flash, n: beat.n + 1 });
 
-  // A wrong move shakes the board; a move the position doesn't take is played out and taken back.
-  // Each flash does this once, so looking back over the moves and returning doesn't repeat it.
+  // A move the position doesn't take is played out and taken back, once per flash, so looking back
+  // over the moves and returning doesn't repeat it.
   useEffect(() => {
     if (!flash || seen.current.has(flash)) return;
     seen.current.add(flash);
-    const frame = boardRef.current?.parentElement;
-    if (flash.kind === 'bad' && frame) {
-      frame.classList.remove('board-frame--shake');
-      void frame.offsetWidth;
-      frame.classList.add('board-frame--shake');
-    }
     if (!flash.bounce || !flash.from) return;
     const piece = at(flash.from).toLowerCase();
     // A castling king would leave its rook behind: the arrow shows that move instead.
