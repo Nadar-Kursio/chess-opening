@@ -90,7 +90,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         marks: crown.level ? { [crown.level]: 'This chapter' } : { 0: 'No crown yet.' },
         lines: [crown.goal, crown.when, crown.progress].filter((s): s is string => !!s),
       },
-      recallHref,
+      recallHref: `${recallHref}&chapter=${ch.slug}`,
       progress: lp?.clean_runs ? [`${lp.clean_runs} clean run${lp.clean_runs === 1 ? '' : 's'}`] : [],
       traps: traps.filter((t) => t.trap.chapter === ch.slug).map((t) => ({ id: t.trap.id, label: trapChip(t.trap), group: t.trap.group })),
       point: line.plan?.point ?? null,

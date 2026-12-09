@@ -290,7 +290,9 @@ export async function dueDates(userId: string): Promise<DueCard[]> {
 /**
  * Each card's history for crowns: when it was added and is due, and its graded answers since its
  * last miss. crowns.ts drops everything before a miss anyway, so those rows are filtered out in the
- * query, though Postgres still scans the learner's whole log to find them.
+ * query. Every page reads this through the header's badges: review_log_crowns_idx
+ * (015_review_log_crowns.sql) hands the learner's rows over in position order, mostly from the
+ * index, so the window needs no sort.
  */
 async function moveHistories(userId: string, openingId?: string) {
   const [cards, answers] = await Promise.all([

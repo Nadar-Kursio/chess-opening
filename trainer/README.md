@@ -97,7 +97,9 @@ grades themselves: found first time is Good, found after more than 15 s is Hard,
 is Again, and a miss is due again the next day. Only the first graded attempt of a learner's day
 moves a card, so repeating a line the same afternoon is practice, not evidence.
 
-A round asks up to 20 due cards, most likely forgotten first. Due cards on one line share a
+A round asks up to 20 due cards, most likely forgotten first. A chapter's Memory block on the course page
+opens a round of that chapter alone (`/recall/session?course=<id>&chapter=<slug>`), which asks every
+move of it that's due, names each by that chapter and goes on with its moves. Due cards on one line share a
 **run**: the board replays the line from a few moves before the first of them and stops at each,
 so a move is recalled where it's met over the board. Runs from different courses alternate. A miss
 is played out on the board under a red cross, the eval bar moves to its shipped score (its verdict, else

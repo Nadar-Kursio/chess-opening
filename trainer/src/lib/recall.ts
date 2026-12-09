@@ -222,6 +222,12 @@ export function lineCards(op: Opening, slug: string) {
     .filter((key) => sideOf(op, key) === side);
 }
 
+/** The due cards a chapter's Learn put in the deck: a round of that chapter alone. */
+export function chapterDue(due: Due[], op: Opening, slug: string) {
+  const keys = new Set(lineCards(op, slug));
+  return due.filter((d) => d.openingId === op.id && keys.has(d.key));
+}
+
 /** Every position a course could ask — what "mastered" is counted against. */
 export function courseCards(op: Opening) {
   const keys = new Set<string>();
@@ -269,9 +275,10 @@ interface Placed extends Due {
 /**
  * The due cards as runs. Cards are taken in the order given (most urgent first); each run follows
  * the path to the deepest due card below the one it was opened for, and asks every due card along
- * the way — so a line with three faded moves is one replay, not three.
+ * the way — so a line with three faded moves is one replay, not three. A round of one chapter
+ * (`chapter`, its slug) names its cards by that chapter and goes on with its moves.
  */
-export function buildRuns(due: Due[], opening: (id: string) => Opening, limit = ROUND_SIZE): Run[] {
+export function buildRuns(due: Due[], opening: (id: string) => Opening, limit = ROUND_SIZE, chapter?: string): Run[] {
   const placed: Placed[] = [];
   const seen = new Set<string>();
   due.forEach((d, rank) => {
@@ -300,7 +307,7 @@ export function buildRuns(due: Due[], opening: (id: string) => Opening, limit = 
       .filter((c) => onPath.has(c.key))
       .sort((a, b) => a.path.length - b.path.length)
       .slice(0, Math.max(1, limit - asked));
-    const run = runAlong(opening(card.openingId), card.side, deepest.path.slice(0, stops.at(-1)!.path.length), stops);
+    const run = runAlong(opening(card.openingId), card.side, deepest.path.slice(0, stops.at(-1)!.path.length), stops, chapter);
     for (const s of stops) used.add(s.key);
     asked += run.asks.length;
     runs.push(run);
@@ -308,16 +315,20 @@ export function buildRuns(due: Due[], opening: (id: string) => Opening, limit = 
   return interleave(runs);
 }
 
-function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[]): Run {
+function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[], chapter?: string): Run {
   const p = pathsFor(op, side);
   const plies = path.map((key, i) => plyAt(p.tree, key, i ? p.parent.get(key)! : null));
-  // The last question's answer isn't on the path yet: add the course's main move from there.
+  // The last question's answer isn't on the path yet: add the chapter's move from there, else the course's main move.
   const lastNode = p.tree.nodes[path.at(-1)!];
-  const answer = [...lastNode.moves].sort((a, b) => b.w - a.w)[0];
+  const own = chapter ? (op.lines.find((l) => l.slug === chapter)?.plies ?? []) : [];
+  const i = own.findIndex((q) => positionKey(q) === path.at(-1));
+  const answer =
+    (i >= 0 && own[i + 1] ? lastNode.moves.find((e) => e.next === positionKey(own[i + 1])) : undefined) ??
+    [...lastNode.moves].sort((a, b) => b.w - a.w)[0];
   plies.push(plyAt(p.tree, answer.next, { ...answer, move: { from: answer.from, to: answer.to } }));
 
   // A card met in several chapters is named by the one this run replays, where it can be.
-  const runLine = p.where.get(stops.at(-1)!.key)?.[0]?.slug;
+  const runLine = chapter ?? p.where.get(stops.at(-1)!.key)?.[0]?.slug;
   const asks = stops.map((s): Ask => {
     const at = s.path.length - 1;
     const next = plies[at + 1];
