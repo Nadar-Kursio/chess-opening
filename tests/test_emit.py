@@ -195,6 +195,25 @@ class TestEmit(unittest.TestCase):
         self.assertEqual(marks.get("6.Nxf7"), "brilliant")
         self.assertEqual(marks.get("5...Bxf2+"), "brilliant")
 
+    def test_book_moves_are_per_course_and_never_in_a_trap_course(self):
+        """A book move loses its `?!` only in a course whose book.py file lists it: never
+        in a trap course, whose bait is found by its mark, and never on a move the course
+        itself calls a mistake."""
+        import glob
+        for path in glob.glob(os.path.join(os.path.dirname(EVALS), "book", "*.json")):
+            op_id = os.path.basename(path)[:-5]
+            with open(path, encoding="utf-8") as f:
+                positions = json.load(f)["positions"]
+            if self.files[f"openings/{op_id}.json"]["section"] == "traps":
+                self.assertEqual(positions, {}, op_id)
+
+    def test_a_book_move_keeps_a_blunder_mark(self):
+        from engine.marks import classify
+        plies = [{"ev": 0, "turn": "w"}, {"ev": 400, "turn": "b"}, {"ev": 340, "turn": "w"}]
+        classify(plies, [False] * 3, book=[False, True, True])
+        self.assertEqual(plies[1]["mark"], "blunder")
+        self.assertNotIn("mark", plies[2])
+
     def test_structures_only_point_back_at_ported_openings(self):
         for s in self.files["structures.json"]:
             self.assertEqual(len(s["board"]), 64, s["id"])

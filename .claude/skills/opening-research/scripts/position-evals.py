@@ -32,8 +32,22 @@ Every search is cached under --cache, keyed by position and depth, so a re-run
 after a content edit only pays for the positions that are new. Re-run this
 whenever a line, a deviation or a game changes: the build warns about positions
 it has no score for, and that warning is the only thing that will tell you.
+A re-run that changes no score leaves the file as it was, `generated` date and
+all, so regenerating an untouched course leaves `git status` clean.
+
+THE NODE CAP
+
+Depth 20 takes a second or two in an opening and half an hour in some lopsided
+positions. --nodes (60 million, about 40 s on this box) stops a search that runs
+past it; the score is the one the engine had reached, and the file records that
+depth beside it ("d": 17), which the build counts. A node count, not a time, so
+whether a search is stopped does not depend on how busy the box is. A stopped
+search is cached under its own key (`<epd>|20|cap`), never as a depth-20 answer:
+`--nodes 0` searches it to depth 20 and replaces it. Every score already in the
+cache is used as it is, so the cap changes nothing already in a file.
 """
 import argparse
+import fcntl
 import json
 import os
 import sys
@@ -97,7 +111,7 @@ def positions(op, skip):
     return out
 
 
-def score(eng, board, depth, cache):
+def score(eng, board, depth, cache, nodes=None):
     """One position, in centipawns from White's point of view.
 
     MultiPV stays at one. The bar answers "how does this position stand", and
@@ -107,11 +121,16 @@ def score(eng, board, depth, cache):
     key = f"{board.epd()}|{depth}"
     if key in cache:
         return cache[key]
-    info = eng.analyse(board, chess.engine.Limit(depth=depth))
+    if nodes and f"{key}|cap" in cache:
+        return cache[f"{key}|cap"]
+    info = eng.analyse(board, chess.engine.Limit(depth=depth, nodes=nodes))
     white = info["score"].white()
     out = {"v": white.score(mate_score=MATE)}
     if white.mate() is not None:
         out["n"] = white.mate()
+    if info.get("depth", depth) < depth and white.mate() is None:
+        out["d"] = info["depth"]
+        key += "|cap"
     cache[key] = out
     return out
 
@@ -139,7 +158,10 @@ def main():
                     help="model game ids to leave unscored, comma-separated — "
                          "for games that run deep into an endgame")
     ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--nodes", type=int, default=60_000_000, help="nodes a search may take before its score is "
+                    "taken at the depth reached (0: no cap, and stopped searches are done again in full)")
     ap.add_argument("--cache", default=os.path.join(ROOT, ".engine", "eval-cache.json"))
+    ap.add_argument("--lock", help="a lock file to take before the first search the cache cannot answer")
     args = ap.parse_args()
 
     from importlib import import_module
@@ -176,11 +198,15 @@ def main():
     engine_name = eng.id.get("name", "Stockfish")
     started = time.time()
     scores = {}
+    lock = None
     try:
         for i, epd in enumerate(order, 1):
             began = time.time()
-            hit = f"{epd}|{args.depth}" in cache
-            scores[epd] = score(eng, chess.Board(epd + " 0 1"), args.depth, cache)
+            hit = f"{epd}|{args.depth}" in cache or (args.nodes and f"{epd}|{args.depth}|cap" in cache)
+            if not hit and args.lock and lock is None:
+                lock = open(args.lock, "a")         # the engine lock, only once a search is needed
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            scores[epd] = score(eng, chess.Board(epd + " 0 1"), args.depth, cache, args.nodes or None)
             if not hit:
                 done = time.time() - began
                 left = (len(order) - i) * (time.time() - started) / i
@@ -193,15 +219,27 @@ def main():
     finally:
         eng.quit()
         flush()
+        if lock:
+            lock.close()
 
     out = os.path.join(ROOT, "src", "content", "evals", f"{args.opening}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    capped = sum(1 for v in scores.values() if "d" in v)
+    if os.path.exists(out):
+        with open(out, encoding="utf-8") as f:
+            old = json.load(f)
+        if (old.get("scores"), old.get("engine"), old.get("depth"), old.get("skipped")) == \
+                (scores, engine_name, args.depth, skip):
+            print(f"\n{os.path.relpath(out, ROOT)} unchanged: {len(scores)} positions, "
+                  f"{(time.time() - started) / 60:.0f} min")
+            return
     write(out, {"engine": engine_name,
                 "depth": args.depth,
                 "generated": time.strftime("%Y-%m-%d", time.gmtime()),
                 "skipped": skip}, scores)
     print(f"\nwrote {os.path.relpath(out, ROOT)}  {len(scores)} positions, "
-          f"{os.path.getsize(out) // 1024} KB, {(time.time() - started) / 60:.0f} min")
+          f"{os.path.getsize(out) // 1024} KB, {(time.time() - started) / 60:.0f} min"
+          + (f"; {capped} stopped by the node cap short of depth {args.depth}" if capped else ""))
 
 
 if __name__ == "__main__":

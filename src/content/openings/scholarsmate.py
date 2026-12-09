@@ -129,7 +129,7 @@ OPENING = {
                 "tier": 'Plans',
                 "point": 'A bishop for a pawn, and your king on f7 is safer than it looks. White has one developed piece and it is the queen, which is not a developed piece. Consolidate and the material decides.',
                 "next": [
-                    'The king walks back: ...Rf8, ...Kg8, and you are effectively castled with the rook already active.',
+                    'The king walks back once the f8-bishop is out: ...Rf8, ...Kg8, and you are effectively castled with the rook already active.',
                     'The d4-knight is the anchor. Support it with ...c5 if attacked, and meet c3 with ...Ne6 keeping every trade favourable.',
                     'Develop the queenside with tempo where you can: ...Bb7 hits e4, ...Qe8-c6 ideas pile on the queen\'s diagonal.',
                 ],

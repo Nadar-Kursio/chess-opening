@@ -24,6 +24,12 @@ Two marks are earned rather than avoided:
 
 Positions the eval files do not cover get no mark at all -- half a subtraction
 is not a cost, exactly the EvalMove rule in the browser.
+
+A book move (src/content/book/<course>.json, from the skill's book.py: a main
+line of master play that the course does not call a mistake, never in a trap
+course) is never an inaccuracy: a `?!` on a move a course teaches as theory
+teaches the learner to doubt it. A book move that loses outright still earns
+its blunder mark.
 """
 import chess
 
@@ -112,7 +118,7 @@ def _cost(before, after):
     return -swing if after["turn"] == "w" else swing
 
 
-def classify(plies, sacs, before=None):
+def classify(plies, sacs, before=None, book=None):
     """Hang a `mark` on every ply that earned one.
 
     `sacs[i]` says whether plies[i]'s move offered material. plies[0] is never
@@ -120,7 +126,8 @@ def classify(plies, sacs, before=None):
     already carries its authored, engine-verified severity -- a second, cruder
     verdict beside it could only agree or embarrass it. `before` is the scored
     position a branch answers, so the branch move's cost still exists and its
-    refutation can earn the great mark.
+    refutation can earn the great mark. `book[i]`, when given, says plies[i]'s
+    move is a book move.
     """
     costs = [None] * len(plies)
     if before is not None and "ev" in before and "ev" in plies[0]:
@@ -137,5 +144,5 @@ def classify(plies, sacs, before=None):
             plies[i]["mark"] = "great"
         elif cost >= BLUNDER:
             plies[i]["mark"] = "blunder"
-        elif cost >= INACCURACY and pov * plies[i - 1]["ev"] > -DECIDED:
+        elif cost >= INACCURACY and pov * plies[i - 1]["ev"] > -DECIDED and not (book and book[i]):
             plies[i]["mark"] = "inaccuracy"

@@ -20,7 +20,7 @@ links back here for the detail.
 
 ## The course-planning tools
 
-Four scripts read the course module, the generated files and the club counts and
+These scripts read the course module, the generated files and the club counts and
 answer the questions new-course's checklist asks. All four walk the course the way the
 trainer's sparring partner does (`scripts/_course.py`, mirroring `buildTree` in
 `trainer/src/lib/course.ts`): the chapters from the course's chair, the answers to
@@ -44,7 +44,10 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   course's games with its club replies and scores, candidate chapters with a `record`
   to paste and the master games played there, trap candidates and the learner moves to
   check. The cloud's evals in it are for choosing; none of them ship. `--pgn <id>`
-  prints a master game.
+  prints a master game. A `--system` move is dropped where the cloud rates it 50cp or
+  more below its best (marks.py's inaccuracy band); when the signature move suits only
+  some replies, `scan.py` the candidates first and set `--by` to the move it is played
+  on. `--name` changes the file name (generate.py writes `<id>.course.txt`).
 - **`coverage.py <id>`** (seconds). `GAPS`: every reply with no answer, chosen by
   `--share` 5%+ of club players (`--games` 25+) at a position `--reach` 0.25%+ of
   the course's club games get to, in the opponent's first `--moves` 6 moves. The
@@ -57,20 +60,36 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   sparring exits. `--json <file>` keeps the whole report.
 - **`overlap.py <id>`** (seconds). Positions shared with each other course, the
   deepest, `see` links each way, and each `CONFLICT`: same position, same chair,
-  different move. `[unexplained]` is what to fix; `[openings part here]` (first
-  two moves) and `[explained]` (a branch entry names the other move) are fine.
-- **`trap-scan.py <id>`** (engine). Every position club games reach in the first
-  `--moves` 8 moves while the learner plays the course, and one reply past it, with
-  `--min-games` 200+ games: each move chosen by `--share` 3%+ (or `--games` 300+) is
-  scored at depth 16 and, if it costs its player `--drop` 200cp+ and leaves them
-  `--lost` 150cp+ behind, again at 20. Candidates are `to set` (the opponent's
-  mistake, the learner punishes it) or `to dodge` (club players on the learner's
-  side make it), each with the punishing line, marked `trap course X` or `NEW`, and
-  with what the course plays there. Then the trap courses the course reaches and
-  how deep (the build links those at 5 plies or more).
+  different move. `[unexplained]` is what to fix; `[explained]` (a branch entry names
+  the other move) and `[both fine]` are fine, and the conflicts where the openings part
+  in the first two moves are only counted (`--all` lists them). A course taught from the
+  other chair is marked `(other chair)`: only a `see` links the two, and it is worth one
+  past the first few moves.
+- **`learner-mistakes.py <id>`** (seconds, after generate). Every chapter position where
+  15%+ of club players on the learner's side choose a move the shipped verdicts put 60cp+
+  below the best: whether the note at that move names it, or a learner-side branch entry
+  covers it, or nothing does (`MISSING`, the row to fix).
+- **`check.py <id>`** (a minute). Every gate above that needs no engine, plus the
+  build's warnings for the course, `verify-prose.py --check`, the generated files'
+  freshness, the cross-check and trap-scan reports and narration, as one table
+  (`--markdown` for the PR). Exits 1 on any `FAIL`.
+- **`trap-scan.py <id>`** (engine; generate.py's last step). Every position club games
+  reach in the first `--moves` 8 moves while the learner plays the course, and one reply
+  past it, with `--min-games` 200+ games: each move chosen by `--share` 3%+ (or
+  `--games` 300+) that could clear the trap-course bar (met in `--bar` 0.05%+ of the
+  course's games, or in 300+ club games; `--all` drops this) is scored at depth 16 and,
+  if it costs its player `--drop` 200cp+ and leaves them `--lost` 150cp+ behind, again
+  at 20. Candidates are `to set` (the opponent's mistake, the learner punishes it) or
+  `to dodge` (club players on the learner's side make it), each with the punishing
+  line, marked `trap course X`, `hanging` (the punishment takes a piece nothing
+  defends: a deviation answers it) or `NEW`, and with what the course plays there.
+  Then the trap courses the course reaches and how deep (the build links those at 5
+  plies or more). The report is also written to `.engine/trapscan/<id>.txt`.
 - **`exits.py <id> [<id> ...]`** (engine). For each club move with 10+ games
-  (`--games`) that leaves the course, Stockfish's reply and a short line ending on
-  the learner's move, at depth 20, into `src/content/exits/<id>.json`. The build adds
+  (`--games`) that leaves the course, most-reached first, Stockfish's reply and a short
+  line ending on the learner's move, at depth 20, into `src/content/exits/<id>.json`,
+  rewritten every 100 answers so a stopped run has already placed the common ones; a
+  rerun resumes from the cache. The build adds
   them to the emitted `club/<id>.json` as `answers`; sparring shows the one it needs
   on "End of your prep", with a dashed purple arrow, labelled as the engine's
   choice and not the course's.
@@ -80,18 +99,35 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   `nm`), so Recall, a sideline and a game report say which variation they are in.
   Re-run only to take a newer dataset.
 
+- **`book.py <id>`** (net, seconds). The moves the build would mark `?!` that are main
+  lines (10%+ of the master games at a position with 200+ of them), into
+  `src/content/book/<id>.json`; the build drops their inaccuracy mark in that course
+  only. A trap course has none (its bait is found by its mark), and a move the course
+  itself authors as an inaccuracy or a blunder is never book. A book move that loses
+  outright keeps its blunder mark. Generated after the evals, by generate.py.
+
 `sidelines.py`, `exits.py` and `trap-scan.py` share `.engine/sideline-cache.json`
 (same depth, keyed by position), so a position one of them searched costs the
-others nothing.
+others nothing. Their searches stop at depth 20 or 60 million nodes (about 40 s;
+`SEARCH_NODES`), whichever comes first: a position five pawns up once took half an hour,
+and its band does not change past depth 14. A search stopped short is cached under its
+own key with the depth it reached, never as a depth-20 answer. Given `--lock` (generate.py
+passes the box's), `sidelines.py`, `exits.py`, `trap-scan.py` and `position-evals.py` take
+the engine lock only for a search the cache cannot answer, and the first three let go of it
+before any Lichess request and, in the trap scan, every 100 moves.
 
 **`generate.py <id>`** runs every generator in order (sidelines, club counts, evals,
-verdicts, exits, the cloud cross-check), each only when something it reads changed, as
-one background job with one log (`--background`, `--status`). **`crosscheck.py <id>`**
-is its last step: every move the course shows whose band (blunder, inaccuracy, fine)
-differs between the shipped depth-20 scores and a Lichess cloud analysis of depth 30+
-is searched again at depth 28, and the rows where that agrees with the cloud are the
-claims to re-read. It never edits a generated file: the shipped numbers stay at one
-depth. **`move-verdicts.py`** screens every legal move at depth 10 and searches again
+book moves, verdicts, exits, the cloud cross-check, the trap scan), each only when
+something it reads changed, as one background job with one log (`--background`,
+`--status`); a step that runs past a new course's measured time says so in the log.
+**`crosscheck.py <id>`**: every move the course shows whose band (blunder, inaccuracy,
+fine) differs between the shipped depth-20 scores and a Lichess cloud analysis of depth
+30+ is searched again at depth 28, and the rows where that agrees with the cloud and moves
+the cost 20cp or more are the claims to re-read (`CONFIRMED`; a smaller move is an `EDGE`
+flip). It waits out the cloud's pauses until the waits add up to 20 minutes (`--budget`)
+before counting what is left as unchecked, and generate's log then ends `crosscheck
+incomplete: N unchecked`. It never edits a generated file: the shipped numbers stay at
+one target depth, 20. **`move-verdicts.py`** screens every legal move at depth 10 and searches again
 at 16 only the moves within five pawns of the best, so every band the trainer shows is
 settled at full depth; `--compare N` checks that against N fully searched positions.
 
@@ -134,7 +170,16 @@ they finished, the replies in order of popularity and the best-known games there
 ```bash
 .claude/skills/opening-research/scripts/explorer.py "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5"
 .claude/skills/opening-research/scripts/explorer.py --file positions.txt --top 8
+.claude/skills/opening-research/scripts/explorer.py --club "d4 d5 Nc3 Nf6 Bf4"          # club replies too
+.claude/skills/opening-research/scripts/explorer.py --line "e4 c6 d4 d5 e5 Bf5" --course carokann
+.claude/skills/opening-research/scripts/explorer.py --follow 10 "e4 c6 d4 d5 e5"         # the masters' main line
 ```
+
+`--line` is the line card: a row per ply with the club's and the masters' share of the
+move played, each side's most played move when it is another, and the shipped eval after
+it with its mark band. It is the check for "is this the move the masters play, and what
+does the engine make of it" that four sessions each wrote a one-off script for. A record
+needs 50 master games; under that the script says so and prints none.
 
 Use it *before* writing a line, to pick the main line from what was played rather
 than from what you remember, and again for each branch, so a `line` continuation
@@ -167,10 +212,12 @@ reached in master play; trap lines ship without a `record` as a rule.
 
 ## 2. Author
 
-Copy the shape of `src/content/openings/italian.py` for a White repertoire and
-`src/content/openings/french.py` for a Black one — both carry the full set, and
-the second one shows what the inversion below actually looks like on the page.
-`README.md` ("The optional keys") is the reference for what each key does.
+Copy the shape of `src/content/openings/jobava.py` for a White repertoire and
+`src/content/openings/carokann.py` for a Black one: both shipped through this skill,
+carry the full set, and pass `tests/prose.json` (the older `italian.py` and `french.py`
+are unported and full of em dashes). The second one shows what the inversion below
+actually looks like on the page. The keys each part of a module may carry, and which are
+required, are the sets in `tests/test_content.py`.
 
 - **Write like a coach, not a chatbot.** No em dashes, no "the honest
   evaluation", no "it is worth noting", no "not just X but Y", nothing from the
@@ -263,16 +310,18 @@ flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .venv/bin/p
 ```
 
 It walks every position the opening reaches — lines, deep dive, the continuation
-of every deviation, and the games — and searches each at one depth with MultiPV
-at one. Twenty minutes or so for the Ruy Lopez's 841 positions, cached by position
+of every deviation, and the games — and searches each to depth 20 with MultiPV
+at one, stopping at 60 million nodes (`--nodes`). A score stopped short carries the
+depth it reached (`"d"`), and the build and `check.py` count them. Twenty minutes or so for the Ruy Lopez's 841 positions, cached by position
 under `.engine/eval-cache.json`.
 
 - **Re-run it whenever the content moves.** The file is generated *from* the
   lines, so adding a deviation or changing a move leaves the bar blank on the
   plies you touched. The build warns and names the first one; the tests fail on
   it. This is the step that is easy to forget and invisible on the page.
-- **One depth for every opening.** The build refuses two files that disagree,
-  because the bar exists so two positions can be compared.
+- **One target depth for every opening.** The build refuses two files that disagree,
+  because the bar exists so two positions can be compared. The node cap leaves a few
+  lopsided positions short of it, marked `"d"`; `--nodes 0` searches them in full.
 - Adding a second opening is cheap — the cache is shared and keyed by position,
   so anything the two have in common is already searched.
 - Nothing checks that a score is *true*, which is the usual rule here: never
@@ -298,9 +347,10 @@ THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .
 .venv/bin/python3 .claude/skills/opening-research/scripts/verify-notes.py ruylopez
 
 # every move NAMED IN PROSE: is it legal in the position the prose puts it in?
-# --counts also dumps, for any sentence making a countable claim: pawns by wing,
-# pieces, the material balance, which files are open, and who actually attacks
-# every square the sentence names. No engine needed; run it early and often.
+# --check asserts what the board, the shipped evals and the record can settle and
+# prints only the failures; --counts dumps, for any sentence making a countable
+# claim, the counts to compare by eye. No engine needed; run both early and often.
+.venv/bin/python3 .claude/skills/opening-research/scripts/verify-prose.py ruylopez --check
 .venv/bin/python3 .claude/skills/opening-research/scripts/verify-prose.py ruylopez --counts
 
 # exploring before you write: candidate replies to a position, ranked
@@ -312,8 +362,8 @@ THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .
 THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .venv/bin/python3 .claude/skills/opening-research/scripts/scan.py --file positions.txt
 ```
 
-A full opening takes 20–40 minutes to verify, and each script reads the module
-**once, at start-up**. `verify-branches.py` prints the file's mtime when it starts
+`verify-branches.py` on the Caro-Kann (86 deviations) took
+5.5 minutes at 2 threads on Dec 9, and each script reads the module **once, at start-up**. `verify-branches.py` prints the file's mtime when it starts
 and warns at the end if you edited it meanwhile, but the rows themselves still
 describe the old text — re-run the sets you changed. Set `THREADS=2` when someone
 else is on the box, and both scripts flush as they go, so silence means slow, not
@@ -338,12 +388,15 @@ build now rejects that in content (`san_overclaim`), but `scan.py` is where you
 would otherwise base a whole branch on the wrong number.
 
 **Calibrating severity** on `cost` — how much the deviation gives away compared
-to the position it was played from, already sign-flipped for whoever moved:
+to the position it was played from, already sign-flipped for whoever moved. The bands
+are `src/engine/marks.py`'s (`INACCURACY` 50, `BLUNDER` 300, and no inaccuracy once the
+mover is already `DECIDED` 250cp behind): that file is the definition, and the move marks,
+the wrong-move verdicts and the cross-check all read it.
 
 | Cost | Severity | What the text should say |
 | --- | --- | --- |
-| under ~50cp | `playable` | what changes, and what each side gets |
-| ~50–300cp | `inaccuracy` | the specific thing it costs |
+| under 50cp | `playable` | what changes, and what each side gets |
+| 50–300cp | `inaccuracy` | the specific thing it costs |
 | 300cp+, or forced material | `blunder` | the refutation, in the `line` |
 
 `verify-branches.py` flags a row only when no reading of the eval supports it:
@@ -353,6 +406,7 @@ to the position it was played from, already sign-flipped for whoever moved:
 | `?` | the severity does not fit `cost` |
 | `!` | called a `blunder`, and its own `line` does not end 150cp in the punisher's favour |
 | `~` | the `line` hands back 75cp+ of what the deviation conceded — **at any severity** |
+| `≈` | the label passes the wide bands but sits 15cp+ past marks.py's band, so the move mark the learner sees disagrees with the text |
 | `x` | the move does not play from that position |
 
 `~` is the one that earns its keep. Most bad lines found in practice were labelled
@@ -367,7 +421,10 @@ usually the move your `line` should have started with, so you rarely need a seco
 
 Band edges are editorial, not arithmetic. A named theoretical defence that
 concedes 60cp is still `playable`; a 40cp move that drops a pawn by force is
-still a `blunder`. Write what is true, then make the label match the text.
+still a `blunder`. Write what is true, then make the label match the text. A `≈`
+row is where that judgement shows: the learner sees marks.py's mark beside your
+label, so either the words explain the difference or the label moves (#70's review
+found 3...e6 said to "throw the opening away" at 23 to 31cp).
 
 **The sentence that goes wrong most often is "the bishop on g2 fires down the long
 diagonal".** It is wrong because a piece is standing in the way, and the piece is
@@ -510,11 +567,12 @@ a collection, so it can grow variations the way `friedliver.py` has.
 The box is shared (4 cores, about 5 GB free), and four engine-heavy agents at once
 rebooted it once.
 
-- **One engine job at a time on the whole box.** Wrap every Stockfish run (and
-  `build.py --emit`, `npm ci`, `next build`) in
+- **One engine job at a time on the whole box.** Wrap every Stockfish run in
   `flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 ...`; the
-  lock queues you behind other agents rather than beside them. Lichess requests
-  need no lock: `_lichess.py` queues them box-wide, one at a time.
+  lock queues you behind other agents rather than beside them. The Node builds and
+  Playwright take `.build.lock` instead, and `build.py --emit`, the tests and `tsc`
+  take none: the table is in `CLAUDE.md` (Locks). Lichess requests need no lock:
+  `_lichess.py` queues them box-wide, one at a time.
 - Always under the lock, with 2 threads at most (`THREADS=2`, `--threads 2`,
   `--workers 2`); 1 when the box is busy.
   If several agents run at once, cap the hash too:
@@ -552,13 +610,12 @@ itself. Pushing to `main` is the deploy.
 
 ## Scope of a single pass
 
-An opening at Italian depth is roughly: 20–30 branch positions, 70–90 deviations,
-a plan card per line, one or two model games, `drill: True` everywhere. All
-thirteen openings are now at that depth — 345 branch positions and 1185
-deviations between them, none above 32 positions and none below 23. That spread
-is the evidence for the budget: the openings with the most theory in the world
-(the Sicilian, the Nimzo, the Catalan) landed in the same range as the Scotch,
-because what limits a page is what a reader will click through, not what exists.
+The budget (chapters, deviations, model games) is the one in new-course's size budget
+table, and nowhere else. The evidence behind its deviation count: the thirteen
+original openings landed at 20 to 32 branch positions each, the openings with the most
+theory in the world (the Sicilian, the Nimzo, the Catalan) in the same range as the
+Scotch, because what limits a page is what a reader will click through, not what exists;
+the Jobava and the Caro-Kann shipped 86 deviations each.
 
 Treat those as a **budget and count as you go**. It is not a floor to beat: past
 about 30 positions the page asks the reader to click through deviations nobody
@@ -566,6 +623,5 @@ plays, and every extra entry is another claim to verify at 20 seconds a position
 A draft that comes in at 30/112 is not more thorough, it is a deletion pass you
 have not done yet.
 
-The verification runs take 15–20 minutes each — start them in the background and
-write the next section while they run, remembering that the module was read when
-the run started.
+Start the verification runs in the background and write the next section while they
+run, remembering that the module was read when the run started.

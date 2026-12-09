@@ -32,6 +32,38 @@ function keysOf(moves: string[]) {
 const words = (s: string) => s.split(' ');
 const b2 = (rest: string) => words(`d4 d5 Bf4 c5 e3 Qb6 Nc3 ${rest}`);
 
+/* Every trap's bait and the answer that punishes it, pinned. The bait is read off the course's own
+   marks (baitOf), so an eval rerun or a change to marks.py or book.py can move it, and with it every
+   learner's trap album: such a change has to fail here and be decided, not slip through. */
+const BAITS: Record<string, [string, string]> = {
+  scholarsmate: ['3...Nf6', '4.Qxf7#'],
+  friedliver: ['5...Nxd5', '6.Nxf7'],
+  londonb2: ['4...Qxb2', '5.Nxd5'],
+  londonh5hunt: ['3.e3', '3...e5'],
+  portuguesepin: ['5.c4', '5...e6'],
+  timmanknight: ['6...Nd5', '7.Qb3'],
+  legalsmate: ['5...Bh5', '6.Nxe5'],
+  blackburneshilling: ['4.Nxe5', '4...Qg5'],
+  siberiantrap: ['9.h3', '9...Nd4'],
+  magnussmith: ['8...dxe5', '9.Bxf7+'],
+  englundtrap: ['6.Bc3', '6...Bb4'],
+  elephanttrap: ['6.Nxd5', '6...Nxd5'],
+  noahsark: ['8.Qxd4', '8...c5'],
+  fishingpole: ['6.hxg4', '6...hxg4'],
+  jobavafork: ['6...Ne4', '7.Qxd5'],
+  jobavaqa5: ['7.Bb5', '7...Qa5+'],
+  carokannf7: ['5...Nf6', '6.Nxf7'],
+  carokannh4: ['4...e6', '5.g4'],
+};
+
+test('every trap course keeps the bait and the punishment it was pinned to', () => {
+  assert.deepEqual(new Set(traps.map((t) => t.id)), new Set(Object.keys(BAITS)), 'a trap course was added or removed: pin its bait here');
+  for (const trap of traps) {
+    const bait = baitOf(trap);
+    assert.deepEqual([bait?.num, bait?.punish?.num], BAITS[trap.id], `${trap.id}'s bait moved`);
+  }
+});
+
 test('every shipped trap course has a bait: a move by the side it is set against, off a line taught from the setter’s chair', () => {
   assert.ok(traps.length >= 10);
   for (const trap of traps) {

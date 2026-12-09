@@ -236,7 +236,7 @@ OPENING = {
                     'Keep the queen on d3 and the knight on d2. Between them they cover f1, f3 and e4, which are the three squares the attack needs, and any piece you move off that duty has to be replaced by another.',
                     'Bxd5 is available all game. Trading the light-squared bishop for the knight costs you the bishop pair and gives Black doubled pawns after ...cxd5. It is worth it exactly when the knight is the piece holding the attack together.',
                 ],
-                "endgame": 'There is no famous Marshall endgame, and that is the point: reaching one means you have already won the argument, and the extra pawn is a central one. Look at the bar above and note what it is really saying: from this position Black scores better than White. The pawn only counts once the attack is gone.',
+                "endgame": 'There is no famous Marshall endgame, and that is the point: reaching one means you have already won the argument, and the extra pawn is a central one. Look at the bar above and note what it is really saying: White, the side that takes the pawn, wins 35% of these master games and Black 33%. The pawn only counts once the attack is gone.',
             },
             "notes": {
                 6: "The Morphy Defence.",
