@@ -426,6 +426,14 @@ OPENING = {
     # fourth moves as deviations, which is exactly what a learner needs to see.
     "branches": {
 
+        # ── ply 3 · after 1...e5 ─────────────────────────────────────────────────
+        "e4 e5": [
+            {"san": "Nc3", "severity": "playable", "tier": "Plans",
+             "name": "Vienna Game",
+             "why": "The queen's knight first, so the f-pawn stays free for f2–f4. After 2...Nf6 3.Nf3 Nc6 it is a Four Knights again, but the Vienna course meets 2...Nf6 with the gambit 3.f4 instead.",
+             "see": "vienna"},
+        ],
+
         # ── ply 5 · after 2...Nc6 — before the Four Knights exists ──────────────
         "e4 e5 Nf3 Nc6": [
             {"san": "Bc4", "severity": "playable", "tier": "Foundation",
