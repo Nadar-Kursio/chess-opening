@@ -779,8 +779,8 @@ OPENING = {
         # ── ply 8 · after 4.Nxe5 ────────────────────────────────────────────────
         "e4 e5 Nf3 Nc6 Nc3 Nf6 Nxe5": [
             {"san": "Bc5", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Declining, and it hands you exactly what you wanted without the sacrifice: 5.Nxc6 dxc6 6.d3 and you are a pawn up with a normal position. If Black is going to refuse a piece, take the pawn and be grateful.",
-             "line": "Nxc6 dxc6 d3 O-O Be2"},
+             "why": "Declining, and it hands you exactly what you wanted without the sacrifice: 5.Nxc6 dxc6 and you are a pawn up. Play 6.h3 before anything else: the natural 6.d3? Ng4 hits f2 with knight and bishop and gives the pawn back with interest. If Black is going to refuse a piece, take the pawn and be grateful.",
+             "line": "Nxc6 dxc6 h3 Be6 d3"},
             {"san": "Nxe4", "severity": "inaccuracy", "tier": "Mastery",
              "why": "Counter-grabbing instead of accepting. 5.Nxc6! dxc6 6.Nxe4 and the smoke clears with an extra pawn for you and no gambit needed at all.",
              "line": "Nxc6 dxc6 Nxe4 Qd4 Qe2"},

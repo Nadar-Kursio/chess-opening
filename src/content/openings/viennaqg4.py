@@ -22,7 +22,7 @@ OPENING = {
         ],
         "traps": [
             "The rook: 4...Qf6 5.Nd5 Qxf2+ 6.Kd1 d6 7.Qxg7 Be6 8.Qxh8. Then 8...Bg4+ 9.Ne2 is the only block: 9.Be2?? Qf1 is mate.",
-            "The knight that comes too late: 6...Nf6 7.Qxg7 and the rook on h8 is lost as well.",
+            "The knight that comes too late: 6...Nf6 7.Qxg7 Rg8 8.Nxf6+, and after 8...Qxf6 9.Qxf6 White is a queen up.",
             "The queen trade that loses c7: 5...Qg6 6.Qxg6 hxg6 7.Nxc7+ and 8.Nxa8.",
             "Mate on f7: 4...Nf6 5.Qxg7 Rg8 6.Qxf7#.",
         ],
@@ -67,16 +67,16 @@ OPENING = {
         {
             "name": "6...Nf6: the knight that comes too late",
             "slug": "nf6",
-            "note": "Black develops the knight with an attack on your queen and on the knight on d5. It is a move too slow: 7.Qxg7 and the rook on h8 is trapped behind its own pieces.",
-            "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 Nf6 Qxg7 Nxd5 exd5",
+            "note": "Black develops the knight with an attack on your queen and on the knight on d5. It is a move too slow: 7.Qxg7 hits the rook, and when it steps to g8, 8.Nxf6+ is check, and after 8...Qxf6 9.Qxf6 you are a whole queen up.",
+            "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 Nf6 Qxg7 Rg8 Nxf6+ Qxf6 Qxf6",
             "tier": "Foundation",
             "drill": True,
             "plan": {
                 "tier": "Foundation",
-                "point": "The knight on c6 is attacked by your pawn on d5, and the rook on h8 by your queen. Black cannot save both. The engine has White more than five pawns better.",
+                "point": "You are a whole queen up. Black's queen and the knight on f6 are gone, you gave the knight from d5 for them, and the pawns are level: Black took f2, you took g7. Trade everything you can.",
                 "next": [
-                    "Take whichever Black leaves: dxc6 or Qxh8+.",
-                    "Then Nh3 hits the queen on f2 and covers your king.",
+                    "Nf3 and d3, and the king steps to e2 or e1 once the bishops are out.",
+                    "Trade rooks on the g-file when Black offers: a queen up, every trade brings the end nearer.",
                 ],
             },
             "notes": {
@@ -93,8 +93,10 @@ OPENING = {
                 11: "The king steps aside.",
                 12: "One club player in seven develops the knight and attacks your queen. It has no time.",
                 13: "Take the pawn. The rook on h8 is attacked, and the knight on f6 too.",
-                14: "Four club players in ten take your knight.",
-                15: "Recapture with the pawn, and now the knight on c6 is attacked as well.",
+                14: "Almost half of club players save the rook with 7...Rg8, hitting your queen.",
+                15: "Check, and the knight takes on f6 with the queen still attacking it from g7.",
+                16: "The queen recaptures, the most natural move and the worst.",
+                17: "Take the queen. Nothing on Black's side can take back on f6.",
             },
         },
         {
@@ -224,6 +226,11 @@ OPENING = {
             {"san": "Bb6", "severity": "blunder", "tier": "Foundation",
              "why": "One club player in eight covers c7 with the bishop and leaves g7. 7.Qxg7 and the rook on h8 is next.",
              "line": "Qxg7"},
+        ],
+        "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 Nf6 Qxg7": [
+            {"san": "Nxd5", "severity": "blunder", "tier": "Foundation",
+             "why": "Four club players in ten take your knight first. 8.exd5 and the knight on c6 is attacked by the pawn while the rook on h8 is attacked by the queen; Black cannot save both.",
+             "line": "exd5 Rf8 dxc6"},
         ],
         "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6": [
             {"san": "Nh3", "severity": "blunder", "tier": "Foundation",
