@@ -20,13 +20,20 @@ From the starting position, the --start moves are played as given (1.d4 for a d-
                        will look like this".
   the learner's move   one move, the first that applies: the course's own (when the module
                        exists), the next --system move (the opening's signature moves, within the
-                       learner's first --by moves, unless the cloud says it costs an inaccuracy),
-                       the masters' most played move (10+ games), the cloud's best.
+                       learner's first --by moves, unless the cloud says it costs an inaccuracy:
+                       50cp or more below the cloud's eval of the position, marks.py's band; it
+                       is then listed under CHOICES and the walk takes the masters' move), the
+                       masters' most played move (10+ games), the cloud's best.
+
+When the signature move suits some of the opponent's replies and not others, scan.py the
+candidates at the move where it is first played, then set --by so the walk stops forcing it
+past that move (the Vienna course: --system Nc3 f4 --by 3).
 
 It stops after the opponent's --moves th move. Positions are merged by EPD, so a transposition
 adds its reach to the position it reaches.
 
-WHAT IT PRINTS (and writes to .engine/dossier/<id>.json and .txt)
+WHAT IT PRINTS (and writes to .engine/dossier/<id>.json and .txt; --name changes the file name,
+and generate.py writes <id>.course.txt so the research dossier is never overwritten)
 
   the map         every opponent position with --show %+ reach: what club players choose there,
                   how they score from the learner's chair, the master record, the cloud's eval
@@ -115,6 +122,10 @@ class Walk:
                 if here is not None and cost is not None and here - cost >= INACCURACY:
                     node["flags"].append(f"system move {san} costs {(here - cost) / 100:.1f} (cloud)")
                     break
+                # The cloud's margin for every system move it lets through: a 40cp one is
+                # under the bar and still worth a scan.py at depth 20 before the course plays it.
+                margin = f"{(here - cost) / 100:.2f}" if here is not None and cost is not None else "?"
+                node["flags"].append(f"system move {board.san(move)}: {margin} below the cloud's best")
                 return board.san(move), "system"
         _, _, line = node["cloud"]
         if node["masters"] is None and not line:
@@ -287,7 +298,7 @@ def report(walk, args, out):
         record = walk.masters.record(epd, node["ply"])
         games = node["masters"]["games"][:3]
         say(f"  {100 * node['reach']:5.1f}%  {numbered(node['path'])}")
-        say(f"          record {json.dumps(record) if record else 'none (engine-only: no master games)'}")
+        say(f"          record {json.dumps(record) if record else 'none (fewer than 50 master games: engine-only)'}")
         for g in games:
             say(f"          game {g['id']}  {g['white']} - {g['black']}, {g['year']} ({g['result']})")
     say()
@@ -331,7 +342,7 @@ def main():
     ap.add_argument("opening", nargs="?")
     ap.add_argument("--side", choices=("white", "black"), help="the course's chair (default: the module's, else white)")
     ap.add_argument("--start", nargs="*", default=None, help="moves from the start played as given (default: the "
-                    "first move every chapter shares)")
+                    "moves every chapter shares)")
     ap.add_argument("--system", nargs="*", default=[], help="the learner's signature moves, played when legal")
     ap.add_argument("--by", type=int, default=4, help="--system moves are played within the learner's first N moves")
     ap.add_argument("--moves", type=int, default=8, help="walk to the opponent's Nth move")
@@ -342,6 +353,7 @@ def main():
     ap.add_argument("--since", help="first month of club games, YYYY-MM (default: the latest whole month)")
     ap.add_argument("--until", help="last month of club games, YYYY-MM")
     ap.add_argument("--pgn", metavar="ID", help="print one master game's PGN and stop")
+    ap.add_argument("--name", help="file name under .engine/dossier/ (default: the course id)")
     args = ap.parse_args()
 
     if args.pgn:
@@ -354,11 +366,16 @@ def main():
     side_name = args.side or (course.op["orientation"] if course else "white")
     side = chess.WHITE if side_name == "white" else chess.BLACK
     if args.start is None:
+        # Every move the chapters share, as coverage.py plays them: a Vienna course walked from
+        # 1.e4 alone spends its requests on the Sicilian and reads every reach against 1.e4 games.
+        args.start = []
         if course:
-            firsts = {line["moves"].split()[0] for line in course.op["lines"]}
-            args.start = [firsts.pop()] if len(firsts) == 1 else []
-        else:
-            args.start = []
+            lines = [line["moves"].split() for line in course.op["lines"]
+                     if line.get("side", course.op["orientation"]) == course.op["orientation"]]
+            for i in range(min(map(len, lines)) if lines else 0):
+                if len({line[i] for line in lines}) > 1:
+                    break
+                args.start.append(lines[0][i])
 
     started = time.time()
     walk = Walk(args, side, course)
@@ -369,14 +386,15 @@ def main():
 
     folder = os.path.join(ROOT, ".engine", "dossier")
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, f"{args.opening}.txt"), "w", encoding="utf-8") as f:
+    name = args.name or args.opening
+    with open(os.path.join(folder, f"{name}.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
-    with open(os.path.join(folder, f"{args.opening}.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(folder, f"{name}.json"), "w", encoding="utf-8") as f:
         json.dump({"opening": args.opening, "side": side_name, "start": args.start, "system": args.system,
                    "club": walk.club.source, "masters": walk.masters.source,
                    "positions": {epd: {**n, "cloud": dict(zip(("cp", "depth", "pv"), n["cloud"]))}
                                  for epd, n in walk.nodes.items()}}, f, indent=1)
-    print(f"wrote .engine/dossier/{args.opening}.txt and .json", file=sys.stderr)
+    print(f"wrote .engine/dossier/{name}.txt and .json", file=sys.stderr)
 
 
 if __name__ == "__main__":

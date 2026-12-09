@@ -1,0 +1,30 @@
+{
+  "elephanttrap": [
+    {"where": "line 0 plan next 2", "claim": "...Nbd7", "why": "a remark about the Queen's Gambit Declined in general, not a move from this position"}
+  ],
+  "fishingpole": [
+    {"where": "line 0 note 14", "claim": "the queen on h2", "why": "the queen after the threatened ...Qxh2, named just before"}
+  ],
+  "london": [
+    {"where": "line 0 plan next 1", "claim": "Qh3", "why": "the queen's route through g3, which the sentence spells out"}
+  ],
+  "londonb2": [
+    {"where": "line 0 plan next 1", "claim": "...Qb6", "why": "refers back to Black's ...Qb6, earlier in the line"}
+  ],
+  "londonh5hunt": [
+    {"where": "deep plan next 1", "claim": "a piece up", "why": "a remark about endgames in general"}
+  ],
+  "queensgambit": [
+    {"where": "branch Qc2→Nh5", "claim": "the king on g8", "why": "the same move one move later, after castling, as the sentence says"}
+  ],
+  "ruylopez": [
+    {"where": "line 0 plan next 2", "claim": "Rc1", "why": "after 12.Nbd2 and the bishop's development: a plan, not a sequence"},
+    {"where": "line 0 plan next 2", "claim": "Nf1", "why": "after 12.Nbd2: a plan, not a sequence"},
+    {"where": "line 2 plan next 2", "claim": "Rad1", "why": "after the first plan item's 11.Bg5 or 11.Bf4 clears c1"}
+  ],
+  "scholarsmate": [
+    {"where": "line 0 note 5", "claim": "the queen on f7", "why": "f7 is the target the bishop joins the queen against"},
+    {"where": "line 0 plan next 0", "claim": "Qd1", "why": "a route via h3 and Be3, as the sentence says"},
+    {"where": "line 3 plan next 0", "claim": "...Rf8", "why": "once the f8-bishop is out, as the sentence says"}
+  ]
+}

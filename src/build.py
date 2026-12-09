@@ -249,7 +249,7 @@ def build_branches(op_id, where, board, entries, ply, errors, notes, evals):
             errors.append(f"{where} branch '{san}': {e}")
             continue
 
-        plies, sacs, num = [], [], ply
+        plies, sacs, books, num = [], [], [], ply
         for i, step in enumerate([san] + br.get("line", "").split()):
             try:
                 played = work.parse_san(step)
@@ -262,6 +262,7 @@ def build_branches(op_id, where, board, entries, ply, errors, notes, evals):
             mover = "w" if work.turn == chess.WHITE else "b"
             arrows, tactics = move_data(work, played)
             sacs.append(sacrifice(work, played))
+            books.append(evals is not None and evals.book(work, step))
             work.push(played)
             plies.append({
                 "san": step, "fen": board_array(work),
@@ -279,7 +280,7 @@ def build_branches(op_id, where, board, entries, ply, errors, notes, evals):
             evals.attach(op_id, work, plies[-1], f"{where} branch '{san}' / {step}")
             num += 1
 
-        classify(plies, sacs, before=evals.context(op_id, board))
+        classify(plies, sacs, before=evals.context(op_id, board), book=books)
         record = {"san": san, "sev": br["severity"], "why": br["why"], "plies": plies}
         for key in ("tier", "name", "see"):
             if br.get(key):
@@ -312,6 +313,18 @@ class EvalIndex:
         self.generated = None
         self.used = set()
         self.missing = []
+        # Book moves (book.py): moves masters play, whose inaccuracy mark marks.classify drops.
+        # Keyed by position like the scores, so a book move is book in every course that plays it.
+        self.books = set()
+        folder = os.path.join(os.path.dirname(EVALS), "book")
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                try:
+                    data = json.load(f)
+                except ValueError as e:
+                    errors.append(f"book/{name}: {e}")
+                    continue
+            self.books.update((epd, san) for epd, moves in data["positions"].items() for san in moves)
         for name in sorted(os.listdir(EVALS)) if os.path.isdir(EVALS) else []:
             if not name.endswith(".json"):
                 continue
@@ -364,6 +377,10 @@ class EvalIndex:
         ply["ev"] = score["v"]
         if score.get("n") is not None:
             ply["mate"] = score["n"]
+
+    def book(self, board, san):
+        """Whether `san` from `board` is a book move, by book.py's files."""
+        return (board.epd(), san) in self.books
 
     def context(self, op_id, board):
         """This position's score as a bare pseudo-ply, or None.
@@ -549,7 +566,7 @@ def build_line(op_id, index, line, errors, branches=None, notes=None, evals=None
         "san": "", "fen": board_array(board), "from": None, "to": None,
         "note": OPENING_NOTE, "num": "", "turn": "w",
     }]
-    sacs = [False]
+    sacs, books = [False], [False]
     where = f"{op_id} / line {index} '{line['name']}'"
     if evals is not None:
         evals.attach(op_id, board, plies[0], f"{where} / the starting position")
@@ -575,6 +592,7 @@ def build_line(op_id, index, line, errors, branches=None, notes=None, evals=None
         mover = "w" if board.turn == chess.WHITE else "b"
         arrows, tactics = move_data(board, move)   # board is the position BEFORE the move
         sacs.append(sacrifice(board, move))
+        books.append(evals is not None and evals.book(board, san))
         board.push(move)
 
         ply = i + 1
@@ -595,7 +613,7 @@ def build_line(op_id, index, line, errors, branches=None, notes=None, evals=None
             evals.attach(op_id, board, plies[-1], f"{where} / ply {ply} {san}")
 
     plies[-1]["legal"] = packed_legal(board)
-    classify(plies, sacs)
+    classify(plies, sacs, book=books)
 
     if line.get("record"):
         errors.extend(record_errors(f"{op_id} / line {index} '{line['name']}'",
@@ -966,6 +984,36 @@ def course_gaps(op):
     return out
 
 
+def marked_learner_moves(op, lines):
+    """A chapter move of the learner's that the eval bar marks an inaccuracy or a blunder.
+
+    Learn draws the mark on the board beside the note telling the learner to play the move, so the
+    note has to say why (the move order it buys, the trap it sets), or the chapter plays another
+    move. Book moves carry no inaccuracy mark (book.py), so what is left here is a real choice. A
+    trap course is left out: its bait (2.Qh5, the Englund's 1...e5) is dubious on purpose and its
+    notes say so."""
+    out = []
+    for line in lines if op.get("section") != "traps" else []:
+        side = (line.get("side") or op["orientation"])[0]
+        for ply in line["plies"][1:]:
+            if ply["turn"] == side and ply.get("mark") in ("inaccuracy", "blunder"):
+                out.append(f"{op['id']}: chapter '{line.get('slug') or line['name']}' marks the learner's "
+                           f"{ply['num']} {'?!' if ply['mark'] == 'inaccuracy' else '??'}: say in its note why "
+                           f"the course plays it, or play another move")
+    if op.get("section") == "traps":
+        learner = chess.WHITE if op["orientation"] == "white" else chess.BLACK
+        asks = 0
+        for prefix in op.get("branches") or {}:
+            board = chess.Board()
+            for san in prefix.split():
+                board.push_san(san)
+            asks += board.turn != learner
+        if not asks:
+            out.append(f"{op['id']}: a trap course with no opponent deviation, so its quiz only asks the "
+                       f"moves Learn already taught: add the replies that dodge the trap")
+    return out
+
+
 def build_openings(games, evals):
     errors = []
     warnings = []
@@ -989,6 +1037,8 @@ def build_openings(games, evals):
         club = build_club(record, errors, warnings)
         if club:
             record["club"] = club
+        if op["id"] in PORTED:
+            warnings.extend(marked_learner_moves(op, record["lines"]))
         errors.extend(branches.unused(op["id"]))
         warnings.extend(branches.dead(op["id"]))
         # After the lines, because a deviation's positions are only built when a
@@ -1041,7 +1091,7 @@ def build_game(op_id, index, game, errors, evals):
         "san": "", "fen": board_array(board), "from": None, "to": None,
         "note": game.get("note", ""), "num": "", "turn": "w",
     }]
-    sacs = [False]
+    sacs, books = [False], [False]
     where = f"{op_id} / game '{game['id']}'"
     evals.attach(op_id, board, plies[0], f"{where} / the starting position", game["id"])
     for i, san in enumerate(game["moves"].split()):
@@ -1058,6 +1108,7 @@ def build_game(op_id, index, game, errors, evals):
         plies[i]["legal"] = packed_legal(board)
         mover = "w" if board.turn == chess.WHITE else "b"
         sacs.append(sacrifice(board, move))
+        books.append(evals.book(board, san))
         board.push(move)
         ply = i + 1
         plies.append({
@@ -1069,7 +1120,7 @@ def build_game(op_id, index, game, errors, evals):
             "turn": mover, "check": board.is_check(),
         })
         evals.attach(op_id, board, plies[-1], f"{where} / ply {ply} {san}", game["id"])
-    classify(plies, sacs)
+    classify(plies, sacs, book=books)
     record = {k: game[k] for k in ("id", "name", "tier", "note") if k in game}
     record["op"] = op_id
     record["plies"] = plies

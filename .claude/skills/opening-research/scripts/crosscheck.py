@@ -15,14 +15,19 @@ numbers: blunder (300+), inaccuracy (50+, while the position is not already deci
 marks.py's bands. Where both positions have a cloud analysis of --min-depth or more and the bands
 differ, both positions are searched again here at --deep. The deeper local search settles it:
 
-  confirmed    it agrees with the cloud. Depth 20 is wrong about this move, and whatever the
-               course says about it (a severity, a mark, a sentence in a note) needs a look.
+  confirmed    it agrees with the cloud, and its cost differs from depth 20's by --margin
+               (20cp) or more. Depth 20 is wrong about this move, and whatever the course says
+               about it (a severity, a mark, a sentence in a note) needs a look.
+  edge         it agrees with the cloud's band, but the cost moved less than --margin: a move
+               sitting on a band edge (9.Qd3 at 48 against 62). Listed, nothing to do.
   holds        it agrees with depth 20. The cloud entry was shallow or stale.
 
-The cloud is asked without waiting: when Lichess asks for a pause, the moves it would have
-checked are counted as unchecked, the report says so, and a later run fills them in (nothing
-unchecked is cached). The deep searches take the engine lock (--lock) only while they run, so
-the box's engine is never held while Lichess is the bottleneck.
+The cloud is asked patiently for --budget minutes (each 429 waits the minute Lichess asks for),
+then without waiting: the moves it would still have checked are counted as unchecked, the report
+says how many, and a later run fills them in (nothing unchecked is cached). generate.py ends its
+log `done (crosscheck incomplete: N unchecked)` then, and the PR says N. The deep searches take
+the engine lock (--lock) only while they run, so the box's engine is never held while Lichess is
+the bottleneck.
 
 Nothing here edits a generated file: the shipped scores stay at one depth. A confirmed row is
 fixed in the content (a different move in the line, a softer sentence, a severity from
@@ -99,6 +104,10 @@ def main():
     ap.add_argument("--limit", type=int, default=80, help="at most this many disputes searched deeply")
     ap.add_argument("--cache", default=os.path.join(ROOT, ".engine", "eval-cache.json"))
     ap.add_argument("--lock", help="a lock file to hold while the engine runs (generate.py passes the box's)")
+    ap.add_argument("--budget", type=float, default=20, help="minutes to wait out the cloud's pauses before "
+                    "skipping what is left")
+    ap.add_argument("--margin", type=int, default=20, help="centipawns a deep cost must move from depth 20's "
+                    "to confirm a dispute")
     args = ap.parse_args()
 
     op = opening(args.opening)
@@ -107,7 +116,7 @@ def main():
         raise SystemExit(f"no src/content/evals/{args.opening}.json: run position-evals.py first")
     scores = {epd: s["v"] for epd, s in evals["scores"].items()}
     shown = moves_shown(op)
-    cloud = Cloud(patient=False)
+    cloud = Cloud(patient=False, budget=args.budget * 60)
     started = time.time()
 
     seen, disputes = set(), []
@@ -168,11 +177,18 @@ def main():
 
     lines = [f"{op['name']} ({args.opening}): {checked} moves checked against Lichess cloud analyses of depth "
              f"{args.min_depth}+, {len(disputes)} in another band, {len(searched)} searched at depth {args.deep}", ""]
-    confirmed = [d for d in searched if d["deep"][2] == d["cloud"][2]]
+    def cost(a, b, before):
+        return (a - b) if before.turn == chess.WHITE else (b - a)
+
+    agree = [d for d in searched if d["deep"][2] == d["cloud"][2]]
+    confirmed = [d for d in agree if abs(cost(*d["deep"][:2], d["before"]) - cost(*d["d20"][:2], d["before"]))
+                 >= args.margin]
+    edge = [d for d in agree if d not in confirmed]
     holds = [d for d in searched if d["deep"][2] == d["d20"][2]]
-    other = [d for d in searched if d not in confirmed and d not in holds]
+    other = [d for d in searched if d not in agree and d not in holds]
     for title, rows in (("CONFIRMED: depth 20 is wrong about these moves; check what the course says", confirmed),
                         ("UNSETTLED: the deeper search agrees with neither", other),
+                        (f"EDGE: the band flips but the cost moves under {args.margin}cp; nothing to do", edge),
                         ("HOLDS: depth 20 stands", holds)):
         lines.append(f"{title} ({len(rows)})")
         for d in rows:
@@ -184,8 +200,8 @@ def main():
                          f"  depth {args.deep} {da:+5} -> {db:+5} {dband}")
         lines.append("")
     if cloud.skipped:
-        lines.append(f"{cloud.skipped} positions were not checked: Lichess's cloud asked for a pause. "
-                     f"Run crosscheck.py again later to check them.")
+        lines.append(f"{cloud.skipped} positions were not checked: Lichess's cloud kept asking for a pause "
+                     f"past the {args.budget:g}-minute budget. Run crosscheck.py again later to check them.")
     if len(disputes) > len(searched):
         lines.append(f"{len(disputes) - len(searched)} more disputes not searched (--limit {args.limit}); "
                      f"chapters and deviations were searched first")

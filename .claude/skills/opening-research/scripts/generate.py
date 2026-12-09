@@ -8,22 +8,29 @@
 A course's generated files depend on each other, and the order is the one the skill used to
 list by hand: sidelines (they add positions) before the club counts of those positions, both
 before the eval bar, the verdicts and the exits that read them, and the cloud cross-check last.
-A trap course (section "traps") has no club data or sidelines: it needs the evals and the
-cross-check only.
+A trap course (section "traps") has no club data or sidelines: it needs the evals, the book
+moves and the cross-check only.
 
 The dossier goes first, without the lock, because the explorer is slow (roughly 20 to 30
 requests a minute) and sidelines.py asks it about every position it judges: walked first,
 those answers are cached, and the engine steps never hold the box's lock while waiting on
 Lichess.
 
-  step        writes                                  needs        lock
-  dossier     .engine/dossier/<id>.txt                net          no
-  sidelines   src/content/sidelines/<id>.json         engine, net  yes
-  club        src/content/club/<id>.json              net          no
-  evals       src/content/evals/<id>.json             engine       yes
-  verdicts    src/content/verdicts/<id>.json          engine       yes
-  exits       src/content/exits/<id>.json             engine       yes
-  crosscheck  .engine/crosscheck/<id>.txt (a report)  engine, net  its own, for the engine part
+  step        writes                                  needs        lock                          expect
+  dossier     .engine/dossier/<id>.course.txt         net          no                            30 min
+  sidelines   src/content/sidelines/<id>.json         engine, net  yes                           60
+  club        src/content/club/<id>.json              net          no                            20
+  evals       src/content/evals/<id>.json             engine       yes                           60
+  book        src/content/book/<id>.json              net          no                            10
+  verdicts    src/content/verdicts/<id>.json          engine       yes                           60
+  exits       src/content/exits/<id>.json             engine       yes                           150
+  crosscheck  .engine/crosscheck/<id>.txt (a report)  engine, net  its own, for the engine part  30
+  trapscan    .engine/trapscan/<id>.txt (a report)    engine, net  its own, for the engine part  60
+
+The dossier step writes <id>.course.txt, beside the research dossier <id>.txt from step 1 of
+new-course, which it used to overwrite. The `expect` column is the first run of a new course,
+measured on the Jobava and Caro-Kann courses (a rerun after an edit is a fraction of it); a step
+still running past it says so in the log, once, so the PR can name the step that ran long.
 
 Each step is skipped when nothing it reads has changed since it last succeeded: the course's
 content (the OPENING data itself, so reformatting the module costs nothing), the generated files
@@ -45,6 +52,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -57,6 +65,8 @@ LOCK = os.path.join(os.path.dirname(ROOT) if os.path.basename(os.path.dirname(RO
                     else os.path.join(ROOT, ".worktrees"), ".heavy.lock")
 STATE = os.path.join(ROOT, ".engine", "generate")
 INCOMPLETE = 3      # crosscheck.py's "report written, some positions unchecked"
+EXPECTED = {"dossier": 30, "sidelines": 60, "club": 20, "evals": 60, "book": 10, "verdicts": 60, "exits": 150,
+            "crosscheck": 30, "trapscan": 60}
 
 
 def steps(op_id, args, trap):
@@ -65,21 +75,25 @@ def steps(op_id, args, trap):
     own = lambda folder: os.path.join("src", "content", folder, f"{op_id}.json")   # noqa: E731
     threads = str(args.threads)
     chain = [
-        ("dossier", "dossier.py", [op_id], [os.path.join(".engine", "dossier", f"{op_id}.txt")], [], False),
+        ("dossier", "dossier.py", [op_id, "--name", f"{op_id}.course"],
+         [os.path.join(".engine", "dossier", f"{op_id}.course.txt")], [], False),
         ("sidelines", "sidelines.py", [op_id, "--threads", threads, "--reach", str(args.reach),
                                        "--share", str(args.share), "--moves", str(args.moves)],
          [own("sidelines")], [], True),
         ("club", "club-moves.py", [op_id], [own("club")], [own("sidelines")], False),
         ("evals", "position-evals.py", [op_id, "--threads", threads] + (["--skip", args.skip] if args.skip else []),
          [own("evals")], [own("sidelines")], True),
+        ("book", "book.py", [op_id], [own("book")], [own("evals")], False),
         ("verdicts", "move-verdicts.py", [op_id, "--workers", threads], [own("verdicts")], [own("sidelines")], True),
         ("exits", "exits.py", [op_id, "--games", str(args.exit_games), "--threads", threads], [own("exits")],
          [own("sidelines"), own("club")], True),
         ("crosscheck", "crosscheck.py", [op_id, "--threads", threads, "--lock", LOCK],
          [os.path.join(".engine", "crosscheck", f"{op_id}.txt")], [own("evals"), own("sidelines")], False),
+        ("trapscan", "trap-scan.py", [op_id, "--threads", threads, "--lock", LOCK],
+         [os.path.join(".engine", "trapscan", f"{op_id}.txt")], [own("sidelines")], False),
     ]
     if trap:
-        chain = [s for s in chain if s[0] in ("evals", "crosscheck")]
+        chain = [s for s in chain if s[0] in ("evals", "book", "crosscheck")]
     return [(name, [py, os.path.join(HERE, script)] + argv, writes, reads, os.path.join(HERE, script), lock)
             for name, script, argv, writes, reads, lock in chain]
 
@@ -131,6 +145,17 @@ def save_state(op_id, state):
         json.dump(state, f, indent=1)
 
 
+def unchecked_count(op_id):
+    """How many positions crosscheck.py's last report says it could not check."""
+    path = os.path.join(ROOT, ".engine", "crosscheck", f"{op_id}.txt")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            found = re.search(r"^(\d+) positions were not checked", f.read(), re.M)
+        if found:
+            return int(found.group(1))
+    return "some"
+
+
 def log(text):
     print(f"{time.strftime('%H:%M:%S')} {text}", flush=True)
 
@@ -174,7 +199,8 @@ def main():
     only = set(args.only.split(",")) if args.only else None
     state = load_state(args.opening)
     started = time.time()
-    log(f"{args.opening}: {'trap course, evals and cross-check only' if trap else 'repertoire course'}, "
+    incomplete = ""
+    log(f"{args.opening}: {'trap course, evals, book and cross-check only' if trap else 'repertoire course'}, "
         f"{len(chain)} steps")
     for step in chain:
         name, argv, writes, _, _, locked = step
@@ -195,19 +221,28 @@ def main():
                 waited = time.time() - queued
             log(f"{name}: running" + (f" after {waited / 60:.1f} min in the queue" if locked else ""))
             began = time.time()
-            result = subprocess.run(["nice", "-n", "10" if locked else "5"] + argv, cwd=ROOT)
-        if name == "crosscheck" and result.returncode == INCOMPLETE:
-            log(f"{name}: incomplete, the cloud asked for a pause; the next run checks the rest")
+            child = subprocess.Popen(["nice", "-n", "10" if locked else "5"] + argv, cwd=ROOT)
+            try:
+                returncode = child.wait(timeout=EXPECTED[name] * 60)
+            except subprocess.TimeoutExpired:
+                log(f"{name}: still running after {EXPECTED[name]} min, longer than a new course's first run; "
+                    f"say so in the PR")
+                returncode = child.wait()
+        if name == "crosscheck" and returncode == INCOMPLETE:
+            unchecked = unchecked_count(args.opening)
+            log(f"{name}: incomplete, {unchecked} positions unchecked while the cloud kept asking for a pause; "
+                f"the next run checks the rest")
+            incomplete = f" (crosscheck incomplete: {unchecked} unchecked)"
             continue
-        if result.returncode:
-            log(f"failed: {name} exited {result.returncode} after {int(time.time() - began)} s")
-            sys.exit(result.returncode)
+        if returncode:
+            log(f"failed: {name} exited {returncode} after {int(time.time() - began)} s")
+            sys.exit(returncode)
         # Fingerprinted after the run: a step's own output may be an input of a later one.
         state[name] = fingerprint(content, step)
         save_state(args.opening, state)
         log(f"{name}: done in {(time.time() - began) / 60:.1f} min of work")
     if not args.status:
-        log(f"done: {args.opening} in {(time.time() - started) / 60:.1f} min")
+        log(f"done: {args.opening} in {(time.time() - started) / 60:.1f} min{incomplete}")
 
 
 if __name__ == "__main__":

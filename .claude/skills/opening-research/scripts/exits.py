@@ -16,6 +16,12 @@ Writes src/content/exits/<opening>.json, keyed by the position after the leaving
 Searches share .engine/sideline-cache.json with sidelines.py (same position, same depth), so a
 sideline's exit already searched there costs nothing. Generated: never edit it. Re-run after
 sidelines.py and club-moves.py whenever a course with club data changes.
+
+The most-reached exits are searched first, and the file is rewritten every --every answers with
+what is done so far beside the previous file's answers for the rest, so a run stopped after an
+hour has already put its answers where the sparring game meets them most. Every search is in the
+cache the moment it finishes: run it again and it resumes where it stopped. A run that changes no
+answer leaves the file as it was, `generated` date and all.
 """
 import argparse
 import json
@@ -84,11 +90,31 @@ def leaving_positions(tree, counts, min_games, depth_of):
     return out
 
 
+def write(out, engine, source, games, answers):
+    """Write the exits file; False, touching nothing, when it would say what it already says."""
+    if os.path.exists(out):
+        with open(out, encoding="utf-8") as f:
+            old = json.load(f)
+        if (old.get("positions"), old.get("engine"), old.get("source"), old.get("games")) == \
+                (answers, engine, source, games):
+            return False
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    body = ",\n".join(f"    {json.dumps(epd)}: {json.dumps(answers[epd], separators=(',', ':'), ensure_ascii=False)}"
+                      for epd in sorted(answers))
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(f'{{\n  "engine": {json.dumps(engine)},\n  "depth": {SEARCH},\n'
+                f'  "generated": "{time.strftime("%Y-%m-%d", time.gmtime())}",\n'
+                f'  "source": {json.dumps(source)},\n  "games": {games},\n'
+                f'  "positions": {{\n{body}\n  }}\n}}\n')
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("openings", nargs="+")
     ap.add_argument("--games", type=int, default=10, help="club games a leaving move needs to be answered")
     ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--every", type=int, default=100, help="rewrite the file after this many answers")
     args = ap.parse_args()
 
     search = Search(args.threads)
@@ -101,7 +127,11 @@ def main():
             tree = Tree(op)
             counts, source = club_counts(op_id, "spar")
             todo = leaving_positions(tree, counts, args.games, plies(op, tree))
-            print(f"{op_id}: {len(todo)} positions after a club move that leaves the course", flush=True)
+            done = sum(1 for epd in todo if f"{epd}|{SEARCH}|" in search.cache)
+            print(f"{op_id}: {len(todo)} positions after a club move that leaves the course"
+                  + (f", {done} already searched" if done else ""), flush=True)
+            out = os.path.join(ROOT, "src", "content", "exits", f"{op_id}.json")
+            previous = (generated("exits", op_id) or {}).get("positions", {})
             started = time.time()
             answers = {}
             for i, (epd, (games, ply)) in enumerate(sorted(todo.items(), key=lambda kv: -kv[1][0]), 1):
@@ -117,16 +147,12 @@ def main():
                 if i % 25 == 0 or i == len(todo):
                     left = (len(todo) - i) * (time.time() - started) / i
                     print(f"  {i}/{len(todo)}  {int(left // 60)} min left", flush=True)
-            out = os.path.join(ROOT, "src", "content", "exits", f"{op_id}.json")
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            body = ",\n".join(f"    {json.dumps(epd)}: {json.dumps(answers[epd], separators=(',', ':'), ensure_ascii=False)}"
-                              for epd in sorted(answers))
-            with open(out, "w", encoding="utf-8") as f:
-                f.write(f'{{\n  "engine": {json.dumps(search.name)},\n  "depth": {SEARCH},\n'
-                        f'  "generated": "{time.strftime("%Y-%m-%d", time.gmtime())}",\n'
-                        f'  "source": {json.dumps(source)},\n  "games": {args.games},\n'
-                        f'  "positions": {{\n{body}\n  }}\n}}\n')
-            print(f"wrote {os.path.relpath(out, ROOT)}: {len(answers)} answers", flush=True)
+                if i % args.every == 0 and i < len(todo):
+                    write(out, search.name, source, args.games, {**previous, **answers})
+            if write(out, search.name, source, args.games, answers):
+                print(f"wrote {os.path.relpath(out, ROOT)}: {len(answers)} answers", flush=True)
+            else:
+                print(f"{os.path.relpath(out, ROOT)} unchanged: {len(answers)} answers", flush=True)
     finally:
         search.quit()
 

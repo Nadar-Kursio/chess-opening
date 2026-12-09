@@ -42,6 +42,8 @@ MOVES = 40
 MAX_PAUSE = 4.0
 CALM = 50
 REST = 300
+# A win bar over fewer master games than this is noise: the dossier once offered 1-game bars.
+RECORD_FLOOR = 50
 _pace = {}
 
 
@@ -227,11 +229,11 @@ class Masters:
         return self.store[epd]
 
     def record(self, epd, at):
-        """The `record` a line ships for the position at ply `at`, or None with no master games."""
+        """The `record` a line ships for the position at ply `at`, or None under RECORD_FLOOR games."""
         row = self.lookup(epd)
         counts = [row["white"], row["draws"], row["black"]]
         total = sum(counts)
-        if not total:
+        if total < RECORD_FLOOR:
             return None
         white, draw, black = whole_percentages(counts)
         return {"at": at, "games": total, "white": white, "draw": draw, "black": black}
@@ -256,12 +258,16 @@ class Cloud:
     """Lichess's shared analyses: centipawns from White's side, and the depth behind them.
 
     A miss is cached too, so the same unknown position isn't asked about on every run. An
-    impatient Cloud answers None while Lichess has asked it to rest, and caches nothing then."""
+    impatient Cloud answers None while Lichess has asked it to rest, and caches nothing then.
+    `budget` (seconds) makes it patient for that long: each 429 waits the minute Lichess asks
+    for and tries again, and only once the budget is spent does it rest and skip. A cross-check
+    that gave up on the first 429 left 2,507 Jobava positions unchecked."""
 
-    def __init__(self, patient=True):
+    def __init__(self, patient=True, budget=None):
         self.store = _Store("cloud")
         self.asked = 0
         self.patient = patient
+        self.deadline = time.time() + budget if budget else 0
         self.resting = 0
         self.skipped = 0
 
@@ -276,7 +282,17 @@ class Cloud:
                 self.skipped += 1
                 return None
             try:
-                reply = _get(CLOUD, {"fen": _fen(epd), "multiPv": 1}, patient=self.patient)
+                while True:
+                    try:
+                        reply = _get(CLOUD, {"fen": _fen(epd), "multiPv": 1}, patient=self.patient)
+                        break
+                    except Busy:
+                        if time.time() + 60 > self.deadline:
+                            raise
+                        print("  the cloud asked for a pause: waiting 60 s "
+                              f"({int((self.deadline - time.time()) // 60)} min of patience left)",
+                              file=sys.stderr, flush=True)
+                        time.sleep(60)
             except Busy:
                 self.skipped += 1
                 self.resting = time.time() + REST

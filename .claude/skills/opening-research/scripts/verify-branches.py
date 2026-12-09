@@ -36,6 +36,7 @@ import sys
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import chess                                                                   # noqa: E402
 from _engine import ROOT, board_after, open_engine, opening, score, source_of   # noqa: E402
+from engine.marks import BLUNDER, DECIDED, INACCURACY                          # noqa: E402
 
 BANDS = {
     "playable":   (-10000, 150),
@@ -52,6 +53,10 @@ DECISIVE = 400
 # How much of what the deviation conceded a written line may hand back before the
 # line is the problem. Wide enough to absorb depth noise between two positions.
 GAVE_BACK = 75
+# How far past marks.py's band edge an authored severity may sit before '≈' says so.
+# The move marks and the trainer's verdicts use marks.py's bands, so a 'playable' at
+# 66cp shows the learner an inaccuracy mark beside text calling the move fine.
+EDGE = 15
 
 
 def fingerprint(name):
@@ -70,7 +75,27 @@ def fingerprint(name):
     return hashlib.sha256(repr(shape).encode()).hexdigest()
 
 
-def flag(severity, cost, punished, kept):
+def marks_band(cost, before):
+    """marks.py's verdict on a move costing `cost`, from a position its player scores `before`."""
+    if cost >= BLUNDER:
+        return "blunder"
+    if cost >= INACCURACY and before > -DECIDED:
+        return "inaccuracy"
+    return "playable"
+
+
+def off_band(severity, cost, before):
+    """How far past marks.py's nearest band edge the authored severity sits, or 0."""
+    band = marks_band(cost, before)
+    if band == severity or before <= -DECIDED:
+        return 0
+    edges = {("playable", "inaccuracy"): cost - INACCURACY, ("inaccuracy", "playable"): INACCURACY - cost,
+             ("inaccuracy", "blunder"): cost - BLUNDER, ("blunder", "inaccuracy"): BLUNDER - cost,
+             ("playable", "blunder"): cost - INACCURACY, ("blunder", "playable"): BLUNDER - cost}
+    return edges.get((severity, band), 0)
+
+
+def flag(severity, cost, punished, kept, before=0):
     """One character per row, worst first.
 
     '?' the severity does not fit the eval.
@@ -79,6 +104,9 @@ def flag(severity, cost, punished, kept):
         of the bad lines found in practice were labelled `playable` or
         `inaccuracy` and answered with a move that returned the whole edge, which
         '!' cannot see because it only looks at blunders.
+    '≈' the label survives the wide bands but sits more than EDGE past marks.py's
+        band, so the move mark the learner sees disagrees with the text: soften or
+        sharpen the words, or say in them why the label stands.
     """
     lo, hi = BANDS[severity]
     if not lo <= cost <= hi and not (severity == "blunder" and punished >= DECISIVE):
@@ -87,6 +115,8 @@ def flag(severity, cost, punished, kept):
         return "!"
     if kept < -GAVE_BACK:
         return "~"
+    if off_band(severity, cost, before) > EDGE:
+        return "≈"
     return " "
 
 
@@ -138,7 +168,7 @@ def main():
                 sign = 1 if base.turn == chess.BLACK else -1
                 cost = sign * (after - here)
                 kept = sign * (end - after)
-                mark = flag(br["severity"], cost, sign * end, kept)
+                mark = flag(br["severity"], cost, sign * end, kept, -sign * here)
                 flags += mark != " "
                 print(f"  {mark} {br['san']:8s} {br['severity']:10s} after {after:+5d} "
                       f"(cost {cost:+5d}) end {end:+5d} (kept {kept:+5d})", flush=True)
@@ -153,6 +183,7 @@ def main():
           f"\n                        ! = it is called a blunder and the line does not punish it."
           f"\n                        ~ = the line hands back {GAVE_BACK}cp+ of what the deviation conceded."
           f"\n                        x = the move does not play from that position."
+          f"\n                        ≈ = the label is {EDGE}cp+ past the move-mark band (marks.py) the learner sees."
           f"\n\n'best' is the engine's reply to the deviation — write your line from that."
           f"\n'then' is what follows the end of the line you wrote.")
     if os.path.getmtime(src) != read_at:

@@ -41,7 +41,7 @@ OPENING = {
             "record": {"at": 6, "games": 1446, "white": 26, "draw": 50, "black": 24},
             "plan": {
                 "tier": "Structure",
-                "point": "Both sides have doubled pawns and they mean very different things. Yours, on f2 and f4, cost you nothing yet: the one on f4 holds e5, where the knight sits on a square only ...f6 could ever challenge. Black's, on a7 and a6, are stuck on the edge. Your two knights face a knight and a light-squared bishop that is boxed in by its own pawns on a6 and e6. The engine has White about half a pawn better, and the masters' results say not to count on it: in the archive's 165 games after 3...e6, Black has scored a little better than White.",
+                "point": "Both sides have doubled pawns and they mean very different things. Yours, on f2 and f4, cost you nothing yet: the one on f4 holds e5, where the knight sits on a square only ...f6 could ever challenge. Black's, on a7 and a6, are stuck on the edge. Your two knights face a knight and a light-squared bishop that is boxed in by its own pawns on a6 and e6. The engine has White about half a pawn better, and the masters' results are closer than that: in 1,446 master games after 3...e6, White won 26% and Black 24%, and half were drawn.",
                 "next": [
                     "Castle long. Your pawns on the kingside have moved, the queenside ones have not, and the rook goes straight to d1 behind the d4-pawn.",
                     "If Black plays ...cxd4, take back with the queen rather than the rook: on d4 she is centralised and looks at a7.",
@@ -297,11 +297,11 @@ OPENING = {
                 6: "The King's Indian bishop on the long diagonal, eight club players in ten.",
                 7: "Take the centre. With no black pawn on d5, nothing stops e4, and the engine rates it more than half a pawn better than the quiet 4.e3.",
                 8: "Black stakes a claim to e5, the usual King's Indian move.",
-                9: "The queen joins the bishop on the c1–h6 diagonal. Bh6 next would trade off the g7-bishop, the best defender Black's king will have.",
+                9: "The queen joins the bishop on the c1–h6 diagonal. Bh6 next would trade off the g7-bishop, the best defender Black's king will have. Not 5.e5, which more than a quarter of club players push here: 5...Nh5 hits the bishop, and after 6.Bd2 dxe5 7.dxe5 Bxe5 the pawn is gone. The engine rates 5.e5 more than a pawn worse than 5.Qd2.",
                 10: "Castling into it. It is the club's most common move here and it is not the engine's choice: Black's king goes to the side your pieces are already aiming at.",
                 11: "Castle long. The king is safe behind three unmoved pawns, the rook arrives on d1 behind the d-pawn, and both g- and h-pawns are free to advance.",
                 12: "Black prepares ...e5.",
-                13: "Push before Black does. The knight on f6 is attacked, and its best retreat square, d7, is taken by the other knight.",
+                13: "Push before Black does. The knight on f6 is attacked, and its best retreat square, d7, is taken by the other knight. Not the slow 7.f3, the choice of almost a quarter of club players: 7...c5 8.Be3 b5 starts Black's attack on your king first, and the engine rates it about three quarters of a pawn worse than 7.e5.",
                 14: "Black takes, the most common reply.",
                 15: "Recapture, and the knight on f6 is attacked again.",
                 16: "The knight goes to the edge and hits your bishop on f4.",
@@ -920,7 +920,7 @@ OPENING = {
                 "ready": "You meet the Anti-Jobava 3...a6 with a plan rather than a shrug.",
             },
         ],
-        "study": "Baadur Jobava has almost two hundred games with this system in the pgnmentor archive, and Arjun Erigaisi and Magnus Carlsen play it often. Their games are the best way to learn the middlegames.",
+        "study": "Baadur Jobava has more than two hundred games with this system in the pgnmentor archive, and Arjun Erigaisi and Magnus Carlsen play it often. Their games are the best way to learn the middlegames.",
         "next": "The London course shows the other way to play the same bishop: knight to d2, pawn to c3, and a slower game.",
     },
 }

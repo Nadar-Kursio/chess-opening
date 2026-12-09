@@ -116,7 +116,7 @@ OPENING = {
     "deep": {
         "name": "Deep dive: Capablanca's continuation",
         "slug": "noahs-ark-deep",
-        "note": "Steiner–Capablanca, Budapest 1929, from the moment the ark closed: White gives the bishop for two pawns, and Black develops and castles a piece up.",
+        "note": "Steiner–Capablanca, Budapest 1929, from the moment the ark closed: White gives the bishop for two pawns, and Black develops and castles with the extra piece.",
         "moves": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4 Bxc4 bxc4 Qxc4 Nf6 Nc3 Be7 O-O O-O",
         "tier": "Structure",
         "plan": {

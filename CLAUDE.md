@@ -27,6 +27,20 @@ npm test          # jsdom smoke driving the exported pages in web/out/
 
 System `python3` has no `python-chess`; use the venv.
 
+## Locks
+
+The box (4 cores, about 5 GB free) is shared by every agent, so heavy work queues on a lock
+in `/home/ec2-user/chess-opening/.worktrees/`. Two locks, so a Node build never waits an
+hour behind an engine job:
+
+| Lock | Takes it | Command |
+| --- | --- | --- |
+| `.heavy.lock` | every Stockfish run: `scan.py`, `verify-branches.py`, `trap-scan.py`, the engine steps of `generate.py` (it takes the lock itself), `position-evals.py`, `exits.py` | `flock .../.heavy.lock nice -n 10 <cmd>`, 2 threads at most |
+| `.build.lock` | `npm ci`, `npm run content`, `next build`, the web build (`npm run build` in `web/`), Playwright | `flock .../.build.lock <cmd>`, one Chromium at a time |
+| none | `build.py --emit`, `unittest`, `npm test`, `tsc`, the no-engine skill scripts (`check.py`, `coverage.py`, `overlap.py`, `verify-prose.py`, `verify-notes.py`, `learner-mistakes.py`, `explorer.py`, `dossier.py`) | as is |
+
+Lichess requests need no lock of yours: `_lichess.py` queues them box-wide.
+
 ## Rules
 
 - Generated, never edited, never committed: `web/content/`, `web/out/`.

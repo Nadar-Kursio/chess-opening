@@ -195,6 +195,22 @@ class TestEmit(unittest.TestCase):
         self.assertEqual(marks.get("6.Nxf7"), "brilliant")
         self.assertEqual(marks.get("5...Bxf2+"), "brilliant")
 
+    def test_book_moves_carry_no_inaccuracy_mark(self):
+        """1...d5 costs Black about half a pawn at depth 20 and masters have
+        played it in some 25,000 games: a book move (book.py), so the
+        Scandinavian's first move must not open every chapter with a `?!`."""
+        op = self.files["openings/scandinavian.json"]
+        firsts = {line["plies"][2].get("mark") for line in op["lines"]
+                  if line["plies"][2]["san"] == "d5"}
+        self.assertEqual(firsts, {None})
+
+    def test_a_book_move_keeps_a_blunder_mark(self):
+        from engine.marks import classify
+        plies = [{"ev": 0, "turn": "w"}, {"ev": 400, "turn": "b"}, {"ev": 340, "turn": "w"}]
+        classify(plies, [False] * 3, book=[False, True, True])
+        self.assertEqual(plies[1]["mark"], "blunder")
+        self.assertNotIn("mark", plies[2])
+
     def test_structures_only_point_back_at_ported_openings(self):
         for s in self.files["structures.json"]:
             self.assertEqual(len(s["board"]), 64, s["id"])

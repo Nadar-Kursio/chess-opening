@@ -3,12 +3,21 @@
 
     nice -n 10 .venv/bin/python3 .claude/skills/opening-research/scripts/trap-scan.py london --lock .../.heavy.lock
 
+generate.py runs it as its last step, once the sidelines, the club counts and the exits exist (it
+needs the course's deviations, and most of its searches are already in the shared cache by then).
+
 A trap worth a course is a natural move club players really make that the engine says loses
 heavily. This finds them in the games, not in a book: every position a club game reaches while
 the learner plays the course (and one reply past it), within the first --moves moves and with at
 least --min-games club games, has every move chosen by --share % of players (or --games games)
-scored. A move that costs its player --drop centipawns or more and leaves them --lost or worse is
-a candidate, searched again at depth 20 to confirm.
+scored, if it could clear the trap-course bar at all: met in --bar % (0.05%) of the course's games,
+or chosen in --games (300) club games. That bar is the one a NEW trap must clear to earn a course,
+so a move below it is never scored (7,029 moves to score on the Caro-Kann became 2,891); --all
+scores every one. A move that costs its player --drop centipawns or more and leaves them --lost
+or worse is a candidate, searched again at depth 20 to confirm.
+
+A candidate whose punishment starts by taking a piece nothing defends is tagged `hanging`: that is
+a loose piece, not a trap, and a deviation answers it rather than a trap course.
 
 `to set` means the course's opponent makes the mistake and the learner punishes it; `to dodge`
 means club players on the learner's side make it, so the course should steer around it. Each
@@ -27,16 +36,18 @@ IT`, which is a bug in the course.
 
 Engine searches share .engine/sideline-cache.json with sidelines.py and exits.py. The list of
 known traps (from Wikipedia and Wikibooks) is still yours to make; this only adds the ones the
-games prove.
+games prove. The report is also written to .engine/trapscan/<id>.txt, which check.py reads.
 """
 import argparse
 import fcntl
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
 from _course import Tree, club_counts, every_opening, move_label, numbered, opening  # noqa: E402
+from _engine import ROOT                                # noqa: E402
 from sidelines import SEARCH, Search                    # noqa: E402
 
 SCREEN = 16
@@ -88,6 +99,14 @@ def trap_positions():
     return out
 
 
+def hanging(after, reply):
+    """Whether the punishing reply simply takes a piece (not a pawn) that nothing defends."""
+    if reply is None or not after.is_capture(reply) or after.is_en_passant(reply):
+        return False
+    victim = after.piece_at(reply.to_square)
+    return victim.piece_type != chess.PAWN and not after.attackers(victim.color, reply.to_square)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("opening")
@@ -95,6 +114,9 @@ def main():
     ap.add_argument("--min-games", type=int, default=200, help="club games a position needs to be scanned")
     ap.add_argument("--share", type=float, default=3, help="score moves chosen this often (%%)...")
     ap.add_argument("--games", type=int, default=300, help="...or in this many games")
+    ap.add_argument("--bar", type=float, default=0.05, help="score only moves met in this share (%%) of the "
+                    "course's games, or chosen in --games games: the bar a NEW trap must clear")
+    ap.add_argument("--all", action="store_true", help="score every move --share picks, whatever its reach")
     ap.add_argument("--drop", type=int, default=200, help="centipawns a move must cost its player")
     ap.add_argument("--lost", type=int, default=150, help="...leaving them at least this far behind")
     ap.add_argument("--threads", type=int, default=1)
@@ -107,17 +129,28 @@ def main():
     counts, source = club_counts(args.opening, "design")
     found = region(tree, counts, args.moves, args.min_games)
     traps = trap_positions()
-    jobs = []
+    jobs, below, out = [], 0, []
+
+    def say(text=""):
+        print(text, flush=True)
+        out.append(text)
+
     for epd, (reach, path) in found.items():
         club = counts.get(epd)
         total = sum(club.values()) if club else 0
         if total < args.min_games:
             continue
         for san, n in club.items():
-            if 100 * n / total >= args.share or n >= args.games:
-                jobs.append((epd, path, reach, san, n, total))
-    print(f"{op['name']}: {len(found)} positions in the first {args.moves} moves, "
-          f"{len(jobs)} club moves to score ({source})", flush=True)
+            if not (100 * n / total >= args.share or n >= args.games):
+                continue
+            if not args.all and 100 * reach * n / total < args.bar and n < args.games:
+                below += 1
+                continue
+            jobs.append((epd, path, reach, san, n, total))
+    started = time.time()
+    say(f"{op['name']}: {len(found)} positions in the first {args.moves} moves, "
+        f"{len(jobs)} club moves to score ({source})"
+        + (f"; {below} more below the trap-course bar left out (--all scores them)" if below else ""))
 
     lock = open(args.lock, "a") if args.lock else None
     if lock:
@@ -142,6 +175,7 @@ def main():
             else:
                 candidates.append({"epd": epd, "path": path, "reach": reach, "san": san, "n": n, "total": total,
                                    "best": best, "ev": ev, "drop": drop,
+                                   "hanging": hanging(after, pv[0] if pv else None),
                                    "punish": after.variation_san(pv[:5]),
                                    "reply": after.san(pv[0]) if pv else None,
                                    "after": after.epd(), "mover": board.turn})
@@ -153,13 +187,13 @@ def main():
             lock.close()
 
     learner = tree.side
-    print(f"\nCANDIDATES: club moves that cost {args.drop}cp+ (depth {SEARCH}), most often met first\n")
+    say(f"\nCANDIDATES: club moves that cost {args.drop}cp+ (depth {SEARCH}), most often met first\n")
     for c in sorted(candidates, key=lambda c: -c["reach"] * c["n"] / c["total"]):
         board = chess.Board(c["epd"] + " 0 1")
         board.fullmove_number = len(c["path"]) // 2 + 1
         role = "to set  " if c["mover"] != learner else "to dodge"
         covered = sorted(traps.get(c["after"], ()))
-        status = f"trap course {', '.join(covered)}" if covered else "NEW"
+        status = f"trap course {', '.join(covered)}" if covered else "hanging" if c["hanging"] else "NEW"
         if c["mover"] != learner:
             after = board.copy()
             after.push_san(c["san"])
@@ -177,21 +211,26 @@ def main():
                       f"the course plays {', '.join(move_label(board, m) for m in plays)}" if plays else
                       "the course never gets here")
         status += f"; {course}"
-        print(f"  {role} {move_label(board, c['san']):<10} {100 * c['n'] / c['total']:>5.1f}% of {c['total']:>6} games, "
-              f"met in {100 * c['reach'] * c['n'] / c['total']:.2f}% of course games  "
-              f"costs {c['drop'] / 100:.1f}  [{status}]")
-        print(f"           after {numbered(c['path']) or 'the start'}; punished by {c['punish']}")
+        say(f"  {role} {move_label(board, c['san']):<10} {100 * c['n'] / c['total']:>5.1f}% of {c['total']:>6} games, "
+            f"met in {100 * c['reach'] * c['n'] / c['total']:.2f}% of course games  "
+            f"costs {c['drop'] / 100:.1f}  [{status}]")
+        say(f"           after {numbered(c['path']) or 'the start'}; punished by {c['punish']}")
     if not candidates:
-        print("  none")
+        say("  none")
 
-    print("\nTRAP COURSES THIS COURSE REACHES (by position, deepest shared ply):")
+    say("\nTRAP COURSES THIS COURSE REACHES (by position, deepest shared ply):")
     reached = {}
     for epd in tree.moves:
         for trap in traps.get(epd, ()):
             reached[trap] = max(reached.get(trap, 0), len(tree.path.get(epd, [])))
     from build import TRAP_REACH
     for trap, depth in sorted(reached.items(), key=lambda kv: -kv[1]):
-        print(f"  {trap:<20} {depth} plies{'  (linked by the build)' if depth >= TRAP_REACH else ''}")
+        say(f"  {trap:<20} {depth} plies{'  (linked by the build)' if depth >= TRAP_REACH else ''}")
+    say(f"\n{int(time.time() - started) // 60} min")
+    folder = os.path.join(ROOT, ".engine", "trapscan")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, f"{args.opening}.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
 
 
 if __name__ == "__main__":

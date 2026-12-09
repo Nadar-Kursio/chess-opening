@@ -13,7 +13,13 @@ that position naming the other course's move, which Drill shows as "playable, bu
 plays X because...", marked `explained`), or when the shipped evals rate every move either course
 plays there within an inaccuracy (`both fine`: two sound choices, typical inside a generated
 sideline, which nobody edits). It is marked `unexplained` otherwise, and that is the thing to fix.
-In the first two moves it is just two openings parting, and marked so.
+In the first two moves it is just two openings parting: those rows are counted, and listed only
+with --all.
+
+A course taught from the other chair (a White repertoire and a Black defence that transpose into
+each other) is marked `other chair`. Nothing links those but a `see`, exactly as for two courses on
+the same side: the build adds no link of its own. Worth one when the shared position is past the
+first few moves, because the learner of one course meets the other's position at the board.
 
 The trap relation (which trap courses happen in this one) is the build's, not this script's:
 src/build.py relate_traps links them by position on every build.
@@ -109,7 +115,7 @@ def main():
     here = Taught(opening(args.opening))
     start = chess.Board().epd()
     print(f"{here.op['name']} ({args.opening}): {len(here.reached)} positions\n")
-    unexplained = 0
+    unexplained = parting = 0
     for other_id in every_opening():
         if other_id == args.opening:
             continue
@@ -121,6 +127,8 @@ def main():
         links = ("links: by the build" if there.op["section"] == "traps" else
                  f"links: {'->' if here.links_to(other_id) else '  '} {'<-' if there.links_to(args.opening) else '  '}    ")
         tag = "" if other_id in ported() else "  (not on the site)"
+        if there.op["section"] != "traps" and there.op["orientation"] != here.op["orientation"]:
+            tag += "  (other chair)"
         print(f"{other_id:<20} {there.op['section']:<9} {len(shared):>4} shared  {links}  deepest: "
               f"{numbered(here.reached[deepest])}{tag}")
         if args.all:
@@ -135,12 +143,16 @@ def main():
             verdict = ("explained" if explained else "openings part here" if len(path) < PARTING
                        else "both fine" if both_fine(epd, mine, theirs) else "unexplained")
             unexplained += verdict == "unexplained"
+            if verdict == "openings part here" and not args.all:
+                parting += 1
+                continue
             number = f"{len(path) // 2 + 1}.{'..' if len(path) % 2 else ''}"
             label = lambda moves: ", ".join(f"{number}{s}" for s in sorted(moves))
             print(f"    CONFLICT as {side} after {numbered(here.reached[epd]) or 'the start'}: this course plays "
                   f"{label(mine)} ({here.owner[(epd, side)]}), {other_id} plays {label(theirs)} "
                   f"({there.owner.get((epd, side), '')})  [{verdict}]")
-    print(f"\n{unexplained} unexplained conflict(s)")
+    print(f"\n{unexplained} unexplained conflict(s)"
+          + (f"; {parting} where the openings part in the first two moves (--all lists them)" if parting else ""))
 
 
 if __name__ == "__main__":
