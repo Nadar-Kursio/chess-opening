@@ -3,7 +3,7 @@
    fails on anything a learner would hit: a console error, a page that scrolls sideways, a chapter
    move the board does not take, a session that never ends.
 
-     node scripts/qa-course.mjs carokann --port 3073 --out /path/to/shots [--all-views] [--steps learn,drill]
+     node scripts/qa-course.mjs carokann --port 3073 --out /path/to/shots [--all-views] [--steps learn,drill] [--chapters a6,c5]
 
    A fresh account (signed up on the QA server) plays every chapter's Learn, Drill and Test and the
    Quiz, answering from the emitted course JSON in content/ (npm run content first): the moves are the
@@ -41,6 +41,7 @@ function args() {
     out: take('--out', path.join(process.cwd(), '..', '.qa', id)),
     steps: take('--steps', STEPS.join(',')).split(','),
     allViews: argv.includes('--all-views'),
+    chapters: take('--chapters', '').split(',').filter(Boolean),
   };
 }
 
@@ -77,7 +78,11 @@ function answers(op, only = null) {
     for (const br of set) {
       br.plies.forEach((p, i) => {
         const next = br.plies[i + 1];
-        if (next && next.turn === you && next.from) add(p.fen + toMove(p), next);
+        if (next && next.turn === you && next.from) {
+          add(p.fen + toMove(p), next);
+          // The quiz names the deviation it asks about ("Black played 4...Bf5"): its answer first.
+          if (i === 0) add(`${p.fen}${toMove(p)}:${p.num}`, next);
+        }
       });
     }
   }
@@ -158,12 +163,15 @@ async function main() {
     played.sessions++;
     let idle = 0;
     let wrong = 0;
+    let unknown = 0;
     for (let tick = 0; tick < 2000; tick++) {
       if (await v.page.locator('.session--ended').count()) return true;
       const again = v.page.locator('.session__foot button', { hasText: 'Try again' });
       if (await again.count()) {
         // Another chapter's move from the same position: the quiz wants this chapter's. Next one.
+        // Counted once per move played: the button lingers for a render after the click.
         if (last) tried.set(last, (tried.get(last) ?? 0) + 1);
+        last = null;
         if (++wrong > 20) {
           problems.push(`${v.tag} ${slug}/${step}: the session keeps grading the course's moves as wrong`);
           await shot(v, `${slug}-${step}-wrong`);
@@ -176,14 +184,20 @@ async function main() {
       const live = await v.page.locator('.board--live').count();
       if (live) {
         const key = await boardKey(v.page, side);
-        const moves = [...new Set([...(own.get(key) ?? []), ...(taught.get(key) ?? [])])];
+        const asked = step === 'quiz' ? (await v.page.locator('.session__foot').innerText().catch(() => '')).match(/played (\S+?)(?: instead|$|\s)/)?.[1] : null;
+        const moves = [...new Set([...(taught.get(`${key}:${asked}`) ?? []), ...(own.get(key) ?? []), ...(taught.get(key) ?? [])])];
         const move = moves[tried.get(key) ?? 0];
+        if (!move && ++unknown < 15) {
+          await sleep(300);         // a wrong try is taken back after its feedback, not at once
+          continue;
+        }
         if (!move) {
-          problems.push(`${v.tag} ${slug}/${step}: the board shows a position where no move the course teaches is accepted`);
+          problems.push(`${v.tag} ${slug}/${step}: no move the course teaches is accepted at ${key} (tried ${moves.join(', ') || 'none'})`);
           await shot(v, `${slug}-${step}-lost`);
           return false;
         }
         last = key;
+        unknown = 0;
         await click(v.page, move.slice(0, 2));
         await click(v.page, move.slice(2, 4));
         played.moves++;
@@ -208,7 +222,7 @@ async function main() {
     return false;
   }
 
-  const chapters = op.lines.filter((l) => l.slug);
+  const chapters = op.lines.filter((l) => l.slug && (!opts.chapters.length || opts.chapters.includes(l.slug)));
   const combos = [];
   for (const scheme of ['light', 'dark']) for (const [w, h] of VIEWS) combos.push([w, h, scheme]);
   for (const [w, h, scheme] of combos) {

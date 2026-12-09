@@ -351,8 +351,8 @@ THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .
 THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .venv/bin/python3 .claude/skills/opening-research/scripts/scan.py --file positions.txt
 ```
 
-`verify-branches.py` on a course at the budget (60 to 90 deviations) takes about 20
-minutes at 2 threads, and each script reads the module **once, at start-up**. `verify-branches.py` prints the file's mtime when it starts
+`verify-branches.py` on the Caro-Kann (86 deviations) took
+5.5 minutes at 2 threads on Dec 9, and each script reads the module **once, at start-up**. `verify-branches.py` prints the file's mtime when it starts
 and warns at the end if you edited it meanwhile, but the rows themselves still
 describe the old text — re-run the sets you changed. Set `THREADS=2` when someone
 else is on the box, and both scripts flush as they go, so silence means slow, not
