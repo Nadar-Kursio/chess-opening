@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { fmtDay } from '@/components/stats/Charts';
+import { fmtDay } from '@/lib/stats';
 import '@/app/stats.css';
 import '@/app/admin.css';
 

@@ -1,7 +1,7 @@
 import AdminNav from '@/components/admin/AdminNav';
 import { Columns } from '@/components/admin/Charts';
 import { AdminTable, QaToggle, Section, fmtDate, pct } from '@/components/admin/parts';
-import { Tile, fmtDay } from '@/components/stats/Charts';
+import { Tile } from '@/components/stats/Charts';
 import PageHead from '@/components/ui/PageHead';
 import { requireAdmin } from '@/lib/admin/access';
 import { activity, learners } from '@/lib/admin/data';
@@ -23,7 +23,7 @@ import {
   weeklySignups,
 } from '@/lib/admin/metrics';
 import { dayIn } from '@/lib/progress';
-import { shiftDay } from '@/lib/stats';
+import { fmtDay, shiftDay } from '@/lib/stats';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin', robots: { index: false } };

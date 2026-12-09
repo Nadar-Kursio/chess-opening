@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ACTIVITIES, rollingAccuracy, sumDays, type CalendarDay, type DayActivity, type DayRow } from '@/lib/stats';
+import { ACTIVITIES, fmtDay, rollingAccuracy, sumDays, type CalendarDay, type DayActivity, type DayRow } from '@/lib/stats';
 import { usePicked } from './DayPick';
 
 /* The stats page's charts. Thin marks on a recessive grid, one hue per chart, a tooltip on every
@@ -9,9 +9,6 @@ import { usePicked } from './DayPick';
    one exception to one hue: the daily columns stack the kinds of activity, keyed by a legend. */
 
 const RANGES = [30, 90] as const;
-
-export const fmtDay = (day: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
 
 /** Clean ticks from zero: 0, a round half and a round top that clears the largest value. */
 export function niceMax(value: number) {

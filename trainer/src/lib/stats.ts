@@ -13,6 +13,10 @@ export interface DayRow {
   missed: number;
 }
 
+/** A 'YYYY-MM-DD' day in words, read as that calendar day wherever the code runs. */
+export const fmtDay = (day: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
+
 export function shiftDay(day: string, by: number) {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + by);
