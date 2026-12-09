@@ -131,10 +131,12 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
     const engine = theirs?.engine;
     plies.push({ san: game.moves[depth], fen: p.fen, from: p.from, to: p.to, num: prep.num, turn: depth % 2 ? 'b' : 'w', check: p.check, ev: engine?.ev, mate: engine?.mate });
   }
+  const isMiss = prep.kind === 'you';
+  const exitKind = walk.outcome === 'you' ? prep.kind : walk.outcome;
   const arrows: BoardArrow[] = [];
   if (yours) {
-    if (yours.played.arrow) arrows.push({ ...yours.played.arrow, kind: 'bad' });
-    if (yours.course[0].arrow) arrows.push({ ...yours.course[0].arrow, kind: 'good' });
+    if (yours.played.arrow) arrows.push({ ...yours.played.arrow, kind: isMiss ? 'bad' : 'good' });
+    if (yours.course[0].arrow) arrows.push({ ...yours.course[0].arrow, kind: isMiss ? 'good' : 'hint' });
   } else if (theirs?.engine) {
     arrows.push({ from: theirs.engine.from, to: theirs.engine.to, kind: 'engine' });
   } else if (theirs?.answer?.arrow) {
@@ -142,7 +144,7 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
   }
   const met = walk.met;
   const sideline = met?.kind === 'sideline' ? op.sidelines?.items.find((s) => s.slug === met.slug) : undefined;
-  const canPractise = !!deviation?.learnedAt && isCard(op, deviation.key);
+  const canPractise = isMiss && !!deviation?.learnedAt && isCard(op, deviation.key);
   const cover = walk.cover ? getOpening(walk.cover) : null;
   const practiseLink = practice ? practiceHref(op.id, practice, !!learned.get(op.id)?.has(practice.slug)) : null;
   // Every score is White's, as on the eval bar; a Black player reading "+0.6" beside the course's move would take it as theirs.
@@ -177,15 +179,15 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
               ) : null}
             </div>
 
-            {prep.kind === 'you' && yours && deviation ? (
-              <section className="prep prep--you" aria-label="How your opening went">
-                <span className="prep__label">You left your prep</span>
+            {yours && deviation ? (
+              <section className={`prep prep--${prep.kind}`} aria-label="How your opening went">
+                <span className="prep__label">{isMiss ? 'You left your prep' : 'A good alternative'}</span>
                 <h2>
-                  You played <span className="move move--bad">{deviation.played.num}</span>
+                  You played <span className={`move${isMiss ? ' move--bad' : ''}`}>{deviation.played.num}</span>
                 </h2>
                 <p className="muted small">In book to move {prep.bookTo}.</p>
                 <ul className="prep-moves">
-                  <ScoredRow kind="bad" label="You played" move={yours.played} />
+                  <ScoredRow kind={isMiss ? 'bad' : 'good'} label="You played" move={yours.played} />
                   {yours.course.map((c, i) => (
                     <ScoredRow key={c.num} kind="good" label={i ? 'Or' : 'The course plays'} move={c} />
                   ))}
@@ -198,7 +200,9 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
                 ) : null}
                 {deviation.authored ? <p className="muted" dangerouslySetInnerHTML={{ __html: deviation.authored.why }} /> : null}
                 <p className="muted small">
-                  {forgot(deviation, game.playedAt)
+                  {!isMiss
+                    ? 'The engine rates your move as good as the course’s, so it stays out of your Recall deck.'
+                    : forgot(deviation, game.playedAt)
                     ? 'You had learned this move before the game. It’s in your Recall deck now.'
                     : deviation.learnedAt
                       ? 'You learned this move after the game.'
@@ -322,7 +326,7 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
                 {game.moves.map((san, i) => (
                   <li
                     key={i}
-                    className={`game-moves__move${i < depth ? ' game-moves__move--book' : ''}${i === depth && walk.played ? ` game-moves__move--exit game-moves__move--${walk.outcome}` : ''}`}
+                    className={`game-moves__move${i < depth ? ' game-moves__move--book' : ''}${i === depth && walk.played ? ` game-moves__move--exit game-moves__move--${exitKind}` : ''}`}
                   >
                     {i % 2 === 0 ? <span className="game-moves__num">{i / 2 + 1}.</span> : null}
                     {san}

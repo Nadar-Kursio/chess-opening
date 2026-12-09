@@ -2,7 +2,7 @@ import 'server-only';
 import { bringForward } from './cards';
 import { getCatalog, getOpening } from './content';
 import { query, transaction } from './db';
-import { SITE_NAME, buildReport, deviationOf, forgot, matchGame, type ImportedGame, type Learned, type Site } from './games';
+import { SITE_NAME, buildReport, deviationOf, forgot, isAlternative, matchGame, type ImportedGame, type Learned, type Site } from './games';
 import { replay } from './gamePositions';
 import { gameOrigins, type FromGame } from './gamePrep';
 import { IMPORT_GAMES, fromChesscom, fromLichess, type ChesscomGame, type LichessGame } from './gameSources';
@@ -290,7 +290,8 @@ export async function importGames(userId: string, site: Site, name: string, now 
     );
     const added = new Set(rows.map((r) => r.game_id));
 
-    // A move the learner had learned and then missed over the board is due in Recall today.
+    // A move the learner had learned and then got wrong over the board is due in Recall today.
+    // An alternative as good as the course's isn't a miss, so it stays on its schedule.
     const due = new Map<string, Set<string>>();
     for (const g of games) {
       if (!added.has(g.id)) continue;
@@ -298,7 +299,7 @@ export async function importGames(userId: string, site: Site, name: string, now 
       if (!walk || !studied.has(walk.openingId)) continue;
       const op = byId.get(walk.openingId)!;
       const d = deviationOf(op, walk, learned.get(op.id));
-      if (!d || !forgot(d, g.playedAt) || !isCard(op, d.key)) continue;
+      if (!d || isAlternative(d) || !forgot(d, g.playedAt) || !isCard(op, d.key)) continue;
       let keys = due.get(op.id);
       if (!keys) due.set(op.id, (keys = new Set()));
       keys.add(d.key);

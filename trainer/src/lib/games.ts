@@ -387,6 +387,13 @@ export function walkPlies(op: Opening, w: Walk): Ply[] {
 /** Whether the miss counts against the learner's memory: they had learned the move before this game. */
 export const forgot = (d: Deviation, playedAt: Date) => !!d.learnedAt && d.learnedAt <= playedAt;
 
+/**
+ * Whether the learner's move is as good as the course's: the shipped verdict puts it within half a
+ * pawn of the engine's best. An alternative isn't a leak and never goes to Recall. Without a verdict
+ * the engine hasn't vouched for the move, so it counts as a miss.
+ */
+export const isAlternative = (d: Deviation) => d.verdict?.sev === 'good';
+
 /* ---------- the report ---------- */
 
 export interface Tally {
@@ -455,9 +462,9 @@ export interface CourseReport {
   games: Matched[];
   /** Average plies in book. */
   depth: number;
-  /** Games where the learner played the course's move every time it had one. */
+  /** Games where the learner never left the course for a weaker move. */
   knew: Tally;
-  /** Games where the learner left the course. */
+  /** Games where the learner left the course for a weaker move. */
   left: Tally;
   forgotten: Forgotten[];
   departures: Departure[];
@@ -520,22 +527,22 @@ export function buildReport(
       groups.set(id, g);
     }
     g.games.push(m);
-    count(m.walk.outcome === 'you' ? g.left : g.knew, m.game.result);
+    const mistake = m.deviation && !isAlternative(m.deviation) ? m.deviation : null;
+    count(mistake ? g.left : g.knew, m.game.result);
 
-    if (m.deviation) {
-      const d = m.deviation;
-      let f = g.forgotten.find((x) => x.key === d.key);
+    if (mistake) {
+      let f = g.forgotten.find((x) => x.key === mistake.key);
       if (!f) {
-        f = { ...d, times: 0, instead: [], lastPlayed: m.game.playedAt, forgot: false, games: [] };
+        f = { ...mistake, times: 0, instead: [], lastPlayed: m.game.playedAt, forgot: false, games: [] };
         g.forgotten.push(f);
       }
       f.times++;
-      f.forgot ||= forgot(d, m.game.playedAt);
+      f.forgot ||= forgot(mistake, m.game.playedAt);
       if (m.game.playedAt > f.lastPlayed) f.lastPlayed = m.game.playedAt;
       f.games.push({ site: m.game.site, id: m.game.id });
-      const alt = f.instead.find((x) => x.num === d.played.num);
+      const alt = f.instead.find((x) => x.num === mistake.played.num);
       if (alt) alt.times++;
-      else f.instead.push({ num: d.played.num, times: 1 });
+      else f.instead.push({ num: mistake.played.num, times: 1 });
     }
 
     const met = m.walk.met;

@@ -81,8 +81,8 @@ export default async function GamesPage() {
       ? {
           title: `${inPrep} of ${plural(report.games, 'game')} reached your prep`,
           lead: left
-            ? `You left the course yourself in ${plural(left, 'game')}. ${practice.length ? 'Those moves are worth a few minutes now, while the games are fresh.' : 'Learn the chapters that teach those moves and they join your practice here.'}`
-            : 'You played your moves every time the course had one. Your opponents did all the leaving.',
+            ? `You left the course for a weaker move in ${plural(left, 'game')}. ${practice.length ? 'Those moves are worth a few minutes now, while the games are fresh.' : 'Learn the chapters that teach those moves and they join your practice here.'}`
+            : 'You never left the course for a weaker move.',
         }
       : {
           title: `None of your ${plural(report.games, 'game')} reached a course you study yet`,
@@ -215,7 +215,7 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
 
       <div className="games-course__tallies">
         <TallyBar tally={c.knew} label="When you knew your moves" />
-        <TallyBar tally={c.left} label="When you left the course" />
+        <TallyBar tally={c.left} label="When you left for a weaker move" />
       </div>
       {gap ? (
         <p className="games-course__insight">
@@ -227,7 +227,7 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
 
       {forgotten.length ? (
         <div className="games-block">
-          <h3>Where you left the course</h3>
+          <h3>Where you left for a weaker move</h3>
           <div className="forgot-list">
             {forgotten.map((f) => (
               <ForgotCard key={f.key} f={f} c={c} lines={op.lines} />
@@ -238,7 +238,7 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
           ) : null}
         </div>
       ) : (
-        <p className="games-course__clean">You never left the course yourself in these games.</p>
+        <p className="games-course__clean">You never left the course for a weaker move in these games.</p>
       )}
 
       {departures.length ? (
@@ -385,11 +385,11 @@ function GameByGame({ matched, studied, date }: { matched: Matched[]; studied: S
             <div
               className="prep-games__meter"
               role="img"
-              aria-label={`${summary.held} of ${summary.games} games stayed in your prep until you or the course ran out`}
+              aria-label={`${summary.held} of ${summary.games} games where you never left your prep for a weaker move`}
             >
               <span style={{ width: `${Math.round((100 * summary.held) / summary.games)}%` }} />
             </div>
-            <p className="muted small">Held means you never left the course first: your opponent did, or the course ran out.</p>
+            <p className="muted small">Held means you never left the course first for a weaker move: your opponent left, the course ran out, or you chose a move as good as the course’s.</p>
           </>
         ) : (
           <h2>How each game’s opening went</h2>

@@ -101,7 +101,7 @@ export function PrepBadge({ prep, muted = false }: { prep: Prep | null; muted?: 
 
 /** One imported game in a list, linking to its prep report. `course` names the course it followed. */
 export function GameRow({ m, date, course, studied }: { m: Matched; date: (d: Date) => string; course?: string | null; studied: boolean }) {
-  const prep = m.walk ? prepOf(m.walk, m.game.moves) : null;
+  const prep = m.walk ? prepOf(m.walk, m.game.moves, m.deviation) : null;
   return (
     <li>
       <Link href={`/games/${m.game.site}/${m.game.id}`} className="game-row">

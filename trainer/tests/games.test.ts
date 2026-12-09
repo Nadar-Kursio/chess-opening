@@ -10,6 +10,7 @@ import {
   depthOf,
   deviationOf,
   forgot,
+  isAlternative,
   matchGame,
   moveNum,
   practiceKeys,
@@ -251,12 +252,7 @@ test('matching picks the colour played, prefers studied courses and ignores othe
 });
 
 test('the report counts what was forgotten, what opponents played and how each kind of game went', () => {
-  const line = london.lines[0];
-  const at = line.plies.findIndex((p, i) => i > 2 && toMove(p) === 'w' && !!p.verdicts);
-  const tree = buildTree(london, 'white');
-  const taught = new Set(tree.nodes[positionKey(line.plies[at])].moves.map((e) => bareSan(e.san)));
-  const wrong = Object.values(line.plies[at].verdicts!).find(([san]) => !taught.has(bareSan(san)))![0];
-  const left = [...sans(line).slice(0, at), wrong, 'a6'];
+  const { line, at, wrong, moves: left } = londonMiss();
   const games = [
     game(left, 'white', { result: 'loss' }),
     game(left, 'white', { result: 'draw', playedAt: new Date('2026-11-22T12:00:00Z') }),
@@ -345,13 +341,13 @@ test('imports read both sites, from the learner’s side of the board', () => {
   assert.equal(usernameFrom('../etc'), null);
 });
 
-/** A London game that leaves at the learner's first move the verdicts score but the course doesn't play. */
+/** A London game that leaves at the learner's first move the course doesn't play and the engine rates below good. */
 function londonMiss() {
   const line = london.lines[0];
   const tree = buildTree(london, 'white');
   const at = line.plies.findIndex((p, i) => i > 2 && toMove(p) === 'w' && !!p.verdicts);
   const taught = new Set(tree.nodes[positionKey(line.plies[at])].moves.map((e) => bareSan(e.san)));
-  const wrong = Object.values(line.plies[at].verdicts!).find(([san]) => !taught.has(bareSan(san)))![0];
+  const wrong = Object.values(line.plies[at].verdicts!).find(([san, , sev]) => !taught.has(bareSan(san)) && sev !== 'g')![0];
   return { line, at, wrong, moves: [...sans(line).slice(0, at), wrong, 'a6'] };
 }
 
@@ -424,7 +420,7 @@ test('a sideline the course answers, played to its end, is prep that held', () =
 test('a whole chapter is in book to its last move; the summary counts held prep and the commonest leak', () => {
   const line = london.lines[0];
   const full = walkCourse(london, 'white', sans(line));
-  const p = prepOf(full, sans(line));
+  const p = prepOf(full, sans(line), null);
   assert.equal(p.kind, 'book');
   assert.equal(p.bookTo, Math.floor((line.plies.length - 2) / 2) + 1);
 
@@ -440,4 +436,31 @@ test('a whole chapter is in book to its last move; the summary counts held prep 
   const origins = gameOrigins(matched);
   const origin = origins.get(`london|${matched[0].deviation!.key}`)!;
   assert.deepEqual(origin, { href: '/games/lichess/b', opponent: 'someone', move: Math.floor(depthOf(matched[0].walk!) / 2) + 1 });
+});
+
+test('a move the engine rates as good as the course’s is an alternative: held, no leak, no Recall card', () => {
+  // A real game: the course plays 5.Bd3 here, and 5.c4 scores the same.
+  const moves = ['d4', 'd5', 'Bf4', 'Bf5', 'e3', 'e6', 'Nf3', 'Nf6', 'c4', 'c5', 'Nc3', 'Nc6'];
+  const positions = replay(moves);
+  const w = walkCourse(london, 'white', moves, positions);
+  assert.equal(w.played, 'c4');
+  const d = deviationOf(london, w)!;
+  assert.equal(d.verdict?.sev, 'good');
+  assert.ok(isAlternative(d));
+  const r = prepReport(london, w, { moves, positions }, d, londonClub);
+  assert.equal(r.prep.kind, 'alternative');
+  assert.equal(prepBadge(r.prep), 'Good alternative: 5.c4');
+  assert.ok(r.yours, 'the report scores both moves');
+
+  const learned = new Map([['london', new Map([[d.teaches[0].slug, new Date('2026-01-01')]])]]);
+  const { report, matched } = buildReport([game(moves, 'white', { positions })], openings, new Set(['london']), learned);
+  const course = report.courses.find((c) => c.openingId === 'london')!;
+  assert.deepEqual([course.knew.games, course.left.games, course.forgotten.length], [1, 0, 0]);
+  assert.deepEqual(practiceKeys(report), []);
+  const sum = prepSummary(matched, new Set(['london']), () => 'London System');
+  assert.deepEqual([sum.games, sum.held, sum.leak], [1, 1, null]);
+  assert.equal(gameOrigins(matched).size, 0);
+
+  const miss = londonMiss();
+  assert.ok(!isAlternative(deviationOf(london, walkCourse(london, 'white', miss.moves, replay(miss.moves)))!));
 });
