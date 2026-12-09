@@ -33,6 +33,8 @@ test('a crown milestone is any chapter reaching a new level, even while another 
   // A miss reset one chapter while two rose: the higher is named, the other counted.
   assert.deepEqual(milestoneOf(was, after({ crowns: { 'london/main': 2, 'london/qgd': 2, 'london/kid': 1 } })), { kind: 'crown', level: 2, chapter: 'london/qgd', more: 1 });
   assert.equal(milestoneOf(was, after({ crowns: { 'london/main': 2 } })), null);
+  // Two rising to the same level: the first is named.
+  assert.deepEqual(milestoneOf(base, after({ crowns: { 'london/main': 1, 'london/qgd': 1 } })), { kind: 'crown', level: 1, chapter: 'london/main', more: 1 });
 });
 
 test('a Learn session earns no crown, even when its chapter already had history', () => {

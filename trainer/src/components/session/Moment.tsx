@@ -42,18 +42,22 @@ export type MomentState =
  */
 export function useMoment(openingId: string | null, learn = false) {
   const before = useRef<Promise<Snapshot | null> | null>(null);
+  // Which session the reads belong to: a late answer from one run mustn't land on the next one's end screen.
+  const session = useRef(0);
   const [state, setState] = useState<MomentState>({ status: 'waiting' });
   const begin = useCallback(() => {
+    session.current++;
     before.current = momentSnapshot(openingId).catch(() => null);
     setState((s) => (s.status === 'waiting' ? s : { status: 'waiting' }));
   }, [openingId]);
   useEffect(begin, [begin]);
   const settle = useCallback(() => {
+    const settling = session.current;
     void Promise.all([before.current, momentSnapshot(openingId).catch(() => null)]).then(async ([was, now]) => {
-      if (!was || !now) return setState({ status: 'none' });
-      const milestone = milestoneOf(was, now, { learn });
+      const milestone = was && now ? milestoneOf(was, now, { learn }) : null;
       const crowned = milestone?.kind === 'crown' ? await crownedChapter(milestone.chapter).catch(() => null) : null;
-      setState({ status: 'ready', ...levelTravel(was, now), level: now.level, milestone, crowned });
+      if (session.current !== settling) return;
+      setState(was && now ? { status: 'ready', ...levelTravel(was, now), level: now.level, milestone, crowned } : { status: 'none' });
     });
   }, [openingId, learn]);
   const skip = useCallback(() => setState({ status: 'none' }), []);
@@ -124,9 +128,9 @@ function CrownMilestone({ m, crowned }: { m: Extract<Milestone, { kind: 'crown' 
               Chapter {crowned.number}: {crowned.chapter}
             </span>
             <span>{crowned.course}</span>
+            {m.more ? <span>And {m.more === 1 ? 'one more chapter' : `${m.more} more chapters`}</span> : null}
           </>
         ) : null}
-        {m.more ? <span>And {m.more === 1 ? 'one more chapter' : `${m.more} more chapters`}</span> : null}
       </span>
     </div>
   );

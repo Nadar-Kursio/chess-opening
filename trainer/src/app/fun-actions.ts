@@ -32,7 +32,8 @@ export async function momentSnapshot(openingId: string | null): Promise<Snapshot
 /** The names of a chapter keyed `course/chapter`, as momentSnapshot's crowns are. */
 export async function crownedChapter(key: string): Promise<CrownedChapter | null> {
   await requireUser();
-  const [id, slug] = key.split('/');
+  const [id, ...rest] = key.split('/');
+  const slug = rest.join('/');
   if (!hasOpening(id)) return null;
   const op = getOpening(id);
   const index = op.lines.findIndex((l) => l.slug === slug);

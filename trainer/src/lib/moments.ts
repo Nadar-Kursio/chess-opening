@@ -29,7 +29,6 @@ export type Milestone =
 export interface CrownedChapter {
   course: string;
   chapter: string;
-  /** The chapter's number in its course. */
   number: number;
 }
 
