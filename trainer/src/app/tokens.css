@@ -54,9 +54,10 @@
   --sq-hint: rgba(45, 91, 227, 0.5);
   --sq-dot: rgba(14, 30, 22, 0.24);
   --sq-check: rgba(229, 72, 77, 0.85);
-  --arrow-hint: rgba(45, 91, 227, 0.85);
-  --arrow-good: rgba(31, 164, 99, 0.9);
-  --arrow-bad: rgba(229, 72, 77, 0.85);
+  /* Arrows are solid: .arrow fades shaft and head together, so the shaft doesn't show through the head */
+  --arrow-hint: rgb(45, 91, 227);
+  --arrow-good: rgb(31, 164, 99);
+  --arrow-bad: rgb(229, 72, 77);
   --board-shadow: 0 14px 34px rgba(14, 59, 46, 0.2);
   --card-shadow: none;
 
@@ -156,7 +157,7 @@
   /* The wait while a page's tree loads */
   --loader-height: 240px;
   /* Sparring end of prep: the engine's choice, drawn apart from the course's own hint arrows */
-  --arrow-engine: rgba(139, 92, 246, 0.85);
+  --arrow-engine: rgb(139, 92, 246);
   /* Dash and gap in the board's 100-unit arrow space (a square is 12.5) */
   --arrow-engine-dash: 2.5 1.6;
   /* repertoire explorer and stats: how well a position is remembered, weakest to strongest (one

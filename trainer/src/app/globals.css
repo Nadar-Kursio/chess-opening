@@ -1948,7 +1948,7 @@ a.card:hover {
 }
 .arrow {
   stroke-width: 1.5;
-  opacity: 0.9;
+  opacity: 0.8;
   stroke-linecap: round;
 }
 .arrow--hint {
@@ -1968,6 +1968,16 @@ a.card:hover {
 }
 .arrow-head--bad {
   fill: var(--arrow-bad);
+}
+/* The engine's reply past the end of a course, kept visibly apart from what the course teaches. */
+.arrow--engine {
+  stroke: var(--arrow-engine);
+  stroke-dasharray: var(--arrow-engine-dash);
+  /* Round caps would close the gaps and draw it solid. */
+  stroke-linecap: butt;
+}
+.arrow-head--engine {
+  fill: var(--arrow-engine);
 }
 
 /* ---------- recall ---------- */
