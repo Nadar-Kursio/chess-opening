@@ -4,7 +4,7 @@ import { Columns } from '@/components/admin/Charts';
 import { AdminTable, Section, fmtDate, fmtMoment, pct, utcDay } from '@/components/admin/parts';
 import { Tile } from '@/components/stats/Charts';
 import PageHead from '@/components/ui/PageHead';
-import { requireAdmin } from '@/lib/admin/access';
+import { isAdmin, requireAdmin } from '@/lib/admin/access';
 import { account, activity, courseProgressRows, deckSummary, gameAccounts, modeTotals, recentSessions } from '@/lib/admin/data';
 import { DAYS_SHOWN, LIFECYCLE, MONTH_DAYS, STREAK_DAYS, crownCounts, dailyMoves, learnerStanding, modeLabel, monthStart } from '@/lib/admin/metrics';
 import { chapterCrowns } from '@/lib/cards';
@@ -55,7 +55,12 @@ export default async function AdminUser({ params, searchParams }: PageProps<'/ad
   return (
     <main className="pg">
       <PageHead
-        title={who.name}
+        title={
+          <>
+            {who.name}
+            {isAdmin(who.id) ? <span className="chip admin-tag admin-tag--admin">Admin</span> : null}
+          </>
+        }
         lead={`${who.email}${who.emailVerified ? '' : ' (not verified)'} · joined ${fmtDate(utcDay(who.joined))}`}
         back={{ href: withQa ? '/admin/users?qa=1' : '/admin/users', label: 'All users' }}
       >

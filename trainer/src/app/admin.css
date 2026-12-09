@@ -157,6 +157,11 @@
 }
 .admin-tag {
   margin-left: var(--space-2);
+  vertical-align: middle;
+}
+.admin-tag--admin {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
 }
 
 .admin-filters {

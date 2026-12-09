@@ -2,7 +2,7 @@ import Link from 'next/link';
 import AdminNav from '@/components/admin/AdminNav';
 import { AdminTable, QaToggle, fmtDate, pct } from '@/components/admin/parts';
 import PageHead from '@/components/ui/PageHead';
-import { requireAdmin } from '@/lib/admin/access';
+import { isAdmin, requireAdmin } from '@/lib/admin/access';
 import { activity, learners, type LearnerRow } from '@/lib/admin/data';
 import { LIFECYCLE, MONTH_DAYS, STREAK_DAYS, isLifecycle, learnerStanding, monthStart, type Lifecycle } from '@/lib/admin/metrics';
 import { dayIn } from '@/lib/progress';
@@ -106,6 +106,7 @@ export default async function AdminUsers({ searchParams }: PageProps<'/admin/use
                   <Link href={`/admin/users/${encodeURIComponent(r.id)}${withQa ? '?qa=1' : ''}`} className="admin-who">
                     <b>
                       {r.name}
+                      {isAdmin(r.id) ? <span className="chip admin-tag admin-tag--admin">Admin</span> : null}
                       {r.isQa ? <span className="chip admin-tag">QA</span> : null}
                     </b>
                     <span>{r.email}</span>
