@@ -19,10 +19,19 @@ export interface Snapshot {
 export type Milestone =
   | { kind: 'course' }
   | { kind: 'chapter' }
-  | { kind: 'crown'; level: CrownLevel }
+  /** `chapter` is the chapter that rose highest, as `course/chapter`; `more` counts the others that rose. */
+  | { kind: 'crown'; level: CrownLevel; chapter: string; more: number }
   | { kind: 'streak'; days: number }
   | { kind: 'level'; level: number; name: string }
   | { kind: 'best'; score: number };
+
+/** A crowned chapter's names, for the end screen that crowned it. */
+export interface CrownedChapter {
+  course: string;
+  chapter: string;
+  /** The chapter's number in its course. */
+  number: number;
+}
 
 const STREAK_STEPS = [7, 14, 30, 50, 100];
 
@@ -39,7 +48,10 @@ export function milestoneOf(before: Snapshot, after: Snapshot, { learn = false }
   if (after.courses > before.courses) return { kind: 'course' };
   if (before.chapters !== null && after.chapters !== null && after.chapters > before.chapters) return { kind: 'chapter' };
   const risen = learn ? [] : Object.entries(after.crowns).filter(([k, level]) => level > (before.crowns[k] ?? 0));
-  if (risen.length) return { kind: 'crown', level: Math.max(...risen.map(([, level]) => level)) as CrownLevel };
+  if (risen.length) {
+    const [chapter, level] = risen.reduce((top, r) => (r[1] > top[1] ? r : top));
+    return { kind: 'crown', level, chapter, more: risen.length - 1 };
+  }
   if (after.streak > before.streak && isStreakMilestone(after.streak)) return { kind: 'streak', days: after.streak };
   if (after.level.level > before.level.level) return { kind: 'level', level: after.level.level, name: after.level.name };
   return null;

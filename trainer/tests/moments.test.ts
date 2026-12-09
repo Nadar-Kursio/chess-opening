@@ -20,7 +20,7 @@ test('an ordinary session is no milestone', () => {
 test('the biggest thing a session moved wins', () => {
   assert.deepEqual(milestoneOf(base, after({ courses: 1, chapters: 2, streak: 7 })), { kind: 'course' });
   assert.deepEqual(milestoneOf(base, after({ chapters: 2, crowns: { 'london/main': 1 } })), { kind: 'chapter' });
-  assert.deepEqual(milestoneOf(base, after({ crowns: { 'london/main': 1 } })), { kind: 'crown', level: 1 });
+  assert.deepEqual(milestoneOf(base, after({ crowns: { 'london/main': 1 } })), { kind: 'crown', level: 1, chapter: 'london/main', more: 0 });
   assert.deepEqual(milestoneOf(after({ streak: 6 }), after({ streak: 7 })), { kind: 'streak', days: 7 });
   assert.deepEqual(milestoneOf(base, after({ level: { level: 4, name: 'Knight', into: 10, span: 400 } })), { kind: 'level', level: 4, name: 'Knight' });
   // Chapters are only compared within one course.
@@ -29,9 +29,9 @@ test('the biggest thing a session moved wins', () => {
 
 test('a crown milestone is any chapter reaching a new level, even while another drops', () => {
   const was = after({ crowns: { 'london/main': 2, 'london/qgd': 1 } });
-  assert.deepEqual(milestoneOf(was, after({ crowns: { 'london/main': 3, 'london/qgd': 1 } })), { kind: 'crown', level: 3 });
-  // A miss reset one chapter while another rose.
-  assert.deepEqual(milestoneOf(was, after({ crowns: { 'london/main': 2, 'london/qgd': 2, 'london/kid': 1 } })), { kind: 'crown', level: 2 });
+  assert.deepEqual(milestoneOf(was, after({ crowns: { 'london/main': 3, 'london/qgd': 1 } })), { kind: 'crown', level: 3, chapter: 'london/main', more: 0 });
+  // A miss reset one chapter while two rose: the higher is named, the other counted.
+  assert.deepEqual(milestoneOf(was, after({ crowns: { 'london/main': 2, 'london/qgd': 2, 'london/kid': 1 } })), { kind: 'crown', level: 2, chapter: 'london/qgd', more: 1 });
   assert.equal(milestoneOf(was, after({ crowns: { 'london/main': 2 } })), null);
 });
 
@@ -39,7 +39,7 @@ test('a Learn session earns no crown, even when its chapter already had history'
   // Drill and games had answered these moves on other days; Learn makes the chapter count at gold.
   const lit = after({ crowns: { 'london/main': 3 } });
   assert.equal(milestoneOf(base, lit, { learn: true }), null);
-  assert.deepEqual(milestoneOf(base, lit), { kind: 'crown', level: 3 });
+  assert.deepEqual(milestoneOf(base, lit), { kind: 'crown', level: 3, chapter: 'london/main', more: 0 });
   // Learn still finishes a chapter or reaches a streak milestone.
   assert.deepEqual(milestoneOf(after({ streak: 6 }), after({ streak: 7, crowns: { 'london/main': 3 } }), { learn: true }), { kind: 'streak', days: 7 });
 });
