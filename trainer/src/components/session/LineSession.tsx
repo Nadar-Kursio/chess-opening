@@ -128,7 +128,7 @@ function Run({
   const [done, setDone] = useState<null | { passed: boolean | null; queued?: boolean; rejected?: boolean }>(null);
   const positions = useRef(new Map<string, boolean>());
   const say = (m: Omit<Msg, 'id'>) => setMsgs((list) => [...list, make(m)]);
-  const moment = useMoment(openingId);
+  const moment = useMoment(openingId, mode === 'learn');
   const again = useAgainRound({
     plies,
     side,

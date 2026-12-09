@@ -23,7 +23,7 @@ export async function momentSnapshot(openingId: string | null): Promise<Snapshot
     xp: fun.practiceXp,
     level: { level, name, into, span },
     streak: pulse.streak,
-    crowns: fun.totals.fullCrowns,
+    crowns: fun.crowns,
     courses: fun.totals.coursesFinished,
     chapters: id && progress ? courseProgress(chapters(getOpening(id)), progress.get(id) ?? new Map()).chaptersDone : null,
   };

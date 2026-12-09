@@ -1,7 +1,7 @@
 import 'server-only';
 import type { PoolClient } from 'pg';
 import { courses } from './catalog';
-import { MAX_CROWN, crownOf } from './crowns';
+import { crownOf, type CrownLevel, type MoveHistory } from './crowns';
 import { getOpening, hasOpening } from './content';
 import { query, transaction } from './db';
 import type { DueCard } from './dueDays';
@@ -30,14 +30,17 @@ export function endOfDay(tz: string, now = new Date()) {
   return new Date(now.getTime() - elapsed + 86_400_000);
 }
 
-/** New cards for positions a chapter's Learn just taught; cards already in the deck are left be. */
-export async function introduce(client: PoolClient, userId: string, openingId: string, keys: string[]) {
+/**
+ * New cards for positions a chapter's Learn just taught, dated when the Learn was played (`at`); cards
+ * already in the deck are left be.
+ */
+export async function introduce(client: PoolClient, userId: string, openingId: string, keys: string[], at = new Date()) {
   if (!keys.length) return;
   await client.query(
-    `insert into review_cards (user_id, opening_id, position_key)
-     select $1, $2, unnest($3::text[])
+    `insert into review_cards (user_id, opening_id, position_key, due, created_at)
+     select $1, $2, unnest($3::text[]), $4, $4
      on conflict do nothing`,
-    [userId, openingId, keys],
+    [userId, openingId, keys, at],
   );
 }
 
@@ -70,7 +73,8 @@ export interface Graded {
 
 /**
  * Grades what the learner did at each position, creating cards for positions met for the first
- * time. Positions the course doesn't ask from are ignored.
+ * time. Positions the course doesn't ask from are ignored. `now` is when the answers were played,
+ * which for a save the outbox delivers late is earlier than its arrival: crowns count gaps from it.
  */
 export async function gradeCards(
   client: PoolClient,
@@ -95,21 +99,22 @@ export async function gradeCards(
       continue;
     }
     const rating = ratingFor(a.hit, a.ms);
-    const next = review(card, now, rating);
+    // A late save can predate the card's last review (another device synced first); FSRS can't go back in time.
+    const next = review(card, card.last_review && card.last_review > now ? card.last_review : now, rating);
     await client.query(
       `insert into review_cards
-         (user_id, opening_id, position_key, state, due, stability, difficulty, reps, lapses, last_review, last_day)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         (user_id, opening_id, position_key, state, due, stability, difficulty, reps, lapses, last_review, last_day, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        on conflict (user_id, opening_id, position_key) do update set
          state = excluded.state, due = excluded.due, stability = excluded.stability,
          difficulty = excluded.difficulty, reps = excluded.reps, lapses = excluded.lapses,
          last_review = excluded.last_review, last_day = excluded.last_day`,
-      [userId, openingId, a.key, next.state, next.due, next.stability, next.difficulty, next.reps, next.lapses, next.last_review, day],
+      [userId, openingId, a.key, next.state, next.due, next.stability, next.difficulty, next.reps, next.lapses, next.last_review, day, now],
     );
     await client.query(
-      `insert into review_log (user_id, opening_id, position_key, rating, think_ms, state, stability, difficulty, due)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [userId, openingId, a.key, rating, a.ms ?? null, next.state, next.stability, next.difficulty, next.due],
+      `insert into review_log (user_id, opening_id, position_key, rating, think_ms, state, stability, difficulty, due, reviewed_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [userId, openingId, a.key, rating, a.ms ?? null, next.state, next.stability, next.difficulty, next.due, now],
     );
     out.push({
       key: a.key,
@@ -283,51 +288,70 @@ export async function dueDates(userId: string): Promise<DueCard[]> {
 }
 
 /**
- * A course's cards due before `before` (the end of the learner's day), and per chapter how many
- * positions are in long-term memory and the crown its cards hold. `learned` is the chapters done Learn for.
+ * Each card's history for crowns: when it was added and is due, and its graded answers since its
+ * last miss. crowns.ts drops everything before a miss anyway, so those rows are filtered out in the
+ * query, though Postgres still scans the learner's whole log to find them.
  */
-export async function courseMemory(userId: string, openingId: string, before: Date, learned: Set<string>) {
+async function moveHistories(userId: string, openingId?: string) {
+  const [cards, answers] = await Promise.all([
+    query<{ opening_id: string; position_key: string; created_at: Date; due: Date }>(
+      `select opening_id, position_key, created_at, due from review_cards
+        where user_id = $1 and ($2::text is null or opening_id = $2)`,
+      [userId, openingId ?? null],
+    ),
+    query<{ opening_id: string; position_key: string; rating: number; reviewed_at: Date }>(
+      `select opening_id, position_key, rating, reviewed_at from (
+         select opening_id, position_key, rating, reviewed_at,
+                max(reviewed_at) filter (where rating = 1) over (partition by opening_id, position_key) as last_miss
+           from review_log where user_id = $1 and ($2::text is null or opening_id = $2)
+       ) l
+       where last_miss is null or reviewed_at >= last_miss`,
+      [userId, openingId ?? null],
+    ),
+  ]);
+  const byCourse = new Map<string, Map<string, MoveHistory>>();
+  for (const c of cards) {
+    let m = byCourse.get(c.opening_id);
+    if (!m) byCourse.set(c.opening_id, (m = new Map()));
+    m.set(c.position_key, { added: c.created_at, due: c.due, answers: [] });
+  }
+  for (const a of answers) {
+    // Rating 1 is Again (missed or revealed); 2 and 3 are a find, slow or not (ratingFor).
+    byCourse.get(a.opening_id)?.get(a.position_key)?.answers.push({ at: a.reviewed_at, found: a.rating >= 2 });
+  }
+  return byCourse;
+}
+
+/**
+ * A course's cards due before the end of the learner's day, and each chapter's crown.
+ * `learned` is the chapters done Learn for.
+ */
+export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, now = new Date()) {
   const op = getOpening(openingId);
-  const rows = await cardsOf(userId, openingId);
-  const strong = new Set(rows.filter((c) => strengthOf(c) === 'mastered').map((c) => c.position_key));
-  const due = rows.filter((c) => c.due < before).length;
-  const byKey = new Map(rows.map((c) => [c.position_key, c]));
-  const dayStart = new Date(before.getTime() - 86_400_000);
-  const chapters = new Map(
-    op.lines.map((l) => {
-      const keys = lineCards(op, l.slug);
-      return [
-        l.slug,
-        { mastered: keys.filter((k) => strong.has(k)).length, total: keys.length, crown: crownOf(learned.has(l.slug), keys, byKey, dayStart) },
-      ];
-    }),
-  );
+  const moves = (await moveHistories(userId, openingId)).get(openingId) ?? new Map<string, MoveHistory>();
+  const before = endOfDay(tz, now);
+  const due = [...moves.values()].filter((m) => m.due < before).length;
+  const chapters = new Map(op.lines.map((l) => [l.slug, crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now)]));
   return { due, chapters };
 }
 
-/** Chapters at the full crown right now, across every course: what the crown badge counts. */
-export async function fullCrowns(userId: string, tz: string) {
-  const [cards, learned] = await Promise.all([
-    cardsOf(userId),
+/** The crown level of every learned chapter with one, across every course, by `course/chapter`. */
+export async function chapterCrowns(userId: string, tz: string, now = new Date()) {
+  const [histories, learned] = await Promise.all([
+    moveHistories(userId),
     query<{ opening_id: string; line_slug: string }>(
       `select opening_id, line_slug from line_progress where user_id = $1 and learned_at is not null`,
       [userId],
     ),
   ]);
-  const dayStart = new Date(endOfDay(tz).getTime() - 86_400_000);
-  const byCourse = new Map<string, Map<string, CardRow>>();
-  for (const c of cards) {
-    let m = byCourse.get(c.opening_id);
-    if (!m) byCourse.set(c.opening_id, (m = new Map()));
-    m.set(c.position_key, c);
-  }
-  let full = 0;
+  const crowns: Record<string, CrownLevel> = {};
   for (const { opening_id: id, line_slug: slug } of learned) {
-    if (!hasOpening(id) || !byCourse.has(id)) continue;
+    if (!hasOpening(id) || !histories.has(id)) continue;
     const op = getOpening(id);
     // Sidelines have Learn and Drill only, so no crown.
     if (!op.lines.some((l) => l.slug === slug)) continue;
-    if (crownOf(true, lineCards(op, slug), byCourse.get(id)!, dayStart).level === MAX_CROWN) full++;
+    const { level } = crownOf(true, lineCards(op, slug), histories.get(id)!, tz, now);
+    if (level) crowns[`${id}/${slug}`] = level;
   }
-  return full;
+  return crowns;
 }
