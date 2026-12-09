@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
 import { alternativesAt, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, review, strengthOf, SLOW_MS } from '../src/lib/memory.ts';
-import { buildRuns, byLearned, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
+import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
 import { withWrongMoves } from '../src/lib/recallMoves.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
@@ -77,6 +77,44 @@ test('a round stops at its size, and due cards on one line share a run', () => {
   const round = buildRuns(many, opening);
   const total = round.reduce((n, r) => n + r.asks.length, 0);
   assert.ok(total <= ROUND_SIZE && total > 0);
+});
+
+test('a chapter round takes only the due cards that chapter put in the deck', () => {
+  const op = opening('london');
+  const [first, second] = op.lines;
+  const mine = lineCards(op, second.slug);
+  // Due from the whole course, plus the same positions in another course: only this course's count.
+  const due = [...courseCards(op)].map((key) => ({ openingId: op.id, key }));
+  const elsewhere = mine.map((key) => ({ openingId: 'elsewhere', key }));
+  assert.deepEqual(new Set(chapterDue([...elsewhere, ...due], op, second.slug).map((d) => d.key)), new Set(mine));
+  assert.ok(chapterDue(due, op, second.slug).every((d) => d.openingId === op.id));
+  // Only some of the chapter due: those, and nothing from the chapter before it.
+  const some = lineCards(op, first.slug).filter((key) => !mine.includes(key)).map((key) => ({ openingId: op.id, key }));
+  const one = { openingId: op.id, key: mine.at(-1)! };
+  assert.deepEqual(chapterDue([...some, one], op, second.slug), [one]);
+  assert.deepEqual(chapterDue(due, op, 'no-such-chapter'), []);
+});
+
+test('a chapter round asks every due move of the chapter, named by it, in its own line', () => {
+  for (const op of openings.values()) {
+    const due = [...courseCards(op)].map((key) => ({ openingId: op.id, key }));
+    op.lines.forEach((line, index) => {
+      const mine = lineCards(op, line.slug);
+      // Every move due, and only the moves it shares with other chapters, which name it least often.
+      const shared = mine.filter((key) => op.lines.some((l) => l !== line && lineCards(op, l.slug).includes(key)));
+      for (const keys of [mine, shared]) {
+        const runs = buildRuns(chapterDue(due.filter((d) => keys.includes(d.key)), op, line.slug), opening, Infinity, line.slug);
+        const asks = runs.flatMap((r) => r.asks);
+        assert.deepEqual(new Set(asks.map((a) => a.key)), new Set(keys), `${op.id}/${line.slug}: not every due move asked`);
+        for (const a of asks) assert.equal(a.where?.chapter, index + 1, `${op.id}/${line.slug}: a move named by another chapter`);
+        // The round goes on with the chapter's move from each question, not the course's commonest.
+        const next = new Map(line.plies.slice(0, -1).map((p, i) => [positionKey(p), positionKey(line.plies[i + 1])]));
+        for (const run of runs) {
+          for (const a of run.asks) assert.equal(positionKey(run.plies[a.at + 1]), next.get(a.key), `${op.id}/${line.slug}: the answer leaves the chapter`);
+        }
+      }
+    });
+  }
 });
 
 test('a retry asks only the missed move, with the same answer', () => {

@@ -156,8 +156,10 @@ export default function CourseMap({
     visit(b.moves[0], key);
   };
 
+  const onBoard = (peeking: boolean) => (peeking && peek ? peek : { line: selected, ply });
+
   const board = (onClose?: () => void, peeking = false) => {
-    const at = peeking && peek ? peek : { line: selected, ply };
+    const at = onBoard(peeking);
     const side = lines[at.line].side;
     return (
       <MapBoard
@@ -168,9 +170,20 @@ export default function CourseMap({
         canBack={ply > 0}
         canForward={ply < end(selected)}
         onStep={step}
-        explore={explore}
         onClose={onClose}
       />
+    );
+  };
+
+  // Apart from the board: beside the map the board stays pinned, and the link scrolls with the chapter.
+  const exploreLink = (peeking = false) => {
+    const at = onBoard(peeking);
+    const line = lines[at.line];
+    const sans = line.plies.slice(1, at.ply + 1).map((p) => p.san);
+    return (
+      <Link href={`${explore}?side=${line.side}${sans.length ? `&at=${encodeURIComponent(sans.join('.'))}` : ''}`} className="mboard__explore">
+        Explore the tree from here
+      </Link>
     );
   };
 
@@ -212,6 +225,7 @@ export default function CourseMap({
     open === key ? (
       <div className="cmap__stop" role="region" aria-label="Board">
         {board(() => close(key))}
+        {exploreLink()}
       </div>
     ) : null;
 
@@ -247,7 +261,7 @@ export default function CourseMap({
         </CrownHelp>
         {shown ? (
           <div className="cmap__inline">
-            <Panel ch={ch} board={board()} />
+            <Panel ch={ch} board={board()} explore={exploreLink()} />
           </div>
         ) : null}
       </li>
@@ -340,7 +354,7 @@ export default function CourseMap({
         </ul>
       </div>
       <aside className="cmap__aside" aria-label={`Chapter ${selected + 1}`} ref={aside}>
-        <Panel ch={chapters[selected]} board={board(undefined, true)} />
+        <Panel ch={chapters[selected]} board={board(undefined, true)} explore={exploreLink(true)} />
       </aside>
     </div>
   );
@@ -360,7 +374,6 @@ function MapBoard({
   canBack,
   canForward,
   onStep,
-  explore,
   onClose,
 }: {
   line: MapLine;
@@ -372,12 +385,9 @@ function MapBoard({
   canBack: boolean;
   canForward: boolean;
   onStep: (to: Step) => void;
-  explore: string;
   onClose?: () => void;
 }) {
   const stop = line.plies[ply];
-  const sans = line.plies.slice(1, ply + 1).map((p) => p.san);
-  const href = `${explore}?side=${line.side}${sans.length ? `&at=${encodeURIComponent(sans.join('.'))}` : ''}`;
   const keys = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && onClose) return onClose();
     const to = KEYS[e.key];
@@ -424,9 +434,6 @@ function MapBoard({
           </button>
         ) : null}
       </div>
-      <Link href={href} className="mboard__explore">
-        Explore the tree from here
-      </Link>
     </div>
   );
 }
@@ -435,7 +442,7 @@ function stagesLabel(steps: ChapterStep[]) {
   return steps.map((s) => `${s.label} ${s.done ? 'done' : s.next ? 'next' : 'to do'}`).join(', ');
 }
 
-function Panel({ ch, board }: { ch: ChapterView; board: React.ReactNode }) {
+function Panel({ ch, board, explore }: { ch: ChapterView; board: React.ReactNode; explore: React.ReactNode }) {
   const [more, setMore] = useState(false);
   return (
     <div className="cpanel">
@@ -446,6 +453,7 @@ function Panel({ ch, board }: { ch: ChapterView; board: React.ReactNode }) {
         <h3 className="cpanel__title">{ch.name}</h3>
       </div>
       <div className="cpanel__board">{board}</div>
+      {explore}
       <Link href={ch.go.href} className="btn btn--primary btn--block">
         {ch.go.label}
       </Link>
@@ -476,6 +484,9 @@ function Panel({ ch, board }: { ch: ChapterView; board: React.ReactNode }) {
             <h4>Memory</h4>
             <span>{ch.crown.label}</span>
           </div>
+          <CrownHelp about={ch.crownAbout} className="link-btn cmemory__how">
+            How crowns work
+          </CrownHelp>
         </div>
         <p className="cmemory__lead">
           {ch.steps.every((s) => s.done) ? 'Chapter complete.' : 'The steps finish the chapter.'} The crown grows as you find its
@@ -491,9 +502,6 @@ function Panel({ ch, board }: { ch: ChapterView; board: React.ReactNode }) {
         ) : null}
         {ch.crown.progress ? <p className="muted">{ch.crown.progress}</p> : null}
         {ch.progress.length ? <p className="muted">{ch.progress.join(' · ')}</p> : null}
-        <CrownHelp about={ch.crownAbout} className="link-btn cmemory__how">
-          How crowns work
-        </CrownHelp>
       </div>
       {ch.traps.length ? (
         <div className="cpanel__chips">

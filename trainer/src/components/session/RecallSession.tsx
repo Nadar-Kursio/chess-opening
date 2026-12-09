@@ -30,6 +30,8 @@ interface Props {
   runs: Run[];
   /** Due cards left for another round after this one. */
   remaining: number;
+  /** What the end screen says when none are left: a round of one chapter says so. */
+  caughtUp?: string;
   title: string;
   closeHref: string;
   againHref: string;
@@ -109,7 +111,17 @@ function opening(run: Queued): Omit<Msg, 'id'> {
   };
 }
 
-export default function RecallSession({ runs, remaining: left, title, closeHref, againHref, sound, coordinates, empty = null }: Props) {
+export default function RecallSession({
+  runs,
+  remaining: left,
+  caughtUp = 'Nothing else is due. All caught up.',
+  title,
+  closeHref,
+  againHref,
+  sound,
+  coordinates,
+  empty = null,
+}: Props) {
   // Saving the round revalidates the page with a fresh one: hold the round this one started with.
   const [queue, setQueue] = useState<Queued[]>(runs);
   const [remaining] = useState(left);
@@ -433,7 +445,7 @@ export default function RecallSession({ runs, remaining: left, title, closeHref,
       ? {
           eyebrow: title,
           title: hits === answers.length ? 'Every move remembered' : 'Round done',
-          note: remaining > 0 ? `${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due.` : 'Nothing else is due. All caught up.',
+          note: remaining > 0 ? `${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due.` : caughtUp,
           status: saved,
           stats: [
             { value: `${hits}/${answers.length}`, label: 'first try' },

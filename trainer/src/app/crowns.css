@@ -107,6 +107,7 @@
 }
 .cmemory__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -125,6 +126,7 @@
   color: var(--ink);
 }
 .cmemory__how {
+  margin-inline-start: auto;
   min-height: var(--tap);
   padding: 0;
   color: var(--ink-soft);

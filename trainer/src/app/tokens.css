@@ -524,13 +524,15 @@
 
 /* course map (stream: map): every move a button, the walked path tinted and underlined in the cover
    colour and lit along the rails, and the board that steps through it. The board beside the map
-   leaves --map-aside-room of the window for its arrows, the explorer link and some of the chapter. */
+   leaves --map-aside-room of the window's height for the header, its arrows and the chapter's
+   Memory block, down to --map-aside-board-min on the shortest windows. */
 :root {
   --map-rail-sm: 2px;
   --map-move-pad: var(--space-2);
   --map-walked-mix: 26%;
   --map-walked-line: 3px;
-  --map-aside-room: 380px;
+  --map-aside-room: 440px;
+  --map-aside-board-min: 200px;
   --map-stop-board: 260px;
 }
 
