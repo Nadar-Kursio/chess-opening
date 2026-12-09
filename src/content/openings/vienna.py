@@ -453,7 +453,7 @@ OPENING = {
              "name": "Zhuravlev Countergambit",
              "why": "One club player in twenty-five pins at once. There is no knight on f6 yet, so the gambit has no target. Develop with 3.Nf3: half of club players then take on c3, and 4.bxc3 gives you the bishop pair and a pawn on c3 ready to support d4.",
              "line": "Nf3 Bxc3 bxc3 d6 d4"},
-            {"san": "c6", "severity": "inaccuracy", "tier": "Structure",
+            {"san": "c6", "severity": "playable", "tier": "Structure",
              "why": "Black prepares ...d5, and it costs time. Take the centre with 3.d4: the pawn on c6 has taken the knight's best square, and after 3...d6 4.f4 the f-pawn joins in.",
              "line": "d4 d6 f4 exd4 Qxd4"},
         ],

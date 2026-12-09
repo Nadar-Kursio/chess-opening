@@ -455,7 +455,7 @@ OPENING = {
              "line": "Nxe5 Nxe5 d4 Bd6 dxe5 Bxe5"},
             {"san": "Bb4", "severity": "playable", "tier": "Structure",
              "why": "The pin without the knight on f6 to back it up. 4.Nd5! is the point — the knight jumps in with tempo and Black has to spend a move retreating or trading on a square that suits you.",
-             "line": "Nd5 Nf6 c3 Be7 Bd3"},
+             "line": "Nd5 Nf6 Nxb4 Nxb4 d4"},
             {"san": "g6", "severity": "inaccuracy", "tier": "Structure",
              "name": "Three Knights, Steinitz",
              "why": "Black fianchettoes instead of blocking with ...Nf6. Sound but slow: 4.d4! exd4 5.Nxd4 Bg7 6.Be3 and you have the full centre and a lead in development. This is the position ...Nf6 was supposed to prevent.",
