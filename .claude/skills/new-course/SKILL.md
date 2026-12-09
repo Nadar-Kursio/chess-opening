@@ -220,8 +220,9 @@ club counts the sparring partner plays from, the eval bar at depth 20 (a search 
 million nodes is taken at the depth reached and marked so), the book moves (main-line
 masters' moves that get no `?!` mark; none in a trap course), the wrong-move verdicts, the engine's answer to every club move that leaves the
 course (most-reached first, written as it goes), the cloud cross-check and the trap scan.
-Engine steps wait for the engine lock; sidelines and the trap scan take it only while
-they search, never while they wait on Lichess. Wait in a background command:
+Engine steps wait for the engine lock, and sidelines, the evals, the exits and the trap
+scan take it only for a search the cache cannot answer, never while they wait on Lichess:
+a rerun that finds everything cached never queues at all. Wait in a background command:
 
 ```bash
 until tail -1 /home/ec2-user/chess-opening/.worktrees/<id>/.engine/generate/<id>.log | grep -qE '^[0-9:]+ (done|failed)'; do sleep 30; done

@@ -20,10 +20,10 @@ Lichess.
   dossier     .engine/dossier/<id>.course.txt         net          no                            30 min
   sidelines   src/content/sidelines/<id>.json         engine, net  its own, only while searching  60
   club        src/content/club/<id>.json              net          no                            20
-  evals       src/content/evals/<id>.json             engine       yes                           60
+  evals       src/content/evals/<id>.json             engine       its own, only while searching  60
   book        src/content/book/<id>.json              net          no                            10
   verdicts    src/content/verdicts/<id>.json          engine       yes                           60
-  exits       src/content/exits/<id>.json             engine       yes                           150
+  exits       src/content/exits/<id>.json             engine       its own, only while searching  150
   crosscheck  .engine/crosscheck/<id>.txt (a report)  engine, net  its own, for the engine part  30
   trapscan    .engine/trapscan/<id>.txt (a report)    engine, net  its own, only while searching  60
 
@@ -81,12 +81,12 @@ def steps(op_id, args, trap):
                                        "--share", str(args.share), "--moves", str(args.moves), "--lock", LOCK],
          [own("sidelines")], [], False),
         ("club", "club-moves.py", [op_id], [own("club")], [own("sidelines")], False),
-        ("evals", "position-evals.py", [op_id, "--threads", threads] + (["--skip", args.skip] if args.skip else []),
-         [own("evals")], [own("sidelines")], True),
+        ("evals", "position-evals.py", [op_id, "--threads", threads, "--lock", LOCK]
+         + (["--skip", args.skip] if args.skip else []), [own("evals")], [own("sidelines")], False),
         ("book", "book.py", [op_id], [own("book")], [own("evals")], False),
         ("verdicts", "move-verdicts.py", [op_id, "--workers", threads], [own("verdicts")], [own("sidelines")], True),
-        ("exits", "exits.py", [op_id, "--games", str(args.exit_games), "--threads", threads], [own("exits")],
-         [own("sidelines"), own("club")], True),
+        ("exits", "exits.py", [op_id, "--games", str(args.exit_games), "--threads", threads, "--lock", LOCK],
+         [own("exits")], [own("sidelines"), own("club")], False),
         ("crosscheck", "crosscheck.py", [op_id, "--threads", threads, "--lock", LOCK],
          [os.path.join(".engine", "crosscheck", f"{op_id}.txt")], [own("evals"), own("sidelines")], False),
         ("trapscan", "trap-scan.py", [op_id, "--threads", threads, "--lock", LOCK],

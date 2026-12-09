@@ -111,9 +111,10 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
 others nothing. Their searches stop at depth 20 or 60 million nodes (about 40 s;
 `SEARCH_NODES`), whichever comes first: a position five pawns up once took half an hour,
 and its band does not change past depth 14. A search stopped short is cached under its
-own key with the depth it reached, never as a depth-20 answer. `sidelines.py` and
-`trap-scan.py` take the engine lock only while they search, and let go of it before any
-Lichess request and, in the trap scan, every 100 moves.
+own key with the depth it reached, never as a depth-20 answer. Given `--lock` (generate.py
+passes the box's), `sidelines.py`, `exits.py`, `trap-scan.py` and `position-evals.py` take
+the engine lock only for a search the cache cannot answer, and the first three let go of it
+before any Lichess request and, in the trap scan, every 100 moves.
 
 **`generate.py <id>`** runs every generator in order (sidelines, club counts, evals,
 book moves, verdicts, exits, the cloud cross-check, the trap scan), each only when

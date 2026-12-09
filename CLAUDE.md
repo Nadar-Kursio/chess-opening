@@ -35,7 +35,7 @@ hour behind an engine job:
 
 | Lock | Takes it | Command |
 | --- | --- | --- |
-| `.heavy.lock` | every Stockfish run: `scan.py`, `verify-branches.py`, `trap-scan.py`, the engine steps of `generate.py` (it takes the lock itself), `position-evals.py`, `exits.py` | `flock .../.heavy.lock nice -n 10 <cmd>`, 2 threads at most |
+| `.heavy.lock` | every Stockfish run: `scan.py`, `verify-branches.py`, `move-verdicts.py`; `generate.py` and, given `--lock`, `sidelines.py`, `position-evals.py`, `exits.py` and `trap-scan.py` take it themselves, only while they search | `flock .../.heavy.lock nice -n 10 <cmd>`, or `--lock .../.heavy.lock`; 2 threads at most |
 | `.build.lock` | `npm ci`, `npm run content`, `next build`, the web build (`npm run build` in `web/`), Playwright | `flock .../.build.lock <cmd>`, one Chromium at a time |
 | none | `build.py --emit`, `unittest`, `npm test`, `tsc`, the no-engine skill scripts (`check.py`, `coverage.py`, `overlap.py`, `verify-prose.py`, `verify-notes.py`, `learner-mistakes.py`, `explorer.py`, `dossier.py`) | as is |
 

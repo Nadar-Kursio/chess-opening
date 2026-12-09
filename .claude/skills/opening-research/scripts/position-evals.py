@@ -47,6 +47,7 @@ search is cached under its own key (`<epd>|20|cap`), never as a depth-20 answer:
 cache is used as it is, so the cap changes nothing already in a file.
 """
 import argparse
+import fcntl
 import json
 import os
 import sys
@@ -160,6 +161,7 @@ def main():
     ap.add_argument("--nodes", type=int, default=60_000_000, help="nodes a search may take before its score is "
                     "taken at the depth reached (0: no cap, and stopped searches are done again in full)")
     ap.add_argument("--cache", default=os.path.join(ROOT, ".engine", "eval-cache.json"))
+    ap.add_argument("--lock", help="a lock file to take before the first search the cache cannot answer")
     args = ap.parse_args()
 
     from importlib import import_module
@@ -196,10 +198,14 @@ def main():
     engine_name = eng.id.get("name", "Stockfish")
     started = time.time()
     scores = {}
+    lock = None
     try:
         for i, epd in enumerate(order, 1):
             began = time.time()
             hit = f"{epd}|{args.depth}" in cache or (args.nodes and f"{epd}|{args.depth}|cap" in cache)
+            if not hit and args.lock and lock is None:
+                lock = open(args.lock, "a")         # the engine lock, only once a search is needed
+                fcntl.flock(lock, fcntl.LOCK_EX)
             scores[epd] = score(eng, chess.Board(epd + " 0 1"), args.depth, cache, args.nodes or None)
             if not hit:
                 done = time.time() - began
@@ -213,6 +219,8 @@ def main():
     finally:
         eng.quit()
         flush()
+        if lock:
+            lock.close()
 
     out = os.path.join(ROOT, "src", "content", "evals", f"{args.opening}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)

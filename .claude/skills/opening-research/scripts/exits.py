@@ -119,9 +119,10 @@ def main():
     ap.add_argument("--games", type=int, default=10, help="club games a leaving move needs to be answered")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--every", type=int, default=100, help="rewrite the file after this many answers")
+    ap.add_argument("--lock", help="a lock file to hold only while the engine searches (generate.py passes the box's)")
     args = ap.parse_args()
 
-    search = Search(args.threads)
+    search = Search(args.threads, args.lock)
     try:
         for op_id in args.openings:
             if generated("club", op_id) is None:
