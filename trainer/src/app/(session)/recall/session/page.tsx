@@ -1,7 +1,7 @@
 import RecallSession from '@/components/session/RecallSession';
 import { dueCards, endOfDay, syncDeck } from '@/lib/cards';
 import { getOpening, hasOpening } from '@/lib/content';
-import { mapAtParam, mapLines } from '@/lib/courseMap';
+import { mapAtParam } from '@/lib/courseMap';
 import { gameCards } from '@/lib/gameImport';
 import { withGames } from '@/lib/gamePrep';
 import { getProgress, getSettings, learnedIn, learnerTimezone } from '@/lib/progress';
@@ -25,6 +25,8 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   if (line) query.set('chapter', line.slug);
   const here = `/recall/session${query.size ? `?${query}` : ''}`;
   const user = await requirePageUser(here);
+  // A chapter that isn't there (renamed by a rebuild, or a stale tab) goes back to its course, not into another round.
+  if (typeof chapter === 'string' && !line) return <ToRecall href={op ? `/openings/${op.id}` : '/recall'} />;
   const [tz, settings, progress, fromGames] = await Promise.all([learnerTimezone(), getSettings(user.id), getProgress(user.id), gameCards(user.id), syncDeck(user.id)]);
   const all = await dueCards(user.id, endOfDay(tz), courseId);
   // A chapter's round asks every move of it that is due: a chapter is short enough for one round.
@@ -32,8 +34,8 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   const built = line ? buildRuns(due, getOpening, Infinity, line.slug) : buildRuns(due, getOpening);
   const runs = withGames(withWrongMoves(byLearned(built, getOpening, learnedIn(progress)), getOpening), fromGames);
   const asked = runs.reduce((n, run) => n + run.asks.length, 0);
-  // Back to the course page, on the chapter the round came from.
-  const chapterHref = op && line ? `/openings/${op.id}?at=${mapAtParam(mapLines(op)[index], line.plies.length - 1)}` : null;
+  // Back to the course page with the chapter the round came from open, at its Memory block (CourseMap).
+  const chapterHref = op && line ? `/openings/${op.id}?at=${mapAtParam(line, line.plies.length - 1)}&open=1` : null;
 
   // Rendered even with nothing due: saving a round refreshes this page, and a round that just used
   // up the day's cards keeps its summary. Only a round that starts empty goes to the caught-up page.

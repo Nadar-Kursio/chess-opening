@@ -172,7 +172,7 @@ export function mapLines(op: Opening): MapLine[] {
 }
 
 /** A position on the map for the URL: the chapter's slug and the ply, "<slug>.<ply>". */
-export function mapAtParam(line: MapLine, ply: number) {
+export function mapAtParam(line: Pick<MapLine, 'slug'>, ply: number) {
   return `${line.slug}.${ply}`;
 }
 

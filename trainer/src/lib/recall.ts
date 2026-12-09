@@ -320,7 +320,7 @@ function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[], ch
   const plies = path.map((key, i) => plyAt(p.tree, key, i ? p.parent.get(key)! : null));
   // The last question's answer isn't on the path yet: add the chapter's move from there, else the course's main move.
   const lastNode = p.tree.nodes[path.at(-1)!];
-  const own = op.lines.find((l) => l.slug === chapter)?.plies ?? [];
+  const own = chapter ? (op.lines.find((l) => l.slug === chapter)?.plies ?? []) : [];
   const i = own.findIndex((q) => positionKey(q) === path.at(-1));
   const answer =
     (i >= 0 && own[i + 1] ? lastNode.moves.find((e) => e.next === positionKey(own[i + 1])) : undefined) ??

@@ -48,6 +48,10 @@ export interface ChapterView {
 // What is open in place on a phone: the chosen chapter, or the board under one label of moves.
 const CHAPTER = 'chapter';
 
+// How long a return from Recall keeps its place against the router's scroll, unless the learner moves first.
+const LANDING_MS = 3000;
+const USER_INPUT = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
 type Step = 'back' | 'forward' | 'start' | 'end';
 const KEYS: Record<string, Step> = { ArrowLeft: 'back', ArrowRight: 'forward', Home: 'start', End: 'end' };
 
@@ -90,16 +94,19 @@ export default function CourseMap({
   orientation: Colour;
 }) {
   const end = (i: number) => lines[i].plies.length - 1;
-  const asked = mapAt(useSearchParams().get('at'), lines);
+  const params = useSearchParams();
+  const asked = mapAt(params.get('at'), lines);
   const [selected, setSelected] = useState(asked?.line ?? initial);
   const [ply, setPly] = useState(asked?.ply ?? end(initial));
   const [peek, setPeek] = useState<{ line: number; ply: number } | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  // Back from a chapter's Recall round (?open=1): the chapter it came from opens, at its Memory block.
+  const landing = useRef(asked !== null && params.get('open') === '1');
+  const [open, setOpen] = useState<string | null>(landing.current ? CHAPTER : null);
   const aside = useRef<HTMLElement>(null);
   const moved = useRef(false);
   // On a phone a chapter or a board opens under what was tapped: bring it into view as it opens.
   useEffect(() => {
-    if (!open) return;
+    if (!open || landing.current) return;
     document.querySelector('.cnode-wrap--open, .cmap__stop')?.scrollIntoView({ block: 'nearest', behavior: smooth() });
   }, [open, selected]);
 
@@ -107,6 +114,44 @@ export default function CourseMap({
   useEffect(() => {
     aside.current?.scrollTo({ top: 0 });
   }, [selected]);
+
+  useEffect(() => {
+    if (!landing.current) return;
+    landing.current = false;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('open');
+    window.history.replaceState(null, '', url);
+    const column = aside.current;
+    const place = () => {
+      if (!column || getComputedStyle(column).display === 'none') {
+        document.querySelector('.cnode-wrap--open .cmemory')?.scrollIntoView({ block: 'center' });
+        return;
+      }
+      // Beside the map: the window brings the column to where it pins, then the column ends on the
+      // Memory block, or starts it right under the board where the block is taller than the room there.
+      const memory = column.querySelector('.cmemory');
+      const pinned = column.querySelector('.cpanel__board');
+      if (!memory || !pinned) return;
+      window.scrollTo({ top: window.scrollY + column.getBoundingClientRect().top - parseFloat(getComputedStyle(column).top) });
+      column.scrollTop += memory.getBoundingClientRect().bottom - column.getBoundingClientRect().bottom;
+      column.scrollTop -= Math.max(0, pinned.getBoundingClientRect().bottom - memory.getBoundingClientRect().top);
+    };
+    place();
+    // The round's save refreshes the page as it lands (OutboxSync), and the router then takes the
+    // window back to the top: put the chapter back if that happens before the learner moves.
+    const again = () => {
+      if (window.scrollY === 0) place();
+    };
+    const settle = () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', again);
+      for (const e of USER_INPUT) window.removeEventListener(e, settle);
+    };
+    const timer = setTimeout(settle, LANDING_MS);
+    window.addEventListener('scroll', again);
+    for (const e of USER_INPUT) window.addEventListener(e, settle, { passive: true });
+    return settle;
+  }, []);
 
   useEffect(() => {
     if (!moved.current) {
@@ -474,12 +519,11 @@ function Panel({ ch, board, explore }: { ch: ChapterView; board: React.ReactNode
           </li>
         ))}
       </ol>
+      {ch.progress.length ? <p className="cpanel__runs">{ch.progress.join(' · ')}</p> : null}
       <p className="cpanel__note" dangerouslySetInnerHTML={{ __html: ch.note }} />
       <div className="cmemory">
         <div className="cmemory__head">
-          <CrownHelp about={ch.crownAbout} label={`${ch.crown.label}. How crowns work`}>
-            <Crown level={ch.crown.level} size="md" />
-          </CrownHelp>
+          <Crown level={ch.crown.level} size="md" />
           <div>
             <h4>Memory</h4>
             <span>{ch.crown.label}</span>
@@ -501,7 +545,6 @@ function Panel({ ch, board, explore }: { ch: ChapterView; board: React.ReactNode
           <p>{ch.crown.when}</p>
         ) : null}
         {ch.crown.progress ? <p className="muted">{ch.crown.progress}</p> : null}
-        {ch.progress.length ? <p className="muted">{ch.progress.join(' · ')}</p> : null}
       </div>
       {ch.traps.length ? (
         <div className="cpanel__chips">

@@ -589,8 +589,11 @@
 }
 /* Beside the map the chapter can run taller than the window: it scrolls in its own column under a
    board that stays in view. On a short window the board shrinks with the window's height, so the
-   whole Memory block still fits under it. */
+   whole Memory block still fits under it. The scroll padding keeps whatever takes focus in the
+   column clear of the pinned board. */
 .cmap__aside {
+  --aside-board: clamp(var(--map-aside-board-min), calc(100dvh - var(--map-aside-room)), var(--course-board));
+  scroll-padding-top: calc(var(--aside-board) + var(--map-aside-chrome));
   position: sticky;
   top: calc(var(--header) + var(--space-4));
   max-height: calc(100dvh - var(--header) - var(--space-4) * 2);
@@ -611,7 +614,7 @@
 }
 .cmap__aside .mboard__board {
   align-self: center;
-  width: min(100%, clamp(var(--map-aside-board-min), calc(100dvh - var(--map-aside-room)), var(--course-board)));
+  width: min(100%, var(--aside-board));
 }
 
 /* ---------- the map's board ---------- */
@@ -677,7 +680,6 @@
 }
 .mboard__explore {
   align-self: center;
-  margin-top: calc(var(--space-2) - var(--space-4));
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
@@ -764,6 +766,10 @@
 .cstep__score {
   color: var(--muted);
   font-weight: 600;
+}
+.cpanel__runs {
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 .cpanel__note {
   font-size: var(--text-md);
@@ -852,7 +858,7 @@
   .cmap__stop {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-2);
     padding: var(--space-3);
     scroll-margin-top: calc(var(--header) + var(--space-3));
     animation: course-in var(--mid) var(--ease);
