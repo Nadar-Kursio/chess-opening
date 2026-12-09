@@ -370,7 +370,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
       side={
         <>
           <Scoreboard run={run} left={left} gain={gain} />
-          {phase === 'play' || phase === 'shown' ? (
+          {running ? (
             <>
               <Place course={pos.course} variation={pos.variation} where={pos.where} />
               <MoveTape review={review} />

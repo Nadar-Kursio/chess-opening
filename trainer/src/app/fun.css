@@ -776,6 +776,10 @@
   backdrop-filter: blur(var(--cover-blur));
   z-index: 5;
 }
+/* The cover leaves the review bar clear, so hide its moves: the first position's line is read once the run starts. */
+.rush-board:has(.rush-cover) .review-bar {
+  visibility: hidden;
+}
 .rush-cover__card {
   max-width: calc(var(--narrow) * 0.8);
   display: flex;
