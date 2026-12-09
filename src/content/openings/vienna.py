@@ -24,7 +24,7 @@ OPENING = {
         "traps": [
             "After 3.f4 exf4 4.e5 the knight must go back to g8. 4...Ng4? 5.Qxg4 and 4...Nh5? 5.Qxh5 lose a piece at once, and 4...Qe7 5.Qe2 Ng8 6.d4 leaves the queen in front of Black's own bishop with nothing developed.",
             "3.f4 Nc6? 4.fxe5 Nxe5 5.d4. The pawns chase the knights home with e4–e5, and Black has lost the centre and two moves.",
-            "2...Nc6 3.Bc4 Bc5 4.Qg4 Qf6 5.Nd5 Qxf2+ 6.Kd1. Black has won a pawn with check, but g7 and c7 are loose. After 6...d6? or 6...Nf6? 7.Qxg7 takes the rook in the corner. Only 6...Kf8 holds, and after it the queen must not take: 7.Qxg7+?? Kxg7 loses it. Play 7.Nh3. The trap course plays it from both chairs.",
+            "2...Nc6 3.Bc4 Bc5 4.Qg4 Qf6 5.Nd5 Qxf2+ 6.Kd1. Black has won a pawn with check, but g7 and c7 are loose. After 6...d6? or 6...Nf6? 7.Qxg7 takes the rook in the corner. Only 6...Kf8 holds, and after it the queen must not take: 7.Qxg7+?? Kxg7 loses it. Play 7.Nh3. After 6...d6 7.Qxg7 Be6, fork first: 8.Nxc7+. The trap course plays it from both chairs.",
             "2...Nc6 3.Bc4 Bc5 4.Qg4 Nf6? 5.Qxg7 Rg8?? 6.Qxf7#. More than a third of club players who reach it play 5...Rg8.",
             "2...Bc5 3.Nf3 Nc6 4.Nxe5 Nxe5 5.d4. The pawn forks bishop and knight, and Black gets the piece back only by giving up the centre. Half of club players answer 5...Bxd4 6.Qxd4, and then the natural 6...Nc6? 7.Qxg7 and 6...Qf6? 7.Nb5 both lose material. The trap course has the whole fork trick.",
             "The trap set against you: in the Bc4 and f4 chapter, after 6...Bg4 7.Na4 Nd4, the natural 8.h3? runs into 8...Bxf3 9.gxf3 Nh5, and the knight heads for f4 and g3 next to your king. Take on c5 first.",
@@ -47,6 +47,7 @@ OPENING = {
                     "Qf2 or h3: ask the bishop on g4 to decide, and free your queen from the pin on the knight.",
                     "Bd3 or Be2, then Rhf1. The f-file is the line White opened with the gambit, and f7 is at the end of it.",
                     "Keep e5. If Black plays ...f6, take on f6 only when your pieces are ready to use the open file.",
+                    "If they castle long too, Qf2 steps out of the pin and heads for g3; the deep dive plays it.",
                 ],
                 "endgame": "Your queenside pawns are doubled on c2 and c3, so a pure pawn ending is not what you want. Keep pieces on and use the space e5 gives you.",
             },
@@ -83,7 +84,7 @@ OPENING = {
                 "point": "You have just taken the knight on c6, and Black takes back next: 12...Bxc3+ 13.bxc3 bxc6, the engine's line. Then both sides have broken pawns: your c-pawns are doubled and your e5-pawn has no pawn beside it, while Black's a-pawn is cut off from the pawns on c6 and d5. Your queen on f4 and bishop on d3 point at Black's king, and the f-file is half-open for your rook.",
                 "next": [
                     "After 12...Bxc3+ 13.bxc3 bxc6, castle short and the rook lands on f1 behind the queen.",
-                    "Qh4 or Qg3 and Rf3: the queen, rook and bishop on d3 all aim at Black's king.",
+                    "Qh4 or Qg3, and the rook lifts to the third rank: queen, rook and the bishop on d3 all aim at Black's king.",
                     "Keep e5. It takes f6 and d6 from Black's pieces, and every piece Black trades makes your attack smaller and your pawn weaker.",
                 ],
                 "endgame": "With the queens off, your weaknesses (the c-pawns and the lone pawn on e5) are easier to attack than Black's. Keep the queens on while the attack is there, and trade only when it wins something.",
@@ -170,7 +171,7 @@ OPENING = {
                 "next": [
                     "Rhf1 or Rhe1, then h3 and g4: the kingside pawns can storm Black's king because yours is on the other wing.",
                     "Bxc6 when it removes a defender of e5 or d4, and then Nd5 into the hole on d5.",
-                    "Watch ...Nb4 and ...a6: the bishop on b5 is the piece Black will try to drive away.",
+                    "Watch ...Nb4 and ...a6: the bishop on b5 is the piece Black will try to drive away. If they play ...a6, take on c6 so the e5-square stays yours.",
                 ],
             },
             "notes": {
@@ -205,6 +206,7 @@ OPENING = {
                 "point": "Count the development: you have a knight and a queen out and pawns on d5 and e5, and Black has no piece beyond the second rank, with both knights on e7 and g8. You have the bishop pair. Material is level, seven pawns each.",
                 "next": [
                     "Bd3 or Bc4, Bf4 and castle. Black needs four moves to develop the rest, and the pawns on d5 and e5 keep the knights off c6 and f6.",
+                    "If they play ...Nf5 to hit the queen, Qe4 keeps it in the centre, aimed at the knight and at b7.",
                 ],
             },
             "notes": {
@@ -244,6 +246,7 @@ OPENING = {
                     "Rg1 and the g-file is open for your rook, aimed at Black's king if it castles short.",
                     "Qe2 and Be3, and castle long. The pawns on c3, d3 and e4 hold d4 and d5 against Black's last knight.",
                     "fxe5 when it suits you, and the f-file joins the g-file.",
+                    "If they play ...Bh3, the bishop stops you castling short: Qe2 and Be3, and castle long instead.",
                 ],
             },
             "notes": {
@@ -281,7 +284,8 @@ OPENING = {
                 "point": "Material is level, eight pawns each. Black has spent a move on ...g6, which leaves dark squares around the king, f6 and h6, that no Black pawn can cover again. Your queen on g3 hits e5, and your knight on e2 is ready for g3, c3 or f4. Black has given up the light-squared bishop, so the light squares around Black's king have one defender fewer.",
                 "next": [
                     "Bg5 and Nd5: pile up on the knight on f6, the piece that guards the dark squares.",
-                    "Castle short, then f2–f4: the same pawn break as in every Bc4 chapter.",
+                    "If they hunt your bishop with ...Na5, step it to d5, where no pawn can reach it.",
+                    "Castle short, then f2–f4: the same pawn break as in every chapter with the bishop on c4.",
                 ],
             },
             "notes": {
@@ -307,17 +311,17 @@ OPENING = {
         {
             "name": "4...Qf6?: Nd5, and the king walks for g7",
             "slug": "qf6",
-            "note": "The most common club reply to 4.Qg4, played more than four times in ten, and a mistake. The queen attacks f2, and after 5.Nd5 Qxf2+ 6.Kd1 it has won a pawn with check. But g7 and c7 are loose, and only 6...Kf8 holds. Against anything else 7.Qxg7 takes the rook.",
-            "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6 Qxg7 Be6 Qxh8 Bg4+ Ne2",
+            "note": "The most common club reply to 4.Qg4, played more than four times in ten, and a mistake. The queen attacks f2, and after 5.Nd5 Qxf2+ 6.Kd1 it has won a pawn with check. But g7 and c7 are loose, and only 6...Kf8 holds. Against anything else 7.Qxg7, and then the knight forks on c7.",
+            "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6 Qxg7 Be6 Nxc7+ Kd7 Nxe6 Nge7 Nh3",
             "tier": "Foundation",
             "drill": True,
             "plan": {
                 "tier": "Foundation",
-                "point": "You are a rook up, and the pawns are level. Black's queen on f2 and the bishops on c5 and e6 are aimed at your king on d1, and Black has just pinned your knight on e2 to the king. Your queen on h8 is far away, so the next moves are about the king, not about more material.",
+                "point": "You are a bishop and a pawn up: you took g7, c7 and the bishop on e6, Black took f2. The rook on h8 is still attacked by your queen, and the knight on e6 hits the bishop on c5. Your king is on d1, so the next moves are about trading, not about more material.",
                 "next": [
-                    "Keep the knight on d5 where it is: it covers f4, e3 and c7, and with the knight on e2 it walls off your king.",
-                    "Bring the queen back toward the centre with tempo when you can, Qxg8+ if the knight on g8 is left alone, or Qh4 to trade queens.",
-                    "Every queen trade wins the game for you. Offer one whenever Black's queen has nowhere better to stand.",
+                    "If they play ...Qh4, answer Qg5 and offer the queens: a piece up, every trade brings the win closer.",
+                    "Take on h8 or c5 when nothing better is on: both pieces are loose.",
+                    "d3 and Kd2 or Ke2 later, once Black's queen has left your side of the board.",
                 ],
             },
             "notes": {
@@ -334,10 +338,12 @@ OPENING = {
                 11: "The king steps aside. Black's queen is now far from its own king, and g7 is defended by nothing.",
                 12: "The most common move, and a mistake. Only 6...Kf8 holds here. Don't play 7.Nh3?? now: 7...Bxg4+ 8.Be2 Qxe2 is mate.",
                 13: "The pawn goes, and the rook on h8 is attacked.",
-                14: "A quarter of club players develop the bishop and offer the knight on d5 a trade. Black is counting on a check on g4.",
-                15: "Take the rook. You are a rook up.",
-                16: "Half of club players check at once.",
-                17: "Block with the knight, the only move. 9.Be2?? Qf1 is mate, and 9.Nf3? Bxf3+ 10.gxf3 Qxf3+ and Black mates soon after. The plan card says how to get your king safe.",
+                14: "A quarter of club players develop the bishop and offer the knight on d5 a trade. Black is counting on a check from g4.",
+                15: "The fork comes first. Not 8.Qxh8?: 8...Bg4+ 9.Ne2 O-O-O and Black's pieces swarm round your king. Take on c7 with check, and the rook on a8 is attacked as well.",
+                16: "The king steps to d7, the engine's choice and a common one.",
+                17: "Take the bishop. The king cannot take back: your bishop on c4 guards e6, and the f-pawn is pinned by your queen. Not 9.Nxa8?: 9...Bxc4 and the knight is lost in the corner.",
+                18: "Black develops the last knight.",
+                19: "The knight hits the queen on f2 and covers g5 and f4. The plan card says what comes next.",
             },
         },
         {
@@ -353,7 +359,8 @@ OPENING = {
                 "point": "Material is level, seven pawns each. You have traded the f-pawn for Black's e-pawn, so the f-file is half-open for the rook you have just castled. Your bishops on c4 and f4 both point at Black's kingside.",
                 "next": [
                     "Qd2 and Bh6 later, or Qe1 and Qg3: the queen joins the kingside.",
-                    "Against ...Bg4, h3 asks the bishop at once. Against ...Nc6, a3 keeps it off b4 and d4.",
+                    "h3 asks the bishop on g4 at once. If the knight comes to c6, a3 keeps it off b4.",
+                    "If they take on f3 after h3, recapture with the queen, which joins the rook on the f-file.",
                 ],
             },
             "notes": {
@@ -389,6 +396,7 @@ OPENING = {
                     "Qd2 and castle long, then f2–f4: the same kingside push as everywhere in this course.",
                     "Nb3 if the bishop on c5 attacks your knight a second time.",
                     "h2–h4 against the pawn on g5: if it takes or advances, the h-file opens toward Black's king.",
+                    "If they play ...Qe7 to hit e4, Qd3 holds it and gets ready to castle long.",
                 ],
             },
             "notes": {
@@ -617,7 +625,7 @@ OPENING = {
         "e4 e5 Nc3 Nc6": [
             {"san": "f4", "severity": "inaccuracy", "tier": "Foundation",
              "name": "Vienna Gambit",
-             "why": "The gambit without the knight on f6 to hit: 3...exf4 4.d4 Qh4+ 5.Ke2 and your king has to walk. It is playable, and the engine still says about half a pawn worse than 3.Bc4. The course keeps f4 for a move or two later.",
+             "why": "The gambit with no Black knight on f6 for e4–e5 to hit: 3...exf4 4.d4 Qh4+ 5.Ke2 and your king has to walk. It is playable, and the engine still says about half a pawn worse than 3.Bc4. The course keeps f4 for a move or two later.",
              "line": "exf4 d4 Qh4+ Ke2"},
         ],
 

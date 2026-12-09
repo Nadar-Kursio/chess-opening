@@ -4,14 +4,14 @@ OPENING = {
     "eco": "C25",
     "section": "traps",
     "orientation": "white",
-    "tagline": "1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5 4.Qg4 and the pawn on g7 has no defender. Club players try to win something back, and most of the ways they try lose a rook or get mated.",
+    "tagline": "1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5 4.Qg4 and the pawn on g7 has no defender. Club players try to win something back, and most of the ways they try lose material or get mated.",
     "level": "Beginner → Intermediate",
     "theory": {
         "big_idea": "After 1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5, Black's bishop has left f8, and with it the only piece that defended g7. 4.Qg4 attacks it at once. Two quiet moves hold, 4...Kf8 and 4...g6, and the engine gives White only a small edge after either. Club players prefer to hit back: 4...Qf6, attacking f2 with queen and bishop, is the most common reply of all. 5.Nd5! attacks the queen and threatens Nxc7+, and after 5...Qxf2+ 6.Kd1 Black has won a pawn with check, but the queen is far from home and g7 is loose again. Every sixth move but one loses material.",
         "structure": "No structure, only two loose squares. g7 is defended by nothing once the bishop leaves f8, and c7 is defended only by the queen, which has gone to f2. Your knight on d5 hits c7, your queen hits g7, and the rook on h8 behind g7 is the prize.",
         "white_plans": [
             "Against 4...Qf6, 5.Nd5: the queen is attacked and Nxc7+ is threatened.",
-            "After 5...Qxf2+ 6.Kd1, take on g7 against anything but 6...Kf8. The rook on h8 is next.",
+            "After 5...Qxf2+ 6.Kd1, take on g7 against anything but 6...Kf8. Then look for the fork on c7 before you take the rook.",
             "After 6...Kf8, play 7.Nh3, which hits the queen. Never 7.Qxg7+??: the king takes it.",
             "Against 4...Nf6, take on g7. After 5...Rg8 the bishop on c4 guards f7, and 6.Qxf7 is mate.",
         ],
@@ -21,7 +21,7 @@ OPENING = {
             "Never answer the queen on g4 with a developing move that leaves g7 alone.",
         ],
         "traps": [
-            "The rook: 4...Qf6 5.Nd5 Qxf2+ 6.Kd1 d6 7.Qxg7 Be6 8.Qxh8. Then 8...Bg4+ 9.Ne2 is the only block: 9.Be2?? Qf1 is mate.",
+            "The fork: 4...Qf6 5.Nd5 Qxf2+ 6.Kd1 d6 7.Qxg7 Be6 8.Nxc7+ Kd7 9.Nxe6. Not 8.Qxh8? at once: 8...Bg4+ gives Black a dangerous attack.",
             "The knight that comes too late: 6...Nf6 7.Qxg7 Rg8 8.Nxf6+, and after 8...Qxf6 9.Qxf6 White is a queen up.",
             "The queen trade that loses c7: 5...Qg6 6.Qxg6 hxg6 7.Nxc7+ and 8.Nxa8.",
             "Mate on f7: 4...Nf6 5.Qxg7 Rg8 6.Qxf7#.",
@@ -30,18 +30,19 @@ OPENING = {
     },
     "lines": [
         {
-            "name": "6...d6: the rook in the corner",
+            "name": "6...d6: g7, then the fork on c7",
             "slug": "rook-h8",
-            "note": "The main road. Black wins a pawn with check, then defends c7 with ...d6 and forgets g7. Your queen takes the pawn and then the rook, and when Black checks on g4, only the knight can block.",
-            "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6 Qxg7 Be6 Qxh8 Bg4+ Ne2",
+            "note": "The main road. Black wins a pawn with check, then plays ...d6 and forgets g7. Your queen takes it, and when Black develops the bishop to e6, the knight forks on c7 before the queen takes anything else.",
+            "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6 Qxg7 Be6 Nxc7+ Kd7 Nxe6 Nge7 Nh3",
             "tier": "Foundation",
             "drill": True,
             "plan": {
                 "tier": "Foundation",
-                "point": "You are a rook up and the pawns are level. Black's queen on f2 and the bishops on c5 and g4 are near your king on d1, so the next moves are about safety: the knight on e2 blocks the bishop, the one on d5 covers c7, e3 and f4.",
+                "point": "You are a bishop and a pawn up: you took g7, c7 and the bishop on e6, Black took f2. The rook on h8 is still attacked by your queen, and the knight on e6 hits the bishop on c5. Your king is on d1, so the next moves are about trading, not about more material.",
                 "next": [
-                    "Bring the queen back toward the centre with tempo: Qxg8+ if the knight on g8 is left alone, or Qh4 to offer a trade.",
-                    "Every queen trade wins the game for you. Offer one whenever Black's queen has nowhere better to stand.",
+                    "If they play ...Qh4, answer Qg5 and offer the queens: a piece up, every trade brings the win closer.",
+                    "Take on h8 or c5 when nothing better is on: both pieces are loose.",
+                    "d3 and Kd2 or Ke2 later, once Black's queen has left your side of the board.",
                 ],
             },
             "notes": {
@@ -59,9 +60,11 @@ OPENING = {
                 12: "The most common move: it guards c7 and opens the c8-bishop. It leaves g7 alone.",
                 13: "Take the pawn. The rook on h8 is attacked.",
                 14: "Black develops and gets ready to check on g4.",
-                15: "Take the rook.",
-                16: "Half of club players check.",
-                17: "The only block. 9.Be2?? Qf1 is mate, and 9.Nf3? Bxf3+ 10.gxf3 Qxf3+ and Black mates soon after.",
+                15: "The fork comes first. Not 8.Qxh8?: 8...Bg4+ 9.Ne2 O-O-O and Black's pieces swarm round your king. Take on c7 with check, and the rook on a8 is attacked as well.",
+                16: "The king steps to d7, the engine's choice and a common one.",
+                17: "Take the bishop. The king cannot take back: your bishop on c4 guards e6, and the f-pawn is pinned by your queen. Not 9.Nxa8?: 9...Bxc4 and the knight is lost in the corner.",
+                18: "Black develops the last knight.",
+                19: "The knight hits the queen on f2 and covers g5 and f4. The plan card says what comes next.",
             },
         },
         {
@@ -194,23 +197,23 @@ OPENING = {
         },
     ],
     "deep": {
-        "name": "Deep dive: the rook in the corner, one more move",
+        "name": "Deep dive: the fork, then the queens",
         "slug": "rook-h8-deep",
-        "note": "The first line carried on. Black castles long to bring the last rook in, and your queen takes another pawn before it comes home.",
-        "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6 Qxg7 Be6 Qxh8 Bg4+ Ne2 O-O-O Qxh7",
+        "note": "The first line carried on. Black's queen runs to h4, and your queen offers the trade that ends the attack.",
+        "moves": "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6 Qxg7 Be6 Nxc7+ Kd7 Nxe6 Nge7 Nh3 Qh4 Qg5",
         "tier": "Structure",
         "drill": True,
         "plan": {
             "tier": "Structure",
-            "point": "You are a rook and a pawn up. Black's queen is on f2, the rook has come to d8 and the bishops are near your king, so the next few moves are about getting your king to safety, not about more pawns.",
+            "point": "You are a bishop and a pawn up, and your queen offers the trade on g5. If Black takes, the ending is yours; if not, the queen goes back to g7 or h6 and the rook on h8 is still loose.",
             "next": [
-                "Re1 guards e2 and keeps the king's corner closed.",
-                "Bring the queen back to h4 or h3 to offer a trade.",
+                "If they keep the queens on, take on c5 or h8 and keep offering trades.",
+                "d3 and the king walks to e2 once Black's queen has gone.",
             ],
         },
         "notes": {
-            18: "Black castles long and brings the last rook into the game.",
-            19: "Take the h-pawn: the queen is out of danger there and the knight on g8 is next.",
+            20: "The queen runs from the knight to h4.",
+            21: "Offer the trade. A piece up, the ending wins itself. The plan card says what comes next.",
         },
     },
     "branches": {
@@ -247,7 +250,7 @@ OPENING = {
                 "goal": "Spring the raid on g7 and know the one move that stops it.",
                 "learn": [
                     "The pattern: a bishop gone from f8, a queen on g4, and nothing on g7.",
-                    "Against 4...Qf6: 5.Nd5, and after 5...Qxf2+ 6.Kd1, Qxg7 against everything but 6...Kf8.",
+                    "Against 4...Qf6: 5.Nd5, and after 5...Qxf2+ 6.Kd1, Qxg7 against everything but 6...Kf8, then the fork on c7.",
                     "From Black's chair: 4...Kf8.",
                 ],
                 "drill": "Drill each line from White's chair, then the safe line from Black's.",
