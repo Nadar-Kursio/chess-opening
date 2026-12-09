@@ -325,7 +325,7 @@ PAWNS = {"a pawn and a half": 150, "a full pawn": 100, "a whole pawn": 100, "a p
 HEDGE = r"(?P<q>about |roughly |around |almost |nearly |just under |just over |over |under |more than |less than )?"
 EVAL_PART = re.compile(HEDGE + r"(?P<amt>a tenth|a fifth|a quarter|a third|two thirds|three quarters|half)"
                        r" (?:of )?a pawn (?:better|worse|ahead|behind|to the good)", re.I)
-EVAL_WHOLE = re.compile(r"(?<!of )" + HEDGE + r"(?P<amt>a pawn and a half|a full pawn|a whole pawn|a pawn|two pawns|three pawns"
+EVAL_WHOLE = re.compile(r"(?<!of )(?<!half )(?<!than )" + HEDGE + r"(?P<amt>a pawn and a half|a full pawn|a whole pawn|a pawn|two pawns|three pawns"
                         r"|four pawns) (?:better|worse)\b", re.I)
 EVAL_LEVEL = re.compile(r"\b(?:calls?|rates?|has|puts?|scores?|reads?|sees?|finds?|thinks?)\b[^.;]{0,40}\b(level|equal)\b",
                         re.I)
@@ -416,7 +416,7 @@ def within(actual, claimed, hedge):
         return actual <= 1.15 * claimed + 10
     if hedge in ("almost", "nearly", "just under"):
         return 0.5 * claimed <= actual <= 1.15 * claimed + 10
-    return 0.5 * claimed - 10 <= actual <= 1.6 * claimed + 15
+    return 0.6 * claimed <= actual <= 1.5 * claimed + 15
 
 
 def plan_moves(board, text, side, seq=None):
@@ -502,27 +502,29 @@ def check(where, moves, ply, text, ctx, scores):
         # A sentence that spells out its own moves is about where they lead: where it stands is
         # read at the last of them, and not at all when that one is unscored. What a move costs
         # against another ("a quarter of a pawn worse than 4...Nxe4") is any difference.
-        # The last move a sentence (or the variation it continues) spells can land on several
-        # boards, the prose's own and the line's: all of them have to be scored to judge it.
-        prior = [(at, b) for at, b in trail if at < stop]
-        if prior:
-            final = max(at for at, _ in prior)
-            last = [b for at, b in prior if at == final]
-            standing = [scores[b.epd()] for b in last] if all(b.epd() in scores for b in last) else []
-        else:
-            standing = [scores[b.epd()] for b in boards if b.epd() in scores]
         pool = [scores[b.epd()] for b in boards if b.epd() in scores]
-        evals = [abs(v) for v in standing] + [abs(x - y) for x in pool for y in pool if x != y]
-        known = standing or pool
-        if " than " in low and any(b.epd() not in scores for b in spelled):
-            standing = []       # "5.e5 is a pawn worse than 5.Qd2" with one side unscored: no way to judge
-        claims = [(m.group(0), PAWN_PARTS[m.group("amt").lower()], m.group("q")) for m in EVAL_PART.finditer(sentence)]
+
+        def standing_at(at):
+            """The score a claim at text offset `at` is about: where the last move spelled before
+            it lands (on every board it can land on, all of them scored), else the ply's own."""
+            prior = [(pos, b) for pos, b in trail if pos < at]
+            if not prior:
+                return [scores[b.epd()] for b in boards if b.epd() in scores]
+            final = max(pos for pos, _ in prior)
+            last = [b for pos, b in prior if pos == final]
+            return [scores[b.epd()] for b in last] if all(b.epd() in scores for b in last) else []
+
+        claims = [(m, PAWN_PARTS[m.group("amt").lower()], m.group("q")) for m in EVAL_PART.finditer(sentence)]
         if "engine" in low:
-            claims += [(m.group(0), PAWNS[m.group("amt").lower()], m.group("q")) for m in EVAL_WHOLE.finditer(sentence)]
-            claims += [(m.group(0), 0, None) for m in EVAL_LEVEL.finditer(sentence) if "material" not in low]
-        for phrase, cp, hedge in claims:
+            claims += [(m, PAWNS[m.group("amt").lower()], m.group("q")) for m in EVAL_WHOLE.finditer(sentence)]
+            claims += [(m, 0, None) for m in EVAL_LEVEL.finditer(sentence) if "material" not in low]
+        for m, cp, hedge in claims:
+            standing = standing_at(start + m.start())
+            if " than " in low and any(b.epd() not in scores for b in spelled):
+                standing = []   # "5.e5 is a pawn worse than 5.Qd2" with one side unscored: no way to judge
+            evals = [abs(v) for v in standing] + [abs(x - y) for x in pool for y in pool if x != y]
             if standing and not any(within(v, cp, hedge) for v in evals):
-                yield phrase, f"the shipped evals there read {', '.join(f'{v / 100:+.2f}' for v in sorted(set(known)))}", sentence
+                yield m.group(0), f"the shipped evals there read {', '.join(f'{v / 100:+.2f}' for v in sorted(set(standing)))}", sentence
         material = {abs(balance(b)) for b in after_captures(boards)}
         for m in MATERIAL.finditer(sentence):
             n = 1 if m.group("amt").lower() in ("a", "one", "an") else 2 if m.group("amt").lower() == "two" else 3

@@ -131,7 +131,7 @@ def main():
             tree = Tree(op)
             counts, source = club_counts(op_id, "spar")
             todo = leaving_positions(tree, counts, args.games, plies(op, tree))
-            done = sum(1 for epd in todo if f"{epd}|{SEARCH}|" in search.cache)
+            done = sum(1 for epd in todo if f"{epd}|{SEARCH}|" in search.cache or f"{epd}|{SEARCH}||cap" in search.cache)
             print(f"{op_id}: {len(todo)} positions after a club move that leaves the course"
                   + (f", {done} already searched" if done else ""), flush=True)
             out = os.path.join(ROOT, "src", "content", "exits", f"{op_id}.json")

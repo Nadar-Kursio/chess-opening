@@ -574,11 +574,18 @@ def main():
     out = os.path.join(ROOT, "src", "content", "sidelines", f"{args.opening}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     items.sort(key=lambda it: (it["kind"] in ("keep", "chapter"), -it["pct"], -it["games"]))
+    body = {"engine": name, "depth": SEARCH, "generated": time.strftime("%Y-%m-%d", time.gmtime()),
+            "source": club["source"], "scanned": club["scanned"], "games": club["games"],
+            "elo": club["elo"], "moments": moments, "coverage": coverage, "sidelines": items}
+    if os.path.exists(out):
+        with open(out, encoding="utf-8") as f:
+            old = json.load(f)
+        # Through JSON both ways, so tuples and lists compare the way they were written.
+        if {**old, "generated": None} == json.loads(json.dumps({**body, "generated": None})):
+            print(f"{os.path.relpath(out, ROOT)} unchanged: {len(items)} sidelines")
+            return
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"engine": name, "depth": SEARCH, "generated": time.strftime("%Y-%m-%d", time.gmtime()),
-                   "source": club["source"], "scanned": club["scanned"], "games": club["games"],
-                   "elo": club["elo"], "moments": moments, "coverage": coverage, "sidelines": items},
-                  f, indent=1, ensure_ascii=False)
+        json.dump(body, f, indent=1, ensure_ascii=False)
         f.write("\n")
     print(f"wrote {os.path.relpath(out, ROOT)}: {len(items)} sidelines, "
           f"{sum(coverage.values()):.0f}% of club replies taught")
