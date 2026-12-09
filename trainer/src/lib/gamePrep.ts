@@ -9,9 +9,8 @@ import type { Opening, Ply, Severity } from './types.ts';
    files, never worked out. Pure, so tests/games.test.ts drives it against the real course. */
 
 /**
- * you: the learner played a move the course doesn't, and the engine doesn't rate it as good;
- * alternative: the learner's move is as good as the course's (isAlternative); new: the opponent left, and the course has
- * nothing there; covered: the opponent left the chapters for a move the course answers, and the
+ * you: the learner played a move the course doesn't, and it's a miss; alternative: one as good
+ * as the course's (isAlternative); new: the opponent did, and the course has nothing there; covered: the opponent left the chapters for a move the course answers, and the
  * game stayed in book from there; book: the chapters held to their end or the game's.
  */
 export type PrepKind = 'you' | 'alternative' | 'new' | 'covered' | 'book';

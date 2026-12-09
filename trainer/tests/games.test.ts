@@ -6,6 +6,7 @@ import { Chess } from 'chess.js';
 import { buildTree, lineSide, positionKey, toMove, turnOf, variationOf } from '../src/lib/course.ts';
 import {
   bareSan,
+  bringsCardForward,
   buildReport,
   depthOf,
   deviationOf,
@@ -21,6 +22,7 @@ import {
   type ImportedGame,
 } from '../src/lib/games.ts';
 import { gameOrigins, prepBadge, prepOf, prepReport, prepSummary } from '../src/lib/gamePrep.ts';
+import { isCard } from '../src/lib/recall.ts';
 import { chesscomOpening, fromChesscom, fromLichess, pgnMoves, usernameFrom, type ChesscomGame, type LichessGame } from '../src/lib/gameSources.ts';
 import type { ClubBook } from '../src/lib/spar.ts';
 import type { Catalog, MoveScore, Opening, Sidelines } from '../src/lib/types.ts';
@@ -439,7 +441,7 @@ test('a whole chapter is in book to its last move; the summary counts held prep 
 });
 
 test('a move the engine rates as good as the course’s is an alternative: held, no leak, no Recall card', () => {
-  // A real game: the course plays 5.Bd3 here, and 5.c4 scores the same.
+  // A real game: the course plays 5.Bd3 here, and the engine rates 5.c4 good.
   const moves = ['d4', 'd5', 'Bf4', 'Bf5', 'e3', 'e6', 'Nf3', 'Nf6', 'c4', 'c5', 'Nc3', 'Nc6'];
   const positions = replay(moves);
   const w = walkCourse(london, 'white', moves, positions);
@@ -452,15 +454,25 @@ test('a move the engine rates as good as the course’s is an alternative: held,
   assert.equal(prepBadge(r.prep), 'Good alternative: 5.c4');
   assert.ok(r.yours, 'the report scores both moves');
 
-  const learned = new Map([['london', new Map([[d.teaches[0].slug, new Date('2026-01-01')]])]]);
-  const { report, matched } = buildReport([game(moves, 'white', { positions })], openings, new Set(['london']), learned);
+  const learnedAt = new Date('2026-01-01');
+  const learned = new Map([['london', new Map([[d.teaches[0].slug, learnedAt]])]]);
+  // Twice, so a leak would show if the move counted as one.
+  const games = [game(moves, 'white', { positions }), game(moves, 'white', { positions })];
+  const { report, matched } = buildReport(games, openings, new Set(['london']), learned);
   const course = report.courses.find((c) => c.openingId === 'london')!;
-  assert.deepEqual([course.knew.games, course.left.games, course.forgotten.length], [1, 0, 0]);
+  assert.deepEqual([course.knew.games, course.left.games, course.forgotten.length], [2, 0, 0]);
   assert.deepEqual(practiceKeys(report), []);
   const sum = prepSummary(matched, new Set(['london']), () => 'London System');
-  assert.deepEqual([sum.games, sum.held, sum.leak], [1, 1, null]);
+  assert.deepEqual([sum.games, sum.held, sum.leak], [2, 2, null]);
   assert.equal(gameOrigins(matched).size, 0);
+  const learnedD = deviationOf(london, w, learned.get('london'))!;
+  assert.ok(isCard(london, learnedD.key));
+  assert.equal(bringsCardForward(london, learnedD, games[0].playedAt), false);
 
+  // A miss of a learned move does bring its card forward.
   const miss = londonMiss();
-  assert.ok(!isAlternative(deviationOf(london, walkCourse(london, 'white', miss.moves, replay(miss.moves)))!));
+  const missed = deviationOf(london, walkCourse(london, 'white', miss.moves, replay(miss.moves)), new Map([[miss.line.slug, learnedAt]]))!;
+  assert.ok(!isAlternative(missed));
+  assert.ok(isCard(london, missed.key));
+  assert.equal(bringsCardForward(london, missed, games[0].playedAt), true);
 });

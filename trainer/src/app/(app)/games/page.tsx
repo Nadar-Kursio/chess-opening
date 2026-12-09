@@ -214,14 +214,14 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
       </header>
 
       <div className="games-course__tallies">
-        <TallyBar tally={c.knew} label="When you knew your moves" />
+        <TallyBar tally={c.knew} label="When you kept to good moves" />
         <TallyBar tally={c.left} label="When you left for a weaker move" />
       </div>
       {gap ? (
         <p className="games-course__insight">
           {gap > 0
-            ? `You score ${gap} points more when you stay in book. Every move you remember counts.`
-            : `You score ${-gap} points more after leaving the course, so your misses aren’t costing you games yet.`}
+            ? `You score ${gap} points more when you keep to good moves. Every move you remember counts.`
+            : `You score ${-gap} points more after a weaker move, so your misses aren’t costing you games yet.`}
         </p>
       ) : null}
 

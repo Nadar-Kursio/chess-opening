@@ -201,7 +201,7 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
                 {deviation.authored ? <p className="muted" dangerouslySetInnerHTML={{ __html: deviation.authored.why }} /> : null}
                 <p className="muted small">
                   {!isMiss
-                    ? 'The engine rates your move as good as the course’s, so it stays out of your Recall deck.'
+                    ? 'It stays out of your Recall deck.'
                     : forgot(deviation, game.playedAt)
                     ? 'You had learned this move before the game. It’s in your Recall deck now.'
                     : deviation.learnedAt
@@ -217,7 +217,7 @@ export default async function GamePage({ params }: PageProps<'/games/[site]/[id]
                     </Link>
                   ) : null}
                   {practiseLink ? (
-                    <Link href={practiseLink.href} className={`btn ${canPractise ? 'btn--secondary' : 'btn--primary'}`} title={practice!.name}>
+                    <Link href={practiseLink.href} className={`btn ${canPractise || !isMiss ? 'btn--secondary' : 'btn--primary'}`} title={practice!.name}>
                       {practiseLink.label}
                     </Link>
                   ) : null}
