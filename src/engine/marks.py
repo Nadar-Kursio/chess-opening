@@ -25,10 +25,11 @@ Two marks are earned rather than avoided:
 Positions the eval files do not cover get no mark at all -- half a subtraction
 is not a cost, exactly the EvalMove rule in the browser.
 
-A book move (src/content/book/, from the skill's book.py: masters play it often
-enough) is never an inaccuracy. Depth 20 charges 1...d5 against 1.e4 half a
-pawn, and a `?!` on the course's own first move teaches the learner to doubt
-theory. A book move that loses outright still earns its blunder mark.
+A book move (src/content/book/<course>.json, from the skill's book.py: a main
+line of master play that the course does not call a mistake, never in a trap
+course) is never an inaccuracy: a `?!` on a move a course teaches as theory
+teaches the learner to doubt it. A book move that loses outright still earns
+its blunder mark.
 """
 import chess
 

@@ -19,10 +19,17 @@ so nothing is left to remember at the end:
   narration      in NARRATED or not; a narrated course is priced with new-course step 7
 
 A row is `ok`, `look` (something to read and answer in the PR, not necessarily to change) or
-`FAIL`. It exits 1 on any FAIL. A trap course skips the rows that need club data. Takes about a
-minute, most of it the build; the club numbers come from the explorer cache.
+`FAIL`. It exits 1 on any FAIL, and a check that crashes or prints no verdict is a FAIL, never a
+quiet `ok`. A trap course skips the rows that need club data. About a minute from a warm cache,
+most of it the build; but coverage and the learner's mistakes ask the Lichess explorer about any
+position not cached yet, on the box-wide queue, and that has taken half an hour while another
+course was generating. `--offline` never asks: a row that would have to reads `look` and says so.
+
+A NARRATED course can FAIL here on purpose: every reworded sentence records new paid clips on the
+next deploy, so whether to fix one is the user's decision, not a fix to make on the way past.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -36,9 +43,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.join(ROOT, ".venv", "bin", "python3")
 
 
+OFFLINE = False
+
+
 def run(*argv):
-    out = subprocess.run([PY, *argv], cwd=ROOT, capture_output=True, text=True)
+    env = {**os.environ, **({"LICHESS_OFFLINE": "1"} if OFFLINE else {})}
+    out = subprocess.run([PY, *argv], cwd=ROOT, capture_output=True, text=True, env=env)
     return out.stdout + out.stderr, out.returncode
+
+
+def broken(name, text):
+    """A row for a check that stopped before its verdict: offline, or a crash."""
+    if "offline (LICHESS_OFFLINE)" in text:
+        return (name, "skipped: needs Lichess for positions not cached yet (run without --offline)", "look")
+    last = [ln for ln in text.strip().splitlines() if ln.strip()][-1:] or ["no output"]
+    return (name, f"crashed: {last[0].strip()[:150]}", "FAIL")
 
 
 def script(name, *argv):
@@ -66,19 +85,22 @@ def gates(op_id, trap):
             detail += ": " + "; ".join(w[:90] for w in warns[:3]) + (" ..." if len(warns) > 3 else "")
         rows.append(("build", detail, "FAIL" if warns or silent else "ok"))
 
-    text, _ = script("verify-notes.py", op_id)
+    text, code = script("verify-notes.py", op_id)
     stray = text.count("!! note")
-    rows.append(("notes", f"{stray} note keys outside their line", "FAIL" if stray else "ok"))
+    rows.append(broken("notes", text) if code else
+                ("notes", f"{stray} note keys outside their line", "FAIL" if stray else "ok"))
 
     text, _ = script("verify-prose.py", op_id, "--check")
     failed = number(r"^(\d+) claim\(s\) failed", text, -1)
     allowed = number(r"(\d+) allowed by prose-allow", text, 0)
-    rows.append(("prose", f"{failed} claims failed" + (f", {allowed} allowed by prose-allow.json" if allowed else ""),
+    rows.append(broken("prose", text) if failed < 0 else
+                ("prose", f"{failed} claims failed" + (f", {allowed} allowed by prose-allow.json" if allowed else ""),
                  "FAIL" if failed else "ok"))
 
     text, _ = script("overlap.py", op_id)
     unexplained = number(r"^(\d+) unexplained conflict", text, -1)
-    rows.append(("overlap", f"{unexplained} unexplained conflicts", "FAIL" if unexplained else "ok"))
+    rows.append(broken("overlap", text) if unexplained < 0 else
+                ("overlap", f"{unexplained} unexplained conflicts", "FAIL" if unexplained else "ok"))
 
     if not trap:
         text, _ = script("coverage.py", op_id, "--reach", "1")
@@ -86,23 +108,32 @@ def gates(op_id, trap):
         covered = re.search(r"replies covered, first \d+ opponent moves: ([\d.]+%)", text)
         book = re.search(r"book end, club games alone: ([\d.]+%)", text)
         answered = re.search(r"leave, ([\d.]+%) of those on a move with the engine's answer", text)
-        rows.append(("coverage", f"{gaps} GAPS; replies covered {covered.group(1) if covered else '?'}, book end "
+        rows.append(broken("coverage", text) if gaps < 0 else
+                    ("coverage", f"{gaps} GAPS; replies covered {covered.group(1) if covered else '?'}, book end "
                      f"{book.group(1) if book else '?'}, exits answered {answered.group(1) if answered else '?'}",
                      "FAIL" if gaps else "ok"))
 
         text, _ = script("learner-mistakes.py", op_id)
-        found = number(r"^(\d+) common learner mistake", text, 0)
-        missing = number(r"(\d+) with nothing in the course", text, 0)
-        rows.append(("mistakes", f"{found} common learner mistakes, {missing} unanswered"
+        found = number(r"^(\d+) common learner mistake", text, -1)
+        missing = number(r"(\d+) with nothing in the course", text, -1)
+        rows.append(broken("mistakes", text) if found < 0 or missing < 0 else
+                    ("mistakes", f"{found} common learner mistakes, {missing} unanswered"
                      + "".join(f"; {ln.split('MISSING', 1)[1].strip()[:80]}" for ln in text.splitlines()
                                if "MISSING" in ln)[:300], "FAIL" if missing else "ok"))
 
-    text, _ = script("generate.py", op_id, "--status")
+    text, code = script("generate.py", op_id, "--status")
     stale = [ln.split()[1].rstrip(":") for ln in text.splitlines() if "would run" in ln]
+    evals = os.path.join(ROOT, "src", "content", "evals", f"{op_id}.json")
+    if os.path.exists(evals):
+        with open(evals, encoding="utf-8") as f:
+            short = sum(1 for v in json.load(f)["scores"].values() if "d" in v)
+        if short:
+            rows.append(("depth", f"{short} shipped scores stopped short of depth 20 by the node cap", "look"))
     # `look`, not FAIL: the fingerprints live in this machine's .engine/generate/, so a step reads as
     # stale after an edit to its own script or on a box that never ran it, as well as after a content
     # edit. Run generate.py <id>; it reruns only what changed.
-    rows.append(("generated", "every step up to date" if not stale else f"would rerun: {', '.join(stale)}",
+    rows.append(broken("generated", text) if code else
+                ("generated", "every step up to date" if not stale else f"would rerun: {', '.join(stale)}",
                  "look" if stale else "ok"))
 
     path = os.path.join(ROOT, ".engine", "crosscheck", f"{op_id}.txt")
@@ -140,7 +171,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("opening")
     ap.add_argument("--markdown", action="store_true", help="a table to paste into the PR")
+    ap.add_argument("--offline", action="store_true", help="never ask Lichess: rows that would need it say so")
     args = ap.parse_args()
+    global OFFLINE
+    OFFLINE = args.offline
     trap = opening(args.opening).get("section") == "traps"
     rows = gates(args.opening, trap)
     if args.markdown:

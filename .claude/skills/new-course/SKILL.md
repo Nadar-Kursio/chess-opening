@@ -136,7 +136,10 @@ on the page is measured again at depth 20 in step 5.
    position where two courses tell the learner, from the same chair, to play different
    moves. Conflicts where the openings part in the first two moves are only counted
    (`--all` lists them); `[explained]` and `[both fine]` need nothing. `[unexplained]`
-   does, in the course whose move is weaker or less usual: play the same move there, or add a branch entry for the
+   does, in the course whose move is weaker or less usual: play the same move there (after
+   checking that move with `scan.py`: the Vienna copied the Four Knights' 6.d3 to clear a
+   conflict, and `verify-branches.py` then showed it handed the edge back), or add a
+   branch entry for the
    other course's move whose `why` says why this course plays its own. A conflict inside a
    generated sideline is fixed in the other course, never in the sideline file.
 5. Traps: start from the dossier's candidates and the opening's Wikipedia/Wikibooks
@@ -160,7 +163,9 @@ trainer](../opening-research/SKILL.md#writing-for-the-trainer). Done means:
 - **the why of the move order**: wherever the course's move is 30cp+ below the engine's
   best or is not the masters' most played move (`explorer.py --line` shows both), its note
   says what the course gets for it. A learner move that still carries a `?!` or `??` mark
-  is a build warning: say why in the note, or play another move;
+  is a build warning until its note names the engine's view and the reason ("the engine
+  prefers 3.e4 by half a pawn; the course plays 3.Bf4 because..."), or the chapter plays
+  another move;
 - **the learner's common mistakes**: every row `learner-mistakes.py <id>` prints (a move
   15%+ of club players on the learner's side choose that costs 60cp+) is answered by a
   "Not X, because..." sentence in that move's note, with the reason from the engine, or a
@@ -212,10 +217,11 @@ course's own moves first, without the engine lock, so every explorer answer the 
 steps need is cached before any of them holds the box's engine; then sidelines (the
 course's exits from the chapters, grown at positions 1%+ of games reach), the committed
 club counts the sparring partner plays from, the eval bar at depth 20 (a search past 60
-seconds is taken at the depth reached), the book moves (masters' moves that get no `?!`
-mark), the wrong-move verdicts, the engine's answer to every club move that leaves the
+million nodes is taken at the depth reached and marked so), the book moves (main-line
+masters' moves that get no `?!` mark; none in a trap course), the wrong-move verdicts, the engine's answer to every club move that leaves the
 course (most-reached first, written as it goes), the cloud cross-check and the trap scan.
-Engine steps wait for the engine lock. Wait in a background command:
+Engine steps wait for the engine lock; sidelines and the trap scan take it only while
+they search, never while they wait on Lichess. Wait in a background command:
 
 ```bash
 until tail -1 /home/ec2-user/chess-opening/.worktrees/<id>/.engine/generate/<id>.log | grep -qE '^[0-9:]+ (done|failed)'; do sleep 30; done
@@ -232,8 +238,8 @@ cloud (depth 30+) and a depth-28 search here both put it in a different band fro
 shipped depth-20 numbers, and the deeper cost moved 20cp or more: whatever the course says
 about that move (a severity, a mark, a sentence) needs a look. Fix the content, or say in
 the PR why it stands. `EDGE` rows are band-edge flips under 20cp: nothing to do. The
-shipped numbers stay at one depth either way. When the log ends `done (crosscheck
-incomplete: N unchecked)`, the cloud kept asking for pauses past the 20-minute budget:
+shipped numbers stay at one target depth either way. When the log ends `done (crosscheck
+incomplete: N unchecked)`, the cloud's pauses added up past the 20-minute budget:
 run `generate.py <id>` again later, and if N is still not 0, the PR says N.
 
 Then `.engine/trapscan/<id>.txt` (step 2's traps), `coverage.py <id> --reach 1`: GAPS (0),
@@ -295,7 +301,11 @@ prints every gate that needs no engine as one table for the PR, and exits 1 on a
 `FAIL`: the build's warnings for this course, note keys, `verify-prose --check`,
 unexplained overlaps, coverage (GAPS, replies covered, book end, exits answered),
 unanswered learner mistakes, stale generated files, the cross-check's confirmed and
-unchecked rows, NEW trap candidates and whether the course is narrated. Paste it; add the
+unchecked rows, NEW trap candidates and whether the course is narrated. It asks Lichess
+about any position not cached yet, on the box-wide queue, so it can wait while another
+course generates; `--offline` never asks and says which rows it skipped. A crashed check is
+a `FAIL`. **On a narrated course a `FAIL` is the user's decision, not a fix to make**: a
+reworded sentence records new paid clips on the next deploy. Paste it; add the
 narration price, what was done with each `look` row, the engine-only chapters, how many
 games that leave end on an answered move (aim for 90%+), and the generate log's minutes
 per step.

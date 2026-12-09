@@ -262,7 +262,7 @@ def build_branches(op_id, where, board, entries, ply, errors, notes, evals):
             mover = "w" if work.turn == chess.WHITE else "b"
             arrows, tactics = move_data(work, played)
             sacs.append(sacrifice(work, played))
-            books.append(evals is not None and evals.book(work, step))
+            books.append(evals is not None and evals.book(op_id, work, step))
             work.push(played)
             plies.append({
                 "san": step, "fen": board_array(work),
@@ -314,8 +314,9 @@ class EvalIndex:
         self.used = set()
         self.missing = []
         # Book moves (book.py): moves masters play, whose inaccuracy mark marks.classify drops.
-        # Keyed by position like the scores, so a book move is book in every course that plays it.
-        self.books = set()
+        # Per course, unlike the scores: book.py leaves out trap courses and the moves a course
+        # authors as a mistake, so the same move can be book in one course and marked in another.
+        self.books = {}
         folder = os.path.join(os.path.dirname(EVALS), "book")
         for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
             with open(os.path.join(folder, name), encoding="utf-8") as f:
@@ -324,7 +325,7 @@ class EvalIndex:
                 except ValueError as e:
                     errors.append(f"book/{name}: {e}")
                     continue
-            self.books.update((epd, san) for epd, moves in data["positions"].items() for san in moves)
+            self.books[name[:-len(".json")]] = {(epd, san) for epd, moves in data["positions"].items() for san in moves}
         for name in sorted(os.listdir(EVALS)) if os.path.isdir(EVALS) else []:
             if not name.endswith(".json"):
                 continue
@@ -378,9 +379,9 @@ class EvalIndex:
         if score.get("n") is not None:
             ply["mate"] = score["n"]
 
-    def book(self, board, san):
-        """Whether `san` from `board` is a book move, by book.py's files."""
-        return (board.epd(), san) in self.books
+    def book(self, op_id, board, san):
+        """Whether `san` from `board` is a book move in this course, by its book.py file."""
+        return (board.epd(), san) in self.books.get(op_id, ())
 
     def context(self, op_id, board):
         """This position's score as a bare pseudo-ply, or None.
@@ -410,6 +411,10 @@ class EvalIndex:
         if self.missing:
             print(f"  warning: {len(self.missing)} positions have no score — "
                   f"re-run position-evals.py. First: {self.missing[0]}")
+        short = sum(1 for epd in self.used if "d" in self.scores[epd])
+        if short:
+            print(f"  {short} shipped scores stopped short of depth {self.depth} by position-evals.py's node cap "
+                  f"(their \"d\"); --nodes 0 searches them in full")
         stale = len(self.scores) - len(self.used)
         if stale:
             print(f"  warning: {stale} scored positions no line reaches any more")
@@ -592,7 +597,7 @@ def build_line(op_id, index, line, errors, branches=None, notes=None, evals=None
         mover = "w" if board.turn == chess.WHITE else "b"
         arrows, tactics = move_data(board, move)   # board is the position BEFORE the move
         sacs.append(sacrifice(board, move))
-        books.append(evals is not None and evals.book(board, san))
+        books.append(evals is not None and evals.book(op_id, board, san))
         board.push(move)
 
         ply = i + 1
@@ -989,14 +994,17 @@ def marked_learner_moves(op, lines):
 
     Learn draws the mark on the board beside the note telling the learner to play the move, so the
     note has to say why (the move order it buys, the trap it sets), or the chapter plays another
-    move. Book moves carry no inaccuracy mark (book.py), so what is left here is a real choice. A
+    move. A note that answers it names the engine's view ("the engine prefers 3.e4 by half a
+    pawn; the course plays 3.Bf4 because..."), and that silences the warning. Book moves carry no
+    inaccuracy mark (book.py), so what is left here is a real choice. A
     trap course is left out: its bait (2.Qh5, the Englund's 1...e5) is dubious on purpose and its
     notes say so."""
     out = []
     for line in lines if op.get("section") != "traps" else []:
         side = (line.get("side") or op["orientation"])[0]
         for ply in line["plies"][1:]:
-            if ply["turn"] == side and ply.get("mark") in ("inaccuracy", "blunder"):
+            if ply["turn"] == side and ply.get("mark") in ("inaccuracy", "blunder") and \
+                    "engine" not in (ply.get("note") or ""):
                 out.append(f"{op['id']}: chapter '{line.get('slug') or line['name']}' marks the learner's "
                            f"{ply['num']} {'?!' if ply['mark'] == 'inaccuracy' else '??'}: say in its note why "
                            f"the course plays it, or play another move")
@@ -1108,7 +1116,7 @@ def build_game(op_id, index, game, errors, evals):
         plies[i]["legal"] = packed_legal(board)
         mover = "w" if board.turn == chess.WHITE else "b"
         sacs.append(sacrifice(board, move))
-        books.append(evals.book(board, san))
+        books.append(evals.book(op_id, board, san))
         board.push(move)
         ply = i + 1
         plies.append({

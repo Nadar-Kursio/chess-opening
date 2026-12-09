@@ -920,7 +920,7 @@ OPENING = {
                 "ready": "You meet the Anti-Jobava 3...a6 with a plan rather than a shrug.",
             },
         ],
-        "study": "Baadur Jobava has more than two hundred games with this system in the pgnmentor archive, and Arjun Erigaisi and Magnus Carlsen play it often. Their games are the best way to learn the middlegames.",
+        "study": "Baadur Jobava has almost two hundred games with this system in the pgnmentor archive, and Arjun Erigaisi and Magnus Carlsen play it often. Their games are the best way to learn the middlegames.",
         "next": "The London course shows the other way to play the same bishop: knight to d2, pawn to c3, and a slower game.",
     },
 }

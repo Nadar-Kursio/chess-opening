@@ -35,14 +35,16 @@ it has no score for, and that warning is the only thing that will tell you.
 A re-run that changes no score leaves the file as it was, `generated` date and
 all, so regenerating an untouched course leaves `git status` clean.
 
-THE TIME CAP
+THE NODE CAP
 
-Depth 20 takes a second or two in an opening and minutes in some endgames of a
-model game. --cap (60 s) stops a search that runs past it; the score is the one
-the engine had reached, and the file and the cache record that depth beside it
-("d": 17). The bar reads the same; only those positions are shallower, and the
-log counts them. A cached score is never searched again, so the cap changes
-nothing already in a file.
+Depth 20 takes a second or two in an opening and half an hour in some lopsided
+positions. --nodes (60 million, about 40 s on this box) stops a search that runs
+past it; the score is the one the engine had reached, and the file records that
+depth beside it ("d": 17), which the build counts. A node count, not a time, so
+whether a search is stopped does not depend on how busy the box is. A stopped
+search is cached under its own key (`<epd>|20|cap`), never as a depth-20 answer:
+`--nodes 0` searches it to depth 20 and replaces it. Every score already in the
+cache is used as it is, so the cap changes nothing already in a file.
 """
 import argparse
 import json
@@ -108,7 +110,7 @@ def positions(op, skip):
     return out
 
 
-def score(eng, board, depth, cache, cap=None):
+def score(eng, board, depth, cache, nodes=None):
     """One position, in centipawns from White's point of view.
 
     MultiPV stays at one. The bar answers "how does this position stand", and
@@ -118,13 +120,16 @@ def score(eng, board, depth, cache, cap=None):
     key = f"{board.epd()}|{depth}"
     if key in cache:
         return cache[key]
-    info = eng.analyse(board, chess.engine.Limit(depth=depth, time=cap))
+    if nodes and f"{key}|cap" in cache:
+        return cache[f"{key}|cap"]
+    info = eng.analyse(board, chess.engine.Limit(depth=depth, nodes=nodes))
     white = info["score"].white()
     out = {"v": white.score(mate_score=MATE)}
     if white.mate() is not None:
         out["n"] = white.mate()
     if info.get("depth", depth) < depth and white.mate() is None:
         out["d"] = info["depth"]
+        key += "|cap"
     cache[key] = out
     return out
 
@@ -152,8 +157,8 @@ def main():
                     help="model game ids to leave unscored, comma-separated — "
                          "for games that run deep into an endgame")
     ap.add_argument("--threads", type=int, default=3)
-    ap.add_argument("--cap", type=float, default=60, help="seconds a search may take before its score is taken "
-                    "at the depth reached (0: no cap)")
+    ap.add_argument("--nodes", type=int, default=60_000_000, help="nodes a search may take before its score is "
+                    "taken at the depth reached (0: no cap, and stopped searches are done again in full)")
     ap.add_argument("--cache", default=os.path.join(ROOT, ".engine", "eval-cache.json"))
     args = ap.parse_args()
 
@@ -194,8 +199,8 @@ def main():
     try:
         for i, epd in enumerate(order, 1):
             began = time.time()
-            hit = f"{epd}|{args.depth}" in cache
-            scores[epd] = score(eng, chess.Board(epd + " 0 1"), args.depth, cache, args.cap or None)
+            hit = f"{epd}|{args.depth}" in cache or (args.nodes and f"{epd}|{args.depth}|cap" in cache)
+            scores[epd] = score(eng, chess.Board(epd + " 0 1"), args.depth, cache, args.nodes or None)
             if not hit:
                 done = time.time() - began
                 left = (len(order) - i) * (time.time() - started) / i
@@ -226,7 +231,7 @@ def main():
                 "skipped": skip}, scores)
     print(f"\nwrote {os.path.relpath(out, ROOT)}  {len(scores)} positions, "
           f"{os.path.getsize(out) // 1024} KB, {(time.time() - started) / 60:.0f} min"
-          + (f"; {capped} stopped by the {args.cap:g} s cap short of depth {args.depth}" if capped else ""))
+          + (f"; {capped} stopped by the node cap short of depth {args.depth}" if capped else ""))
 
 
 if __name__ == "__main__":

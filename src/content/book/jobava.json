@@ -1,12 +1,9 @@
 {
   "source": "Lichess masters explorer (over-the-board games, both players 2200+)",
-  "games": 10,
-  "share": 1.0,
+  "games": 200,
+  "share": 10.0,
   "positions": {
-    "r1b1kbnr/pppp1ppp/2n5/4P3/1q6/5N2/PPPBPPPP/RN1QKB1R b KQkq -": {"Qxb2":[10,83.3]},
-    "rnbqk1nr/ppppppbp/6p1/8/3P4/2N5/PPP1PPPP/R1BQKBNR w KQkq -": {"Bf4":[18,12.2]},
-    "rnbqkb1r/pppppp1p/5np1/8/3P1B2/2N5/PPP1PPPP/R2QKBNR b KQkq -": {"Bg7":[251,18.8]},
-    "rnbqkb1r/pppppp1p/5np1/8/3P4/2N5/PPP1PPPP/R1BQKBNR w KQkq -": {"Bf4":[16,4.9]},
-    "rnbqkb1r/pppppppp/5n2/8/3P4/2N5/PPP1PPPP/R1BQKBNR b KQkq -": {"g6":[324,4.5]}
+    "rnbqkb1r/ppp3pp/5p2/3p1p2/3P4/2N1P3/PPP2PPP/R2QKBNR b KQkq -": {"c6":[260,24.6]},
+    "rnbqkb1r/pppppp1p/5np1/8/3P1B2/2N5/PPP1PPPP/R2QKBNR b KQkq -": {"Bg7":[251,18.8]}
   }
 }

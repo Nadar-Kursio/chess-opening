@@ -195,14 +195,17 @@ class TestEmit(unittest.TestCase):
         self.assertEqual(marks.get("6.Nxf7"), "brilliant")
         self.assertEqual(marks.get("5...Bxf2+"), "brilliant")
 
-    def test_book_moves_carry_no_inaccuracy_mark(self):
-        """1...d5 costs Black about half a pawn at depth 20 and masters have
-        played it in some 25,000 games: a book move (book.py), so the
-        Scandinavian's first move must not open every chapter with a `?!`."""
-        op = self.files["openings/scandinavian.json"]
-        firsts = {line["plies"][2].get("mark") for line in op["lines"]
-                  if line["plies"][2]["san"] == "d5"}
-        self.assertEqual(firsts, {None})
+    def test_book_moves_are_per_course_and_never_in_a_trap_course(self):
+        """A book move loses its `?!` only in a course whose book.py file lists it: never
+        in a trap course, whose bait is found by its mark, and never on a move the course
+        itself calls a mistake."""
+        import glob
+        for path in glob.glob(os.path.join(os.path.dirname(EVALS), "book", "*.json")):
+            op_id = os.path.basename(path)[:-5]
+            with open(path, encoding="utf-8") as f:
+                positions = json.load(f)["positions"]
+            if self.files[f"openings/{op_id}.json"]["section"] == "traps":
+                self.assertEqual(positions, {}, op_id)
 
     def test_a_book_move_keeps_a_blunder_mark(self):
         from engine.marks import classify

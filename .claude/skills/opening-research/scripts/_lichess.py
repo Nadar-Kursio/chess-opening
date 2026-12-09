@@ -45,6 +45,8 @@ REST = 300
 # A win bar over fewer master games than this is noise: the dossier once offered 1-game bars.
 RECORD_FLOOR = 50
 _pace = {}
+# Called before every request: a script holding the engine lock lets go of it here (sidelines.Search).
+BEFORE_NETWORK = []
 
 
 class Busy(Exception):
@@ -103,6 +105,10 @@ def _get(url, params, auth=False, patient=True):
         # request a second, which is where an anonymous one meets 429 and a minute's wait.
         headers["Authorization"] = f"Bearer {key}"
     request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(params)}", headers=headers)
+    if os.environ.get("LICHESS_OFFLINE"):
+        raise SystemExit(f"offline (LICHESS_OFFLINE): {url} is not cached for this position")
+    for hook in BEFORE_NETWORK:
+        hook()
     pace = _pace.setdefault(url, {"pause": 0.05, "calm": 0})
     with open(os.path.join(CACHE, ".network.lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -259,15 +265,17 @@ class Cloud:
 
     A miss is cached too, so the same unknown position isn't asked about on every run. An
     impatient Cloud answers None while Lichess has asked it to rest, and caches nothing then.
-    `budget` (seconds) makes it patient for that long: each 429 waits the minute Lichess asks
-    for and tries again, and only once the budget is spent does it rest and skip. A cross-check
-    that gave up on the first 429 left 2,507 Jobava positions unchecked."""
+    `budget` (seconds) makes it patient for that long, counted in time spent waiting, not from the
+    start: each 429 waits the minute Lichess asks for and tries again, and only once the waits add
+    up to the budget does it rest and skip. A cross-check that gave up on the first 429 left 2,507
+    Jobava positions unchecked."""
 
     def __init__(self, patient=True, budget=None):
         self.store = _Store("cloud")
         self.asked = 0
         self.patient = patient
-        self.deadline = time.time() + budget if budget else 0
+        self.budget = budget or 0
+        self.waited = 0
         self.resting = 0
         self.skipped = 0
 
@@ -287,10 +295,11 @@ class Cloud:
                         reply = _get(CLOUD, {"fen": _fen(epd), "multiPv": 1}, patient=self.patient)
                         break
                     except Busy:
-                        if time.time() + 60 > self.deadline:
+                        if self.waited + 60 > self.budget:
                             raise
+                        self.waited += 60
                         print("  the cloud asked for a pause: waiting 60 s "
-                              f"({int((self.deadline - time.time()) // 60)} min of patience left)",
+                              f"({int((self.budget - self.waited) // 60)} min of patience left)",
                               file=sys.stderr, flush=True)
                         time.sleep(60)
             except Busy:

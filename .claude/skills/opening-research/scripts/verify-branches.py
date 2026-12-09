@@ -180,7 +180,9 @@ def main():
                     print(f"      then  {endpv}", flush=True)
 
     print(f"\n{flags} row(s) flagged.  ? = the eval cannot support that severity."
-          f"\n                        ! = it is called a blunder and the line does not punish it."
+          f"\n                        ! = it is called a blunder and the line does not punish it (for the"
+          f"\n                            learner's own alternative, check the band first: its line is the"
+          f"\n                            opponent's punishment, and a cost under 300 is the usual cause)."
           f"\n                        ~ = the line hands back {GAVE_BACK}cp+ of what the deviation conceded."
           f"\n                        x = the move does not play from that position."
           f"\n                        ≈ = the label is {EDGE}cp+ past the move-mark band (marks.py) the learner sees."

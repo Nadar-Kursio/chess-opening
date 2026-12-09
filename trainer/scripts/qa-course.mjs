@@ -12,15 +12,19 @@
    in dark, so every width and both colour schemes are looked at (--all-views plays every chapter in
    all six). Screenshots go to --out: read them.
 
-   It refuses to run unless .env.production.local points at the local database (localhost:5520), the
-   one `next start` reads: a QA account must never land in production. Playwright is not a dependency
+   A QA account must never land in production, so it refuses the live and beta ports (3020, 3030),
+   and it signs up only on a server it can show is this checkout's: the process listening on --port
+   runs from this trainer/ folder (its /proc/<pid>/cwd), and the .env.production.local that `next
+   start` reads there points at the local database (localhost:5520). Playwright is not a dependency
    of the repo: PLAYWRIGHT_CORE and CHROMIUM point at an install (the defaults are this box's). */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 
 const PLAYWRIGHT = process.env.PLAYWRIGHT_CORE ?? '/home/ec2-user/kursio/kursio-content-generator/node_modules/playwright-core/index.mjs';
 const CHROMIUM = process.env.CHROMIUM ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux-arm64/chrome`;
 const STEPS = ['learn', 'drill', 'recall', 'quiz'];
+const PRODUCTION_PORTS = ['3020', '3030'];
 const VIEWS = [
   [390, 664],
   [320, 568],
@@ -45,7 +49,14 @@ function args() {
   };
 }
 
-function localDatabaseOnly() {
+function localDatabaseOnly(port) {
+  if (PRODUCTION_PORTS.includes(port)) throw new Error(`port ${port} is the live or beta trainer, on the production database: refusing`);
+  const listening = execFileSync('ss', ['-ltnpH', `sport = :${port}`], { encoding: 'utf8' });
+  const pid = listening.match(/pid=(\d+)/)?.[1];
+  if (!pid) throw new Error(`nothing this user owns is listening on ${port}: start the QA server first (next start -p ${port})`);
+  const served = realpathSync(`/proc/${pid}/cwd`);
+  console.log(`server on ${port}: pid ${pid}, running from ${served}`);
+  if (served !== realpathSync(process.cwd())) throw new Error(`the server on ${port} runs from ${served}, not this trainer/: refusing`);
   const env = readFileSync(path.join(process.cwd(), '.env.production.local'), 'utf8');
   const url = env.match(/^DATABASE_URL=["']?([^"'\n]+)/m)?.[1] ?? '';
   const host = url.match(/@([^/]+)\//)?.[1] ?? '(none)';
@@ -91,7 +102,7 @@ function answers(op, only = null) {
 
 async function main() {
   const opts = args();
-  localDatabaseOnly();
+  localDatabaseOnly(opts.port);
   const op = JSON.parse(readFileSync(path.join(process.cwd(), 'content', 'openings', `${opts.id}.json`), 'utf8'));
   const taught = answers(op);
   const base = `http://localhost:${opts.port}`;

@@ -18,14 +18,14 @@ Lichess.
 
   step        writes                                  needs        lock                          expect
   dossier     .engine/dossier/<id>.course.txt         net          no                            30 min
-  sidelines   src/content/sidelines/<id>.json         engine, net  yes                           60
+  sidelines   src/content/sidelines/<id>.json         engine, net  its own, only while searching  60
   club        src/content/club/<id>.json              net          no                            20
   evals       src/content/evals/<id>.json             engine       yes                           60
   book        src/content/book/<id>.json              net          no                            10
   verdicts    src/content/verdicts/<id>.json          engine       yes                           60
   exits       src/content/exits/<id>.json             engine       yes                           150
   crosscheck  .engine/crosscheck/<id>.txt (a report)  engine, net  its own, for the engine part  30
-  trapscan    .engine/trapscan/<id>.txt (a report)    engine, net  its own, for the engine part  60
+  trapscan    .engine/trapscan/<id>.txt (a report)    engine, net  its own, only while searching  60
 
 The dossier step writes <id>.course.txt, beside the research dossier <id>.txt from step 1 of
 new-course, which it used to overwrite. The `expect` column is the first run of a new course,
@@ -78,8 +78,8 @@ def steps(op_id, args, trap):
         ("dossier", "dossier.py", [op_id, "--name", f"{op_id}.course"],
          [os.path.join(".engine", "dossier", f"{op_id}.course.txt")], [], False),
         ("sidelines", "sidelines.py", [op_id, "--threads", threads, "--reach", str(args.reach),
-                                       "--share", str(args.share), "--moves", str(args.moves)],
-         [own("sidelines")], [], True),
+                                       "--share", str(args.share), "--moves", str(args.moves), "--lock", LOCK],
+         [own("sidelines")], [], False),
         ("club", "club-moves.py", [op_id], [own("club")], [own("sidelines")], False),
         ("evals", "position-evals.py", [op_id, "--threads", threads] + (["--skip", args.skip] if args.skip else []),
          [own("evals")], [own("sidelines")], True),
@@ -90,12 +90,25 @@ def steps(op_id, args, trap):
         ("crosscheck", "crosscheck.py", [op_id, "--threads", threads, "--lock", LOCK],
          [os.path.join(".engine", "crosscheck", f"{op_id}.txt")], [own("evals"), own("sidelines")], False),
         ("trapscan", "trap-scan.py", [op_id, "--threads", threads, "--lock", LOCK],
-         [os.path.join(".engine", "trapscan", f"{op_id}.txt")], [own("sidelines")], False),
+         [os.path.join(".engine", "trapscan", f"{op_id}.txt")], [own("sidelines"), own("club")] + trap_modules(),
+         False),
     ]
     if trap:
         chain = [s for s in chain if s[0] in ("evals", "book", "crosscheck")]
     return [(name, [py, os.path.join(HERE, script)] + argv, writes, reads, os.path.join(HERE, script), lock)
             for name, script, argv, writes, reads, lock in chain]
+
+
+def trap_modules():
+    """The trap courses' modules: trap-scan.py marks a candidate NEW or `trap course X` by them."""
+    folder = os.path.join("src", "content", "openings")
+    out = []
+    for name in sorted(os.listdir(os.path.join(ROOT, folder))):
+        if name.endswith(".py"):
+            with open(os.path.join(ROOT, folder, name), encoding="utf-8") as f:
+                if '"section": "traps"' in f.read():
+                    out.append(os.path.join(folder, name))
+    return out
 
 
 def digest(*parts):

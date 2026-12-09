@@ -39,7 +39,6 @@ known traps (from Wikipedia and Wikibooks) is still yours to make; this only add
 games prove. The report is also written to .engine/trapscan/<id>.txt, which check.py reads.
 """
 import argparse
-import fcntl
 import os
 import sys
 import time
@@ -120,8 +119,8 @@ def main():
     ap.add_argument("--drop", type=int, default=200, help="centipawns a move must cost its player")
     ap.add_argument("--lost", type=int, default=150, help="...leaving them at least this far behind")
     ap.add_argument("--threads", type=int, default=1)
-    ap.add_argument("--lock", help="a lock file to hold while the engine runs: the club counts come first, from "
-                    "Lichess, and can take half an hour on a new course")
+    ap.add_argument("--lock", help="a lock file to hold while the engine searches, given up every 100 moves and "
+                    "before any Lichess request")
     args = ap.parse_args()
 
     op = opening(args.opening)
@@ -152,10 +151,9 @@ def main():
         f"{len(jobs)} club moves to score ({source})"
         + (f"; {below} more below the trap-course bar left out (--all scores them)" if below else ""))
 
-    lock = open(args.lock, "a") if args.lock else None
-    if lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-    search = Search(args.threads)
+    # The lock is taken only for searches the cache cannot answer, and given up every 100 moves so
+    # a short engine job elsewhere on the box gets in between (Search.hold, Search.release).
+    search = Search(args.threads, args.lock)
     candidates = []
     try:
         for i, (epd, path, reach, san, n, total) in enumerate(jobs, 1):
@@ -180,11 +178,10 @@ def main():
                                    "reply": after.san(pv[0]) if pv else None,
                                    "after": after.epd(), "mover": board.turn})
             if i % 100 == 0:
+                search.release()
                 print(f"  {i}/{len(jobs)} scored, {len(candidates)} candidates", flush=True)
     finally:
         search.quit()
-        if lock:
-            lock.close()
 
     learner = tree.side
     say(f"\nCANDIDATES: club moves that cost {args.drop}cp+ (depth {SEARCH}), most often met first\n")

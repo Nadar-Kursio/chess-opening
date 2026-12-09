@@ -14,7 +14,8 @@ Exchange's Nf3 line with 7...Bh5, which costs 1.45 pawns, and the note at that m
 Each row says whether the course answers it: `note` when the note at that ply names the move (a
 "Not 7...Bh5, because..." sentence), `branch` when a deviation entry from the learner's chair
 covers it (Drill shows its `why` when the learner plays it). `MISSING` is a row to fix: one
-sentence in the note, or a learner-side branch entry with the reason. Exits 1 when any row is
+sentence in the note (the move numbered, "7...Bh5", or after "not"), or a learner-side branch
+entry with the reason. Exits 1 when any row is
 MISSING, so check.py can count it.
 
 No engine: the club counts come from the explorer cache (_lichess.Club, the course's month) and
@@ -67,7 +68,10 @@ def mistakes(op_id, share=15, games=200, cost=60):
                             break
                         if move == san or move not in by_san or best - sign * by_san[move] < cost:
                             continue
-                        named = re.search(rf"(?<![\w]){re.escape(move)}(?![\w])", note)
+                        # The move as a move: numbered ("7...Bh5"), with dots, or after "not". A
+                        # bare "e6" is as likely the square ("the pawn on e6") as the move.
+                        named = re.search(rf"(?:\d+\.(?:\.\.)?|\.\.\.|\bnot )\s*{re.escape(move)}(?![\w])", note,
+                                          re.I)
                         answered = ("note" if named else
                                     "branch" if move in learner_branches.get(epd, ()) else "MISSING")
                         rows.append((line.get("slug") or line["name"], ply, board.copy(), san, move,

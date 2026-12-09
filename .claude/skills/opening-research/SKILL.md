@@ -99,14 +99,21 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   `nm`), so Recall, a sideline and a game report say which variation they are in.
   Re-run only to take a newer dataset.
 
-- **`book.py <id>`** (net, seconds). The moves the build would mark `?!` that masters
-  play (10+ master games and 1%+ of the games at the position), into
-  `src/content/book/<id>.json`; the build drops their inaccuracy mark. A book move that
-  loses outright keeps its blunder mark. Generated after the evals, by generate.py.
+- **`book.py <id>`** (net, seconds). The moves the build would mark `?!` that are main
+  lines (10%+ of the master games at a position with 200+ of them), into
+  `src/content/book/<id>.json`; the build drops their inaccuracy mark in that course
+  only. A trap course has none (its bait is found by its mark), and a move the course
+  itself authors as an inaccuracy or a blunder is never book. A book move that loses
+  outright keeps its blunder mark. Generated after the evals, by generate.py.
 
 `sidelines.py`, `exits.py` and `trap-scan.py` share `.engine/sideline-cache.json`
 (same depth, keyed by position), so a position one of them searched costs the
-others nothing.
+others nothing. Their searches stop at depth 20 or 60 million nodes (about 40 s;
+`SEARCH_NODES`), whichever comes first: a position five pawns up once took half an hour,
+and its band does not change past depth 14. A search stopped short is cached under its
+own key with the depth it reached, never as a depth-20 answer. `sidelines.py` and
+`trap-scan.py` take the engine lock only while they search, and let go of it before any
+Lichess request and, in the trap scan, every 100 moves.
 
 **`generate.py <id>`** runs every generator in order (sidelines, club counts, evals,
 book moves, verdicts, exits, the cloud cross-check, the trap scan), each only when
@@ -116,9 +123,10 @@ something it reads changed, as one background job with one log (`--background`,
 fine) differs between the shipped depth-20 scores and a Lichess cloud analysis of depth
 30+ is searched again at depth 28, and the rows where that agrees with the cloud and moves
 the cost 20cp or more are the claims to re-read (`CONFIRMED`; a smaller move is an `EDGE`
-flip). It waits out the cloud's pauses for 20 minutes (`--budget`) before counting what
-is left as unchecked, and generate's log then ends `crosscheck incomplete: N unchecked`. It never edits a generated file: the shipped numbers stay at one
-depth. **`move-verdicts.py`** screens every legal move at depth 10 and searches again
+flip). It waits out the cloud's pauses until the waits add up to 20 minutes (`--budget`)
+before counting what is left as unchecked, and generate's log then ends `crosscheck
+incomplete: N unchecked`. It never edits a generated file: the shipped numbers stay at
+one target depth, 20. **`move-verdicts.py`** screens every legal move at depth 10 and searches again
 at 16 only the moves within five pawns of the best, so every band the trainer shows is
 settled at full depth; `--compare N` checks that against N fully searched positions.
 
@@ -301,16 +309,18 @@ flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .venv/bin/p
 ```
 
 It walks every position the opening reaches — lines, deep dive, the continuation
-of every deviation, and the games — and searches each at one depth with MultiPV
-at one. Twenty minutes or so for the Ruy Lopez's 841 positions, cached by position
+of every deviation, and the games — and searches each to depth 20 with MultiPV
+at one, stopping at 60 million nodes (`--nodes`). A score stopped short carries the
+depth it reached (`"d"`), and the build and `check.py` count them. Twenty minutes or so for the Ruy Lopez's 841 positions, cached by position
 under `.engine/eval-cache.json`.
 
 - **Re-run it whenever the content moves.** The file is generated *from* the
   lines, so adding a deviation or changing a move leaves the bar blank on the
   plies you touched. The build warns and names the first one; the tests fail on
   it. This is the step that is easy to forget and invisible on the page.
-- **One depth for every opening.** The build refuses two files that disagree,
-  because the bar exists so two positions can be compared.
+- **One target depth for every opening.** The build refuses two files that disagree,
+  because the bar exists so two positions can be compared. The node cap leaves a few
+  lopsided positions short of it, marked `"d"`; `--nodes 0` searches them in full.
 - Adding a second opening is cheap — the cache is shared and keyed by position,
   so anything the two have in common is already searched.
 - Nothing checks that a score is *true*, which is the usual rule here: never

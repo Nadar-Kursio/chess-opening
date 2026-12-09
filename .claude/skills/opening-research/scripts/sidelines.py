@@ -44,6 +44,7 @@ game gets there when the learner plays the course, and credited to the chapter o
 sideline that teaches it, so what a learner has studied just adds up.
 """
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -76,38 +77,72 @@ CLUB_SLACK = INACCURACY  # "holds up" means what the move marks mean by it
 CLUB_TRIES = 3      # most common club moves tried at a position, most common first
 WALK_REACH = 0.001  # the walk past the chapters stops where fewer of the course's games than this go
 CLUB_COMMON = 0.25  # a top move this share of club players choose is expected whatever it costs
+NODES = int(os.environ.get("SEARCH_NODES", "60000000"))  # 0: no cap
 
 
 class Search:
-    """Stockfish, with every answer kept in .engine/sideline-cache.json so a re-run is cheap."""
+    """Stockfish, with every answer kept in .engine/sideline-cache.json so a re-run is cheap.
 
-    def __init__(self, threads):
+    `lock`, a lock file (generate.py passes the box's .heavy.lock), is taken only around a search
+    the cache cannot answer, and let go before any Lichess request (_lichess.BEFORE_NETWORK): the
+    engine lock is never held while the explorer is the bottleneck, which kept every engine job
+    on the box waiting behind a throttled sidelines run. `release()` lets a long run give way.
+
+    A search stops at depth `depth` or after NODES nodes, whichever comes first (about 40 s on
+    this box): a position five pawns up can take half an hour to reach depth 20, and its band
+    does not change past depth 14. One stopped short is cached under its own key, `...|cap`,
+    with the depth it reached, so it never stands in for a full depth-20 answer.
+    """
+
+    def __init__(self, threads, lock=None):
         self.eng = chess.engine.SimpleEngine.popen_uci(engine_path())
         self.eng.configure({"Threads": threads, "Hash": 512})
         self.name = self.eng.id.get("name", "Stockfish")
         self.path = os.path.join(ROOT, ".engine", "sideline-cache.json")
         self.cache = {}
+        self.lock_path, self.lock = lock, None
+        self.capped = 0
         if os.path.exists(self.path):
             with open(self.path, encoding="utf-8") as f:
                 self.cache = json.load(f)
+        if lock:
+            import _lichess
+            _lichess.BEFORE_NETWORK.append(self.release)
+
+    def hold(self):
+        if self.lock_path and self.lock is None:
+            self.lock = open(self.lock_path, "a")
+            fcntl.flock(self.lock, fcntl.LOCK_EX)
+
+    def release(self):
+        if self.lock is not None:
+            self.lock.close()
+            self.lock = None
 
     def score(self, board, depth=SEARCH, move=None):
         """White's score, and the principal variation."""
         key = f"{board.epd()}|{depth}|{move.uci() if move else ''}"
-        if key not in self.cache:
-            limit = chess.engine.Limit(depth=depth)
+        if key not in self.cache and f"{key}|cap" not in self.cache:
+            self.hold()
+            limit = chess.engine.Limit(depth=depth, nodes=NODES or None)
             info = self.eng.analyse(board, limit, root_moves=[move] if move else None)
-            self.cache[key] = [info["score"].white().score(mate_score=MATE), [m.uci() for m in info.get("pv", [])]]
+            answer = [info["score"].white().score(mate_score=MATE), [m.uci() for m in info.get("pv", [])]]
+            if info.get("depth", depth) < depth and info["score"].white().mate() is None:
+                key += "|cap"
+                answer.append(info["depth"])
+                self.capped += 1
+            self.cache[key] = answer
             # Through a temporary file: a run stopped mid-write (by pid, as the skill says) must not
             # leave half a cache that every later run fails to read.
             with open(f"{self.path}.{os.getpid()}.tmp", "w", encoding="utf-8") as f:
                 json.dump(self.cache, f)
             os.replace(f"{self.path}.{os.getpid()}.tmp", self.path)
-        ev, pv = self.cache[key]
+        ev, pv = self.cache[key if key in self.cache else f"{key}|cap"][:2]
         return ev, [chess.Move.from_uci(m) for m in pv]
 
     def quit(self):
         self.eng.quit()
+        self.release()
 
 
 def play(moves):
@@ -152,6 +187,7 @@ def main():
     ap.add_argument("--share", type=float, default=5, help="grow: replies chosen this often (%%)")
     ap.add_argument("--reach", type=float, default=0.25, help="grow: at positions this share (%%) of games reach")
     ap.add_argument("--rounds", type=int, default=6, help="grow: at most this many passes")
+    ap.add_argument("--lock", help="a lock file to hold only while the engine searches (generate.py passes the box's)")
     args = ap.parse_args()
 
     from importlib import import_module
@@ -187,7 +223,7 @@ def main():
                     studied_moves.setdefault(b.epd(), set()).add(san)
                 b.push_san(san)
 
-    search = Search(args.threads)
+    search = Search(args.threads, args.lock)
     items, moments, taken, seen = [], [], set(), set()
 
     def club_reply(board):
