@@ -995,7 +995,8 @@ a.card:hover {
   font-weight: 700;
   font-size: var(--text-sm);
 }
-.field input {
+.field input,
+.field select {
   min-height: calc(var(--tap) + var(--space-1));
   padding: 0 var(--space-4);
   border-radius: var(--radius-md);
@@ -1006,7 +1007,8 @@ a.card:hover {
   font-size: var(--text-md);
   font-weight: 600;
 }
-.field input:focus {
+.field input:focus,
+.field select:focus {
   border-color: var(--blue);
   outline: none;
   background: var(--surface);

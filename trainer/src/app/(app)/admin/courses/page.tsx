@@ -1,10 +1,12 @@
 import AdminNav from '@/components/admin/AdminNav';
-import { QaToggle, pct } from '@/components/admin/parts';
+import { AdminTable, QaToggle, Section, pct } from '@/components/admin/parts';
 import PageHead from '@/components/ui/PageHead';
 import { requireAdmin } from '@/lib/admin/access';
 import { chaptersLearned, courseActivity } from '@/lib/admin/data';
+import { MONTH_DAYS, courseReach, monthStart } from '@/lib/admin/metrics';
 import { courses } from '@/lib/catalog';
 import { getOpening } from '@/lib/content';
+import { dayIn } from '@/lib/progress';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Courses · Admin', robots: { index: false } };
@@ -12,23 +14,19 @@ export const metadata = { title: 'Courses · Admin', robots: { index: false } };
 export default async function AdminCourses({ searchParams }: PageProps<'/admin/courses'>) {
   await requireAdmin('/admin/courses');
   const withQa = (await searchParams).qa === '1';
-  const [learned, recent] = await Promise.all([chaptersLearned(withQa), courseActivity(withQa)]);
+  const [learned, recent] = await Promise.all([chaptersLearned(withQa), courseActivity(monthStart(dayIn('UTC')), withQa)]);
 
-  const recentOf = new Map(recent.map((r) => [r.openingId, r]));
-  const rows = courses().map((summary) => {
-    const op = getOpening(summary.id);
-    const mine = learned.filter((l) => l.openingId === op.id);
-    const byUser = new Map<string, Set<string>>();
-    for (const l of mine) {
-      let slugs = byUser.get(l.userId);
-      if (!slugs) byUser.set(l.userId, (slugs = new Set()));
-      slugs.add(l.slug);
-    }
-    const chapters = op.lines.map((line) => ({ name: line.name, learners: mine.filter((l) => l.slug === line.slug).length }));
-    const finished = [...byUser.values()].filter((slugs) => op.lines.every((l) => slugs.has(l.slug))).length;
-    return { id: op.id, name: op.name, learners: byUser.size, finished, chapters, recent: recentOf.get(op.id) };
-  });
-  rows.sort((a, b) => b.learners - a.learners || (b.recent?.learners ?? 0) - (a.recent?.learners ?? 0));
+  const recentByCourse = new Map(recent.map((r) => [r.openingId, r]));
+  const courseRows = courses()
+    .map((summary) => {
+      const op = getOpening(summary.id);
+      const reach = courseReach(
+        op.lines.map((l) => l.slug),
+        learned.filter((l) => l.openingId === op.id),
+      );
+      return { id: op.id, name: op.name, chapterNames: op.lines.map((l) => l.name), ...reach, recent: recentByCourse.get(op.id) };
+    })
+    .sort((a, b) => b.learners - a.learners || (b.recent?.learners ?? 0) - (a.recent?.learners ?? 0));
 
   return (
     <main className="pg">
@@ -40,63 +38,48 @@ export default async function AdminCourses({ searchParams }: PageProps<'/admin/c
         <AdminNav />
       </PageHead>
       <div className="page admin">
-        <div className="admin-scroll">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">Course</th>
-                <th scope="col">Learners</th>
-                <th scope="col">Finished every chapter</th>
-                <th scope="col">Practised in 28 days</th>
-                <th scope="col">Sessions in 28 days</th>
-                <th scope="col">Recall in 28 days</th>
+        <Section title="Every course" note="A learner is anyone who has finished Learn for one of the course's chapters">
+          <AdminTable
+            head={['Course', 'Learners', 'Finished every chapter', `Practised in ${MONTH_DAYS} days`, `Sessions in ${MONTH_DAYS} days`, `Recall in ${MONTH_DAYS} days`]}
+          >
+            {courseRows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row">{r.name}</th>
+                <td>{r.learners || ''}</td>
+                <td>{r.finished || ''}</td>
+                <td>{r.recent?.learners || ''}</td>
+                <td>{r.recent?.sessions || ''}</td>
+                <td>{r.recent?.answered ? `${pct(r.recent.remembered / r.recent.answered)} of ${r.recent.answered}` : ''}</td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <th scope="row">{r.name}</th>
-                  <td>{r.learners || ''}</td>
-                  <td>{r.finished || ''}</td>
-                  <td>{r.recent?.learners || ''}</td>
-                  <td>{r.recent?.sessions || ''}</td>
-                  <td>{r.recent?.answered ? `${pct(r.recent.remembered / r.recent.answered)} of ${r.recent.answered}` : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="muted small">A learner is anyone who has finished Learn for one of the course's chapters.</p>
+            ))}
+          </AdminTable>
+        </Section>
 
-        <section className="admin-section" aria-label="Chapter by chapter">
-          <div className="admin-section__head">
-            <h2>Chapter by chapter</h2>
-            <span className="muted small">Learners who finished Learn for each chapter</span>
-          </div>
-          {rows
+        <Section title="Chapter by chapter" note="Learners who finished Learn for each chapter">
+          {courseRows
             .filter((r) => r.learners)
             .map((r) => {
-              const top = Math.max(1, ...r.chapters.map((c) => c.learners));
+              const top = Math.max(1, ...r.chapters);
               return (
                 <details key={r.id} className="admin-course">
                   <summary>
                     <b>{r.name}</b> <span className="muted small">{r.learners} learner{r.learners === 1 ? '' : 's'}</span>
                   </summary>
                   <ol className="admin-funnel">
-                    {r.chapters.map((c) => (
-                      <li key={c.name}>
-                        <span>{c.name}</span>
+                    {r.chapters.map((n, i) => (
+                      <li key={r.chapterNames[i]}>
+                        <span>{r.chapterNames[i]}</span>
                         <span className="admin-funnel__track">
-                          <span className="admin-funnel__bar" style={{ width: `${(c.learners / top) * 100}%` }} />
+                          <span className="admin-funnel__bar" style={{ width: `${(n / top) * 100}%` }} />
                         </span>
-                        <b>{c.learners}</b>
+                        <b>{n}</b>
                       </li>
                     ))}
                   </ol>
                 </details>
               );
             })}
-        </section>
+        </Section>
       </div>
     </main>
   );

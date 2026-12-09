@@ -5,12 +5,17 @@ import {
   activeByDay,
   activeIn,
   cohorts,
+  courseReach,
+  crownCounts,
   currentStreak,
+  dailyActives,
   funnel,
   growthAccounting,
+  learnerStanding,
   lifecycle,
   modeUse,
   powerCurve,
+  quickRatio,
   stickiness,
   weekOf,
   weeklySignups,
@@ -22,10 +27,11 @@ const row = (userId: string, day: string, mode = 'drill', sessions = 1, moves = 
 // 2026-12-09 is a Wednesday; its week starts Monday 2026-12-07.
 const today = '2026-12-09';
 
-test('the admin list admits only listed emails, whatever their case or spacing, and nobody when unset', () => {
-  assert.equal(isListed('Owner@Example.com', ' a@b.c , owner@example.com'), true);
-  assert.equal(isListed('owner@example.com', 'owner@example.co'), false);
-  assert.equal(isListed('owner@example.com', undefined), false);
+test('the admin list admits only the exact ids it lists, and nobody when unset', () => {
+  assert.equal(isListed('T75TNv8L', ' abc , T75TNv8L'), true);
+  assert.equal(isListed('t75tnv8l', 'T75TNv8L'), false, 'ids are case-sensitive');
+  assert.equal(isListed('T75TNv8', 'T75TNv8L'), false);
+  assert.equal(isListed('T75TNv8L', undefined), false);
   assert.equal(isListed('', ''), false);
   assert.equal(isListed('', ' , '), false);
 });
@@ -45,6 +51,10 @@ test('actives count distinct learners in a window, and stickiness is the average
   // Two active in the 28 days, on two learner-days: 2 / 28 / 2.
   assert.equal(stickiness(byDay, today), 2 / 28 / 2);
   assert.equal(stickiness(new Map(), today), null);
+  assert.deepEqual(dailyActives(byDay, today, 2), [
+    { day: '2026-12-08', value: 1 },
+    { day: today, value: 1 },
+  ]);
 });
 
 test('growth accounting splits each week into new, stayed, came back and stopped', () => {
@@ -67,17 +77,20 @@ test('growth accounting splits each week into new, stayed, came back and stopped
   assert.deepEqual(thisWeek, { week: '2026-12-07', active: 3, fresh: 1, retained: 1, resurrected: 1, churned: 1 });
   // Every active learner is exactly one of new, stayed or came back.
   for (const w of [lastWeek, thisWeek]) assert.equal(w.fresh + w.retained + w.resurrected, w.active);
+  assert.equal(quickRatio(thisWeek), 2);
+  assert.equal(quickRatio({ ...thisWeek, churned: 0 }), null);
 });
 
-test('a learner first active before the rows read is never counted new', () => {
-  const [week] = growthAccounting([row('veteran', today)], new Map([['veteran', '2025-01-01']]), today, 1);
-  assert.deepEqual([week.fresh, week.resurrected], [0, 1]);
+test('a learner first active before the rows read, or with no first day known, is never counted new', () => {
+  const [week] = growthAccounting([row('veteran', today), row('unknown', today)], new Map([['veteran', '2025-01-01']]), today, 1);
+  assert.deepEqual([week.fresh, week.resurrected], [0, 2]);
 });
 
 const learner = (id: string, joined: string, extra: Partial<Learner> = {}): Learner => ({
   id,
   joined,
   firstActive: null,
+  lastActive: null,
   activeDays: 0,
   hasLearned: false,
   hasRecalled: false,
@@ -118,6 +131,7 @@ test('the funnel counts everyone at each step', () => {
 
 test('lifecycle reads new, active, at risk, lapsed and never', () => {
   assert.equal(lifecycle({ joined: '2026-12-03', lastActive: null }, today), 'new');
+  assert.equal(lifecycle({ joined: '2026-12-05', lastActive: today }, today), 'new', 'new wins over active in the first week');
   assert.equal(lifecycle({ joined: '2026-12-02', lastActive: null }, today), 'never');
   assert.equal(lifecycle({ joined: '2026-10-01', lastActive: '2026-12-03' }, today), 'active');
   assert.equal(lifecycle({ joined: '2026-10-01', lastActive: '2026-12-02' }, today), 'at-risk');
@@ -140,4 +154,29 @@ test('the power curve buckets learners by days active, and streaks run to today 
   assert.equal(currentStreak(new Set([today, '2026-12-08', '2026-12-06']), today), 2);
   assert.equal(currentStreak(new Set(['2026-12-08', '2026-12-07']), today), 2);
   assert.equal(currentStreak(new Set(['2026-12-07']), today), 0);
+});
+
+test('each learner gets a state, active days in the last 28 and a streak', () => {
+  const rows = [row('a', today), row('a', '2026-12-08'), row('a', '2026-11-11'), row('a', '2026-11-12')];
+  const [a] = learnerStanding([{ id: 'a', joined: '2026-10-01', lastActive: today }], rows, today);
+  // 11-12 is the first of the 28 days; 11-11 falls outside.
+  assert.deepEqual([a.state, a.days28, a.streak], ['active', 3, 2]);
+});
+
+test('course reach counts learners, finishers and each chapter, ignoring chapters no longer in the course', () => {
+  const reach = courseReach(
+    ['one', 'two'],
+    [
+      { userId: 'a', slug: 'one' },
+      { userId: 'a', slug: 'two' },
+      { userId: 'b', slug: 'one' },
+      { userId: 'c', slug: 'retired' },
+    ],
+  );
+  assert.deepEqual(reach, { learners: 2, finished: 1, chapters: [2, 1] });
+});
+
+test('crowns are counted by level within one course only', () => {
+  const counts = crownCounts({ 'london/main': 3, 'london/qgd': 1, 'londonb/main': 2 }, 'london');
+  assert.deepEqual(counts, { 0: 0, 1: 1, 2: 0, 3: 1 });
 });

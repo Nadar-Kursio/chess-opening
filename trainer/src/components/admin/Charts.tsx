@@ -1,23 +1,36 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { TableView, Tip, fmtDay, niceMax, within, type TipState } from '@/components/stats/Charts';
+import { TableView, Tip, niceMax, within, type TipState } from '@/components/stats/Charts';
+import type { Point } from '@/lib/admin/metrics';
 
-/* The admin pages' charts, in the stats page's chrome: one hue, a tooltip on each mark and the
+/* The admin pages' columns, in the stats page's chrome: one hue, a tooltip on each mark and the
    numbers in a table under it. */
 
-/** A count per day or per week, oldest first; the last one is still in progress. */
-export function Columns({ points, period, noun }: { points: { day: string; value: number }[]; period: 'day' | 'week'; noun: [string, string] }) {
+/**
+ * One count per column, oldest or smallest first. `axis` names the first, middle and last column
+ * under the chart; `isLastPartial` fades the last column, for a day or week still in progress.
+ */
+export function Columns({
+  points,
+  axis,
+  noun,
+  isLastPartial = false,
+}: {
+  points: Point[];
+  axis: [string, string, string];
+  noun: [string, string];
+  isLastPartial?: boolean;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TipState | null>(null);
-  const [active, setActive] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const top = niceMax(Math.max(...points.map((p) => p.value)));
-  const when = (day: string) => (period === 'week' ? `Week of ${fmtDay(day, { day: 'numeric', month: 'short' })}` : fmtDay(day));
-  const count = (n: number) => `${n} ${n === 1 ? noun[0] : noun[1]}`;
+  const count = (n: number) => `${n} ${n === 1 ? noun[0] : noun[1].toLowerCase()}`;
   const last = points.length - 1;
   return (
     <>
-      <div className="viz" ref={box} onPointerLeave={() => (setTip(null), setActive(null))}>
+      <div className="viz" ref={box} onPointerLeave={() => (setTip(null), setHovered(null))}>
         <div className="viz__plot">
           <div className="viz__grid" aria-hidden="true">
             {[0, top / 2, top].map((v) => (
@@ -26,19 +39,19 @@ export function Columns({ points, period, noun }: { points: { day: string; value
               </span>
             ))}
           </div>
-          <div className={`viz__cols${points.length > 45 ? ' viz__cols--dense' : ''}`} role="img" aria-label={`${noun[1]} each ${period}, latest ${points[last].value}`}>
+          <div className={`viz__cols${points.length > 45 ? ' viz__cols--dense' : ''}`} role="img" aria-label={`${noun[1]} by ${axis[0]} to ${axis[2]}`}>
             {points.map((p, i) => (
               <span
-                key={p.day}
-                className={`viz__col${active === i ? ' viz__col--on' : ''}`}
+                key={p.label}
+                className={`viz__col${hovered === i ? ' viz__col--on' : ''}`}
                 onPointerMove={(e) => {
-                  setActive(i);
-                  setTip({ ...within(e, box.current), value: count(p.value), label: `${when(p.day)}${i === last ? ', so far' : ''}` });
+                  setHovered(i);
+                  setTip({ ...within(e, box.current), value: count(p.value), label: p.label });
                 }}
               >
                 {p.value ? (
                   <span className="viz__stack" style={{ height: `${(p.value / top) * 100}%` }}>
-                    <span className={`viz__seg admin-seg${i === last ? ' admin-seg--now' : ''}`} />
+                    <span className={`viz__seg admin-seg${isLastPartial && i === last ? ' admin-seg--partial' : ''}`} />
                   </span>
                 ) : null}
               </span>
@@ -46,13 +59,13 @@ export function Columns({ points, period, noun }: { points: { day: string; value
           </div>
         </div>
         <div className="viz__x" aria-hidden="true">
-          <span>{fmtDay(points[0].day, { day: 'numeric', month: 'short' })}</span>
-          <span>{fmtDay(points[Math.floor(points.length / 2)].day, { day: 'numeric', month: 'short' })}</span>
-          <span>{period === 'week' ? 'This week' : 'Today'}</span>
+          {axis.map((a) => (
+            <span key={a}>{a}</span>
+          ))}
         </div>
         <Tip tip={tip} />
       </div>
-      <TableView caption={`${noun[1]} each ${period}`} head={[period === 'week' ? 'Week of' : 'Day', noun[1]]} rows={points.map((p) => [p.day, p.value])} />
+      <TableView caption={noun[1]} head={['', noun[1]]} rows={points.map((p) => [p.label, p.value])} />
     </>
   );
 }

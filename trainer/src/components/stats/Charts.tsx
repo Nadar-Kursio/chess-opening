@@ -97,7 +97,7 @@ export function TableView({ caption, head, rows }: { caption: string; head: stri
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+export function Tile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
     <div className="stat-tile">
       <span className="stat-tile__label">{label}</span>
