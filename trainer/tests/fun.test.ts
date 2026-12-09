@@ -272,7 +272,16 @@ test('Rush asks only learned chapters, from the learner’s chair, with legal an
       assert.equal(a.step.turn, p.side);
     }
     for (const h of p.history.slice(0, -1)) assert.equal(h.legal, undefined, 'only the asked position ships legal moves');
+    assert.equal(p.history.length, p.depth + 1, 'the moves from the start, as in Recall');
+    assert.equal(p.history[0].fen, london.lines[0].plies[0].fen);
   }
+  assert.ok(positions.some((p) => p.variation), 'positions name their variation');
+});
+
+test('Rush tags a position with the learned lesson, even when an earlier chapter shares it', () => {
+  const learned = [london.lines[1].slug];
+  const { positions } = rushPool([{ op: london, learned }], seeded(6), 10_000);
+  for (const p of positions) assert.equal(p.where?.slug, learned[0], `${p.id} is tagged ${p.where?.slug}`);
 });
 
 test('Rush falls back to every course position when nothing is learned', () => {

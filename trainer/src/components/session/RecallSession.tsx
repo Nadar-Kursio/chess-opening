@@ -15,6 +15,7 @@ import { useCombo } from './Combo';
 import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
 import { squareIndex } from './LineSession';
 import { MomentList, useMoment, type Ending } from './Moment';
+import { Place } from './Place';
 import { MoveTape, SessionBoard, useMoveReview, type BoardStep } from './SessionBoard';
 import '@/app/prep.css';
 import '@/app/recall.css';
@@ -572,28 +573,5 @@ export default function RecallSession({
       }
       footer={footer}
     />
-  );
-}
-
-/** Where a card is from: the course, the opening variation the position is in, and the lesson that teaches it,
-    tagged so a chapter of the course and a sideline off it never read alike. */
-function Place({ course, variation, where }: { course: string; variation: Variation | null; where: Where | null }) {
-  return (
-    <div className="recall-place">
-      <span className="recall-place__course">{course}</span>
-      {variation ? (
-        <span className="recall-place__variation">
-          {variation.name} <span className="eco">{variation.eco}</span>
-        </span>
-      ) : null}
-      {where ? (
-        <span className="recall-place__lesson">
-          <span className={`chip recall-place__tag recall-place__tag--${where.chapter ? 'chapter' : 'sideline'}`}>
-            {where.chapter ? `Chapter ${where.chapter}` : 'Sideline'}
-          </span>
-          <span>{where.name}</span>
-        </span>
-      ) : null}
-    </div>
   );
 }

@@ -5,7 +5,8 @@ import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { SessionFrame, usePrimaryKey, type Tone } from '@/components/session/Frame';
 import { MomentList, useMoment, type Ending } from '@/components/session/Moment';
 import { squareIndex } from '@/components/session/LineSession';
-import { SessionBoard, useMoveReview } from '@/components/session/SessionBoard';
+import { Place } from '@/components/session/Place';
+import { MoveTape, SessionBoard, useMoveReview } from '@/components/session/SessionBoard';
 import { Flame } from '@/components/ui/icons';
 import { colourName, otherTurn } from '@/lib/course';
 import { saveSession } from '@/lib/outbox';
@@ -322,7 +323,7 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
               ? `Strike ${run.strikes} of ${RUSH_STRIKES}`
               : `Your move as ${colourName(pos.side)}`}
         </strong>
-        <span>{tone === 'bad' && lastAnswer ? `The move was ${lastAnswer.num}` : pos.course}</span>
+        {tone === 'bad' && lastAnswer ? <span>The move was {lastAnswer.num}</span> : null}
       </div>
     );
 
@@ -367,7 +368,15 @@ export default function RushSession({ pool, scope, title, fromLearned, best: bes
         </div>
       }
       side={
-<Scoreboard run={run} left={left} gain={gain} />
+        <>
+          <Scoreboard run={run} left={left} gain={gain} />
+          {phase === 'play' || phase === 'shown' ? (
+            <>
+              <Place course={pos.course} variation={pos.variation} where={pos.where} />
+              <MoveTape review={review} />
+            </>
+          ) : null}
+        </>
       }
       footer={footer}
     />

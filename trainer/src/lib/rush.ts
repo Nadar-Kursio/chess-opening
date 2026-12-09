@@ -1,6 +1,6 @@
 import { buildTree, lineSide, turnOf, type Tree } from './course.ts';
-import { buildRuns, courseCards, lineCards } from './recall.ts';
-import type { Colour, Opening, Ply, Turn } from './types.ts';
+import { buildRuns, byLearned, courseCards, lineCards, type Where } from './recall.ts';
+import type { Colour, Opening, Ply, Turn, Variation } from './types.ts';
 
 /* Opening Rush: as many of your positions as you can answer in three minutes, three strikes and
    out. The server picks the positions from the compiled course (rushPool); the browser only orders
@@ -11,8 +11,6 @@ export const RUSH_SECONDS = 180;
 export const RUSH_STRIKES = 3;
 /** Positions sent for one visit: more than anyone answers in three minutes. */
 export const POOL_SIZE = 120;
-/** Moves of the line shown before the position, so the last move is on the board. */
-const CONTEXT = 2;
 /** How far, in plies, ordering may pull a position away from its depth. */
 const JITTER = 8;
 
@@ -26,8 +24,12 @@ export interface RushPosition {
   side: Turn;
   /** Plies from the start: deeper positions come later in a run. */
   depth: number;
-  /** A couple of moves of context, ending on the position to answer. */
+  /** The course's moves from the start, ending on the position to answer. */
   history: RushStep[];
+  /** The opening variation the position is in, named before the move so it never gives the answer away. */
+  variation: Variation | null;
+  /** The lesson that teaches the position: one the learner has learned where there is one. */
+  where: Where | null;
   /** Every move the course teaches here, as from+to, with the position it leads to. */
   accept: { uci: string; step: RushStep }[];
   /** The course's main move, shown after a strike. */
@@ -73,8 +75,8 @@ function acceptFrom(op: Opening, side: Colour, key: string) {
 }
 
 /** `also`: other courses that teach this position, whose moves count as right too. */
-function positionAt(op: Opening, side: Colour, key: string, also: Opening[]): RushPosition | null {
-  const [run] = buildRuns([{ openingId: op.id, key }], () => op, 1);
+function positionAt(op: Opening, side: Colour, key: string, also: Opening[], learned: string[]): RushPosition | null {
+  const [run] = byLearned(buildRuns([{ openingId: op.id, key }], () => op, 1), () => op, (_, slug) => learned.includes(slug));
   const ask = run?.asks[0];
   if (!run || !ask) return null;
   const main = run.plies[ask.at + 1];
@@ -82,7 +84,7 @@ function positionAt(op: Opening, side: Colour, key: string, also: Opening[]): Ru
   for (const other of also) {
     for (const a of acceptFrom(other, side, key)) if (!accept.some((b) => b.uci === a.uci)) accept.push(a);
   }
-  const history = run.plies.slice(Math.max(0, ask.at - CONTEXT), ask.at + 1);
+  const history = run.plies.slice(0, ask.at + 1);
   return {
     id: `${op.id}:${key}`,
     openingId: op.id,
@@ -90,6 +92,8 @@ function positionAt(op: Opening, side: Colour, key: string, also: Opening[]): Ru
     side: turnOf(side),
     depth: ask.at,
     history: history.map((p, i) => step(p, i === history.length - 1)),
+    variation: ask.variation,
+    where: ask.where,
     accept,
     answer: { uci: main.from! + main.to!, num: main.num },
   };
@@ -101,7 +105,7 @@ function positionAt(op: Opening, side: Colour, key: string, also: Opening[]): Ru
  */
 export function rushPool(sources: RushSource[], rng: () => number = Math.random, limit = POOL_SIZE) {
   const fromLearned = sources.some((s) => s.learned.length > 0);
-  const candidates: { op: Opening; side: Colour; key: string; also: Opening[] }[] = [];
+  const candidates: { op: Opening; side: Colour; key: string; also: Opening[]; learned: string[] }[] = [];
   const seen = new Map<string, (typeof candidates)[number]>();
   for (const { op, learned } of sources) {
     const keys = fromLearned
@@ -117,7 +121,7 @@ export function rushPool(sources: RushSource[], rng: () => number = Math.random,
         if (first.op !== op && !first.also.includes(op)) first.also.push(op);
         continue;
       }
-      const c = { op, side, key, also: [] };
+      const c = { op, side, key, also: [], learned };
       seen.set(key, c);
       candidates.push(c);
     }
@@ -128,7 +132,7 @@ export function rushPool(sources: RushSource[], rng: () => number = Math.random,
   }
   const positions = candidates
     .slice(0, limit)
-    .map((c) => positionAt(c.op, c.side, c.key, c.also))
+    .map((c) => positionAt(c.op, c.side, c.key, c.also, c.learned))
     .filter((p): p is RushPosition => p !== null);
   return { positions, fromLearned };
 }
