@@ -39,7 +39,9 @@ hour behind an engine job:
 | `.build.lock` | `npm ci`, `npm run content`, `next build`, the web build (`npm run build` in `web/`), Playwright | `flock .../.build.lock <cmd>`, one Chromium at a time |
 | none | `build.py --emit`, `unittest`, `npm test`, `tsc`, the no-engine skill scripts (`check.py`, `coverage.py`, `overlap.py`, `verify-prose.py`, `verify-notes.py`, `learner-mistakes.py`, `explorer.py`, `dossier.py`) | as is |
 
-Lichess requests need no lock of yours: `_lichess.py` queues them box-wide.
+Never take both locks: `flock .heavy.lock flock .build.lock next build` holds the engine idle
+for as long as the build waits, and every Stockfish job on the box waits behind it. Lichess
+requests need no lock of yours: `_lichess.py` queues them box-wide.
 
 ## Rules
 

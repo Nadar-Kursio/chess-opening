@@ -106,7 +106,10 @@ on the page is measured again at depth 20 in step 5.
    with the club's and the masters' share of each move and the shipped eval
    (`explorer.py --line "d4 d5 Nc3 Nf6 Bf4 e6 Nb5" --course <id>`, or `--follow 10` to
    extend a position by the masters' main line), and `scan.py` to check a candidate
-   ([1. Research](../opening-research/SKILL.md#1-research)). Club games decide which
+   ([1. Research](../opening-research/SKILL.md#1-research)). Scan the learner's chapter
+   moves only, and at `DEPTH=16` while choosing (about four times faster, and the engine
+   queue is shared): step 4's `verify-branches.py` measures every deviation at depth 20
+   and its `best` column names the answer, so pre-scanning the deviations duplicates it. Club games decide which
    replies need an answer. Names come from Wikipedia and Wikibooks
    ([references/sources.md](../opening-research/references/sources.md)).
 2. Choose 6 to 10 chapters from CHAPTERS and THE MAP, ordered by how often a game gets
@@ -118,14 +121,18 @@ on the page is measured again at depth 20 in step 5.
    (from every move the chapters share), and every club share the notes quote comes from
    that second map, not the first, whose `--system` walk may have followed replies to a
    move the course does not play.
-3. `coverage.py <id> --reach 1`: every row under GAPS gets an answer, a chapter, an
+3. `club-moves.py <id>` (network only, no engine) writes the club file `coverage.py`
+   needs, then `coverage.py <id> --reach 1`: every row under GAPS gets an answer, a chapter, an
    authored deviation, or nothing authored (step 5's sidelines answer the rest). With one
    chapter coverage reads 100%; it only means something once chapters part.
 4. `overlap.py <id>` (seconds): link both ways with every course that shares positions,
    a branch entry with `see: "<other>#<slug>"` here and the same in the other module (trap
    courses are linked by the build). A course from the other chair (`(other chair)`: a
    White system and a Black defence that transpose) gets the same `see` links when the
-   shared position is past the first few moves; the build adds none. Each `CONFLICT` is a
+   shared position is past the first few moves; the build adds none. When the other course
+   never names the shared position (a transposition it does not teach), its back-link goes
+   at the last position both courses reach before they part, as a branch entry for this
+   course's move there (the Vienna's link from the Four Knights sits at 1.e4 e5, on 2.Nc3). Each `CONFLICT` is a
    position where two courses tell the learner, from the same chair, to play different
    moves. Conflicts where the openings part in the first two moves are only counted
    (`--all` lists them); `[explained]` and `[both fine]` need nothing. `[unexplained]`

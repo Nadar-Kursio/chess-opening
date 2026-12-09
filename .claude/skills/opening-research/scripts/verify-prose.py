@@ -28,7 +28,7 @@ ones that fail, and exits non-zero on any: moves cited in prose (as above); the
 moves a plan's `next` names, played in order from the end of the line; eval phrases
 ("level", "a quarter of a pawn better", "two pawns better" in an engine sentence)
 against the shipped depth-20 scores; material ("a pawn up", "a rook and a pawn up",
-"material is level") against the board; "long diagonal" against the bishop's
+"material is level") against the board; "seven pawns each" against the pawn count; "long diagonal" against the bishop's
 square; "open file" against the pawns on it; "the knight on f3" against the line;
 "Black has scored better" against the line's record. Each is judged against every
 position the sentence can mean, so it fails only when none supports it. An intended
@@ -335,6 +335,9 @@ MATERIAL = re.compile(r"(?:\b(?P<first>a rook|a piece|a knight|a bishop|the exch
 WORTH = {"a rook": 5, "a piece": 3, "a knight": 3, "a bishop": 3, "the exchange": 2, "an exchange": 2, "a queen": 9}
 MATERIAL_LEVEL = re.compile(r"\bmaterial (?:is|comes out|stays|ends) (?:level|equal)\b|\b(?:level|equal) material\b",
                             re.I)
+NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
+# The whole count only: "three pawns each on the queenside" is a wing, which --counts prints.
+PAWNS_EACH = re.compile(r"\b(one|two|three|four|five|six|seven|eight) pawns? each\b(?!,? (?:on|in)\b)", re.I)
 LONG_DIAGONAL = re.compile(r"\blong diagonal", re.I)
 BISHOP_AT = re.compile(r"\bbishop on ([a-h][1-8])\b|(?<![\w.])B[a-h1-8]?x?([a-h][1-8])\b")
 OPEN_FILE = re.compile(r"(?<![-\w])open ([a-h])-file\b|\b([a-h])-file (?:is|stays|lies) open\b", re.I)
@@ -531,6 +534,12 @@ def check(where, moves, ply, text, ctx, scores):
             want = {value - 1, value, value + 1} if what != "pawn" or m.group("first") else {value}
             if not material & want:
                 yield m.group(0), f"the material balance there is {', '.join(map(str, sorted(material)))}", sentence
+        for m in PAWNS_EACH.finditer(sentence):
+            n = NUMBERS[m.group(1).lower()]
+            if not any(len(b.pieces(chess.PAWN, chess.WHITE)) == n == len(b.pieces(chess.PAWN, chess.BLACK)) for b in boards):
+                counts_seen = sorted({f"{len(b.pieces(chess.PAWN, chess.WHITE))}-{len(b.pieces(chess.PAWN, chess.BLACK))}"
+                                      for b in boards})
+                yield m.group(0), f"the pawns there are {', '.join(counts_seen)} (White-Black)", sentence
         if MATERIAL_LEVEL.search(sentence) and 0 not in material:
             yield "material level", f"the material balance there is {', '.join(map(str, sorted(material)))}", sentence
         if LONG_DIAGONAL.search(sentence):
