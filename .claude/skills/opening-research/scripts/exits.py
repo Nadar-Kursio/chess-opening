@@ -85,8 +85,12 @@ def leaving_positions(tree, counts, min_games, depth_of):
                 continue
             if not list(b.legal_moves):
                 continue
-            prior = out.get(b.epd(), (0, depth_of.get(epd, 0) + 1))
-            out[b.epd()] = (prior[0] + n, prior[1])
+            # The earliest move number a position is reached at: the set above has no order of its
+            # own, and taking whichever route came first gave the same position a different `ply`
+            # from one run to the next.
+            ply = depth_of.get(epd, 0) + 1
+            prior = out.get(b.epd(), (0, ply))
+            out[b.epd()] = (prior[0] + n, min(prior[1], ply))
     return out
 
 
@@ -143,6 +147,9 @@ def main():
                 entry = {"ply": ply, "best": board.san(pv[0]), "v": ev, "line": " ".join(line)}
                 if abs(ev) >= MATE - 500:
                     entry["n"] = (MATE - abs(ev)) * (1 if ev > 0 else -1)
+                old = previous.get(epd)
+                if old and {k: v for k, v in old.items() if k != "ply"} == {k: v for k, v in entry.items() if k != "ply"}:
+                    entry = old     # the same answer: keep its move number, so a rerun changes nothing
                 answers[epd] = entry
                 if i % 25 == 0 or i == len(todo):
                     left = (len(todo) - i) * (time.time() - started) / i

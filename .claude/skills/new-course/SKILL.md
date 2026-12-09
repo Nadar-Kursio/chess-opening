@@ -96,7 +96,7 @@ never overwrites this one); read all of it:
 - **CHOICES TO CHECK**: learner moves the walk was unsure of.
 
 The cloud's numbers in the dossier are for choosing. Nothing it says ships: every number
-on the page is measured again at depth 20 in step 6.
+on the page is measured again at depth 20 in step 5.
 
 ## 2. Choose the chapters, write the main line
 
@@ -128,12 +128,12 @@ on the page is measured again at depth 20 in step 6.
    shared position is past the first few moves; the build adds none. Each `CONFLICT` is a
    position where two courses tell the learner, from the same chair, to play different
    moves. Conflicts where the openings part in the first two moves are only counted
-   (`--all` lists them); `[explained]` and `[both fine]` need nothing. `[unexplained]` does, in the course whose
-   move is weaker or less usual: play the same move there, or add a branch entry for the
+   (`--all` lists them); `[explained]` and `[both fine]` need nothing. `[unexplained]`
+   does, in the course whose move is weaker or less usual: play the same move there, or add a branch entry for the
    other course's move whose `why` says why this course plays its own. A conflict inside a
    generated sideline is fixed in the other course, never in the sideline file.
-5. Traps: the dossier's candidates and the opening's Wikipedia/Wikibooks traps for now.
-   `trap-scan.py` needs the deviations, and its searches share the sideline cache, so it
+5. Traps: start from the dossier's candidates and the opening's Wikipedia/Wikibooks
+   traps. `trap-scan.py` needs the deviations, and its searches share the sideline cache, so it
    runs as the last step of step 5's job, scoring only the club moves that could clear
    the trap-course bar (met in 0.05%+ of the course's games, or by 300+ club games: 7,029
    moves to score on the Caro-Kann became 2,891). Its report is
