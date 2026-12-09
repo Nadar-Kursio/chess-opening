@@ -216,7 +216,7 @@ OPENING = {
                 4: "The knight comes out.",
                 5: "The Vienna Gambit.",
                 6: "Black develops, one club game in seven, and leaves the pawn on e5 to be taken.",
-                7: "Take. The knight on f6 is attacked, and 4...Nxe4 5.Nxe4 would leave Black a piece down for a pawn.",
+                7: "Take. The knight on f6 is attacked, and 4...Nxe4 5.Nxe4 would leave Black a piece down for a pawn. Not 4.Nf3, which a third of club players play: 4...exf4 and Black keeps the pawn with an easy game.",
                 8: "Black recaptures, as almost every club player does.",
                 9: "The pawn hits the knight on e5 and takes the centre.",
                 10: "The knight drops back. Half of club players choose c6, four in ten choose g6.",
@@ -462,13 +462,10 @@ OPENING = {
         "e4 e5 Nc3 Nf6": [
             {"san": "g3", "severity": "playable", "tier": "Mastery",
              "name": "Mieses Variation",
-             "why": "The masters' most common move here, and a quiet one: the bishop goes to g2 and the game turns slow. The course plays 3.f4, which the engine rates the same and which gives Black far more ways to go wrong.",
-             "line": "Bc5 Bg2 O-O Nge2"},
+             "why": "The masters' most common move here, and a quiet one: the bishop goes to g2 and the game turns slow. The course plays 3.f4, which the engine rates the same and which gives Black far more ways to go wrong."},
             {"san": "Nf3", "severity": "playable", "tier": "Mastery",
              "name": "Four Knights by transposition",
-             "why": "After 3...Nc6 this is the Four Knights Game, which has its own course. It is the engine's top choice by a hair. The course plays 3.f4 because the gambit is the reason to play 2.Nc3.",
-             "line": "Nc6 d4 exd4 Nxd4",
-             "see": "fourknights"},
+             "why": "After 3...Nc6 this is the Four Knights Game, which has its own course. It is the engine's top choice by a hair. The course plays 3.f4 because the gambit is the reason to play 2.Nc3."},
         ],
 
         # ── Black's third move after 3.f4 ──────────────────────────────────
@@ -593,13 +590,6 @@ OPENING = {
              "line": "Bxc6 Bxc6 fxe5 dxe5 Nxe5"},
         ],
 
-        # ── your fourth move against 3...Nc6 ───────────────────────────────
-        "e4 e5 Nc3 Nf6 f4 Nc6": [
-            {"san": "Nf3", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "A third of club players develop instead of taking, and it throws the advantage away: 4...exf4 and Black has the pawn and a free game. Take on e5 first.",
-             "line": "exf4 d4 d5"},
-        ],
-
         # ── Black's fifth move after 5.d4 ──────────────────────────────────
         "e4 e5 Nc3 Nf6 f4 Nc6 fxe5 Nxe5 d4": [
             {"san": "Ng6", "severity": "playable", "tier": "Foundation",
@@ -619,14 +609,6 @@ OPENING = {
             {"san": "d6", "severity": "inaccuracy", "tier": "Structure",
              "why": "A third of club players hit e5. 8.Bb5 pins the knight on c6, and the pawn on e5 holds.",
              "line": "Bb5 a6 Ba4"},
-        ],
-
-        # ── your third move against 2...Nc6 ────────────────────────────────
-        "e4 e5 Nc3 Nc6": [
-            {"san": "f4", "severity": "inaccuracy", "tier": "Foundation",
-             "name": "Vienna Gambit",
-             "why": "The gambit with no Black knight on f6 for e4–e5 to hit: 3...exf4 4.d4 Qh4+ 5.Ke2 and your king has to walk. It is playable, and the engine still says about half a pawn worse than 3.Bc4. The course keeps f4 for a move or two later.",
-             "line": "exf4 d4 Qh4+ Ke2"},
         ],
 
         # ── Black's third move after 3.Bc4 ─────────────────────────────────
@@ -764,13 +746,6 @@ OPENING = {
             {"san": "Nd4", "severity": "playable", "tier": "Plans",
              "why": "The engine's choice: the knight hits c2 and covers f3. 8.Ne2 shuts the queen out, and the rook on h8 is still yours to take.",
              "line": "Ne2 h5 h3"},
-        ],
-
-        # ── your third move against 2...d6 ─────────────────────────────────
-        "e4 e5 Nc3 d6": [
-            {"san": "f4", "severity": "inaccuracy", "tier": "Structure",
-             "why": "The gambit with no knight on f6 to hit. 3...exf4 and only 4.Qf3 keeps the balance; the natural 4.Nf3 and 4.d4 both cost more than half a pawn. The course plays 3.Bc4 and pushes the f-pawn later.",
-             "line": "exf4 Qf3 Nc6 Qxf4"},
         ],
 
         # ── Black's third move after 2...d6 3.Bc4 ──────────────────────────
