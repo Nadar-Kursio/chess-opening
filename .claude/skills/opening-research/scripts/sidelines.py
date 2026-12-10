@@ -418,9 +418,18 @@ def main():
                 asked += 1
             board.push_san(san)
 
-    # Off the chapters: mistakes players make after sidelines the course knows about.
-    def walk(board, moves, depth, reach=1.0):
+    # The course's own roads, without sidelines: chapters, and the opponent's deviations with their
+    # answers. A learner-side branch entry ("playable, but the course plays X") is not one of them.
+    course = Tree(op, with_sidelines=False)
+
+    # Off the chapters: mistakes players make after sidelines the course knows about. The walk also
+    # follows the learner's own alternatives, because one can transpose back into the course (the
+    # London's 2.Bf4 in the Jobava); a mistake found past one is kept only where the course's own
+    # roads reach the position too. Anywhere else it would grow a sideline the learner can only
+    # reach by leaving the repertoire, which nothing in the trainer teaches.
+    def walk(board, moves, depth, reach=1.0, strayed=False):
         epd = board.epd()
+        strayed = strayed and epd not in course
         if reach < WALK_REACH:
             return
         counts = positions.get(epd)
@@ -434,7 +443,7 @@ def main():
                 if san in studied_moves.get(epd, ()) or san == course_move.get(epd):
                     b = board.copy()
                     b.push_san(san)
-                    walk(b, moves + [san], depth, reach)
+                    walk(b, moves + [san], depth, reach, strayed or san not in course.learner_moves(epd))
             return
         if defining(len(moves)):
             # Inside the shared prefix the opponent's move is the opening's own, not a choice, and
@@ -442,7 +451,7 @@ def main():
             reply = defining(len(moves))
             b = board.copy()
             b.push_san(reply)
-            walk(b, moves + [reply], depth, reach)
+            walk(b, moves + [reply], depth, reach, strayed)
             return
         for reply, count in sorted(counts.items(), key=lambda kv: -kv[1]):
             # By share as well as count: with a whole month of the explorer behind every
@@ -452,12 +461,12 @@ def main():
                 continue
             b = board.copy()
             b.push_san(reply)
-            if b.epd() not in seen:
+            if b.epd() not in seen and not strayed:
                 seen.add(b.epd())
                 item = build_item(board, moves, reply, count, total, None, None, course_move.get(epd))
                 if item and item["kind"] == "set":
                     add(item, board)
-            walk(b, moves + [reply], depth + 1, reach * count / total)
+            walk(b, moves + [reply], depth + 1, reach * count / total, strayed)
 
     walk(chess.Board(), [], 0)
 
@@ -534,7 +543,7 @@ def main():
     # 2.Bf4 in the Jobava) is stored on the course's own road to the same position whenever the
     # chapters reach it: the trainer walks a sideline's moves, and a step nothing teaches is a
     # dead end in the repertoire explorer.
-    roads = Tree(op, with_sidelines=False).path
+    roads = course.path
     for item in items:
         road = roads.get(play(item["moves"].split()).epd())
         if road is not None:
