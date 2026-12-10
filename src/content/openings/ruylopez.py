@@ -840,8 +840,8 @@ OPENING = {
 
         # ── ply 12 · after 6.cxd4 ───────────────────────────────────────────────
         "e4 e5 Nf3 Nc6 Bb5 Bc5 c3 d6 d4 exd4 cxd4": [
-            {"san": "Bb6", "severity": "playable", "tier": "Structure",
-             "why": "No check, so no 7.Kf1, but the pin on c6 is still there. 7.d5 hits the knight, and after 7...a6 8.Ba4 Ba5+ 9.Nbd2 b5 10.dxc6 bxa4 11.Qxa4 you have the better pieces and Black's queenside pawns are in pieces.",
+            {"san": "Bb6", "severity": "inaccuracy", "tier": "Structure",
+             "why": "No check, so no 7.Kf1, but the pin on c6 is still there, and the retreat costs Black more than a pawn. 7.d5 hits the knight, and after 7...a6 8.Ba4 Ba5+ 9.Nbd2 b5 10.dxc6 bxa4 11.Qxa4 you have the better pieces and Black's queenside pawns are in pieces.",
              "line": "d5 a6 Ba4 Ba5+ Nbd2 b5 dxc6 bxa4 Qxa4"},
         ],
 
