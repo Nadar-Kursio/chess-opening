@@ -89,6 +89,13 @@ class Shares(unittest.TestCase):
         for text in ("one move in particular", "the third rank"):
             self.assertFalse(shares.SHARE.search(text), text)
 
+    def test_a_sentence_with_no_moves_points_back_at_the_moves_before_it(self):
+        op = course("e4 e5 Nf3 Nc6")
+        op["theory"] = {"traps": ["1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Nxf7. A third of club players fall into it."]}
+        busy = {board("e4 e5 Nf3 Nc6 Bc4").epd(): Counter({"Nd4": 30, "Nf6": 70})}
+        self.assertEqual(shares.thin_shares(op, busy), [])
+        self.assertEqual(len(shares.thin_shares(op, {})), 1)
+
     def test_a_sentence_about_the_masters_is_not_a_club_share(self):
         op = course("e4 e5 Nf3 Nc6", notes={4: "Half of the masters' games, and half of club players, go here."})
         self.assertEqual(shares.thin_shares(op, self.club(10)), [])

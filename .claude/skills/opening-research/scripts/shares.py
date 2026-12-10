@@ -9,8 +9,9 @@ noise: the Vienna's review found shares quoted from 5 to 22. A sentence with a s
 four", "half of club players", "a third of club players", "N%") about club players has to sit at
 a position with at least --floor (50) club games in the course's month. The positions it can mean
 are the ones verify-prose.py judges a sentence against: the ply its note hangs off, the one
-before, the end of the line, and every position the sentence spells out, with the one before each
-spelled move (a share is about the choice there). It fails only when none of them has the games.
+before, the end of the line, and every position the sentence spells out (or, when it spells none,
+every one the text spelled before it), with the one before each spelled move (a share is about the
+choice there). It fails only when none of them has the games.
 A sentence about the masters is not checked.
 
 No engine. The counts come from the explorer cache (_lichess.Club, the course's month), so a
@@ -42,8 +43,12 @@ MASTERS = re.compile(r"\bmasters?\b|\brecord\b", re.I)
 
 
 def boards_for(moves, ply, trail, start, stop):
-    """The positions a sentence can mean, and the one before each move it spells out."""
+    """The positions a sentence can mean, and the one before each move it spells out. A sentence
+    that spells no moves can mean any position the text spelled before it: "A third of club
+    players fall into it" points back at the mistake, not at the end of the line."""
     out = verify_prose.candidates(moves, ply, trail, start, stop)
+    if not any(start <= at < stop for at, _ in trail):
+        out += [b for at, b in trail if at < start]
     for board in list(out):
         if board.move_stack:
             before = board.copy()
