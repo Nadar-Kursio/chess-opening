@@ -790,8 +790,8 @@ OPENING = {
             {"san": "O-O", "severity": "playable", "tier": "Structure",
              "why": "White castles short. The pin is the plan again: 10...Nd7 11.Re1 Bg4, hitting the knight that guards d4.",
              "line": "Nd7 Re1 Bg4"},
-            {"san": "Ne5", "severity": "playable", "tier": "Plans",
-             "why": "The knight jumps in at once. Trade it: 10...Nd7 11.Nxd7 Kxd7, and your king is safe enough in the middle: the d-file is closed by White's own pawn on d4.",
+            {"san": "Ne5", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The knight jumps in at once, and the engine says it gives back White's edge. Trade it: 10...Nd7 11.Nxd7 Kxd7, and your king is safe enough in the middle: the d-file is closed by White's own pawn on d4.",
              "line": "Nd7 Nxd7 Kxd7"},
         ],
 
