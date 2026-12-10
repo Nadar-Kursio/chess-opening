@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { colourName, positionKey, stepPassed, type ChapterMove } from '@/lib/course';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
-import { saveSession } from '@/lib/outbox';
+import { saveSession, type SaveState } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Line, Severity, Turn } from '@/lib/types';
 import { useAgainRound } from './AgainRound';
 import { useCombo } from './Combo';
 import { MoveTape, SessionBoard, useMoveReview } from './SessionBoard';
 import { useFlip } from './useFlip';
-import { Coach, CoachVoice, SessionFrame, useMessages, type Msg, type Tone, type Voice } from './Frame';
+import { Coach, CoachVoice, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone, type Voice } from './Frame';
 import { useMoment, type EndAction, type Ending } from './Moment';
 import { useNarration, type NarrationProps } from './useNarration';
 
@@ -27,6 +27,14 @@ export interface Alternative {
   sev: Severity;
   why: string;
   name?: string;
+}
+
+/** A run that hands on instead of ending: one line and one button where the end screen would be. */
+export interface Handoff {
+  title: string;
+  text: string;
+  label: string;
+  onGo: () => void;
 }
 
 interface Props {
@@ -50,6 +58,15 @@ interface Props {
   engineView: boolean;
   /** A deep link (`?ply=`) into Drill, or into Learn of a learned chapter: the board opens on this ply, the moves before it played. */
   startAt?: number | null;
+  /** Learn only: the lesson's Drill, which follows on the same board without an end screen between. */
+  drill?: { title: string; next: { href: string; label: string } | null; shared: Props['shared'] };
+  /** Part of a longer session: given whether the run passed, how it hands on. */
+  handoff?: (passed: boolean) => Handoff;
+  onSaved?: (state: SaveState<{ passed: boolean }>) => void;
+  /** The chapter's number, for a lesson's end: a sideline has none. */
+  chapter?: number | null;
+  /** Drill only: the chapter's Learn is done, so this run finishes the lesson. */
+  learnt?: boolean;
 }
 
 const SEV_WORD: Record<Severity, string> = {
@@ -60,9 +77,17 @@ const SEV_WORD: Record<Severity, string> = {
 
 const OPPONENT_DELAY = { learn: 900, drill: 650, recall: 450 } as const;
 
-export default function LineSession(props: Props) {
+export default function LineSession({ drill, ...props }: Props) {
   const [run, setRun] = useState(0);
-  return <Run key={run} {...props} restart={() => setRun((r) => r + 1)} />;
+  const [drilling, setDrilling] = useState(false);
+  const restart = () => setRun((r) => r + 1);
+  if (drill && drilling) {
+    return <Run key={`drill-${run}`} {...props} {...drill} mode="drill" narration={null} startAt={null} learnt restart={restart} />;
+  }
+  const handoff = drill
+    ? () => ({ title: 'Line learned', text: 'Same line, no arrows this time.', label: 'Play it back', onGo: () => setDrilling(true) })
+    : props.handoff;
+  return <Run key={run} {...props} handoff={handoff} restart={restart} />;
 }
 
 function Run({
@@ -81,8 +106,12 @@ function Run({
   narration,
   engineView,
   startAt,
+  handoff,
+  onSaved,
+  chapter,
+  learnt = false,
   restart,
-}: Props & { restart: () => void }) {
+}: Omit<Props, 'drill'> & { restart: () => void }) {
   const plies = line.plies;
   const last = plies.length - 1;
   const opensAt = line.start ?? 0;
@@ -193,6 +222,7 @@ function Run({
               : [...positions.current].map(([key, hit]) => ({ key, hit })),
         },
         (state) => {
+          onSaved?.(state);
           if (state.status === 'saved') {
             setDone({ passed: state.result.passed });
             moment.settle();
@@ -412,20 +442,33 @@ function Run({
         : mode !== 'learn' && !startAt
           ? redo
           : back;
+  const lessonEnd = mode === 'drill' && learnt && !startAt && chapter != null;
+  const handedOn = done && !again.active && handoff ? handoff(passes) : null;
   const ending: Ending | undefined =
-    done && !again.active
+    done && !again.active && !handedOn
       ? {
           eyebrow: line.name,
-          title:
-            mode === 'learn' ? 'Line learned' : mode === 'drill' ? (clean ? 'Drilled without a slip' : 'Drill done') : clean ? 'Test passed' : 'Not clean yet',
+          title: lessonEnd
+            ? `Chapter ${chapter} learned`
+            : mode === 'learn'
+              ? 'Line learned'
+              : mode === 'drill'
+                ? clean
+                  ? 'Drilled without a slip'
+                  : 'Drill done'
+                : clean
+                  ? 'Test passed'
+                  : 'Not clean yet',
           note:
             mode === 'learn'
               ? 'Every move explained. Now play it back without the arrows.'
-              : startAt
-                ? 'Started partway, so this run counts as practice.'
-                : mode === 'recall' && !clean
-                  ? 'One clean run from memory passes the test.'
-                  : null,
+              : lessonEnd
+                ? `${clean ? 'Drilled without a slip. ' : ''}Its moves are in your Recall deck now, and come back before you forget them.`
+                : startAt
+                  ? 'Started partway, so this run counts as practice.'
+                  : mode === 'recall' && !clean
+                    ? 'One clean run from memory passes the test.'
+                    : null,
           status: done.passed === null ? 'saving' : done.queued ? 'queued' : done.rejected ? 'rejected' : 'saved',
           stats:
             mode === 'learn'
@@ -437,7 +480,9 @@ function Run({
           secondary: done.rejected ? undefined : primary === back ? (startAt ? redo : undefined) : primary === redo || clean || mode === 'learn' ? back : redo,
         }
       : undefined;
-  const footer = done ? null : (
+  const footer = handedOn ? (
+    <HandoffFoot handoff={handedOn} />
+  ) : done ? null : (
     <>
       <div className="foot__text">
         <strong>
@@ -495,7 +540,8 @@ function Run({
       progress={asked ? youDone / asked : 0}
       counter={`${youDone}/${asked}`}
       combo={mode === 'learn' ? undefined : combo.count}
-      tone={again.active ? again.tone : tone}
+      // A run that hands on isn't the end of the session: the news it earned waits for the real end.
+      tone={again.active ? again.tone : handedOn ? (passes ? 'good' : 'bad') : tone}
       grade={done ? null : grade}
       end={ending}
       board={
@@ -529,4 +575,19 @@ export function squareIndex(sq: string) {
 
 function pick<T>(items: T[], seed: number) {
   return items[seed % items.length];
+}
+
+export function HandoffFoot({ handoff }: { handoff: Handoff }) {
+  usePrimaryKey(handoff.onGo);
+  return (
+    <>
+      <div className="foot__text">
+        <strong>{handoff.title}</strong>
+        <span>{handoff.text}</span>
+      </div>
+      <button type="button" className="btn btn--primary" onClick={handoff.onGo}>
+        {handoff.label}
+      </button>
+    </>
+  );
 }
