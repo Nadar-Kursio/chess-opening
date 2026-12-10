@@ -1,4 +1,5 @@
 import { STEP_INFO, type StepKind } from './course.ts';
+import { CHECKPOINT_QUIZ } from './units.ts';
 
 /* Home's Today plan: what is left of today's Recall round, then the next lesson, with the headline
    that says it in one sentence. Every end screen hands on to the plan's next item, so the plan and
@@ -17,6 +18,11 @@ export const recallMinutes = (moves: number) => minutesFor(moves * RECALL_SECOND
 /** A chapter step's length in minutes: a lesson (Learn then Drill) or one of its later steps. */
 export function stepMinutes(step: StepKind, line: { plies: number; yourMoves: number }) {
   return minutesFor(((step === 'learn' ? line.plies : 0) + line.yourMoves) * LESSON_SECONDS);
+}
+
+/** A checkpoint's length in minutes: the learner's moves in each line it still asks, and its quizzes' positions. */
+export function checkpointMinutes(lines: number[], quizzes: number) {
+  return minutesFor(lines.reduce((n, moves) => n + moves, 0) * LESSON_SECONDS + quizzes * CHECKPOINT_QUIZ * RECALL_SECONDS);
 }
 
 const ROUND_NAME: Record<number, string> = { 10: 'Light', 20: 'Regular', 40: 'Keen' };
@@ -65,14 +71,19 @@ export function todayRound({ due, answered, size }: RecallDay): Round {
   };
 }
 
+/** A course's next thing on its path, `courseProgress().next`, with what the Today plan says about it. */
 export interface NextStep {
   courseId: string;
   courseName: string;
-  /** Zero-based, as `Chapter.index`. */
+  kind: 'lesson' | 'checkpoint';
+  /** Zero-based, as `Chapter.index`: the lesson's chapter, or the first chapter the checkpoint still asks. */
   chapter: number;
+  /** The chapter's name, or the checkpoint's ("Foundation checkpoint"). */
   chapterName: string;
   step: StepKind;
   href: string;
+  /** The gold button's words for it. */
+  label: string;
   minutes: number;
 }
 
@@ -80,14 +91,14 @@ export function chapterHref(courseId: string, slug: string, step: StepKind) {
   return `/openings/${courseId}/${slug}/${step}`;
 }
 
-/** Where a course's next step (`courseProgress().next`) opens. Every link to a "next lesson" is built here. */
-export function nextHref(courseId: string, next: { slug: string; step: StepKind }) {
-  return chapterHref(courseId, next.slug, next.step);
-}
-
 /** Where a chapter step is, the way a chip or a button names it: "Vienna Game, chapter 3 · Drill". */
 export function stepWhere(courseName: string, chapter: number, step: StepKind) {
   return `${shortName(courseName)}, chapter ${chapter + 1}${step === 'learn' ? '' : ` · ${STEP_INFO[step].label}`}`;
+}
+
+/** Where a course's next thing is: a chapter step, or "Vienna Game, Foundation checkpoint". */
+export function nextWhere(next: NextStep) {
+  return next.kind === 'checkpoint' ? `${shortName(next.courseName)}, ${next.chapterName}` : stepWhere(next.courseName, next.chapter, next.step);
 }
 
 export interface TodayInput {
@@ -98,8 +109,8 @@ export interface TodayInput {
 }
 
 export interface PlanItem {
-  /** A Recall round, or a chapter step (whose 'recall' is the Test). */
-  kind: 'round' | StepKind;
+  /** A Recall round, a unit's checkpoint, or a chapter step (whose 'recall' is the Test). */
+  kind: 'round' | 'checkpoint' | StepKind;
   title: string;
   sub: string;
   href: string;
@@ -127,11 +138,12 @@ export function shortName(name: string) {
 const STEP_NOUN: Record<StepKind, string> = { learn: 'chapter', drill: 'drill', recall: 'test', quiz: 'quiz' };
 
 function stepPhrase(next: NextStep) {
+  if (next.kind === 'checkpoint') return `the ${next.chapterName} in ${shortName(next.courseName)}`;
   return `your ${next.step === 'learn' ? 'next ' : ''}${shortName(next.courseName)} ${STEP_NOUN[next.step]}`;
 }
 
-/** A new lesson adds moves to Recall; a backlog holds those back, and nothing else. */
-const isHeldBack = ({ round, next }: TodayInput) => round.isBacklog && next?.step === 'learn';
+/** A new lesson's Learn adds moves to Recall; a backlog holds those back, and nothing else. */
+const isHeldBack = ({ round, next }: TodayInput) => round.isBacklog && next?.kind === 'lesson' && next.step === 'learn';
 
 export function headline(input: TodayInput) {
   const { round, next } = input;
@@ -178,11 +190,14 @@ export function todayPlan(input: TodayInput): PlanItem[] {
   }
   if (next && !isHeldBack(input)) {
     plan.push({
-      kind: next.step,
+      kind: next.kind === 'checkpoint' ? 'checkpoint' : next.step,
       title: next.chapterName,
-      sub: `${STEP_INFO[next.step].label} · ${next.courseName}, chapter ${next.chapter + 1}`,
+      sub:
+        next.kind === 'checkpoint'
+          ? `Lines from memory and quiz positions · ${next.courseName}`
+          : `${STEP_INFO[next.step].label} · ${next.courseName}, chapter ${next.chapter + 1}`,
       href: next.href,
-      where: stepWhere(next.courseName, next.chapter, next.step),
+      where: nextWhere(next),
       minutes: next.minutes,
     });
   }

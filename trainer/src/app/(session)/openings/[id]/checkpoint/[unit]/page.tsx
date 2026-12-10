@@ -4,15 +4,13 @@ import { getOpening, hasOpening } from '@/lib/content';
 import { chapters, lineSide, quizFor, sharedStart, turnOf } from '@/lib/course';
 import { getProgress, getSettings, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
+import { wayOn } from '@/lib/daily';
 import { lineHelp, noProgress, pathNext, shuffled } from '@/lib/steps';
-import { coursePath, lessonDone, unitByKey, unitName } from '@/lib/units';
+import { CHECKPOINT_QUIZ, coursePath, lessonDone, unitByKey, unitName } from '@/lib/units';
 
 export const dynamic = 'force-dynamic';
 
 type Params = PageProps<'/openings/[id]/checkpoint/[unit]'>;
-
-// Five a chapter keeps the quiz's pass mark (80%) at one slip, and a checkpoint short enough to finish.
-const QUIZ_SIZE = 5;
 
 function resolve(id: string, key: string) {
   if (!hasOpening(id)) return null;
@@ -42,7 +40,7 @@ export default async function CheckpointPage({ params }: Params) {
     const line = op.lines[ch.index];
     const about = { chapter: ch.index + 1, slug: ch.slug, name: ch.name, side: turnOf(lineSide(op, line)), learnt: !!row?.learned_at };
     if (!row?.recalled_at) items.push({ ...about, kind: 'line', line, ...lineHelp(op, line), shared: sharedStart(op, line) });
-    if (!row?.quizzed_at) items.push({ ...about, kind: 'quiz', questions: shuffled(quizFor(op, line, QUIZ_SIZE)) });
+    if (!row?.quizzed_at) items.push({ ...about, kind: 'quiz', questions: shuffled(quizFor(op, line, CHECKPOINT_QUIZ)) });
   }
 
   // Where the gold button goes once every item has passed: the path as it will be then.
@@ -70,7 +68,7 @@ export default async function CheckpointPage({ params }: Params) {
       items={shuffled(items)}
       rest={first.plies.at(-1)!}
       closeHref={`/openings/${id}`}
-      next={pathNext(op, passed, days)}
+      next={await wayOn(user.id, pathNext(op, passed, days))}
       sound={settings.sound}
       coordinates={settings.coordinates}
       engineView={!!op.engineView}

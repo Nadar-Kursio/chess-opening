@@ -61,7 +61,7 @@ export default async function RecallPage() {
   const step = next
     ? {
         href: next.href,
-        title: next.step === 'learn' ? 'Learn the next chapter' : 'Pick up where you left off',
+        title: next.kind === 'lesson' && next.step === 'learn' ? 'Learn the next chapter' : next.label,
         where: `${next.courseName}: ${next.chapterName}`,
       }
     : null;

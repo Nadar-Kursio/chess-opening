@@ -1,5 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { gradeCards, introduce } from './cards';
 import { getOpening } from './content';
 import { query, queryOne, transaction } from './db';
@@ -40,11 +41,11 @@ export function dayIn(tz: string, at = new Date()) {
   return fmt.format(at);
 }
 
-/** The learner's calendar for the course path's "best tomorrow". */
-export async function learnerDays(now = new Date()): Promise<LessonDays> {
+/** The learner's calendar for the course path's "best tomorrow", read once per request. */
+export const learnerDays = cache(async (): Promise<LessonDays> => {
   const tz = await learnerTimezone();
-  return { today: dayIn(tz, now), dayOf: (at) => dayIn(tz, new Date(at)) };
-}
+  return { today: dayIn(tz), dayOf: (at) => dayIn(tz, new Date(at)) };
+});
 
 function shiftDay(day: string, by: number) {
   const d = new Date(`${day}T12:00:00Z`);
