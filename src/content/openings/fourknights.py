@@ -426,6 +426,14 @@ OPENING = {
     # fourth moves as deviations, which is exactly what a learner needs to see.
     "branches": {
 
+        # ── ply 3 · after 1...e5 ─────────────────────────────────────────────────
+        "e4 e5": [
+            {"san": "Nc3", "severity": "playable", "tier": "Plans",
+             "name": "Vienna Game",
+             "why": "The queen's knight first, so the f-pawn stays free for f2–f4. After 2...Nf6 3.Nf3 Nc6 it is a Four Knights again, but the Vienna course meets 2...Nf6 with the gambit 3.f4 instead.",
+             "see": "vienna"},
+        ],
+
         # ── ply 5 · after 2...Nc6 — before the Four Knights exists ──────────────
         "e4 e5 Nf3 Nc6": [
             {"san": "Bc4", "severity": "playable", "tier": "Foundation",
@@ -447,7 +455,7 @@ OPENING = {
              "line": "Nxe5 Nxe5 d4 Bd6 dxe5 Bxe5"},
             {"san": "Bb4", "severity": "playable", "tier": "Structure",
              "why": "The pin without the knight on f6 to back it up. 4.Nd5! is the point — the knight jumps in with tempo and Black has to spend a move retreating or trading on a square that suits you.",
-             "line": "Nd5 Nf6 c3 Be7 Bd3"},
+             "line": "Nd5 Nf6 Nxb4 Nxb4 d4"},
             {"san": "g6", "severity": "inaccuracy", "tier": "Structure",
              "name": "Three Knights, Steinitz",
              "why": "Black fianchettoes instead of blocking with ...Nf6. Sound but slow: 4.d4! exd4 5.Nxd4 Bg7 6.Be3 and you have the full centre and a lead in development. This is the position ...Nf6 was supposed to prevent.",
@@ -771,8 +779,8 @@ OPENING = {
         # ── ply 8 · after 4.Nxe5 ────────────────────────────────────────────────
         "e4 e5 Nf3 Nc6 Nc3 Nf6 Nxe5": [
             {"san": "Bc5", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Declining, and it hands you exactly what you wanted without the sacrifice: 5.Nxc6 dxc6 6.d3 and you are a pawn up with a normal position. If Black is going to refuse a piece, take the pawn and be grateful.",
-             "line": "Nxc6 dxc6 d3 O-O Be2"},
+             "why": "Declining, and it hands you exactly what you wanted without the sacrifice: 5.Nxc6 dxc6 and you are a pawn up. Play 6.h3 before anything else: the natural 6.d3? Ng4 hits f2 with knight and bishop and gives the pawn back with interest. If Black is going to refuse a piece, take the pawn and be grateful.",
+             "line": "Nxc6 dxc6 h3 Be6 d3"},
             {"san": "Nxe4", "severity": "inaccuracy", "tier": "Mastery",
              "why": "Counter-grabbing instead of accepting. 5.Nxc6! dxc6 6.Nxe4 and the smoke clears with an extra pawn for you and no gambit needed at all.",
              "line": "Nxc6 dxc6 Nxe4 Qd4 Qe2"},

@@ -11,7 +11,7 @@ same family order that file does.
 from importlib import import_module
 
 ORDER = [
-    "italian", "ruylopez", "scotch", "fourknights",
+    "italian", "ruylopez", "scotch", "fourknights", "vienna",
     "sicilian", "french", "carokann", "scandinavian",
     "queensgambit", "slav", "london", "jobava",
     "catalan", "nimzo", "kid",
@@ -19,7 +19,7 @@ ORDER = [
     "londonb2", "londonh5hunt", "portuguesepin", "timmanknight",
     "legalsmate", "blackburneshilling", "siberiantrap", "magnussmith",
     "englundtrap", "elephanttrap", "noahsark", "fishingpole", "jobavafork", "jobavaqa5",
-    "carokannf7", "carokannh4",
+    "carokannf7", "carokannh4", "viennaqg4", "viennafork",
 ]
 
 

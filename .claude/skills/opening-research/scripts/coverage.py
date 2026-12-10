@@ -48,6 +48,7 @@ from _course import (THIN, Tree, club_counts, generated, move_label, numbered, o
 def analyse(tree, counts, moves=6, share=5, min_games=25, reach=0.25):
     learner = tree.side
     opening_keys = tree.opening_positions()
+    opening_moves = tree.opening_moves()
     gaps = {}
     stats = {"covered": 0.0, "uncovered": 0.0, "left": 0.0, "ended": 0.0, "inside": 0.0, "thin": 0.0}
 
@@ -71,10 +72,11 @@ def analyse(tree, counts, moves=6, share=5, min_games=25, reach=0.25):
             stats["ended"] += weight
             return
         course = tree.learner_moves(epd)
-        if epd in opening_keys and len(course) == 1:
+        if epd in opening_moves:
             # The opening's own moves (1...d5 2.c4 in the Queen's Gambit) are the course's
-            # definition, not a choice: another reply is another opening, as in sparring.
-            ((san, _),) = course.items()
+            # definition, not a choice: another reply is another opening, as in sparring. Taken
+            # from the chapters, so a sideline that reached another first move cannot undo it.
+            san = opening_moves[epd]
             b = board.copy()
             b.push_san(san)
             flow(b, path + [san], weight, asked + 1)
@@ -130,6 +132,7 @@ def book_end(tree, counts, thin=THIN):
     alone say, the honest coverage figure."""
     learner = tree.side
     opening_keys = tree.opening_positions()
+    opening_moves = tree.opening_moves()
     exits = {}
     result = {"book": 0.0, "left": 0.0}
 
@@ -157,9 +160,10 @@ def book_end(tree, counts, thin=THIN):
                 course[san] = (w, b)
         club = counts.get(epd)
         total = sum(club.values()) if club else 0
-        if epd in opening_keys and len(course) == 1:
-            ((san, (_, b)),) = course.items()
-            flow(b, path + [san], weight, depth + 1)
+        if epd in opening_moves:
+            b = board.copy()
+            b.push_san(opening_moves[epd])
+            flow(b, path + [opening_moves[epd]], weight, depth + 1)
             return
         if total < thin:
             if not course:

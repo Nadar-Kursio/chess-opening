@@ -345,16 +345,28 @@ def main():
     # Positions every chapter passes through belong to none of them: a reply there leaves before
     # the chapters part, and is filed under "before the chapters" (chapter None).
     shared = {chess.Board().epd()}
+    prefix = []         # the moves every chapter shares
     board = chess.Board()
     for i in range(min(len(line["moves"].split()) for line in chapters)):
         sans = {line["moves"].split()[i] for line in chapters}
         if len(sans) > 1:
             break
-        board.push_san(sans.pop())
+        prefix.append(sans.pop())
+        board.push_san(prefix[-1])
         shared.add(board.epd())
     # A Black course answers one first move, the one its chapters start with: 1.d4 against the
-    # Caro-Kann is another opening, not a way of leaving this one.
+    # Caro-Kann is another opening, not a way of leaving this one. The same holds for any opponent
+    # move inside the prefix every chapter shares: in the Vienna (1.e4 e5 2.Nc3 in every chapter)
+    # 1...c5 is the Sicilian, not a way of leaving. Only the opponent's moves after that prefix, or
+    # where the chapters part, are exits.
     first = {line["moves"].split()[0] for line in chapters} if learner == chess.BLACK else None
+
+    def defining(ply):
+        """The move the course is defined by at this ply, or None past the prefix. A Black course's
+        first move is left to `first`, as before."""
+        if first and ply == 0:
+            return None
+        return prefix[ply] if ply < len(prefix) else None
     moment_at = {}      # (chapter or None, position) -> moment index
     moment_ply = {}     # (chapter or None, moment index) -> plies played before it
     # Moments run as deep as the grown sidelines look, so every one of them has one.
@@ -366,7 +378,7 @@ def main():
         board = chess.Board()
         asked = 0
         for i, san in enumerate(moves):
-            if board.turn != learner and not (first and i == 0):
+            if board.turn != learner and not (first and i == 0) and not defining(i):
                 counts = positions.get(board.epd())
                 if asked >= depth or not counts:
                     board.push_san(san)
@@ -423,6 +435,14 @@ def main():
                     b = board.copy()
                     b.push_san(san)
                     walk(b, moves + [san], depth, reach)
+            return
+        if defining(len(moves)):
+            # Inside the shared prefix the opponent's move is the opening's own, not a choice, and
+            # reach is measured from the games that play it.
+            reply = defining(len(moves))
+            b = board.copy()
+            b.push_san(reply)
+            walk(b, moves + [reply], depth, reach)
             return
         for reply, count in sorted(counts.items(), key=lambda kv: -kv[1]):
             # By share as well as count: with a whole month of the explorer behind every
@@ -555,6 +575,13 @@ def main():
             return
         if first and depth == 0:
             counts = {r: n for r, n in counts.items() if r in first}
+        if defining(board.ply()):
+            # The opening's own move: played through, not credited, so the figure is a share of
+            # the games after the prefix.
+            b = board.copy()
+            b.push_san(defining(board.ply()))
+            flow(b, weight, depth)
+            return
         total = sum(counts.values())
         for reply, count in counts.items():
             b = board.copy()
