@@ -353,7 +353,7 @@ OPENING = {
             "slug": "d6-bc4",
             "note": "Against 2...d6 the gambit costs you: 3.f4 exf4 and only 4.Qf3 keeps the balance. The course plays the masters' 3.Bc4, then d3 and f4, the same setup as against 2...Nc6. You win the f4-pawn back with the bishop and castle.",
             "moves": "e4 e5 Nc3 d6 Bc4 Nf6 d3 Be7 f4 exf4 Bxf4 O-O Nf3 Bg4 O-O",
-            "tier": "Structure",
+            "tier": "Foundation",
             "drill": True,
             "record": {"at": 5, "games": 154, "white": 32, "draw": 40, "black": 28},
             "plan": {
@@ -388,7 +388,7 @@ OPENING = {
             "slug": "bc5",
             "note": "Against 2...Bc5 the gambit is fine but 3.Nf3 is better, and the engine and the masters agree. After 3...d6 you take the centre with d4. If Black develops a knight first, 4.Nxe5 and the fork with d4 win the centre, and club players go wrong there in thousands of games a month.",
             "moves": "e4 e5 Nc3 Bc5 Nf3 d6 d4 exd4 Nxd4 Nf6 Bg5 h6 Bh4 g5 Bg3",
-            "tier": "Structure",
+            "tier": "Foundation",
             "drill": True,
             "record": {"at": 5, "games": 126, "white": 30, "draw": 40, "black": 30},
             "plan": {

@@ -501,6 +501,29 @@ class NoteIndex:
                 for epd in self.notes if epd not in self.used]
 
 
+def unit_gaps(op, lines):
+    """Chapters the trainer's course path can't place, as (errors, warnings).
+
+    The path makes a unit of each progression stage, and a chapter goes to the stage
+    of its tier or else the nearest earlier one (a trap course's one Foundation stage
+    takes its Structure chapters too). A tier with no stage at or before it has no unit
+    to go to. A repertoire course with a tier no stage names is merged into an earlier
+    unit, which is likely not what its author meant."""
+    errors, warnings = [], []
+    staged = {s["tier"] for s in op["progression"]["stages"]}
+    first = min((TIERS.index(t) for t in staged), default=len(TIERS))
+    for line in lines:
+        tier = line.get("tier")
+        if not tier or tier in staged:
+            continue
+        where = f"{op['id']} / '{line.get('slug')}'"
+        if TIERS.index(tier) < first:
+            errors.append(f"{where}: tier {tier} comes before every progression stage, so the course path has no unit for it")
+        elif op.get("section") != "traps":
+            warnings.append(f"{where}: no progression stage for tier {tier}, so the course path puts it in an earlier unit")
+    return errors, warnings
+
+
 def with_deep_line(op):
     """Append the deep dive as an extra line, inheriting the main line's notes.
 
@@ -1034,6 +1057,9 @@ def build_openings(games, evals):
         if op["id"] in PORTED:
             errors.extend(slug_errors(op["id"], lines))
             warnings.extend(course_gaps(op))
+            unit_errors, unit_warnings = unit_gaps(op, lines)
+            errors.extend(unit_errors)
+            warnings.extend(unit_warnings)
         record = {k: v for k, v in op.items() if k not in ("deep", "branches", "games")}
         record["lines"] = [build_line(op["id"], i, line, errors, branches, notes, evals)
                            for i, line in enumerate(lines)]
