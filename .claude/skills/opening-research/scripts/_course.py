@@ -9,6 +9,7 @@ never asks for them. Positions are EPD, so transpositions meet.
 """
 import json
 import os
+import re
 from collections import Counter
 from importlib import import_module
 
@@ -161,6 +162,30 @@ def club_window(op_id):
         return since, until or since
     committed = generated("club", op_id) or {}
     return tuple(committed["window"]) if committed.get("window") else (None, None)
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+
+
+def implied_month(op_id):
+    """The month a committed club file without a `window` came from, as YYYY-MM, or None.
+
+    The files made before windows were recorded (london, queensgambit, ruylopez, scandinavian,
+    sicilian) name their month in `source` ("Lichess rated games, October 2026"); failing that, the
+    month before `generated`. club_window() leaves those to the latest month, which is right for
+    regenerating them; a check of the numbers they ship has to read the month they came from."""
+    committed = generated("club", op_id) or {}
+    if not committed or committed.get("window"):
+        return None
+    named = re.search(rf"\b({'|'.join(MONTHS)}) (\d{{4}})\b", committed.get("source", ""))
+    if named:
+        return f"{named.group(2)}-{MONTHS.index(named.group(1)) + 1:02d}"
+    made = re.match(r"(\d{4})-(\d{2})", committed.get("generated", ""))
+    if made:
+        year, month = int(made.group(1)), int(made.group(2)) - 1
+        return f"{year - (month == 0)}-{month or 12:02d}"
+    return None
 
 
 def club_counts(op_id, source="design"):

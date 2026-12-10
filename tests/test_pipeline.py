@@ -26,6 +26,8 @@ def script(name):
     return module
 
 
+import _course  # noqa: E402
+
 bands = script("bands")
 shares = script("shares")
 trap_scan = script("trap-scan")
@@ -101,21 +103,45 @@ class Shares(unittest.TestCase):
         self.assertEqual(shares.thin_shares(op, self.club(10)), [])
 
 
+class ImpliedMonth(unittest.TestCase):
+    def month(self, committed):
+        original = _course.generated
+        _course.generated = lambda folder, op_id: committed
+        try:
+            return _course.implied_month("test")
+        finally:
+            _course.generated = original
+
+    def test_a_club_file_without_a_window_reads_the_month_it_names(self):
+        self.assertEqual(self.month({"source": "Lichess rated games, October 2026", "generated": "2026-11-25"}),
+                         "2026-10")
+        self.assertEqual(self.month({"source": "Lichess", "generated": "2027-01-04"}), "2026-12")
+
+    def test_a_file_with_a_window_or_none_at_all_is_left_to_club_window(self):
+        self.assertIsNone(self.month({"source": "Lichess rated games, November 2026", "window": ["2026-11", "2026-11"]}))
+        self.assertIsNone(self.month(None))
+
+
 class Sequences(unittest.TestCase):
     def candidate(self, path, san):
         before = board(path)
         after = before.copy()
         after.push_san(san)
-        return {"epd": before.epd(), "path": path.split(), "san": san, "after": after.epd()}
+        return {"epd": before.epd(), "path": path.split(), "san": san, "after": after.epd(), "mover": before.turn}
 
-    def test_a_mistake_past_another_is_a_sequence_and_a_lone_one_is_not(self):
+    def test_a_mistake_past_another_by_the_same_side_is_a_sequence(self):
         first = self.candidate("e4 e5 Nf3", "f6")
         second = self.candidate("e4 e5 Nf3 f6 Nxe5", "fxe5")
         alone = self.candidate("e4 c5 Nf3", "e5")
         found = trap_scan.sequences([first, second, alone])
-        self.assertEqual(found[id(first)], ["3...fxe5"])
-        self.assertEqual(found[id(second)], ["2...f6"])
+        self.assertEqual([label for _, label in found[id(first)]], ["3...fxe5"])
+        self.assertEqual([label for _, label in found[id(second)]], ["2...f6"])
         self.assertNotIn(id(alone), found)
+
+    def test_mistakes_by_the_two_sides_are_not_a_sequence(self):
+        theirs = self.candidate("e4 e5 Nf3", "f6")
+        yours = self.candidate("e4 e5 Nf3 f6", "Bc4")
+        self.assertEqual(trap_scan.sequences([theirs, yours]), {})
 
 
 class Lines(unittest.TestCase):
@@ -133,8 +159,17 @@ class Lines(unittest.TestCase):
         _, claims = self.read("After 4.Nxe5 Qg5 Black wins a piece.", 200)
         self.assertEqual((claims[0]["claim"], claims[0]["ev"]), ("4...Qg5", -200))
 
+    def test_a_pawn_claim_is_doubted_only_when_the_eval_turns_it_over(self):
+        self.assertEqual(self.read("4.Nxe5 wins a pawn.", 20)[1][0]["status"], "ok")
+        self.assertEqual(self.read("4.Nxe5 wins a piece.", 20)[1][0]["status"], "doubt")
+
+    def test_a_move_written_as_a_mistake_hands_the_claim_to_the_other_side(self):
+        after = board("e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5")
+        self.assertEqual(verify_lines.claimant("4...Qg5?? is ", after, chess.WHITE), chess.WHITE)
+        self.assertEqual(verify_lines.claimant("4...Qg5 and ", after, chess.WHITE), chess.BLACK)
+
     def test_winning_material_back_only_has_to_hold(self):
-        _, claims = self.read("4.Nxe5 wins the pawn back.", -20)
+        _, claims = self.read("4.Nxe5 wins the pawn back.", -80)
         self.assertEqual(claims[0]["status"], "ok")
 
     def test_a_negated_claim_is_not_a_claim(self):

@@ -10,17 +10,18 @@ so nothing is left to remember at the end:
   build          src/build.py's warnings that name this course, and its moves without a note
   notes          verify-notes.py: note keys outside their line
   prose          verify-prose.py --check: claims the board, the evals or the record contradict
-  lines          verify-lines.py --cached: lines in the prose that break off, and claims to win
-                 something the engine doubts or nobody has scored (run verify-lines.py to score them)
+  lines          verify-lines.py --cached: lines in the prose that break off (FAIL), and claims to
+                 win something the engine doubts or nobody has scored (look; run verify-lines.py)
   shares         shares.py: club shares quoted from under 50 club games
-  bands          bands.py: authored severities off marks.py's bands on the shipped evals
+  bands          bands.py: authored severities off marks.py's bands on the shipped evals (FAIL past
+                 30cp of depth noise, look within it)
   overlap        overlap.py: unexplained conflicts with other courses
   coverage       coverage.py --reach 1: GAPS, replies covered, book end
   mistakes       learner-mistakes.py: common club mistakes on the learner's side, unanswered
   generated      generate.py --status: a generated file older than the content
   crosscheck     .engine/crosscheck/<id>.txt: CONFIRMED rows to read, positions left unchecked
-  traps          .engine/trapscan/<id>.txt: NEW candidates that clear the own-course bar, and the
-                 ones below it the course does not punish
+  traps          .engine/trapscan/<id>.txt: NEW candidates that clear the own-course bar or
+                 that the course does not punish yet; ones that extend a trap course are counted
   narration      n/a: recording is off (trainer/scripts/narrate.ts), so it never holds an edit back
 
 A row is `ok`, `look` (something to read and answer in the PR, not necessarily to change) or
@@ -29,7 +30,9 @@ quiet `ok`. A trap course skips the rows that need club data. About a minute fro
 most of it the build; but coverage, the learner's mistakes and the shares ask the Lichess explorer
 about any position not cached yet, on the box-wide queue, and that has taken half an hour while
 another course was generating. `--offline` never asks: a row that would have to reads `look` and
-says so.
+says so. A course whose club file has no `window` (made before windows were recorded) is checked
+against the month its `source` names, passed to every script as CLUB_MONTHS; set CLUB_MONTHS
+yourself to choose another.
 """
 import argparse
 import json
@@ -39,7 +42,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _course import opening                             # noqa: E402
+from _course import implied_month, opening              # noqa: E402
 from _engine import ROOT                                # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,10 +50,11 @@ PY = os.path.join(ROOT, ".venv", "bin", "python3")
 
 
 OFFLINE = False
+MONTH = {}
 
 
 def run(*argv):
-    env = {**os.environ, **({"LICHESS_OFFLINE": "1"} if OFFLINE else {})}
+    env = {**os.environ, **({"LICHESS_OFFLINE": "1"} if OFFLINE else {}), **MONTH}
     out = subprocess.run([PY, *argv], cwd=ROOT, capture_output=True, text=True, env=env)
     return out.stdout + out.stderr, out.returncode
 
@@ -104,14 +108,16 @@ def gates(op_id, trap):
     found = re.search(r"^(\d+) broken line\(s\).*?, (\d+) the engine doubts, (\d+) unscored", text, re.M)
     rows.append(broken("lines", text) if not found else
                 ("lines", f"{found.group(1)} broken lines, {found.group(2)} claims to win something the engine doubts, "
-                 f"{found.group(3)} unscored", "look" if any(int(n) for n in found.groups()) else "ok"))
+                 f"{found.group(3)} unscored",
+                 "FAIL" if int(found.group(1)) else "look" if any(int(n) for n in found.groups()) else "ok"))
 
     text, _ = script("bands.py", op_id)
-    off = number(r"^(\d+) of \d+ severities off", text, -1)
-    rows.append(broken("bands", text) if off < 0 else
-                ("bands", f"{off} severities off marks.py's bands"
-                 + "".join(f"; {' '.join(ln[3:].split(' costs ')[0].split())}" for ln in text.splitlines()
-                           if ln.startswith("!!"))[:200], "FAIL" if off else "ok"))
+    bands = re.search(r"^(\d+) of \d+ severities more than \d+cp off marks.py's bands, (\d+) within", text, re.M)
+    rows.append(broken("bands", text) if not bands else
+                ("bands", f"{bands.group(1)} severities off marks.py's bands past depth noise, {bands.group(2)} within "
+                 "30cp of an edge" + "".join(f"; {' '.join(ln[3:].split(' costs ')[0].split())}"
+                                              for ln in text.splitlines() if ln.startswith(("!!", "~ ")))[:200],
+                 "FAIL" if int(bands.group(1)) else "look" if int(bands.group(2)) else "ok"))
 
     text, _ = script("overlap.py", op_id)
     unexplained = number(r"^(\d+) unexplained conflict", text, -1)
@@ -178,12 +184,14 @@ def gates(op_id, trap):
             with open(path, encoding="utf-8") as f:
                 text = f.read()
             loose = len(re.findall(r"\[hanging", text))
-            bar = re.search(r"^(\d+) NEW, (\d+) of them clear the own-course bar.*; (\d+) of the rest", text, re.M)
+            bar = re.search(r"^(\d+) NEW, (\d+) of them clear the own-course bar.*?, (\d+) of those not punished.*?; "
+                            r"(\d+) extend a trap course; (\d+) of the rest", text, re.M)
             if bar:
-                new, own, unanswered = map(int, bar.groups())
-                rows.append(("traps", f"{own} NEW clear the own-course bar, {new - own} below it ({unanswered} the course "
-                             f"does not punish with the engine's move), {loose} hanging pieces",
-                             "look" if own or unanswered else "ok"))
+                new, own, bare, extends, unanswered = map(int, bar.groups())
+                rows.append(("traps", f"{own} NEW clear the own-course bar ({bare} not punished by the course yet), "
+                             f"{extends} extend a trap course, {new - own - extends} below the bar ({unanswered} not "
+                             f"punished with the engine's move), {loose} hanging pieces",
+                             "look" if bare or unanswered else "ok"))
             else:
                 rows.append(("traps", f"{text.count('[NEW')} NEW trap candidates (a report from before the "
                              "own-course bar: rerun trap-scan.py)", "look"))
@@ -202,6 +210,9 @@ def main():
     args = ap.parse_args()
     global OFFLINE
     OFFLINE = args.offline
+    # A club file from before windows were recorded: every row reads the month its numbers came from.
+    if not os.environ.get("CLUB_MONTHS") and implied_month(args.opening):
+        MONTH["CLUB_MONTHS"] = implied_month(args.opening)
     trap = opening(args.opening).get("section") == "traps"
     rows = gates(args.opening, trap)
     if args.markdown:

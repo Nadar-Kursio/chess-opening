@@ -15,7 +15,9 @@ choice there). It fails only when none of them has the games.
 A sentence about the masters is not checked.
 
 No engine. The counts come from the explorer cache (_lichess.Club, the course's month), so a
-position not cached yet is asked for on the box-wide queue. Exits 1 when any share is thin.
+position not cached yet is asked for on the box-wide queue. The course's month is CLUB_MONTHS when
+set, else its club file's `window`, else, for a file made before windows were recorded, the month
+its `source` names (_course.implied_month). Exits 1 when any share is thin.
 """
 import argparse
 import importlib.util
@@ -24,7 +26,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _course import club_counts, opening                # noqa: E402
+from _course import club_counts, implied_month, opening  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
     "verify_prose", os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify-prose.py"))
@@ -94,6 +96,9 @@ def main():
     ap.add_argument("opening")
     ap.add_argument("--floor", type=int, default=FLOOR, help="club games a quoted share needs behind it")
     args = ap.parse_args()
+    # The month the course's numbers came from, when its club file predates recorded windows.
+    if not os.environ.get("CLUB_MONTHS") and implied_month(args.opening):
+        os.environ["CLUB_MONTHS"] = implied_month(args.opening)
     club, source = club_counts(args.opening, "design")
     rows = thin_shares(opening(args.opening), club, args.floor)
     thin = [row for row in rows if row[2] is not None]
