@@ -5,7 +5,7 @@ import { chapterCrowns, endOfDay } from './cards';
 import { courses } from './catalog';
 import { GOLD, type CrownLevel } from './crowns';
 import { getOpening } from './content';
-import { chapters, courseProgress } from './course';
+import { courseProgress } from './course';
 import { query, queryOne, transaction } from './db';
 import { MASTERED_DAYS } from './memory';
 import { getPlayRecord } from './playRecord';
@@ -63,8 +63,8 @@ async function readTotals(userId: string, tz: string) {
   ]);
   const r = { ...row!, games_xp: play.xp };
   const coursesFinished = courses().filter((o) => {
-    const chs = chapters(getOpening(o.id));
-    return chs.length > 0 && courseProgress(chs, byLine.get(o.id) ?? new Map()).chaptersDone === chs.length;
+    const op = getOpening(o.id);
+    return op.lines.length > 0 && courseProgress(op, byLine.get(o.id) ?? new Map()).chaptersDone === op.lines.length;
   }).length;
   return {
     r,

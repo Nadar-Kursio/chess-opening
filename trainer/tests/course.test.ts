@@ -90,8 +90,8 @@ test('punish questions are only opponent blunders', () => {
   }
 });
 
-test('course progress counts four steps a chapter and points at the first gap', () => {
-  const op = openings[0];
+test('course progress counts four steps a chapter and points at the next lesson', () => {
+  const op = openings.find((o) => o.id === 'london')!;
   const chs = chapters(op);
   const first: LineProgress = {
     line_slug: chs[0].slug,
@@ -103,10 +103,19 @@ test('course progress counts four steps a chapter and points at the first gap', 
     clean_runs: 0,
     runs: 1,
   };
-  const p = courseProgress(chs, new Map([[chs[0].slug, first]]));
+  const p = courseProgress(op, new Map([[chs[0].slug, first]]));
   assert.equal(p.total, chs.length * 4);
   assert.equal(p.done, 2);
-  assert.deepEqual(p.next, { slug: chs[0].slug, step: 'recall', name: chs[0].name });
+  assert.equal(p.learned, 1);
+  // The London's Foundation unit is its first chapter alone, so its checkpoint comes next.
+  assert.deepEqual(p.next, {
+    kind: 'checkpoint',
+    slug: chs[0].slug,
+    step: 'recall',
+    name: 'Foundation checkpoint',
+    href: '/openings/london/checkpoint/foundation',
+    label: 'Take the checkpoint',
+  });
 });
 
 test('position keys separate the side to move', () => {

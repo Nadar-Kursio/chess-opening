@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { courseCard } from '@/lib/catalog';
 import { coverIndex } from '@/lib/cover';
-import { STEP_INFO } from '@/lib/course';
 import { movedPiece } from '@/lib/today';
 
 /**
@@ -27,7 +26,7 @@ export default function CourseCard({ card }: { card: ReturnType<typeof courseCar
             {!next
               ? 'Every chapter done'
               : progress.done
-                ? `Next: ${STEP_INFO[next.step].label.toLowerCase()} chapter ${chapter}`
+                ? `Next: ${next.kind === 'checkpoint' ? next.name : `chapter ${chapter}`}`
                 : `${chs.length} ${chs.length === 1 ? 'chapter' : 'chapters'} to learn`}
           </span>
           <span className="cover__meta">{progress.done ? `${progress.done} of ${progress.total} steps done` : o.level}</span>

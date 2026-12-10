@@ -1,4 +1,5 @@
 import type { Branch, Colour, Line, Opening, Ply, Severity, Tier, Turn, Variation } from './types';
+import { coursePath, lessonDone, walkPath, type LessonDays, type PathNext } from './units.ts';
 
 /* The course model, derived from the compiled opening alone: chapters, the steps through each,
    quiz questions and the move tree free practice walks. Pure, so tests/course.test.ts can drive
@@ -193,27 +194,35 @@ export interface CourseProgress {
   total: number;
   pct: number;
   chaptersDone: number;
-  next: { slug: string; step: StepKind; name: string } | null;
+  /** Chapters whose lesson (Learn and Drill) is done. */
+  learned: number;
+  checkpoints: { passed: number; total: number };
+  /** Where the gold button goes: the path's next lesson or checkpoint. */
+  next: PathNext | null;
 }
 
-export function courseProgress(chs: Chapter[], byLine: Map<string, LineProgress>): CourseProgress {
+/** `days` is the learner's calendar: without it a checkpoint never waits for tomorrow. */
+export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, days?: LessonDays): CourseProgress {
+  const chs = chapters(op);
   let done = 0;
   let chaptersDone = 0;
-  let next: CourseProgress['next'] = null;
   for (const ch of chs) {
     const p = byLine.get(ch.slug);
-    let all = true;
-    for (const kind of STEP_KINDS) {
-      if (stepDone(p, kind)) done++;
-      else {
-        all = false;
-        next ??= { slug: ch.slug, step: kind, name: ch.name };
-      }
-    }
-    if (all) chaptersDone++;
+    const steps = STEP_KINDS.filter((kind) => stepDone(p, kind)).length;
+    done += steps;
+    if (steps === STEP_KINDS.length) chaptersDone++;
   }
+  const { units, next } = walkPath(op.id, coursePath(op.progression.stages, chs), byLine, days);
   const total = chs.length * STEP_KINDS.length;
-  return { done, total, pct: total ? Math.round((done / total) * 100) : 0, chaptersDone, next };
+  return {
+    done,
+    total,
+    pct: total ? Math.round((done / total) * 100) : 0,
+    chaptersDone,
+    learned: chs.filter((ch) => lessonDone(byLine.get(ch.slug))).length,
+    checkpoints: { passed: units.filter((u) => u.checkpoint === 'passed').length, total: units.length },
+    next,
+  };
 }
 
 /* ---------- quiz ---------- */
