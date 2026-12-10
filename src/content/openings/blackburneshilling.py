@@ -168,7 +168,7 @@ OPENING = {
             {"san": "Nxd4", "severity": "playable", "tier": "Foundation",
              "why": "The antidote: trade off the knight that started it. After 4...exd4 5.O-O the engine gives White about a pawn. That is the reward for not being greedy.",
              "line": "exd4 O-O Nf6"},
-            {"san": "O-O", "severity": "inaccuracy", "tier": "Foundation",
+            {"san": "O-O", "severity": "playable", "tier": "Foundation",
              "why": "Safe: castle, and leave e5 alone. It keeps less than 4.Nxd4 does, but White is still better.",
              "line": "Nxf3+ Qxf3 Qf6"},
         ],

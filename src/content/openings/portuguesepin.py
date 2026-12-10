@@ -140,8 +140,8 @@ OPENING = {
              "why": "The antidote: develop the knight first, covering d4 a second time and leaving nothing on the e-file. White keeps the two extra pawns, and the engine still slightly prefers Black (about half a pawn), but that is a game, instead of the three-pawn deficit 8.Be3 leads to.",
              "line": "Nb4"},
             {"san": "d5", "severity": "blunder", "tier": "Foundation",
-             "why": "The club's favourite here, two White players in three, and it is even worse than 8.Be3: the pawn pushes past the knight on c6 and leaves c2 with one guard. 8...Nb4! threatens ...Nc2+, and after 9.Be2 Nc2+ 10.Kf1 Nxa1 Black has won the rook.",
-             "line": "Nb4 Be2 Nc2+ Kf1 Nxa1"},
+             "why": "The club's favourite here, two White players in three, and it is even worse than 8.Be3. 8.d5 hits the knight, and it jumps to b4 with ...Nc2+ threatened, the f5-bishop helping. 9.Na3 stops the fork, and 9...Bc5 aims at g1 with White's king still in the centre: the engine gives Black more than three and a half pawns. Ignore the threat with 9.Be2? and the knight checks on c2 and takes the a1-rook.",
+             "line": "Nb4 Na3 Bc5"},
         ],
     },
     "progression": {

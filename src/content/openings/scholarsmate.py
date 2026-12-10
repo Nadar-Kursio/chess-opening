@@ -11,7 +11,7 @@ OPENING = {
         "structure": "The open-game skeleton: e-pawns on e4 and e5, everything else at home. Nothing structural is at stake; the entire argument is about time. White has spent it on queen moves, and every queen retreat hands Black another free developing move.",
         "white_plans": [
             "Make the threat twice: 2.Qh5 hits f7 and e5, and after ...g6 the queen slides to f3 and hits f7 again. Two questions, and either can be fumbled.",
-            "Punish the natural-looking answers on the spot: 2...g6?? loses the rook to 3.Qxe5+, 3...Nf6?? and 3...d6?? are mate in one, 3...Nd4?? after 4.Qf3 is mate again.",
+            "Punish the natural-looking answers on the spot: 2...g6?? loses the rook to 3.Qxe5+, 3...Nf6?? and 3...d6?? are mate in one, 4...Nd4?? after 4.Qf3 is mate again.",
             "When Black answers correctly, stop: retreat the queen to a quiet square, develop knights to e2 and c3, castle, and play the position a tempo or so worse than a normal Italian.",
             "Never renew the threat a third time. Qb3 and g4 and every other lunge hands Black the initiative for good. The deviation panel prices each one.",
         ],
@@ -99,7 +99,7 @@ OPENING = {
                 "point": 'Both threats are answered and every move you made developed a piece. The e5-pawn has a second guard, the c8-bishop has a diagonal, and you castle next. The engine gives you a small edge, about a third of a pawn: the price White paid for the queen raid.',
                 "next": [
                     'Castle, then ...Be6 to trade off the c4-bishop, the one White piece still doing its job.',
-                    'Keep ...Nd4 for when it costs White something. Here 7.Nxd4 exd4 8.Nd5 would trade off the pieces you developed, and the engine then prefers White.',
+                    'Keep ...Nd4 for when it costs White something. Here 7.Nxd4 exd4 8.Nd5 would trade off the pieces you developed, and your edge is gone: the engine calls it level.',
                     'The break is ...d5, prepared by ...c6 or ...Be6: it opens the centre while White\'s queen still stands in the way on f3.',
                 ],
                 "endgame": 'A structurally equal endgame is fine for you: the development lead converts to activity, not material. But the real prize is a middlegame where White\'s queen keeps being asked questions.',
@@ -114,7 +114,7 @@ OPENING = {
                 9: "White's best: guard the d4 fork square and finally develop. Anything greedier (5.Qb3, say) walks into the queen hunt drilled in the next line.",
                 10: "The bishop takes the long diagonal. Your moves develop; White's moves apologise.",
                 11: "The second knight comes out, and White's setup is nearly sound again.",
-                12: "The quiet move, and the engine's choice: a second guard for e5 and a diagonal for the c8-bishop. Not 6...Nd4 yet: 7.Nxd4 exd4 8.Nd5 trades off your developed pieces, and the engine then prefers White.",
+                12: "The quiet move, and the engine's choice: a second guard for e5 and a diagonal for the c8-bishop. Not 6...Nd4 yet: 7.Nxd4 exd4 8.Nd5 trades off your developed pieces, and Black's edge is gone: the engine calls it level.",
             },
         },
         {
@@ -298,10 +298,10 @@ OPENING = {
         # ── ply 12 (defence line) · White's sixth in the main defence ───────────
         "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6 Ne2 Bg7 Nbc3": [
             {"san": "Nd4", "severity": "inaccuracy", "tier": "Structure",
-             "why": "The fork square again, and here it is too early: the e2-knight takes it, and after 7.Nxd4 exd4 8.Nd5 the pieces Black developed come off the board. The engine turns Black's small edge into a small one for White. 6...d6 or castling keeps it.",
+             "why": "The fork square again, and here it is too early: the e2-knight takes it, and after 7.Nxd4 exd4 8.Nd5 the pieces Black developed come off the board. Black's edge is gone: the engine calls it level. 6...d6 or castling keeps it.",
              "line": "Nxd4 exd4 Nd5"},
             {"san": "O-O", "severity": "playable", "tier": "Foundation",
-             "why": "King safety first never hurts here. The counterattack keeps: ...Nd4 and ...d5 work just as well one move later, with the king already tucked away.",
+             "why": "King safety first never hurts here. The counterattack keeps: ...d5 comes later, with the king already tucked away.",
              "line": "d3 d6 O-O"},
         ],
     },

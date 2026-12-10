@@ -14,7 +14,7 @@ OPENING = {
             "After 6...Kxf7 the follow-up is 7.Qf3+ and nothing else. The queen checks the king and hits the pinned knight on d5 in the same move; 7.Bxd5+ and 7.Qh5+ both let Black keep the piece.",
             "With the king on e6, pile everything onto the pinned knight: Nc3, d4, O-O, as in 7.Qf3+ Ke6 8.Nc3 Ne7 9.d4. Count the defenders of d5 every single move. Against 8...Nb4 castle at once with 9.O-O; the tempting 9.a3 and 9.Qe4 are what the engine likes least.",
             "Against the Polerio 5...Na5 play 6.Bb5+, and after 6...c6 7.dxc6 bxc6 accept the facts: you are a pawn up, your pieces will be kicked, and the job is to finish developing without losing the pawn back. 8.Bd3 is the modern retreat; 8.Be2 is the old main line.",
-            "Against the Traxler 4...Bc5, refuse the bait: 5.Bxf7+! wins a clean pawn with the king stuck on e7. Taking with the knight, 5.Nxf7 Bxf2+, gives up most of that pawn, and then the cold 6.Kf1 avoids the king hunt. Taking back on f2 is just as level by the engine, but it is the move Black is hoping for: from there one wrong king step loses.",
+            "Against the Traxler 4...Bc5, refuse the bait: 5.Bxf7+! wins a clean pawn with the king stuck on e7. Taking with the knight, 5.Nxf7 Bxf2+, gives up some of that edge, and then the cold 6.Kf1 avoids the king hunt. Taking back on f2 is just as level by the engine, but it is the move Black is hoping for: from there one wrong king step loses.",
         ],
         "black_plans": [
             "Meet 4.Ng5 with 4...d5. It is the only good move, and it works because it blocks the c4-bishop, which is what makes ...Kxf7 a legal answer to the sacrifice.",
@@ -391,8 +391,8 @@ OPENING = {
             "notes": {
                 6: "The Two Knights move order, but this time you have no intention of playing ...d5.",
                 7: "The trap White thinks is being set. You are about to set the other one.",
-                8: "The Traxler. You ignore the attack on f7 entirely and aim your bishop at f2, the mirror of White's target. Know the verdict before you play it: 5.Bxf7+! keeps a safe extra pawn, 5.Nxf7 followed by 6.Kf1! sidesteps it too, and everything else is your attack.",
-                9: "The greedy move, and one master in five plays it: the fork on d8 and h8 looks like it wins on the spot. It gives up most of the edge 5.Bxf7+ would keep, the only safe follow-up is the cold 6.Kf1, and Black's next move shows why f2 mattered more than f7.",
+                8: "The Traxler. You ignore the attack on f7 entirely and aim your bishop at f2, the mirror of White's target. Know the verdict before you play it: 5.Bxf7+! keeps a safe extra pawn. Against 5.Nxf7 Bxf2+ the engine holds both 6.Kf1 and 6.Kxf2: 6.Kf1 avoids the hunt, and 6.Kxf2 has to survive it. That hunt is what you are playing for.",
+                9: "The greedy move, and one master in five plays it: the fork on d8 and h8 looks like it wins on the spot. It gives up some of the edge 5.Bxf7+ would keep. After Black's next move White can step aside with 6.Kf1 or take and survive a king hunt, both level by the engine, and the hunt shows why f2 mattered more than f7.",
                 10: "The point. Taking is natural, and the engine calls it level, the same as stepping aside with 6.Kf1. But it is the move you are playing for: after it every white king move is a test, while 6.Kf1 avoids the king hunt altogether. The deviation panel shows it.",
                 11: "Taken. Now the king on f2 stands where your knight and queen can reach it.",
                 12: "The knight joins with check, opening the queen's diagonal to h4. The engine holds two king moves level: the natural retreat this line follows, and the cold-blooded 7.Ke3, walking toward the storm. 7.Kf1 is the one that loses ground. The deviation panel prices it.",
@@ -606,7 +606,7 @@ OPENING = {
              "why": "Declining costs the queen: 7.Nxd8 Kxd8 and White has a queen for a knight. When a knight lands on f7 and hits d8 and h8 at once, the only question left is which one you can afford to lose.",
              "line": "Nxd8"},
             {"san": "Qe7", "severity": "blunder", "tier": "Foundation",
-             "why": "Saving the queen loses more than the rook. Take in the right order: 7.Bxd5! wins the pinned knight first, 8.Bxc6+ collects its brother with check, and the h8-rook is still there afterwards. Grabbing the rook at once lets Black's pieces out; the bishop harvest does not.",
+             "why": "Saving the queen loses more than the rook. Take in the right order: 7.Bxd5! wins the undefended knight first, 8.Bxc6+ collects its brother with check, and the h8-rook is still there afterwards. Grabbing the rook at once lets Black's pieces out; the bishop harvest does not.",
              "line": "Bxd5 Bf5 Bxc6+ bxc6 Nxh8"},
         ],
 
@@ -797,7 +797,7 @@ OPENING = {
              "line": "Ke7 Bd5 Rf8 O-O d6",
              "see": "friedliver#traxler-refused"},
             {"san": "Nxf7", "severity": "inaccuracy", "tier": "Mastery",
-             "why": "The greedy capture, played by one master in five who met it. It gives up most of a pawn of the edge 5.Bxf7+ keeps, and it is only safe if White meets 5...Bxf2+ with 6.Kf1! and not by taking the bishop. The Traxler chapter drills the taking from Black's chair.",
+             "why": "The greedy capture, played by one master in five who met it. It gives up some of the edge 5.Bxf7+ keeps. After 5...Bxf2+ the engine holds both 6.Kf1 and 6.Kxf2: 6.Kf1 avoids the hunt, and 6.Kxf2 has to survive it. The Traxler chapter drills the taking from Black's chair.",
              "line": "Bxf2+ Kf1 Qe7 Nxh8 d5",
              "see": "friedliver#traxler"},
             {"san": "d4", "severity": "playable", "tier": "Mastery",

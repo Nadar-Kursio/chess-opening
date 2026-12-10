@@ -229,7 +229,7 @@ OPENING = {
         # Black's 5th after 5.g4
         "e4 c6 d4 d5 e5 Bf5 h4 e6 g4": [
             {"san": "Qa5+", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "A check to see how you block it. 6.Bd2 keeps everything: the bishop on f5 is still attacked, and after 6...Qb6 7.gxf5 Qxd4 White is a piece for a pawn up. The natural 6.c3? lets the bishop out through b1, 6...Be4 7.f3 Bxb1, and the engine calls that close to level.",
+             "why": "A check to see how you block it. 6.Bd2 keeps everything: the bishop on f5 is still attacked, and after 6...Qb6 7.gxf5 Qxd4 White is a piece for a pawn up. The natural 6.c3? lets the bishop out through b1, 6...Be4 7.f3 Bxb1: White is still about a pawn better, but the trap is gone.",
              "line": "Bd2 Qb6 gxf5"},
             {"san": "Bxg4", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The bishop grabs a pawn, and the queen takes it back: the e-pawn left e2 on move three, so the d1–g4 diagonal is open. 6.Qxg4 and White is a piece for a pawn up, as in every other line.",
@@ -247,7 +247,7 @@ OPENING = {
              "why": "One club player in eight gives the bishop for the f-pawn. Take it with the knight: 7.Nxf3, and White is a piece for a pawn up with the knight developed.",
              "line": "Nxf3"},
             {"san": "Qa5+", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "One club player in seven checks first, and the block decides everything. 7.Nc3! puts a knight on c3, so the bishop has nothing to take on its way out, and after 7...Bg6 8.h5 it is trapped as before. The natural 7.c3? lets it escape: 7...Bxb1 takes the knight, and the engine calls the game about level.",
+             "why": "One club player in seven checks first, and the block decides everything. 7.Nc3! puts a knight on c3, so the bishop has nothing to take on its way out, and after 7...Bg6 8.h5 it is trapped as before. The natural 7.c3? lets it escape: 7...Bxb1 takes the knight. White is still about a pawn better, but the trap is gone.",
              "line": "Nc3 Bg6 h5"},
             {"san": "Bb4+", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The other check, and here the pawn block is right: 7.c3 hits the bishop on b4. 7...Bxb1 8.cxb4, and Rxb1 next wins the second bishop as well.",
