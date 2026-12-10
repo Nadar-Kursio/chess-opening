@@ -110,7 +110,7 @@ def gates(op_id, trap):
     off = number(r"^(\d+) of \d+ severities off", text, -1)
     rows.append(broken("bands", text) if off < 0 else
                 ("bands", f"{off} severities off marks.py's bands"
-                 + "".join(f"; {ln[3:].split(' costs ')[0].strip()}" for ln in text.splitlines()
+                 + "".join(f"; {' '.join(ln[3:].split(' costs ')[0].split())}" for ln in text.splitlines()
                            if ln.startswith("!!"))[:200], "FAIL" if off else "ok"))
 
     text, _ = script("overlap.py", op_id)
