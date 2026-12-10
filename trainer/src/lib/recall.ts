@@ -9,8 +9,11 @@ import type { Colour, Opening, Ply, Severity, Turn, Variation } from './types.ts
 
 /** How many moves of the line a run replays before its first question. */
 export const CONTEXT_PLIES = 6;
-/** Questions in one round: a few minutes' work. */
+/** Questions in one round: a few minutes' work. A learner's daily round is one of ROUND_SIZES. */
 export const ROUND_SIZE = 20;
+/** The daily round sizes a learner can choose; null is everything due. */
+export const ROUND_SIZES = [10, 20, 40, null] as const;
+export type RoundSize = (typeof ROUND_SIZES)[number];
 
 export interface YourAlternative {
   san: string;

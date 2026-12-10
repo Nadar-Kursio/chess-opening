@@ -45,6 +45,8 @@ const GradeSave = z.object({
   key: PositionKey,
   hit: z.boolean(),
   ms: z.number().int().min(0).max(3_600_000),
+  /** Answered in Recall, so it counts towards the day's round; a sparring game's answers don't. */
+  recall: z.boolean().optional(),
 });
 
 const Envelope = { id: z.uuid(), at: z.number().int() };
