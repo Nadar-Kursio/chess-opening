@@ -523,6 +523,15 @@
   --cover-text-mix: 52%;
 }
 
+/* course path (stream: streamline): the Up next card, the units' rows and the side column. */
+:root {
+  --path-node: 40px;
+  --path-node-sm: 32px;
+  --path-board: 200px;
+  --path-board-sm: 104px;
+  --path-side: 320px;
+}
+
 /* course map (stream: map): every move a button, the walked path tinted and underlined in the cover
    colour and lit along the rails, and the board that steps through it. The board beside the map
    leaves --map-aside-room of the window's height for the header, its arrows and the chapter's
