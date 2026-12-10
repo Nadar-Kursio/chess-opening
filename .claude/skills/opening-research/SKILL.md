@@ -69,10 +69,23 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   15%+ of club players on the learner's side choose a move the shipped verdicts put 60cp+
   below the best: whether the note at that move names it, or a learner-side branch entry
   covers it, or nothing does (`MISSING`, the row to fix).
+- **`shares.py <id>`** (seconds, net only for positions not cached). Every sentence
+  that quotes a club share ("one in four", "half of club players", "a third of club
+  players", "N%") against the club games at the positions it can mean: under `--floor`
+  50 games the share is noise, and the row fails. Quote a share only where 50+ club
+  games stand behind it; below that, say "some club players" or name the move without a
+  number.
+- **`bands.py <id>`** (a second, no engine). Every authored severity, on both sides,
+  against marks.py's band for the same move on the shipped evals: the cost is the eval
+  before minus the eval after, from the mover's side; `blunder` from 300cp, `inaccuracy`
+  from 50cp, `playable` below, and nothing short of a blunder where the mover already
+  stands 250cp worse. The learner sees the move mark beside the text, so the label
+  follows the band: a `playable` at 59cp is an `inaccuracy`.
 - **`check.py <id>`** (a minute). Every gate above that needs no engine, plus the
-  build's warnings for the course, `verify-prose.py --check`, the generated files'
-  freshness, the cross-check and trap-scan reports and narration, as one table
-  (`--markdown` for the PR). Exits 1 on any `FAIL`.
+  build's warnings for the course, `verify-prose.py --check`, `verify-lines.py
+  --cached`, the generated files' freshness and the cross-check and trap-scan reports,
+  as one table (`--markdown` for the PR). Exits 1 on any `FAIL`. Its narration row is
+  always `n/a`: recording is off, so narration is never a reason to leave text alone.
 - **`trap-scan.py <id>`** (engine; generate.py's last step). Every position club games
   reach in the first `--moves` 8 moves while the learner plays the course, and one reply
   past it, with `--min-games` 200+ games: each move chosen by `--share` 3%+ (or
@@ -83,8 +96,17 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   `to dodge` (club players on the learner's side make it), each with the punishing
   line, marked `trap course X`, `hanging` (the punishment takes a piece nothing
   defends: a deviation answers it) or `NEW`, and with what the course plays there.
-  Then the trap courses the course reaches and how deep (the build links those at 5
-  plies or more). The report is also written to `.engine/trapscan/<id>.txt`.
+  A `NEW` candidate is one of two kinds. `NEW, own course` clears the second bar, the
+  one for a trap course of its own: met in `--course-bar` 0.5%+ of the course's games,
+  or one mistake of a sequence (its road passes another candidate's mistake, or another
+  candidate's road passes it, like the Vienna's 4.Qg4 Qf6 raid). The rest, most of a
+  1.e4 e5 course's 30 to 40, are single slips the course answers itself: a deviation or
+  a sideline that punishes it with the engine's move. The summary line counts both, and
+  how many of the rest the course does not punish yet. Then the trap courses the course
+  reaches and how deep (the build links those at 5 plies or more). The report is also
+  written to `.engine/trapscan/<id>.txt`. It is generate.py's last step, so a job
+  restarted for an earlier step never gets there: once the inputs are final, run it on
+  its own (the Vienna's took 35 minutes, bound by the explorer).
 - **`exits.py <id> [<id> ...]`** (engine). For each club move with 10+ games
   (`--games`) that leaves the course, most-reached first, Stockfish's reply and a short
   line ending on the learner's move, at depth 20, into `src/content/exits/<id>.json`,
@@ -111,7 +133,10 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
 others nothing. Their searches stop at depth 20 or 60 million nodes (about 40 s;
 `SEARCH_NODES`), whichever comes first: a position five pawns up once took half an hour,
 and its band does not change past depth 14. A search stopped short is cached under its
-own key with the depth it reached, never as a depth-20 answer. Given `--lock` (generate.py
+own key with the depth it reached, never as a depth-20 answer. generate.py's `--nodes`
+sets the cap for all of them and for `position-evals.py`, so one number holds for every
+engine step; `--nodes 5000000` suits a course full of lopsided raid lines, where 60
+million cost the Vienna 75 s a position. Given `--lock` (generate.py
 passes the box's), `sidelines.py`, `exits.py`, `trap-scan.py` and `position-evals.py` take
 the engine lock only for a search the cache cannot answer, and the first three let go of it
 before any Lichess request and, in the trap scan, every 100 moves.
@@ -353,6 +378,17 @@ THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .
 .venv/bin/python3 .claude/skills/opening-research/scripts/verify-prose.py ruylopez --check
 .venv/bin/python3 .claude/skills/opening-research/scripts/verify-prose.py ruylopez --counts
 
+# every LINE spelled in prose, played out: plan cards, theory, notes, whys, game notes.
+# A line that breaks off is a failure; every "wins the queen" / "a pawn up" along a line
+# gets the engine's eval after the claiming move and the engine's reply there, `??` when
+# the eval doubts it. Read each `??` against the reply: "13.Bg5+ wins the queen" that
+# ignores 13...Kxg5 is the kind it finds. Engine: under the lock.
+.venv/bin/python3 .claude/skills/opening-research/scripts/verify-lines.py ruylopez --threads 2 --lock /home/ec2-user/chess-opening/.worktrees/.heavy.lock
+
+# severities against the move marks, and club shares against their games (no engine)
+.venv/bin/python3 .claude/skills/opening-research/scripts/bands.py ruylopez
+.venv/bin/python3 .claude/skills/opening-research/scripts/shares.py ruylopez
+
 # exploring before you write: candidate replies to a position, ranked
 THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .venv/bin/python3 .claude/skills/opening-research/scripts/scan.py \
     "e4 e5 Nf3 Nc6 Bb5" a6 Nf6 f5 Bc5 d6 Nd4
@@ -508,11 +544,9 @@ notes held back) and Quiz, and afterwards Recall asks every move again on a
 spaced schedule. Authoring choices land differently there than on a page
 someone reads once.
 
-- **Narrated openings cost money to reword.** Learn in the courses listed in
-  `NARRATED` (`trainer/src/lib/speech.ts`) is read aloud from recordings named by
-  the words spoken, in the voices the course lists. A punctuation fix keeps its
-  clip; changing a word in a line's name, note, per-move notes or plan means paying
-  to record it again in each of them, from that course's budget (new-course, step 7).
+- **Narration is off.** Nothing records on deploy and `npm run narrate` refuses without
+  `NARRATION_RECORD=1`. The clips already recorded keep playing; a reworded line in a
+  narrated course just plays silent. Reword freely.
 - **Prefer several focused lines of about 12–24 plies over a few long ones.**
   A chapter is drilled move by move; a 35-ply line is a chore to recall and
   hides its point. Put the long continuation in `deep`, and it becomes its own
@@ -531,7 +565,15 @@ someone reads once.
   refutation in its `line`, which the skill already demands.
 - **The plan card is the chapter's ending.** It's shown as "Where this leaves
   you" when a line finishes; `next` should be things to do on move N+1, not a
-  summary of the line.
+  summary of the line. Every concrete line in it is a claim: search it again with
+  `scan.py` before it ships, reply by reply ("13.Bg5+ wins the queen" ignored
+  13...Kxg5; "step it to d5" ignored ...c6), and `verify-lines.py` reads it after.
+- **A club share needs 50+ club games behind it.** "Six club players in ten" from 12
+  games is noise. `shares.py` fails any share quoted at a position with fewer; there,
+  name the move without a number.
+- **Severities follow marks.py's bands** on the shipped evals (`bands.py`): `playable`
+  under 50cp, `inaccuracy` from 50, `blunder` from 300, the cost from the mover's
+  side. The learner sees the move mark beside the words.
 - **Theory prose becomes a board.** `engine/lesson.py` (the machine is
   `engine/illustrate.py`) turns move runs in `big_idea`, the plans, `structure`
   and `traps` into tappable chips with a board. A run starts at a numbered move
@@ -561,6 +603,10 @@ a collection, so it can grow variations the way `friedliver.py` has.
   disagree about which move is the real mistake, write what the engine says.
 - **A game attribution needs the game.** Name a game only if `fetch-games.py`
   finds it in the stated form; otherwise ship the moves without the name.
+- **Which traps earn a course.** `trap-scan.py`'s `NEW, own course` rows: met in 0.5%+
+  of a course's games, or a sequence of club mistakes on one road. A `NEW` row below
+  that bar is a single slip: answer it in the course it came from (a deviation with the
+  punishment in its `line`, or the generated sideline), not with a new module.
 
 ## Running the engine beside other work
 
