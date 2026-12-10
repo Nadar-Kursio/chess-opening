@@ -533,6 +533,10 @@
   background: var(--red-soft);
   color: var(--red-ink);
 }
+.game-moves__move--alternative {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
 .game-moves__move--them {
   background: var(--blue-soft);
   color: var(--blue-ink);

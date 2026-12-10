@@ -1,5 +1,5 @@
 import { lineBySlug, positionKey } from './course.ts';
-import { bareSan, depthOf, exitKey, moveNum, resolveSan, type Arrow, type Deviation, type ImportedGame, type Matched, type Walk } from './games.ts';
+import { bareSan, depthOf, exitKey, isAlternative, moveNum, resolveSan, type Arrow, type Deviation, type ImportedGame, type Matched, type Walk } from './games.ts';
 import { treeFor, type Run } from './recall.ts';
 import type { ClubBook, EngineAnswer } from './spar.ts';
 import type { Opening, Ply, Severity } from './types.ts';
@@ -9,11 +9,11 @@ import type { Opening, Ply, Severity } from './types.ts';
    files, never worked out. Pure, so tests/games.test.ts drives it against the real course. */
 
 /**
- * you: the learner played a move the course doesn't; new: the opponent did, and the course has
- * nothing there; covered: the opponent left the chapters for a move the course answers, and the
+ * you: the learner played a move the course doesn't, and it's a miss; alternative: one as good
+ * as the course's (isAlternative); new: the opponent did, and the course has nothing there; covered: the opponent left the chapters for a move the course answers, and the
  * game stayed in book from there; book: the chapters held to their end or the game's.
  */
-export type PrepKind = 'you' | 'new' | 'covered' | 'book';
+export type PrepKind = 'you' | 'alternative' | 'new' | 'covered' | 'book';
 
 export interface Prep {
   kind: PrepKind;
@@ -30,11 +30,13 @@ export interface Prep {
 /** The move number the ply-th move of a game is played on. */
 export const moveNo = (ply: number) => Math.floor(ply / 2) + 1;
 
-export function prepOf(w: Walk, moves: string[]): Prep {
+/** `deviation` is the walk's, from deviationOf: where the learner left, its verdict tells a miss from an alternative. */
+export function prepOf(w: Walk, moves: string[], deviation: Deviation | null): Prep {
   const depth = depthOf(w);
   const bookTo = moveNo(Math.max(0, depth - 1));
   if (w.outcome === 'you' || w.outcome === 'them') {
-    return { kind: w.outcome === 'you' ? 'you' : 'new', ply: depth, num: moveNum(depth, w.played!), bookTo, over: false };
+    const kind = w.outcome === 'them' ? 'new' : deviation && isAlternative(deviation) ? 'alternative' : 'you';
+    return { kind, ply: depth, num: moveNum(depth, w.played!), bookTo, over: false };
   }
   if (w.met && w.met.kind !== 'uncovered') return { kind: 'covered', ply: w.met.ply, num: w.met.num, bookTo, over: w.outcome === 'over' };
   const last = Math.max(0, depth - 1);
@@ -46,6 +48,8 @@ export function prepBadge(p: Prep) {
   switch (p.kind) {
     case 'you':
       return `Left prep at ${p.num}`;
+    case 'alternative':
+      return `Good alternative: ${p.num}`;
     case 'new':
       return `They left at ${p.num}`;
     case 'covered':
@@ -55,7 +59,7 @@ export function prepBadge(p: Prep) {
   }
 }
 
-/** Whether the learner's prep held: they never left it first. */
+/** Whether the learner's prep held: they never left it first for a weaker move. */
 export const held = (p: Prep) => p.kind !== 'you';
 
 /* ---------- across games ---------- */
@@ -85,7 +89,7 @@ export function prepSummary(matched: Matched[], studied: Set<string>, courseName
   for (const m of matched) {
     if (!m.walk || !studied.has(m.walk.openingId)) continue;
     games++;
-    const p = prepOf(m.walk, m.game.moves);
+    const p = prepOf(m.walk, m.game.moves, m.deviation);
     if (held(p)) kept++;
     if (p.kind !== 'you' && p.kind !== 'new') continue;
     const id = `${m.walk.openingId}|${exitKey(m.walk)}|${bareSan(m.walk.played!)}`;
@@ -97,7 +101,7 @@ export function prepSummary(matched: Matched[], studied: Set<string>, courseName
   return { games, held: kept, leak: top && top.times > 1 ? top : null };
 }
 
-/** A Recall card's game: the newest game the learner left the course at its position. */
+/** A Recall card's game: the newest game the learner left the course at its position for a weaker move. */
 export interface FromGame {
   href: string;
   opponent: string;
@@ -108,14 +112,14 @@ export interface FromGame {
 export function gameOrigins(matched: Matched[]) {
   const out = new Map<string, FromGame>();
   for (const m of matched) {
-    if (!m.deviation || !m.walk) continue;
+    if (!m.deviation || isAlternative(m.deviation) || !m.walk) continue;
     const id = `${m.walk.openingId}|${m.deviation.key}`;
     if (!out.has(id)) out.set(id, { href: `/games/${m.game.site}/${m.game.id}`, opponent: m.game.opponent, move: moveNo(depthOf(m.walk)) });
   }
   return out;
 }
 
-/** Labels each Recall question with the game that left the course at its position, if one did. */
+/** Labels each Recall question with the game that left the course at its position for a weaker move, if one did. */
 export function withGames(runs: Run[], origins: Map<string, FromGame>): Run[] {
   if (!origins.size) return runs;
   return runs.map((run) => ({
@@ -167,7 +171,7 @@ export interface TheirMove {
 
 export interface PrepReport {
   prep: Prep;
-  /** The learner's move and the course's, scored, when the learner left. */
+  /** The learner's move and the course's, scored, when the learner left, for a weaker move or an alternative. */
   yours: { played: ScoredMove; course: ScoredMove[] } | null;
   theirs: TheirMove | null;
   /** The move the learner should go over, in its chapter or sideline. */
@@ -208,11 +212,11 @@ export function practiceAt(op: Opening, d: Pick<Deviation, 'teaches' | 'key'>): 
 }
 
 export function prepReport(op: Opening, w: Walk, game: Pick<ImportedGame, 'moves' | 'positions'>, deviation: Deviation | null, club: ClubBook | null): PrepReport {
-  const prep = prepOf(w, game.moves);
+  const prep = prepOf(w, game.moves, deviation);
   const nodes = treeFor(op, w.side).nodes;
   const depth = depthOf(w);
 
-  if (prep.kind === 'you' && deviation) {
+  if ((prep.kind === 'you' || prep.kind === 'alternative') && deviation) {
     const node = nodes[deviation.key];
     const scored = (arrow: Arrow | null): Score | null => {
       const v = arrow && node.verdicts?.[arrow.from + arrow.to];

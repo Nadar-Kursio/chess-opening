@@ -2,11 +2,10 @@ import 'server-only';
 import { bringForward } from './cards';
 import { getCatalog, getOpening } from './content';
 import { query, transaction } from './db';
-import { SITE_NAME, buildReport, deviationOf, forgot, matchGame, type ImportedGame, type Learned, type Site } from './games';
+import { SITE_NAME, bringsCardForward, buildReport, deviationOf, matchGame, type ImportedGame, type Learned, type Site } from './games';
 import { replay } from './gamePositions';
 import { gameOrigins, type FromGame } from './gamePrep';
 import { IMPORT_GAMES, fromChesscom, fromLichess, type ChesscomGame, type LichessGame } from './gameSources';
-import { isCard } from './recall';
 import type { Opening } from './types';
 
 /* Importing the learner's games from Lichess and Chess.com, and reading them back as a report.
@@ -298,7 +297,7 @@ export async function importGames(userId: string, site: Site, name: string, now 
       if (!walk || !studied.has(walk.openingId)) continue;
       const op = byId.get(walk.openingId)!;
       const d = deviationOf(op, walk, learned.get(op.id));
-      if (!d || !forgot(d, g.playedAt) || !isCard(op, d.key)) continue;
+      if (!d || !bringsCardForward(op, d, g.playedAt)) continue;
       let keys = due.get(op.id);
       if (!keys) due.set(op.id, (keys = new Set()));
       keys.add(d.key);

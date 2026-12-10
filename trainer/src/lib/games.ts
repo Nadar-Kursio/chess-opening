@@ -1,7 +1,7 @@
 import { alternativesAt, lineSide, positionKey, sidesTaught, toMove, turnOf, type Tree, type TreeNode } from './course.ts';
 import { verdictOf, verdictWords } from './engineView.ts';
 import { baitsOf, trapsInGame, type TrapMeeting } from './gameTraps.ts';
-import { treeFor, yourAlternatives } from './recall.ts';
+import { isCard, treeFor, yourAlternatives } from './recall.ts';
 import type { Colour, Opening, Ply, Severity, Turn } from './types.ts';
 
 /* The learner's own games against the course. A game is walked by SAN down the same tree free
@@ -387,6 +387,16 @@ export function walkPlies(op: Opening, w: Walk): Ply[] {
 /** Whether the miss counts against the learner's memory: they had learned the move before this game. */
 export const forgot = (d: Deviation, playedAt: Date) => !!d.learnedAt && d.learnedAt <= playedAt;
 
+/**
+ * Whether the learner's move is as good as the course's, graded as Recall grades it: an authored
+ * severity first, else the engine's verdict, within half a pawn of the best. An alternative isn't a
+ * leak and never goes to Recall. Without a verdict nothing vouches for the move, so it's a miss.
+ */
+export const isAlternative = (d: Deviation) => d.verdict?.sev === 'good';
+
+/** Whether a game brings the position's Recall card forward: a miss of a move the learner had learned. */
+export const bringsCardForward = (op: Opening, d: Deviation, playedAt: Date) => !isAlternative(d) && forgot(d, playedAt) && isCard(op, d.key);
+
 /* ---------- the report ---------- */
 
 export interface Tally {
@@ -455,9 +465,9 @@ export interface CourseReport {
   games: Matched[];
   /** Average plies in book. */
   depth: number;
-  /** Games where the learner played the course's move every time it had one. */
+  /** Games where the learner never left the course for a weaker move. */
   knew: Tally;
-  /** Games where the learner left the course. */
+  /** Games where the learner left the course for a weaker move. */
   left: Tally;
   forgotten: Forgotten[];
   departures: Departure[];
@@ -520,22 +530,22 @@ export function buildReport(
       groups.set(id, g);
     }
     g.games.push(m);
-    count(m.walk.outcome === 'you' ? g.left : g.knew, m.game.result);
+    const miss = m.deviation && !isAlternative(m.deviation) ? m.deviation : null;
+    count(miss ? g.left : g.knew, m.game.result);
 
-    if (m.deviation) {
-      const d = m.deviation;
-      let f = g.forgotten.find((x) => x.key === d.key);
+    if (miss) {
+      let f = g.forgotten.find((x) => x.key === miss.key);
       if (!f) {
-        f = { ...d, times: 0, instead: [], lastPlayed: m.game.playedAt, forgot: false, games: [] };
+        f = { ...miss, times: 0, instead: [], lastPlayed: m.game.playedAt, forgot: false, games: [] };
         g.forgotten.push(f);
       }
       f.times++;
-      f.forgot ||= forgot(d, m.game.playedAt);
+      f.forgot ||= forgot(miss, m.game.playedAt);
       if (m.game.playedAt > f.lastPlayed) f.lastPlayed = m.game.playedAt;
       f.games.push({ site: m.game.site, id: m.game.id });
-      const alt = f.instead.find((x) => x.num === d.played.num);
+      const alt = f.instead.find((x) => x.num === miss.played.num);
       if (alt) alt.times++;
-      else f.instead.push({ num: d.played.num, times: 1 });
+      else f.instead.push({ num: miss.played.num, times: 1 });
     }
 
     const met = m.walk.met;

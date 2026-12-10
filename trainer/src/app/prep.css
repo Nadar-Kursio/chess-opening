@@ -22,7 +22,8 @@
   background: var(--blue-soft);
   color: var(--blue-ink);
 }
-.prep-badge--covered {
+.prep-badge--covered,
+.prep-badge--alternative {
   background: var(--green-soft);
   color: var(--green-ink);
 }
@@ -70,7 +71,8 @@
 .prep--new {
   --prep-ink: var(--blue-ink);
 }
-.prep--covered {
+.prep--covered,
+.prep--alternative {
   --prep-ink: var(--green-ink);
 }
 .prep--book {
