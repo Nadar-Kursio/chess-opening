@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ACTIVITIES, rollingAccuracy, sumDays, type CalendarDay, type DayActivity, type DayRow } from '@/lib/stats';
+import { ACTIVITIES, fmtDay, rollingAccuracy, sumDays, type CalendarDay, type DayActivity, type DayRow } from '@/lib/stats';
 import { usePicked } from './DayPick';
 
 /* The stats page's charts. Thin marks on a recessive grid, one hue per chart, a tooltip on every
@@ -10,25 +10,22 @@ import { usePicked } from './DayPick';
 
 const RANGES = [30, 90] as const;
 
-const fmtDay = (day: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
-
 /** Clean ticks from zero: 0, a round half and a round top that clears the largest value. */
-function niceMax(value: number) {
+export function niceMax(value: number) {
   if (value <= 4) return 4;
   const step = 10 ** Math.floor(Math.log10(value));
   for (const m of [1, 2, 2.5, 5, 10]) if (m * step >= value) return m * step;
   return 10 * step;
 }
 
-interface TipState {
+export interface TipState {
   x: number;
   y: number;
   value: string;
   label: string;
 }
 
-function Tip({ tip }: { tip: TipState | null }) {
+export function Tip({ tip }: { tip: TipState | null }) {
   if (!tip) return null;
   return (
     <div className="viz-tip" style={{ left: tip.x, top: tip.y }} role="presentation">
@@ -39,7 +36,7 @@ function Tip({ tip }: { tip: TipState | null }) {
 }
 
 /** Where a pointer event sits inside the chart box, for the tooltip. */
-function within(e: React.PointerEvent, box: HTMLElement | null) {
+export function within(e: React.PointerEvent, box: HTMLElement | null) {
   const r = box?.getBoundingClientRect();
   return r ? { x: e.clientX - r.left, y: e.clientY - r.top } : { x: 0, y: 0 };
 }
@@ -68,7 +65,7 @@ function useBox<T extends HTMLElement>() {
   return [ref, box] as const;
 }
 
-function TableView({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
+export function TableView({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
   return (
     <details className="viz-table">
       <summary>Show as a table</summary>
@@ -97,7 +94,7 @@ function TableView({ caption, head, rows }: { caption: string; head: string[]; r
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+export function Tile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
     <div className="stat-tile">
       <span className="stat-tile__label">{label}</span>
