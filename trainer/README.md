@@ -119,7 +119,9 @@ so FSRS's parameters can be fitted to these learners later, and crowns read it.
 ## Narration
 
 Learn is read aloud by a recorded coach, in the voice and speed the learner picks in Settings.
-`npm run narrate` records every clip that isn't on disk yet for the courses in `NARRATED`
+Recording is off: nothing records on deploy, and `npm run narrate` refuses to call Polly unless
+`NARRATION_RECORD=1` is set for that run. The clips already on disk keep playing, and a line with no
+clip plays silent. With the opt-in set, `npm run narrate` records every clip that isn't on disk yet for the courses in `NARRATED`
 (`src/lib/speech.ts`), each in the voices it lists (less any line in `SKIPPED`): the first four in
 all three, a new course in Brian's alone, with Polly's
 neural engine through the machine's AWS credentials. Clips are named by a hash of voice and the words spoken (not the
@@ -131,7 +133,7 @@ while the others go on. `--dry-run` prints the clips and the cost course by cour
 limits a run to one. When a learner's voice hasn't read a course, Learn plays Brian's (then any
 recorded voice), and Settings names the courses only Brian reads. Clips live in `narration/` (or `NARRATION_DIR`), are
 generated and never committed, and are served by `/api/narration/[voice]/[clip]` to signed-in
-learners. The deploy runs `narrate` after compiling the course.
+learners. The deploy does not run `narrate`.
 
 Deploy with `npm run deploy:prod` from the main checkout's `trainer/` (run `npm run db:migrate:prod`
 first when a migration is pending): it recompiles the course, builds into a staging folder and

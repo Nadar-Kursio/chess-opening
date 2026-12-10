@@ -44,7 +44,9 @@ depth beside it ("d": 17), which the build counts. A node count, not a time, so
 whether a search is stopped does not depend on how busy the box is. A stopped
 search is cached under its own key (`<epd>|20|cap`), never as a depth-20 answer:
 `--nodes 0` searches it to depth 20 and replaces it. Every score already in the
-cache is used as it is, so the cap changes nothing already in a file.
+cache is used as it is, so the cap changes nothing already in a file. Its default is
+SEARCH_NODES when set, the variable sidelines.py, exits.py and trap-scan.py read, so
+generate.py --nodes sets one cap for every engine step.
 """
 import argparse
 import fcntl
@@ -158,8 +160,10 @@ def main():
                     help="model game ids to leave unscored, comma-separated — "
                          "for games that run deep into an endgame")
     ap.add_argument("--threads", type=int, default=3)
-    ap.add_argument("--nodes", type=int, default=60_000_000, help="nodes a search may take before its score is "
-                    "taken at the depth reached (0: no cap, and stopped searches are done again in full)")
+    ap.add_argument("--nodes", type=int, default=int(os.environ.get("SEARCH_NODES", "60000000")),
+                    help="nodes a search may take before its score is taken at the depth reached (default "
+                    "SEARCH_NODES, as the other engine steps, else 60 million; 0: no cap, and stopped searches "
+                    "are done again in full)")
     ap.add_argument("--cache", default=os.path.join(ROOT, ".engine", "eval-cache.json"))
     ap.add_argument("--lock", help="a lock file to take before the first search the cache cannot answer")
     args = ap.parse_args()

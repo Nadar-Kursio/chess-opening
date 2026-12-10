@@ -42,6 +42,13 @@ time waits instead of halving both.
 --background detaches, prints the pid and the log path (.engine/generate/<id>.log), and returns.
 Wait for the log's last line to start "done" or "failed"; `kill -- -<pid>` stops the whole job.
 
+One node cap holds for every engine step (--nodes, 60 million by default, about 40 s a search on
+this box): a search that passes it is taken at the depth it reached and cached as such, so a
+lopsided raid line does not cost a minute or more a position. --nodes 5000000 is the setting for a
+course full of them (the Vienna's 4.Qg4 trees); a cached answer is used whatever cap made it. The cap
+goes to every step as SEARCH_NODES, not as an argument, so it is not part of a step's fingerprint: a
+course generated at 5 million does not read as stale to `--status` (or check.py) at the default.
+
 Sidelines are held to the course's size (--reach, --share, --moves): a reply grows into a
 sideline when it is chosen by --share % of club games at a position --reach % of the course's
 games get to, in the opponent's first --moves moves. The defaults keep a course the size a coach
@@ -184,6 +191,9 @@ def main():
                     "month of the explorer is about four times the old stream sample, so 10 is the old 3)")
     ap.add_argument("--skip", default="", help="position-evals: model games to leave unscored, comma-separated "
                     "(default: the ones the course's evals file already skips)")
+    ap.add_argument("--nodes", type=int, default=int(os.environ.get("SEARCH_NODES", "60000000")),
+                    help="the node cap of every engine step, passed to each as SEARCH_NODES and so kept out of the "
+                    "steps' fingerprints (default SEARCH_NODES, else 60 million; 0: no cap)")
     ap.add_argument("--only", help="run only these steps, comma-separated")
     ap.add_argument("--force", action="store_true", help="rerun steps even when nothing they read changed")
     ap.add_argument("--status", action="store_true", help="say what would run, and stop")
@@ -234,7 +244,8 @@ def main():
                 waited = time.time() - queued
             log(f"{name}: running" + (f" after {waited / 60:.1f} min in the queue" if locked else ""))
             began = time.time()
-            child = subprocess.Popen(["nice", "-n", "10" if locked else "5"] + argv, cwd=ROOT)
+            child = subprocess.Popen(["nice", "-n", "10" if locked else "5"] + argv, cwd=ROOT,
+                                     env={**os.environ, "SEARCH_NODES": str(args.nodes)})
             try:
                 returncode = child.wait(timeout=EXPECTED[name] * 60)
             except subprocess.TimeoutExpired:

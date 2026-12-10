@@ -1,6 +1,6 @@
 ---
 name: new-course
-description: Ship a new ChessLab course end to end, the way a coach would teach it — map the opening from the Lichess explorer, choose chapters from what club players really play, author notes, plans, deviations, traps and model games, generate the eval bar, verdicts, sidelines and sparring data in one resumable job, verify every claim against the engine, price the narration. Use when asked to add, build or create a course ("add the <X> course", "make a Caro-Kann course"), or to rebuild an existing one from scratch. For checking or deepening commentary in a course that already exists, use opening-research.
+description: Ship a new ChessLab course end to end, the way a coach would teach it — map the opening from the Lichess explorer, choose chapters from what club players really play, author notes, plans, deviations, traps and model games, generate the eval bar, verdicts, sidelines and sparring data in one resumable job, verify every claim against the engine. Use when asked to add, build or create a course ("add the <X> course", "make a Caro-Kann course"), or to rebuild an existing one from scratch. For checking or deepening commentary in a course that already exists, use opening-research.
 ---
 
 # Shipping a new ChessLab course
@@ -147,9 +147,15 @@ on the page is measured again at depth 20 in step 5.
    runs as the last step of step 5's job, scoring only the club moves that could clear
    the trap-course bar (met in 0.05%+ of the course's games, or by 300+ club games: 7,029
    moves to score on the Caro-Kann became 2,891). Its report is
-   `.engine/trapscan/<id>.txt`: a `NEW` trap is a trap course to write ([Trap
-   courses](../opening-research/SKILL.md#trap-courses)); a `hanging` one (the punishment
-   takes a piece nothing defends) is a deviation, not a trap course.
+   `.engine/trapscan/<id>.txt`, and a `NEW` candidate is one of three kinds. `NEW, own
+   course` clears the second bar, met in 0.5%+ of the course's games or one of a sequence
+   of one side's mistakes on one road: that is a trap course to write ([Trap
+   courses](../opening-research/SKILL.md#trap-courses)), unless the course already punishes
+   it. `NEW, extends trap course X` is a line to add to that trap course. A
+   plain `NEW` is a single slip (a 1.e4 e5 course lists 30 to 40): the course answers it
+   itself, with a deviation whose `line` punishes it or the generated sideline, and the
+   report says whether it already does. A `hanging` one (the punishment takes a piece
+   nothing defends) is a deviation, not a trap course.
 
 ## 3. Author it like a coach
 
@@ -171,9 +177,17 @@ trainer](../opening-research/SKILL.md#writing-for-the-trainer). Done means:
   "Not X, because..." sentence in that move's note, with the reason from the engine, or a
   learner-side branch entry whose `why` gives it. It prints `MISSING` for the rest;
 - a `plan` card for every chapter, `next` saying what to do on the next move, and one
-  item saying what the opponent aims for once the line ends ("if they play X, then...");
-- deviations at the real decision points, severity from `verify-branches.py`, an answer
-  in `line`; every `blunder` with its refutation in `line`. **Where club players' main
+  item saying what the opponent aims for once the line ends ("if they play X, then...").
+  Search every concrete line in it with `scan.py` before writing it, the opponent's best
+  reply included: the Vienna's "13.Bg5+ wins the queen" ignored 13...Kxg5;
+- **a club share only from 50+ club games** at its position ("six club players in ten"
+  from 12 games is noise): `shares.py` fails the rest, and there the note names the move
+  without a number;
+- deviations at the real decision points, severity from `verify-branches.py` and in
+  marks.py's bands (`bands.py`: `playable` under 50cp, `inaccuracy` from 50, `blunder`
+  from 300, the cost from the mover's side; within 30cp of an edge is depth noise), an
+  answer in `line`; every `blunder` with
+  its refutation in `line`. **Where club players' main
   reply to a deviation is itself a mistake, the `line` follows that reply**, so the
   learner practises the punishment (the club move, not the engine's best);
 - **no line ends on the opponent's move**: the learner's next move is taught or the line
@@ -197,11 +211,19 @@ cd /home/ec2-user/chess-opening/.worktrees/<id> && THREADS=2 flock /home/ec2-use
 cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/verify-notes.py <id>
 cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/verify-prose.py <id> --check
 cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/verify-prose.py <id> --counts
+cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/verify-lines.py <id> --threads 2 --lock /home/ec2-user/chess-opening/.worktrees/.heavy.lock
+cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/bands.py <id>
+cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/shares.py <id>
 ```
 
 [3. Verify](../opening-research/SKILL.md#3-verify) explains each flag. `--check` must
 print `0 claim(s) failed`: fix the sentence, or, for an intended exception, add it to
-`scripts/prose-allow.json` with the reason. `--counts` puts the board's numbers (and the
+`scripts/prose-allow.json` with the reason. `verify-lines.py` plays every line the prose
+spells out (plan cards, `theory`, notes, whys, model-game notes): a line that breaks off
+is a failure (an intended one, about a position the text only describes, goes in
+`prose-allow.json` with the move as `claim`), and every claim to win something along a
+line prints the engine's eval and reply there, `??` where the eval doubts it. Read each
+`??` against the reply. `bands.py` must print 0 rows past 30cp (`!!`), and `shares.py` 0. `--counts` puts the board's numbers (and the
 line's record, beside any sentence about games or results) next to the claims `--check`
 cannot settle; read them. Fix the text, then re-run. Generating before the lines settle
 only means generating twice.
@@ -210,6 +232,8 @@ only means generating twice.
 
 ```bash
 cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/generate.py <id> --background
+# a course with lopsided raid lines (the Vienna's 4.Qg4): one lower node cap for every engine step
+cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/skills/opening-research/scripts/generate.py <id> --background --nodes 5000000
 ```
 
 It prints a pid and a log, `.engine/generate/<id>.log`, and runs: the dossier on the
@@ -232,7 +256,10 @@ and use the time for step 6's build and step 7's app check of everything that do
 need the data: with the Node builds on their own lock, nothing waits for the engine. After
 any content fix, run it again: only the steps whose inputs changed rerun
 (`generate.py <id> --status` says which). `kill -- -<pid>` stops it; a stopped job
-resumes from the caches.
+resumes from the caches. Stop anything by its pid, never `pkill -f`: the pattern
+matches your own shell's command line and kills it. The trap scan is the last step, so
+a job restarted for an earlier one never reaches it: once the content is final, let a
+run finish, or run `trap-scan.py <id> --threads 2 --lock .../.heavy.lock` on its own.
 
 Then read `.engine/crosscheck/<id>.txt`. A **CONFIRMED** row is a move where Lichess's
 cloud (depth 30+) and a depth-28 search here both put it in a different band from the
@@ -261,18 +288,12 @@ No engine in any of it, so none of it takes `.heavy.lock` (the lock table in `CL
 [4. Rebuild](../opening-research/SKILL.md#4-rebuild-and-check-the-site) explains each
 build error.
 
-## 7. Narration, then the app
+## 7. The app
 
-**Narration costs money on the next deploy, not when you record.** `deploy.sh` runs
-`narrate.ts` on every deploy, and it records every missing clip for every course in
-`NARRATED`. So: add `<id>: ['brian']` to `NARRATED` in `trainer/src/lib/speech.ts`
-locally, price it (`cd trainer && npm run content && npm run narrate -- --dry-run --course
-<id>`), put the price in the PR, then **revert the entry**. Commit a `NARRATED` entry only
-after the user approves recording (#65 and #70 had to take theirs out by hand). The budget
-is **$5 per course** (`NARRATION_BUDGET_USD`, read per course by `narrate.ts`), except that
-london, scandinavian, sicilian and queensgambit share one $5 pot from before budgets were
-per course; `OVER` means cut words, never raise the budget without the user. Never record
-words that may still change: every reworded sentence is paid for again.
+**Narration is off.** Deploys record nothing, and `npm run narrate` refuses without
+`NARRATION_RECORD=1`. Never price a course, never add it to `NARRATED` in
+`trainer/src/lib/speech.ts`, and never hold back an edit to a narrated course: its
+recorded clips keep playing, and a reworded line plays silent.
 
 **The app**, on a QA server, from `trainer/` after step 6's build (`trainer/README.md`):
 `npm run env:dev`, then `sed -E 's#localhost:3021#localhost:<port>#g' .env.development.local >
@@ -290,7 +311,8 @@ Quiz from the emitted JSON, then the course page and `/repertoire/<id>`, at 390x
 sideways or a move the board would not take. Look at its screenshots yourself. What it
 does not drive, do by hand: Punish the blunder, a sideline from "When they leave the
 line", three or four sparring games (a book end, an "End of your prep", running out of
-lives), the Traps card and each linked trap course, and Settings naming the voice.
+lives), the Traps card and each linked trap course. Stop the server by the pid
+`ss -ltnp | grep :<port>` names, never by pattern.
 
 ## 8. Report
 
@@ -299,17 +321,21 @@ cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/ski
 ```
 
 prints every gate that needs no engine as one table for the PR, and exits 1 on any
-`FAIL`: the build's warnings for this course, note keys, `verify-prose --check`,
-unexplained overlaps, coverage (GAPS, replies covered, book end, exits answered),
-unanswered learner mistakes, stale generated files, the cross-check's confirmed and
-unchecked rows, NEW trap candidates and whether the course is narrated. It asks Lichess
-about any position not cached yet, on the box-wide queue, so it can wait while another
-course generates; `--offline` never asks and says which rows it skipped. A crashed check is
-a `FAIL`. **On a narrated course a `FAIL` is the user's decision, not a fix to make**: a
-reworded sentence records new paid clips on the next deploy. Paste it; add the
-narration price, what was done with each `look` row, the engine-only chapters, how many
-games that leave end on an answered move (aim for 90%+), and the generate log's minutes
-per step.
+`FAIL`: the build's warnings for this course, note keys, `verify-prose --check`, the
+spelled lines (`verify-lines.py --cached`: a broken line fails; claims the engine doubts
+and claims not scored yet are `look`), severities off marks.py's bands (a `FAIL` past
+30cp, a `look` within), unexplained overlaps, coverage (GAPS,
+replies covered, book end, exits answered), unanswered learner mistakes, club shares
+quoted from under 50 games, stale generated files, the cross-check's confirmed and
+unchecked rows, and the trap scan's `NEW, own course` candidates and single slips the
+course does not punish yet. A course whose club file predates recorded windows is checked
+against the month its `source` names (`CLUB_MONTHS` overrides it). It asks Lichess about any position not cached yet, on the
+box-wide queue, so it can wait while another course generates; `--offline` never asks and
+says which rows it skipped. A crashed check is a `FAIL`. The `narration` row is always
+`n/a`: recording is off, and it is never a reason to leave a narrated course's text
+alone. Paste the table; add what was done with each `look` row, the engine-only chapters,
+how many games that leave end on an answered move (aim for 90%+), and the generate log's
+minutes per step.
 
 ## Upgrading an existing course
 
@@ -323,12 +349,5 @@ against the line's record: `verify-prose.py <id> --counts` prints the record bes
 such sentence, and `--check` fails "Black has scored better" over a record with White
 ahead. The Jobava kept "the archive's 165 games" over a record of 1,446. A course keeps the month of club games its committed
 `src/content/club/<id>.json` names; `CLUB_MONTHS=2026-11 generate.py <id> --force` moves
-it to a newer one, which changes every generated file. If the course is narrated, run the
-dry-run against a scratch copy of the production clip names and ledger, never the production
-folder: a changed word in a recorded line is a new clip, charged to that course.
-
-```bash
-N=/home/ec2-user/chess-opening/.worktrees/_scratch/<id>/narration; P=/home/ec2-user/chess-opening/trainer/narration
-for v in brian amy matthew; do mkdir -p $N/$v && (cd $P/$v && ls) | (cd $N/$v && xargs -r touch); done; cp $P/ledger.json $N/
-cd /home/ec2-user/chess-opening/.worktrees/<id>/trainer && NARRATION_DIR=$N npm run narrate -- --dry-run --course <id>
-```
+it to a newer one, which changes every generated file. A narrated course is edited like
+any other: recording is off, so nothing is charged and its recorded clips keep playing.
