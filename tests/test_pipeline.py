@@ -1,0 +1,143 @@
+"""The course pipeline's checks that need no engine and no network, on small made-up courses.
+
+bands.py, shares.py, verify-lines.py and trap-scan.py's own-course bar live with the skill
+(.claude/skills/opening-research/scripts/); these pin down their rules so a later edit to one
+cannot quietly loosen it.
+
+Run from the repo root:  python3 -m unittest discover tests
+"""
+import importlib.util
+import os
+import sys
+import unittest
+from collections import Counter
+
+import chess
+
+SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       ".claude", "skills", "opening-research", "scripts")
+sys.path.insert(0, SCRIPTS)
+
+
+def script(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(SCRIPTS, f"{name}.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+bands = script("bands")
+shares = script("shares")
+trap_scan = script("trap-scan")
+verify_lines = script("verify-lines")
+
+
+def board(moves):
+    b = chess.Board()
+    for san in moves.split():
+        b.push_san(san)
+    return b
+
+
+def course(moves, notes=None, plan=None, branches=None):
+    line = {"name": "main", "slug": "main", "moves": moves, "notes": notes or {}}
+    if plan:
+        line["plan"] = plan
+    return {"id": "test", "orientation": "white", "lines": [line], "deep": {"moves": "e4", "notes": {}},
+            "branches": branches or {}}
+
+
+class Bands(unittest.TestCase):
+    def scores(self, before, after):
+        return {board("e4 e5 Nf3").epd(): before, board("e4 e5 Nf3 f6").epd(): after}
+
+    def entry(self, severity):
+        return course("e4 e5 Nf3 Nc6", branches={"e4 e5 Nf3": [{"san": "f6", "severity": severity}]})
+
+    def test_the_cost_is_read_from_the_movers_side(self):
+        # Black's move: White's score going up by 60 costs Black 60, an inaccuracy.
+        off, _ = bands.off_bands(self.entry("playable"), self.scores(30, 90))
+        self.assertEqual([(row[1], row[2], row[3]) for row in off], [("playable", 60, "inaccuracy")])
+        self.assertEqual(bands.off_bands(self.entry("inaccuracy"), self.scores(30, 90))[0], [])
+
+    def test_a_label_inside_its_band_passes(self):
+        self.assertEqual(bands.off_bands(self.entry("playable"), self.scores(30, 70))[0], [])
+        self.assertEqual(bands.off_bands(self.entry("blunder"), self.scores(30, 400))[0], [])
+
+    def test_a_lost_position_takes_only_blunders(self):
+        # Black already 300cp down: a 100cp slip is no inaccuracy mark, so `playable` stands.
+        self.assertEqual(bands.off_bands(self.entry("playable"), self.scores(300, 400))[0], [])
+
+    def test_an_unscored_entry_is_counted_not_judged(self):
+        off, unscored = bands.off_bands(self.entry("blunder"), {})
+        self.assertEqual((off, unscored), ([], ["2...f6"]))
+
+
+class Shares(unittest.TestCase):
+    def club(self, games):
+        return {board("e4 e5 Nf3").epd(): Counter({"Nc6": games * 6 // 10, "d6": games - games * 6 // 10})}
+
+    def test_a_share_needs_the_floor_of_games(self):
+        op = course("e4 e5 Nf3 Nc6", notes={4: "Six club players in ten defend the pawn with the knight."})
+        rows = shares.thin_shares(op, self.club(40))
+        self.assertEqual([(r[0], r[1], r[2]) for r in rows], [("line 0 note 4", "Six club players in ten", 40)])
+        self.assertEqual(shares.thin_shares(op, self.club(60)), [])
+
+    def test_the_share_words(self):
+        for text in ("one club player in six", "half of club players", "a third of club players", "30% of club games"):
+            self.assertTrue(shares.SHARE.search(text), text)
+        for text in ("one move in particular", "the third rank"):
+            self.assertFalse(shares.SHARE.search(text), text)
+
+    def test_a_sentence_about_the_masters_is_not_a_club_share(self):
+        op = course("e4 e5 Nf3 Nc6", notes={4: "Half of the masters' games, and half of club players, go here."})
+        self.assertEqual(shares.thin_shares(op, self.club(10)), [])
+
+
+class Sequences(unittest.TestCase):
+    def candidate(self, path, san):
+        before = board(path)
+        after = before.copy()
+        after.push_san(san)
+        return {"epd": before.epd(), "path": path.split(), "san": san, "after": after.epd()}
+
+    def test_a_mistake_past_another_is_a_sequence_and_a_lone_one_is_not(self):
+        first = self.candidate("e4 e5 Nf3", "f6")
+        second = self.candidate("e4 e5 Nf3 f6 Nxe5", "fxe5")
+        alone = self.candidate("e4 c5 Nf3", "e5")
+        found = trap_scan.sequences([first, second, alone])
+        self.assertEqual(found[id(first)], ["3...fxe5"])
+        self.assertEqual(found[id(second)], ["2...f6"])
+        self.assertNotIn(id(alone), found)
+
+
+class Lines(unittest.TestCase):
+    def read(self, text, score):
+        op = course("e4 e5 Nf3 Nc6 Bc4 Nd4", plan={"next": [text]})
+        return verify_lines.read(op, lambda b: (score, None))
+
+    def test_a_claim_the_eval_does_not_support_is_doubted(self):
+        _, claims = self.read("4.Nxe5 wins a pawn.", -80)
+        self.assertEqual([(c["claim"], c["status"]) for c in claims], [("4.Nxe5", "doubt")])
+        _, claims = self.read("4.Nxe5 wins a pawn.", 120)
+        self.assertEqual(claims[0]["status"], "ok")
+
+    def test_the_claimant_is_the_side_the_sentence_names(self):
+        _, claims = self.read("After 4.Nxe5 Qg5 Black wins a piece.", 200)
+        self.assertEqual((claims[0]["claim"], claims[0]["ev"]), ("4...Qg5", -200))
+
+    def test_winning_material_back_only_has_to_hold(self):
+        _, claims = self.read("4.Nxe5 wins the pawn back.", -20)
+        self.assertEqual(claims[0]["status"], "ok")
+
+    def test_a_negated_claim_is_not_a_claim(self):
+        self.assertEqual(self.read("4.Nxe5 does not win a pawn.", -80)[1], [])
+
+    def test_a_line_that_breaks_off_is_reported(self):
+        broken, _ = self.read("4.Nxe5 Qg5 5.Bxf7+ Ke7 Qxd8.", 0)
+        self.assertEqual([token for _, token, _ in broken], ["Qxd8"])
+        self.assertEqual(self.read("4.Nxe5 Qg5 5.Bxf7+ Ke7.", 0)[0], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
