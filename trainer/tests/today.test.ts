@@ -1,18 +1,128 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clubPercent, clubShare, countWord, headline, movedPiece, shortName, todayPlan, type TodayInput } from '../src/lib/today.ts';
+import {
+  afterRound,
+  backlogNote,
+  clubPercent,
+  clubShare,
+  countWord,
+  headline,
+  movedPiece,
+  nextHref,
+  recallMinutes,
+  shortName,
+  stepMinutes,
+  todayPlan,
+  todayRound,
+  type RecallDay,
+  type TodayInput,
+} from '../src/lib/today.ts';
 
-const next = { courseId: 'london', courseName: 'London System', chapter: 0, chapterName: 'Main Line vs ...e6: The Ne5 Attack', slug: 'ne5-attack', step: 'drill' as const };
-const spar = { href: '/play/spar/london', courseName: 'London System', elo: [1200, 2000] as [number, number] };
-const base: TodayInput = { due: 0, dueCourses: [], roundSize: 20, next: null, spar: null };
+const drill = {
+  courseId: 'london',
+  courseName: 'London System',
+  chapter: 0,
+  chapterName: 'Main Line vs ...e6: The Ne5 Attack',
+  step: 'drill' as const,
+  href: nextHref('london', { slug: 'ne5-attack', step: 'drill' }),
+  minutes: 2,
+};
+const lesson = { ...drill, chapter: 2, chapterName: 'The Jobava', step: 'learn' as const, href: '/openings/london/jobava/learn', minutes: 3 };
+const day = (due: number, answered = 0, size: number | null = 20): RecallDay => ({ due, answered, size });
+const input = (d: RecallDay, next: TodayInput['next'] = lesson): TodayInput => ({
+  round: todayRound(d),
+  dueCourses: ['London System', 'Scandinavian Defence', 'Sicilian Defence'],
+  next,
+});
+
+test('today’s round is the round size less what was answered today, never more than is due', () => {
+  assert.deepEqual(todayRound(day(97)), { left: 20, rest: 77, isDone: false, isBacklog: true, second: 20, another: 20 });
+  assert.equal(todayRound(day(97, 12)).left, 8, 'a round cut short picks up where it stopped');
+  assert.equal(todayRound(day(7)).left, 7, 'never more than is due');
+  const done = todayRound(day(30, 20));
+  assert.equal(done.left, 0);
+  assert.ok(done.isDone);
+  assert.equal(done.rest, 30);
+  assert.equal(done.another, 20);
+  assert.ok(!todayRound(day(0)).isDone, 'nothing due and nothing answered is not a finished round');
+  assert.ok(todayRound(day(0, 5)).isDone);
+});
+
+test('a round of everything is everything due', () => {
+  assert.deepEqual(todayRound(day(97, 0, null)), { left: 97, rest: 0, isDone: false, isBacklog: false, second: 0, another: 0 });
+  assert.ok(todayRound(day(0, 30, null)).isDone);
+});
+
+test('a backlog past three rounds asks a second round, and only until two are done', () => {
+  assert.ok(!todayRound(day(60)).isBacklog, 'three rounds exactly is no backlog');
+  assert.ok(todayRound(day(61)).isBacklog);
+  assert.equal(todayRound(day(77, 20)).second, 20, 'after the first round, the second');
+  assert.equal(todayRound(day(72, 25)).second, 15, 'what is left of the second');
+  assert.equal(todayRound(day(65, 40)).second, 0, 'two rounds done: that is the day');
+});
+
+test('a backlog moves the new lesson out of the plan and says why', () => {
+  const plan = todayPlan(input(day(97)));
+  assert.deepEqual(
+    plan.map((p) => [p.kind, p.title]),
+    [
+      ['round', 'Recall 20 moves'],
+      ['round', 'A second round of 20 moves'],
+    ],
+  );
+  assert.equal(backlogNote(input(day(97))), '97 moves are due. New chapters add more, so Recall comes first today.');
+  assert.equal(backlogNote(input(day(40))), null);
+  assert.ok(backlogNote(input(day(97), drill)), 'a second round says why, whatever comes after it');
+  // A drill adds no moves to Recall, so a backlog keeps it.
+  assert.deepEqual(
+    todayPlan(input(day(97), drill)).map((p) => p.kind),
+    ['round', 'round', 'drill'],
+  );
+  assert.equal(todayPlan(input(day(65, 40))).length, 0, 'two rounds done, lesson still held: done for today');
+  assert.equal(headline(input(day(65, 40))), 'Done for today.');
+});
+
+test('the plan runs the Recall round, then the next step, each with its minutes', () => {
+  const plan = todayPlan(input(day(25)));
+  assert.deepEqual(
+    plan.map((p) => p.kind),
+    ['round', 'learn'],
+  );
+  assert.equal(plan[0].sub, 'London System, Scandinavian Defence and 1 more, most likely forgotten first');
+  assert.equal(plan[0].minutes, 4);
+  assert.equal(plan[1].href, '/openings/london/jobava/learn');
+  assert.equal(plan[1].where, 'London System, chapter 3');
+  assert.equal(plan[1].sub, 'Learn · London System, chapter 3');
+  assert.equal(todayPlan(input(day(25), drill))[1].where, 'London System, chapter 1 · Drill');
+  assert.equal(todayPlan(input(day(0), null)).length, 0);
+});
+
+test('a Recall round’s end screen hands on to the plan’s next item', () => {
+  assert.equal(afterRound(input(day(25)), 20, day(25))[0].kind, 'learn');
+  const backlog = afterRound(input(day(97)), 20, day(97));
+  assert.equal(backlog[0].title, 'A second round of 20 moves');
+  assert.equal(afterRound(input(day(97, 20)), 20, day(97, 20)).length, 0, 'after the second round, done for today');
+  const test = afterRound(input(day(25), { ...drill, step: 'recall' }), 20, day(25))[0];
+  assert.equal(test.kind, 'recall', 'a chapter’s Test is a step, not another round');
+  assert.equal(test.where, 'London System, chapter 1 · Test');
+});
 
 test('the headline says what today is', () => {
-  assert.equal(headline({ ...base, due: 12, dueCourses: ['London System'], next }), 'Twelve moves are due back, then your London System drill.');
-  assert.equal(headline({ ...base, due: 1, next: { ...next, step: 'learn' } }), 'One move is due back, then your next London System chapter.');
-  assert.equal(headline({ ...base, due: 45 }), '45 moves are due back.');
-  assert.equal(headline({ ...base, next: { ...next, step: 'quiz' } }), 'Up next: your London System quiz.');
-  assert.equal(headline({ ...base, spar }), 'Every chapter is done. Time to spar.');
-  assert.equal(headline(base), 'Every chapter is done and nothing is due.');
+  assert.equal(headline(input(day(12), drill)), 'Twelve moves to recall, then your London System drill.');
+  assert.equal(headline(input(day(1))), 'One move to recall, then your next London System chapter.');
+  assert.equal(headline(input(day(97))), '20 moves to recall, then a second round.');
+  assert.equal(headline(input(day(77, 20))), 'One more Recall round before anything new.');
+  assert.equal(headline(input(day(45, 0, null), null)), '45 moves to recall.');
+  assert.equal(headline(input(day(30, 20), { ...drill, step: 'quiz' })), 'Up next: your London System quiz.');
+  assert.equal(headline(input(day(0, 20), null)), 'Done for today.');
+  assert.equal(headline(input(day(0), null)), 'Every chapter is done and nothing is due.');
+});
+
+test('time estimates: twelve seconds a Recall move, a lesson walks the line then drills it', () => {
+  assert.equal(recallMinutes(20), 4);
+  assert.equal(recallMinutes(1), 1);
+  assert.equal(stepMinutes('learn', { plies: 20, yourMoves: 10 }), 3);
+  assert.equal(stepMinutes('drill', { plies: 20, yourMoves: 10 }), 1);
 });
 
 test('a course name reads inside a sentence', () => {
@@ -21,18 +131,6 @@ test('a course name reads inside a sentence', () => {
   assert.equal(shortName('Caro-Kann Defence'), 'Caro-Kann Defence');
   assert.equal(countWord(12), 'Twelve');
   assert.equal(countWord(13), '13');
-});
-
-test('the plan runs Recall, then the next step, then sparring', () => {
-  const plan = todayPlan({ ...base, due: 25, dueCourses: ['London System', 'Scandinavian Defence', 'Sicilian Defence'], next, spar });
-  assert.deepEqual(
-    plan.map((p) => p.kind),
-    ['recall', 'drill', 'spar'],
-  );
-  assert.equal(plan[0].sub, 'London System, Scandinavian Defence and 1 more, most likely forgotten first. 20 a round');
-  assert.equal(plan[1].href, '/openings/london/ne5-attack/drill');
-  assert.equal(plan[1].sub, 'Drill · London System, chapter 1');
-  assert.equal(todayPlan(base).length, 0);
 });
 
 test('club coverage adds up what the learner has learned', () => {

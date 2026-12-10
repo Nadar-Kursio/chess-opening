@@ -1,7 +1,69 @@
 import { STEP_INFO, type StepKind } from './course.ts';
 
-/* Home's Today plan: what is due in Recall, the next chapter step, and a sparring game, with the
-   headline that says it in one sentence. Pure, so tests/today.test.ts checks the wording. */
+/* Home's Today plan: what is left of today's Recall round, then the next lesson, with the headline
+   that says it in one sentence. Every end screen hands on to the plan's next item, so the plan and
+   the round maths live here, pure, and tests/today.test.ts pins them down. */
+
+/** Seconds a Recall question takes, replay included: for time estimates only. */
+const RECALL_SECONDS = 12;
+/** Seconds per ply a lesson takes: Learn walks the whole line, Drill plays the learner's own moves back. */
+const LESSON_SECONDS = 6;
+/** What is due passes this many rounds, and new lessons wait while Recall catches up. */
+export const BACKLOG_ROUNDS = 3;
+
+export const minutesFor = (seconds: number) => Math.max(1, Math.round(seconds / 60));
+export const recallMinutes = (moves: number) => minutesFor(moves * RECALL_SECONDS);
+
+/** A chapter step's length in minutes: a lesson (Learn then Drill) or one of its later steps. */
+export function stepMinutes(step: StepKind, line: { plies: number; yourMoves: number }) {
+  return minutesFor(((step === 'learn' ? line.plies : 0) + line.yourMoves) * LESSON_SECONDS);
+}
+
+const ROUND_NAME: Record<number, string> = { 10: 'Light', 20: 'Regular', 40: 'Keen' };
+
+/** How a daily round size reads in a picker: its name and what it costs a day. */
+export function roundChoice(size: number | null) {
+  return size === null ? { label: 'All', note: 'every due move' } : { label: ROUND_NAME[size] ?? `${size} moves`, note: `${size} moves, ${recallMinutes(size)} min` };
+}
+
+export interface RecallDay {
+  /** Moves due by the end of the learner's day. */
+  due: number;
+  /** Recall answers already given today. */
+  answered: number;
+  /** The daily round the learner chose; null is everything due. */
+  size: number | null;
+}
+
+export interface Round {
+  /** What is left of today's round. */
+  left: number;
+  /** Due beyond today's round: it waits for the next rounds. */
+  rest: number;
+  /** Today's round was played and nothing of it is left. */
+  isDone: boolean;
+  /** So much is due that a second round comes before any new lesson. */
+  isBacklog: boolean;
+  /** The second round a backlog asks for today, beyond what is left of the first. */
+  second: number;
+  /** The size of another round, should the learner want one. */
+  another: number;
+}
+
+export function todayRound({ due, answered, size }: RecallDay): Round {
+  if (size === null) return { left: due, rest: 0, isDone: answered > 0 && !due, isBacklog: false, second: 0, another: 0 };
+  const left = Math.min(due, Math.max(0, size - answered));
+  const rest = due - left;
+  const isBacklog = due > BACKLOG_ROUNDS * size;
+  return {
+    left,
+    rest,
+    isDone: answered > 0 && !left,
+    isBacklog,
+    second: isBacklog ? Math.min(rest, Math.max(0, 2 * size - answered - left)) : 0,
+    another: Math.min(rest, size),
+  };
+}
 
 export interface NextStep {
   courseId: string;
@@ -9,26 +71,41 @@ export interface NextStep {
   /** Zero-based, as `Chapter.index`. */
   chapter: number;
   chapterName: string;
-  slug: string;
   step: StepKind;
+  href: string;
+  minutes: number;
+}
+
+export function chapterHref(courseId: string, slug: string, step: StepKind) {
+  return `/openings/${courseId}/${slug}/${step}`;
+}
+
+/** Where a course's next step (`courseProgress().next`) opens. Every link to a "next lesson" is built here. */
+export function nextHref(courseId: string, next: { slug: string; step: StepKind }) {
+  return chapterHref(courseId, next.slug, next.step);
+}
+
+/** Where a chapter step is, the way a chip or a button names it: "Vienna Game, chapter 3 · Drill". */
+export function stepWhere(courseName: string, chapter: number, step: StepKind) {
+  return `${shortName(courseName)}, chapter ${chapter + 1}${step === 'learn' ? '' : ` · ${STEP_INFO[step].label}`}`;
 }
 
 export interface TodayInput {
-  due: number;
+  round: Round;
   /** Names of the courses the due cards come from, most urgent first, each once. */
   dueCourses: string[];
-  roundSize: number;
   next: NextStep | null;
-  spar: { href: string; courseName: string; elo: [number, number] } | null;
 }
 
 export interface PlanItem {
-  kind: 'recall' | StepKind | 'spar';
+  /** A Recall round, or a chapter step (whose 'recall' is the Test). */
+  kind: 'round' | StepKind;
   title: string;
   sub: string;
   href: string;
-  /** What the primary button says when this item comes first. */
-  start: string;
+  /** Where it is, for a button that hands on to it: "Vienna Game, chapter 3". */
+  where: string;
+  minutes: number;
 }
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
@@ -48,18 +125,23 @@ export function shortName(name: string) {
 }
 
 const STEP_NOUN: Record<StepKind, string> = { learn: 'chapter', drill: 'drill', recall: 'test', quiz: 'quiz' };
-const START: Record<StepKind, string> = { learn: 'Start learning', drill: 'Start the drill', recall: 'Start the test', quiz: 'Start the quiz' };
 
 function stepPhrase(next: NextStep) {
   return `your ${next.step === 'learn' ? 'next ' : ''}${shortName(next.courseName)} ${STEP_NOUN[next.step]}`;
 }
 
-export function headline({ due, next, spar }: TodayInput) {
-  const back = `${countWord(due)} ${due === 1 ? 'move is' : 'moves are'} due back`;
-  if (due && next) return `${back}, then ${stepPhrase(next)}.`;
-  if (due) return `${back}.`;
-  if (next) return `Up next: ${stepPhrase(next)}.`;
-  if (spar) return 'Every chapter is done. Time to spar.';
+/** A new lesson adds moves to Recall; a backlog holds those back, and nothing else. */
+const isHeldBack = ({ round, next }: TodayInput) => round.isBacklog && next?.step === 'learn';
+
+export function headline(input: TodayInput) {
+  const { round, next } = input;
+  const plan = todayPlan(input);
+  const moves = (n: number) => `${countWord(n)} ${n === 1 ? 'move' : 'moves'} to recall`;
+  const then = round.second ? 'then a second round' : next && !isHeldBack(input) ? `then ${stepPhrase(next)}` : '';
+  if (round.left) return `${moves(round.left)}${then ? `, ${then}` : ''}.`;
+  if (round.second) return 'One more Recall round before anything new.';
+  if (next && plan.length) return `Up next: ${stepPhrase(next)}.`;
+  if (round.isDone || next) return 'Done for today.';
   return 'Every chapter is done and nothing is due.';
 }
 
@@ -68,37 +150,55 @@ function list(names: string[]) {
   return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 }
 
-/** At most three things, in the order they should be done. */
-export function todayPlan({ due, dueCourses, roundSize, next, spar }: TodayInput): PlanItem[] {
+const movesWord = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
+
+/** What is left to do today, in order: the Recall round, then the next lesson, or a second round instead. */
+export function todayPlan(input: TodayInput): PlanItem[] {
+  const { round, dueCourses, next } = input;
   const plan: PlanItem[] = [];
-  if (due) {
+  if (round.left) {
     plan.push({
-      kind: 'recall',
-      title: `Recall ${due} ${due === 1 ? 'move' : 'moves'}`,
-      sub: `${list(dueCourses)}, most likely forgotten first${due > roundSize ? `. ${roundSize} a round` : ''}`,
+      kind: 'round',
+      title: `Recall ${movesWord(round.left)}`,
+      sub: `${list(dueCourses)}, most likely forgotten first`,
       href: '/recall/session',
-      start: 'Start Recall',
+      where: 'your Recall round',
+      minutes: recallMinutes(round.left),
     });
   }
-  if (next) {
+  if (round.second) {
+    plan.push({
+      kind: 'round',
+      title: `A second round of ${movesWord(round.second)}`,
+      sub: 'Catching up on what is due, most likely forgotten first',
+      href: '/recall/session',
+      where: 'a second Recall round',
+      minutes: recallMinutes(round.second),
+    });
+  }
+  if (next && !isHeldBack(input)) {
     plan.push({
       kind: next.step,
       title: next.chapterName,
       sub: `${STEP_INFO[next.step].label} · ${next.courseName}, chapter ${next.chapter + 1}`,
-      href: `/openings/${next.courseId}/${next.slug}/${next.step}`,
-      start: START[next.step],
-    });
-  }
-  if (spar) {
-    plan.push({
-      kind: 'spar',
-      title: 'Spar a club opponent',
-      sub: `Your ${spar.courseName} against what ${spar.elo[0]} to ${spar.elo[1]} rated Lichess players play`,
-      href: spar.href,
-      start: 'Start sparring',
+      href: next.href,
+      where: stepWhere(next.courseName, next.chapter, next.step),
+      minutes: next.minutes,
     });
   }
   return plan;
+}
+
+/** Why a backlog gave today a second round, or moved the next lesson out of the plan. */
+export function backlogNote(input: TodayInput) {
+  if (!input.round.second && !isHeldBack(input)) return null;
+  return `${input.round.left + input.round.rest} moves are due. New chapters add more, so Recall comes first today.`;
+}
+
+/** The plan once a Recall round of `asked` moves is over: what its end screen hands on to. */
+export function afterRound(input: TodayInput, asked: number, day: RecallDay): PlanItem[] {
+  const round = todayRound({ ...day, due: Math.max(0, day.due - asked), answered: day.answered + asked });
+  return todayPlan({ ...input, round });
 }
 
 /**

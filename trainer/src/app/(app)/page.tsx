@@ -3,22 +3,22 @@ import MascotWelcome from '@/components/mascot/MascotWelcome';
 import CourseCard from '@/components/ui/CourseCard';
 import MiniBoard from '@/components/ui/MiniBoard';
 import WeekStrip from '@/components/ui/WeekStrip';
-import { Book, Brain, Check, Flame, Swords, Target, Trap } from '@/components/ui/icons';
-import { dueCards, endOfDay, syncDeck } from '@/lib/cards';
-import { courseCard, courses, isFeatured, sideLabel, trapCourses } from '@/lib/catalog';
+import { Book, Brain, Check, ChevronRight, Flame, Swords, Target, Trap } from '@/components/ui/icons';
+import { courseCard, isFeatured, sideLabel, trapCourses } from '@/lib/catalog';
 import { getClub, getOpening } from '@/lib/content';
 import { coverIndex } from '@/lib/cover';
 import { colourName, lineBySlug, sidesTaught, toMove } from '@/lib/course';
+import { getToday, questDoors } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
 import { getMascot } from '@/lib/mascotChoice';
 import { getPlayRecord } from '@/lib/playRecord';
-import { getProgress, getPulse, lastOpening, learnerTimezone } from '@/lib/progress';
-import { ROUND_SIZE } from '@/lib/recall';
+import { getPulse, learnerTimezone } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { headline, movedPiece, todayPlan, type PlanItem, type TodayInput } from '@/lib/today';
+import { backlogNote, headline, movedPiece, stepWhere, type PlanItem } from '@/lib/today';
 import { trapEntries } from '@/lib/trapAlbum';
 import { XP } from '@/lib/xp';
 import '../home.css';
+import '../daily.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Learn' };
@@ -27,21 +27,17 @@ type Card = ReturnType<typeof courseCard>;
 
 export default async function Home() {
   const user = await requirePageUser('/');
-  const [progress, pulse, recent, tz, fun, mascot, record] = await Promise.all([
-    getProgress(user.id),
+  const [today, pulse, tz, fun, mascot, record, doors] = await Promise.all([
+    getToday(user.id),
     getPulse(user.id),
-    lastOpening(user.id),
     learnerTimezone(),
     getFun(user.id),
     getMascot(user.id).catch(() => null),
     getPlayRecord(user.id),
-    syncDeck(user.id),
+    questDoors(user.id),
   ]);
-  const due = await dueCards(user.id, endOfDay(tz));
 
-  const cards = courses().map((o) => courseCard(o, progress.get(o.id)));
-  const isTrap = (c: Card) => c.summary.section === 'traps';
-  const repertoire = cards.filter((c) => !isTrap(c));
+  const { cards, repertoire, progress } = today;
   const learned = (id: string) => [...(progress.get(id)?.values() ?? [])].filter((l) => l.learned_at).map((l) => l.line_slug);
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
@@ -53,7 +49,7 @@ export default async function Home() {
           {firstRun ? (
             <FirstRun name={firstName} featured={repertoire.filter((c) => isFeatured(c.summary.id))} />
           ) : (
-            <Today cards={cards} repertoire={repertoire} recent={recent} due={due} tz={tz} pulse={pulse} learned={learned} />
+            <Today today={today} tz={tz} pulse={pulse} learned={learned} />
           )}
         </div>
       </section>
@@ -98,21 +94,33 @@ export default async function Home() {
                 </span>
               </span>
               <ul className="pulse__quests">
-                {fun.quests.map((q) => (
-                  <li key={q.id}>
-                    <Link
-                      href={q.href}
-                      className={`pulse__quest${q.done ? ' pulse__quest--done' : ''}`}
-                      aria-label={`${q.title}: ${q.done ? 'done' : `${q.value} of ${q.goal}`}`}
-                    >
-                      <span className="pulse__check" aria-hidden="true">
-                        {q.done ? <Check size={14} /> : null}
-                      </span>
-                      <span className="pulse__quest-title">{q.title}</span>
-                      <span className="pulse__meta">{q.done ? 'Done' : `${q.value}/${q.goal}`}</span>
-                    </Link>
-                  </li>
-                ))}
+                {fun.quests.map((q) => {
+                  const door = doors.get(q.id);
+                  return (
+                    <li key={q.id}>
+                      {door ? (
+                        <Link href={door.href} className="pulse__quest quest-door" aria-label={`${q.title}, ${q.value} of ${q.goal}: ${door.where}`}>
+                          <span className="pulse__check" aria-hidden="true" />
+                          <span className="quest-door__text">
+                            <span className="pulse__quest-title">{q.title}</span>
+                            <span className="pulse__meta">{door.where}</span>
+                          </span>
+                          <span className="quest-door__go" aria-hidden="true">
+                            Go <ChevronRight size={16} />
+                          </span>
+                        </Link>
+                      ) : (
+                        <span className="pulse__quest pulse__quest--done">
+                          <span className="pulse__check" aria-hidden="true">
+                            <Check size={14} />
+                          </span>
+                          <span className="pulse__quest-title">{q.title}</span>
+                          <span className="pulse__meta">Done</span>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </section>
@@ -146,60 +154,37 @@ export default async function Home() {
 }
 
 function Today({
-  cards,
-  repertoire,
-  recent,
-  due,
+  today,
   tz,
   pulse,
   learned,
 }: {
-  cards: Card[];
-  repertoire: Card[];
-  recent: string | null;
-  due: { openingId: string }[];
+  today: Awaited<ReturnType<typeof getToday>>;
   tz: string;
   pulse: Awaited<ReturnType<typeof getPulse>>;
   learned: (id: string) => string[];
 }) {
-  // Pick up where the learner left off, else the first repertoire course with a step to do.
-  const resume = cards.find((c) => c.summary.id === recent && c.progress.next) ?? repertoire.find((c) => c.progress.next) ?? null;
-  const next = resume?.progress.next ?? null;
+  const { cards, recent, resume, input, plan } = today;
+  const next = input.next;
   const op = resume ? getOpening(resume.summary.id) : null;
-  const line = op && next ? lineBySlug(op, next.slug) : null;
+  const line = op && resume?.progress.next ? lineBySlug(op, resume.progress.next.slug) : null;
   const ply = line ? line.plies[Math.min(line.plies.length - 1, 8)] : null;
 
   const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;
   const sparClub = sparCourse && learned(sparCourse.summary.id).length ? getClub(sparCourse.summary.id) : null;
-  const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
-  const input: TodayInput = {
-    due: due.length,
-    dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
-    roundSize: ROUND_SIZE,
-    next:
-      resume && next
-        ? {
-            courseId: resume.summary.id,
-            courseName: resume.summary.name,
-            chapter: resume.chapters.findIndex((ch) => ch.slug === next.slug),
-            chapterName: next.name,
-            slug: next.slug,
-            step: next.step,
-          }
-        : null,
-    spar:
-      sparCourse && sparClub
-        ? {
-            href:
-              sidesTaught(getOpening(sparCourse.summary.id)).length > 1
-                ? `/play/spar/${sparCourse.summary.id}?side=${sparCourse.summary.orientation}`
-                : `/play/spar/${sparCourse.summary.id}`,
-            courseName: sparCourse.summary.name,
-            elo: sparClub.elo,
-          }
-        : null,
-  };
-  const plan = todayPlan(input);
+  const spar =
+    sparCourse && sparClub
+      ? {
+          href:
+            sidesTaught(getOpening(sparCourse.summary.id)).length > 1
+              ? `/play/spar/${sparCourse.summary.id}?side=${sparCourse.summary.orientation}`
+              : `/play/spar/${sparCourse.summary.id}`,
+          courseName: sparCourse.summary.name,
+        }
+      : null;
+  const minutes = plan.reduce((n, p) => n + p.minutes, 0);
+  const backlog = backlogNote(input);
+  const heldBack = next && !plan.some((p) => p.href === next.href) ? next : null;
   const left = pulse.goal - pulse.today;
 
   return (
@@ -212,48 +197,66 @@ function Today({
           <h1 id="today-title" className="today__title">
             {headline(input)}
           </h1>
+          {backlog ? <p className="today__lead">{backlog}</p> : null}
         </div>
         {plan.length ? (
-          <>
-            <ol className="plan">
-              {plan.map((p, i) => (
-                <li key={p.kind}>
-                  <Link href={p.href} className={`plan__item${i === 0 ? ' plan__item--first' : ''}`}>
-                    <span className="plan__icon" aria-hidden="true">
-                      <PlanIcon kind={p.kind} />
-                    </span>
-                    <span className="plan__text">
-                      <b>{p.title}</b>
-                      <span>{p.sub}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-            <div className="today__go">
-              <Link href={plan[0].href} className="btn btn--gold btn--lg">
-                {plan[0].start}
-              </Link>
-              {plan.length > 1 ? <span className="today__hint">then the rest in order, or pick anything below</span> : null}
-            </div>
-          </>
-        ) : (
-          <div className="today__go">
-            <Link href="/play" className="btn btn--gold btn--lg">
-              Find something to play
+          <ol className="plan">
+            {plan.map((p, i) => (
+              <li key={`${p.kind}-${i}`}>
+                <Link href={p.href} className={`plan__item plan__item--timed${i === 0 ? ' plan__item--first' : ''}`}>
+                  <span className="plan__icon" aria-hidden="true">
+                    <PlanIcon kind={p.kind} />
+                  </span>
+                  <span className="plan__text">
+                    <b>{p.title}</b>
+                    <span>{p.sub}</span>
+                  </span>
+                  <span className="plan__minutes">{p.minutes} min</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <div className="today__go">
+          {plan.length ? (
+            <Link href={plan[0].href} className="btn btn--gold btn--lg">
+              Start today · about {minutes} min
             </Link>
-          </div>
-        )}
+          ) : (
+            <Link href={input.round.another ? '/recall/session' : '/play'} className="btn btn--gold btn--lg">
+              {input.round.another ? `Another round of ${input.round.another}` : 'Find something to play'}
+            </Link>
+          )}
+          {plan.length > 1 ? <span className="today__hint">Each end screen hands you the next item.</span> : null}
+        </div>
+        {heldBack || spar ? (
+          <ul className="today__more" aria-label="Keep going">
+            {heldBack ? (
+              <li>
+                <Link href={heldBack.href} className="today__more-link">
+                  <Book size={18} /> Learn anyway: {stepWhere(heldBack.courseName, heldBack.chapter, heldBack.step)}
+                </Link>
+              </li>
+            ) : null}
+            {spar ? (
+              <li>
+                <Link href={spar.href} className="today__more-link">
+                  <Swords size={18} /> Spar a club opponent with your {spar.courseName}
+                </Link>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
       </div>
-      {resume && ply && line ? (
+      {resume && ply && line && next ? (
         <figure className="today__board">
           {/* The same place as the plan's chapter step, for a tap on the picture; the plan's link is the one in the tab order. */}
-          <Link href={`/openings/${input.next!.courseId}/${input.next!.slug}/${input.next!.step}`} className="today__board-link" tabIndex={-1} aria-hidden="true">
+          <Link href={next.href} className="today__board-link" tabIndex={-1} aria-hidden="true">
             <MiniBoard fen={ply.fen} flipped={resume.summary.orientation === 'black'} last={ply} />
           </Link>
           <figcaption>
             <span>
-              {resume.summary.name}, chapter {input.next!.chapter + 1}
+              {resume.summary.name}, chapter {next.chapter + 1}
             </span>
             <span>
               After {ply.num}. {colourName(toMove(ply))} to play
@@ -266,8 +269,7 @@ function Today({
 }
 
 function PlanIcon({ kind }: { kind: PlanItem['kind'] }) {
-  if (kind === 'recall') return <Brain size={22} />;
-  if (kind === 'spar') return <Swords size={22} />;
+  if (kind === 'round') return <Brain size={22} />;
   if (kind === 'learn') return <Book size={22} />;
   return <Target size={22} />;
 }

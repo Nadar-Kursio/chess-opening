@@ -5,24 +5,23 @@ import CourseMark from '@/components/ui/CourseMark';
 import PageHead from '@/components/ui/PageHead';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
-import { courseCard, courses, isFeatured } from '@/lib/catalog';
-import { STEP_INFO } from '@/lib/course';
+import { courses } from '@/lib/catalog';
+import { getToday } from '@/lib/daily';
 import { dayName, dueByDay, nextDue } from '@/lib/dueDays';
 import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
-import { getProgress, getPulse, lastOpening, learnerTimezone, type Pulse } from '@/lib/progress';
-import { ROUND_SIZE } from '@/lib/recall';
+import { getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
+import { recallMinutes } from '@/lib/today';
 import type { Level as XpLevel } from '@/lib/xp';
 import Forecast, { type ForecastDay } from './Forecast';
+import RoundSize from './RoundSize';
 import '../../repertoire.css';
 import '../../recall-home.css';
+import '../../daily.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Recall' };
-
-/** Seconds a Recall question takes, replay included: for the time estimate only. */
-const SECONDS_PER_MOVE = 12;
 
 /** Strongest first, so each course's bar fills from the left like progress towards long-term memory. */
 const STRONGEST_FIRST = ['mastered', 'familiar', 'learning', 'new'] as const;
@@ -31,19 +30,20 @@ const CLIMB = ['new', 'learning', 'familiar', 'mastered'] as const;
 
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/** Course names for one sentence: the first three, then how many more. */
+const courseNames = (names: string[]) => (names.length > 3 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 
 export default async function RecallPage() {
   const user = await requirePageUser('/recall');
   const tz = await learnerTimezone();
   await syncDeck(user.id);
   const end = endOfDay(tz);
-  const [decks, schedule, pulse, fun, progress, recent] = await Promise.all([
+  const [decks, schedule, pulse, fun, today] = await Promise.all([
     deckByCourse(user.id, end),
     dueDates(user.id),
     getPulse(user.id),
     getFun(user.id),
-    getProgress(user.id),
-    lastOpening(user.id),
+    getToday(user.id),
   ]);
 
   const names = new Map(courses().map((o) => [o.id, o.name]));
@@ -54,21 +54,15 @@ export default async function RecallPage() {
     total: d.total,
     courses: d.courses.map((c) => ({ name: names.get(c.id) ?? c.id, n: c.n })),
   }));
-  const next = nextDue(schedule, end);
+  const nextDay = nextDue(schedule, end);
 
-  // The same pick as Home's "Continue": the course last played, else the first repertoire course with a step left.
-  const cardsByCourse = courses().map((o) => courseCard(o, progress.get(o.id)));
-  const resume =
-    cardsByCourse.find((c) => c.summary.id === recent && c.progress.next) ??
-    cardsByCourse.find((c) => isFeatured(c.summary.id) && c.summary.section !== 'traps' && c.progress.next) ??
-    null;
-  const step = resume?.progress.next
+  const { round, size } = today.day;
+  const next = today.input.next;
+  const step = next
     ? {
-        href: `/openings/${resume.summary.id}/${resume.progress.next.slug}/${resume.progress.next.step}`,
-        title: resume.progress.next.step === 'learn' ? 'Learn the next chapter' : 'Pick up where you left off',
-        where:
-          `${resume.summary.name}: ${resume.progress.next.name}` +
-          (resume.progress.next.step === 'learn' ? '' : `, ${STEP_INFO[resume.progress.next.step].label} next`),
+        href: next.href,
+        title: next.step === 'learn' ? 'Learn the next chapter' : 'Pick up where you left off',
+        where: `${next.courseName}: ${next.chapterName}`,
       }
     : null;
 
@@ -100,27 +94,63 @@ export default async function RecallPage() {
   }
 
   const dueCourses = decks.filter((d) => d.due).sort((a, b) => b.due - a.due);
-  const round = Math.min(due, ROUND_SIZE);
-  const minutes = Math.max(1, Math.round((round * SECONDS_PER_MOVE) / 60));
   const mastered = decks.reduce((n, d) => n + d.counts.mastered, 0);
   const answered = decks.some((d) => d.odds !== null);
+  const then = today.plan[0];
+  const picker = <RoundSize initial={size} />;
 
   return (
     <main className="pg">
-      {due ? (
+      {round.left ? (
         <PageHead
-          title={`${plural(due, 'move')} to recall`}
-          lead={`${list.format(dueCourses.map((d) => `${d.due} in ${d.name}`))}. A round of ${round} takes about ${plural(minutes, 'minute')}.`}
+          title={`${plural(round.left, 'move')}, about ${plural(recallMinutes(round.left), 'minute')}`}
+          lead={`${list.format(courseNames(dueCourses.map((d) => d.name)))}: the moves you are likeliest to forget come first.`}
           aside={<PulseTiles pulse={pulse} level={fun.level} />}
           actions={
             <>
               <Link href="/recall/session" className="btn btn--primary btn--lg">
-                <Play size={18} /> Start recall
+                <Play size={18} /> Start round
               </Link>
               <span className="band__meta rh-due-note">
-                A move is due when you’re likely to start forgetting it. Find it today and the next gap grows.
+                {round.rest
+                  ? `${plural(round.rest, 'more move')} ${round.rest === 1 ? 'is' : 'are'} due. They wait their turn for the next rounds.`
+                  : 'That is everything due today.'}
               </span>
+              {picker}
             </>
+          }
+        />
+      ) : due ? (
+        <PageHead
+          title={
+            <span className="rh-done">
+              <span className="rh-medal" aria-hidden="true">
+                <Check size={26} />
+              </span>
+              Done for today
+            </span>
+          }
+          lead={`That was today’s round. ${plural(due, 'more move')} ${due === 1 ? 'is' : 'are'} due and can wait.`}
+          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          actions={
+            then && then.kind !== 'round' ? (
+              <>
+                <Link href={then.href} className="btn btn--primary btn--lg">
+                  <Play size={18} /> Next: {then.where}
+                </Link>
+                <Link href="/recall/session" className="btn btn--ghost btn--lg">
+                  Another round of {round.another}
+                </Link>
+                {picker}
+              </>
+            ) : (
+              <>
+                <Link href="/recall/session" className="btn btn--primary btn--lg">
+                  <Play size={18} /> {then ? `A second round of ${round.second}` : `Another round of ${round.another}`}
+                </Link>
+                {picker}
+              </>
+            )
           }
         />
       ) : (
@@ -136,9 +166,9 @@ export default async function RecallPage() {
           lead={
             <>
               Nothing left to recall today.{' '}
-              {next ? (
+              {nextDay ? (
                 <>
-                  Next: <b>{plural(next.n, 'move')}</b> {dayName(next.offset, tz).phrase}.
+                  Next: <b>{plural(nextDay.n, 'move')}</b> {dayName(nextDay.offset, tz).phrase}.
                 </>
               ) : (
                 'Learn a new chapter and its moves join your deck.'
