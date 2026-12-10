@@ -855,8 +855,8 @@ OPENING = {
              "line": "Nc6",
              "see": "sicilian#delayed-bowdler"},
             {"san": "d3", "severity": "playable", "tier": "Foundation",
-             "why": "With no knight on c3 to cover d5, ...d5 works at once: 3...d5 4.Bb3 Nf6 and you have the centre, with the bishop on b3 looking at a pawn chain it cannot get through.",
-             "line": "d5 Bb3 Nf6"},
+             "why": "With no knight on c3 to cover d5, ...d5 works at once. Most club players take: 3...d5 4.exd5 exd5 5.Bb3 Nf6, and the bishop on b3 bites on a pawn on d5 that your queen and knight both cover.",
+             "line": "d5 exd5 exd5 Bb3 Nf6"},
         ],
 
         # ══ 2.Nf3 Nc6 3.Bc4 ═════════════════════════════════════════════════════
@@ -873,8 +873,8 @@ OPENING = {
              "why": "The knight covers d5, so ...d5 needs another move first. 4...Nf6 develops and hits e4; after 5.d4 d5 the break arrives anyway.",
              "line": "Nf6 d4 d5"},
             {"san": "d3", "severity": "playable", "tier": "Foundation",
-             "why": "Holding e4 with a pawn. 4...d5 still comes: 5.Bb3 dxe4 6.dxe4 Qxd1+ 7.Kxd1 Nf6, and White has lost the right to castle in a queenless middlegame.",
-             "line": "d5 Bb3 dxe4 dxe4 Qxd1+ Kxd1 Nf6"},
+             "why": "Holding e4 with a pawn. 4...d5 still comes, and club players take: 5.exd5 exd5 6.Bb5 Bd6 is the chapter's set-up with White's pawn on d3, and the engine gives you a little the better of it.",
+             "line": "d5 exd5 exd5 Bb5 Bd6"},
         ],
 
         # ── ply 11 · White's sixth, after the pawns have traded on d5 ───────────
