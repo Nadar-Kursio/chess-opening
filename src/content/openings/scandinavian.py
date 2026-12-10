@@ -400,7 +400,7 @@ OPENING = {
             "record": {"at": 3, "games": 89, "white": 17, "draw": 35, "black": 48},
             "plan": {
                 "tier": "Structure",
-                "point": "Eight pawns each, and White has given up the light-squared bishop for your knight. Your bishop on f5 is now the only light-squared bishop on the board, your queen on b6 hits b2 and d4, and your pawns on c6, c5 and d5 hold the light squares in the centre. White's pawns on d4 and e5 stand on dark squares.",
+                "point": "Eight pawns each, and White has given up the light-squared bishop for your knight. Your bishop on f5 is now the only light-squared bishop on the board, your queen on b6 hits b2 down the open b-file, and your pawn on c5 keeps hitting d4, the base of White's chain. White's pawns on d4 and e5 stand on dark squares.",
                 "next": [
                     "9.b3 is the engine's choice for White. 9...Bg4 then pins the knight on f3 to the queen, and ...cxd4 follows once White's other knight has come out.",
                     "...Ne7 and ...Be7 next, then castle short. Bring the knight out only once c5 is safe: 8...Ne7 at once allows 9.dxc5 Qxc5 10.Nd4, which hits your bishop and the pawn on c6.",
@@ -419,9 +419,9 @@ OPENING = {
                 9: "White holds d4 with a pawn, the most common reply.",
                 10: "A second attacker on d4.",
                 11: "Four club players in ten pin the knight. It still attacks d4, but it cannot move, and White can take it whenever d4 needs one attacker fewer.",
-                12: "The queen joins in: from b6 she hits d4, b2 and the bishop on b5, and she guards the knight a second time. The engine rates 6...Rc8 a little higher; the queen move asks White a question at once.",
+                12: "The queen joins in: from b6 she hits the bishop on b5 and guards the knight a second time, and once the b-file opens she aims at b2. The engine rates 6...Rc8 a little higher; the queen move asks White a question at once.",
                 13: "White takes on c6, as six club players in ten do, rather than spend a move saving the bishop.",
-                14: "Take back with the pawn, the club's choice and the engine's. The queen stays on b6, aimed at b2 and d4, and the b-file opens for a rook.",
+                14: "Take back with the pawn, the club's choice and the engine's. The b-file opens, so the queen on b6 now hits b2, and the new pawn on c6 adds a guard to d5.",
                 15: "White castles, three club players in four.",
                 16: "The engine's move. ...a5 gains space on the queenside and keeps ...c4 and ...cxd4 in hand. The natural 8...Ne7 is about three quarters of a pawn worse: 9.dxc5 Qxc5 10.Nd4 hits your bishop and the pawn on c6.",
             },
@@ -633,7 +633,7 @@ OPENING = {
         # ── ply 19 · White's tenth move in the 7.Ne4 chapter ──────────────────
         "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bd2 Bf5 Ne4 Qc7 Nxf6+ exf6 Bc4 Bd6": [
             {"san": "Qe2+", "severity": "playable", "tier": "Structure",
-             "why": "The check down the open e-file, as often as castling in club games. Block with the queen, the engine's choice: 10...Qe7, and after 11.Qxe7+ Bxe7 the queens are off and your bishops have the open board. Blocking with a bishop or stepping the king to f8 lets White castle long first, and the engine rates each of them more than a pawn worse.",
+             "why": "The check down the open e-file, as often as castling in club games. Block with the queen, the engine's choice: 10...Qe7, and after 11.Qxe7+ Bxe7 the queens are off and your bishops have the open board. Blocking with a bishop or stepping the king to f8 lets White castle long first, with the queen on e2 and the rook coming to the open e-file against your king.",
              "line": "Qe7 Qxe7+ Bxe7"},
         ],
 
