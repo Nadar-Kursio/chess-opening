@@ -3,6 +3,7 @@
    bar it fills and the one button that moves on. */
 
 .moment {
+  container-type: inline-size;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -114,6 +115,29 @@
   font-size: var(--text-sm);
   animation: moment-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
+.moment__crown {
+  margin-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--brand-wash);
+  text-align: left;
+  animation: moment-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.moment__crown-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.moment__crown-text b {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  color: var(--brand-ink);
+}
 .moment__note {
   margin: 0;
   color: var(--brand-muted);
@@ -128,7 +152,9 @@
 }
 .moment__stat {
   display: flex;
+  /* The value reads first, and flex-end (the top, reversed) keeps every value on one line however its label wraps. */
   flex-direction: column-reverse;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-2);
@@ -382,6 +408,32 @@
   70% {
     transform: scale(1.08);
     opacity: 1;
+  }
+}
+
+/* A narrow panel: the tiles go two by two, and each row of a list puts its move and when on one line
+   and what it is under them, so neither squeezes into a column a word wide. */
+@container (max-width: 420px) {
+  .moment__stats {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .moment__stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .moment__list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'move when' 'note note';
+    row-gap: 0;
+  }
+  .moment__list li b {
+    grid-area: move;
+  }
+  .moment__list li span {
+    grid-area: note;
+  }
+  .moment__list li em {
+    grid-area: when;
   }
 }
 

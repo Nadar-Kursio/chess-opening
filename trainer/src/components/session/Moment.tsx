@@ -3,15 +3,17 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { momentSnapshot } from '@/app/fun-actions';
+import { crownedChapter, momentSnapshot } from '@/app/fun-actions';
 import Burst from '@/components/fun/Burst';
 import { NewsDock } from '@/components/fun/FunNews';
 import MascotCheer from '@/components/mascot/MascotCheer';
+import Crown from '@/components/ui/Crown';
 import { Board, Bolt, Check, Flame } from '@/components/ui/icons';
 import { crownName } from '@/lib/crowns';
-import { levelTravel, milestoneOf, type Milestone, type Snapshot } from '@/lib/moments';
+import { levelTravel, milestoneOf, type CrownedChapter, type Milestone, type Snapshot } from '@/lib/moments';
 import { QUEUED_NOTE } from '@/lib/outbox';
 import { usePrimaryKey } from './Frame';
+import '@/app/crowns.css';
 import '@/app/moments.css';
 
 /* The end of a session: what was done, the XP it earned counting up as the level bar fills, and one
@@ -23,7 +25,16 @@ import '@/app/moments.css';
 export type MomentState =
   | { status: 'waiting' }
   | { status: 'none' }
-  | { status: 'ready'; gained: number; from: number; to: number; level: Snapshot['level']; milestone: Milestone | null };
+  | {
+      status: 'ready';
+      gained: number;
+      from: number;
+      to: number;
+      level: Snapshot['level'];
+      milestone: Milestone | null;
+      /** The names of the chapter a crown milestone is for. */
+      crowned: CrownedChapter | null;
+    };
 
 /**
  * Reads the learner's standing when the session opens and again once its save lands; `settle` takes
@@ -31,16 +42,23 @@ export type MomentState =
  */
 export function useMoment(openingId: string | null, learn = false) {
   const before = useRef<Promise<Snapshot | null> | null>(null);
+  // Which session the reads belong to: a late answer from one run mustn't land on the next one's end screen.
+  const session = useRef(0);
   const [state, setState] = useState<MomentState>({ status: 'waiting' });
   const begin = useCallback(() => {
+    session.current++;
     before.current = momentSnapshot(openingId).catch(() => null);
     setState((s) => (s.status === 'waiting' ? s : { status: 'waiting' }));
   }, [openingId]);
   useEffect(begin, [begin]);
   const settle = useCallback(() => {
-    void Promise.all([before.current, momentSnapshot(openingId).catch(() => null)]).then(([was, now]) =>
-      setState(was && now ? { status: 'ready', ...levelTravel(was, now), level: now.level, milestone: milestoneOf(was, now, { learn }) } : { status: 'none' }),
-    );
+    const settling = session.current;
+    void Promise.all([before.current, momentSnapshot(openingId).catch(() => null)]).then(async ([was, now]) => {
+      const milestone = was && now ? milestoneOf(was, now, { learn }) : null;
+      const crowned = milestone?.kind === 'crown' ? await crownedChapter(milestone.chapter).catch(() => null) : null;
+      if (session.current !== settling) return;
+      setState(was && now ? { status: 'ready', ...levelTravel(was, now), level: now.level, milestone, crowned } : { status: 'none' });
+    });
   }, [openingId, learn]);
   const skip = useCallback(() => setState({ status: 'none' }), []);
   return { state, begin, settle, skip };
@@ -80,7 +98,7 @@ function milestoneWords(m: Milestone) {
     case 'chapter':
       return 'Chapter finished';
     case 'crown':
-      return `A chapter earned a ${crownName(m.level).toLowerCase()} crown`;
+      return `${crownName(m.level)} crown`;
     case 'streak':
       return `${m.days} days in a row`;
     case 'level':
@@ -95,6 +113,27 @@ function MilestoneIcon({ m }: { m: Milestone | null }) {
   if (m?.kind === 'best') return <Bolt size={44} />;
   if (m?.kind === 'level') return <b className="moment__badge-n">{m.level}</b>;
   return <Check size={44} />;
+}
+
+/** A new crown, in its own metal, with the chapter and course it crowned. */
+function CrownMilestone({ m, crowned }: { m: Extract<Milestone, { kind: 'crown' }>; crowned: CrownedChapter | null }) {
+  return (
+    <div className="moment__crown">
+      <Crown level={m.level} />
+      <span className="moment__crown-text">
+        <b>{milestoneWords(m)}</b>
+        {crowned ? (
+          <>
+            <span>
+              Chapter {crowned.number}: {crowned.chapter}
+            </span>
+            <span>{crowned.course}</span>
+            {m.more ? <span>And {m.more === 1 ? 'one more chapter' : `${m.more} more chapters`}</span> : null}
+          </>
+        ) : null}
+      </span>
+    </div>
+  );
 }
 
 /** 0 to 1 over the count, eased out; at once when the learner asks for less motion. */
@@ -182,7 +221,11 @@ export function Moment({
         <h2 id="moment-title" className="moment__title" ref={title} tabIndex={-1}>
           {end.title}
         </h2>
-        {milestone ? <span className="moment__milestone">{milestoneWords(milestone)}</span> : null}
+        {milestone?.kind === 'crown' ? (
+          <CrownMilestone m={milestone} crowned={ready?.crowned ?? null} />
+        ) : milestone ? (
+          <span className="moment__milestone">{milestoneWords(milestone)}</span>
+        ) : null}
         {end.note ? <p className="moment__note">{end.note}</p> : null}
       </div>
 
