@@ -25,9 +25,14 @@ candidate says two things, by position:
 
   trap course X     a trap course's lines reach the position after the mistake. The build links
                     it to the course on its own (relate_traps in src/build.py).
-  NEW               no trap course does. A real one (it is: these are club games and the
-                    engine's numbers) with enough games behind it is a candidate for a new trap
-                    course: see the skill's "Trap courses" section.
+  NEW               no trap course does. A real trap (these are club games and the engine's
+                    numbers), but most are a single mistake the course answers on its own.
+                    `NEW, own course` is one that clears the second bar, the one for a course of
+                    its own (see the skill's "Trap courses" section): met in --course-bar % (0.5%)
+                    of the course's games, or one mistake of a sequence, where the road to it
+                    passes another candidate's mistake or another candidate's road passes it (the
+                    Vienna's 4.Qg4 Qf6 raid: a trap that keeps going). The rest are answered in the
+                    course: a deviation or a sideline that punishes it.
 
 and what the course itself does there: for a trap to set, whether it answers the mistake and
 with the engine's move (`punishes it with 4.Qa4+`) or another (`answers with ..., engine
@@ -106,6 +111,26 @@ def trap_positions():
     return out
 
 
+def sequences(candidates):
+    """{id(candidate): the moves it shares a road with} for candidates on one road: one mistake past
+    another's, which is a trap that keeps going rather than a single slip."""
+    made = {c["after"]: c for c in candidates}
+    out = {}
+    for c in candidates:
+        board = chess.Board()
+        for san in c["path"]:
+            board.push_san(san)
+            earlier = made.get(board.epd())
+            if earlier is not None and earlier is not c:
+                board_before = chess.Board(earlier["epd"] + " 0 1")
+                board_before.fullmove_number = len(earlier["path"]) // 2 + 1
+                board_c = chess.Board(c["epd"] + " 0 1")
+                board_c.fullmove_number = len(c["path"]) // 2 + 1
+                out.setdefault(id(c), []).append(move_label(board_before, earlier["san"]))
+                out.setdefault(id(earlier), []).append(move_label(board_c, c["san"]))
+    return out
+
+
 def hanging(after, reply):
     """Whether the punishing reply simply takes a piece (not a pawn) that nothing defends."""
     if reply is None or not after.is_capture(reply) or after.is_en_passant(reply):
@@ -123,6 +148,8 @@ def main():
     ap.add_argument("--games", type=int, default=300, help="...or in this many games")
     ap.add_argument("--bar", type=float, default=0.05, help="score only moves met in this share (%%) of the "
                     "course's games, or chosen in --games games: the bar a NEW trap must clear")
+    ap.add_argument("--course-bar", type=float, default=0.5, help="a NEW trap met in this share (%%) of the "
+                    "course's games, or one of a sequence of candidates, is one for a trap course of its own")
     ap.add_argument("--all", action="store_true", help="score every move --share picks, whatever its reach")
     ap.add_argument("--drop", type=int, default=200, help="centipawns a move must cost its player")
     ap.add_argument("--lost", type=int, default=150, help="...leaving them at least this far behind")
@@ -191,14 +218,21 @@ def main():
     finally:
         search.quit()
 
+    sequence = sequences(candidates)
     learner = tree.side
+    own, unanswered = [], 0
     say(f"\nCANDIDATES: club moves that cost {args.drop}cp+ (depth {SEARCH}), most often met first\n")
     for c in sorted(candidates, key=lambda c: -c["reach"] * c["n"] / c["total"]):
         board = chess.Board(c["epd"] + " 0 1")
         board.fullmove_number = len(c["path"]) // 2 + 1
         role = "to set  " if c["mover"] != learner else "to dodge"
         covered = sorted(traps.get(c["after"], ()))
+        met = 100 * c["reach"] * c["n"] / c["total"]
         status = f"trap course {', '.join(covered)}" if covered else "hanging" if c["hanging"] else "NEW"
+        if status == "NEW" and (met >= args.course_bar or id(c) in sequence):
+            status += (f", own course: {met:.2f}% of games" if met >= args.course_bar else
+                       f", own course: a sequence with {', '.join(sequence[id(c)])}")
+            own.append(c)
         if c["mover"] != learner:
             after = board.copy()
             after.push_san(c["san"])
@@ -210,6 +244,7 @@ def main():
             else:
                 course = (f"the course answers with {', '.join(move_label(after, m) for m in answers)}, "
                           f"the engine prefers {move_label(after, c['reply'])}")
+            unanswered += status == "NEW" and c["reply"] not in answers
         else:
             plays = tree.learner_moves(c["epd"])
             course = ("THE COURSE PLAYS IT" if c["san"] in plays else
@@ -222,6 +257,9 @@ def main():
         say(f"           after {numbered(c['path']) or 'the start'}; punished by {c['punish']}")
     if not candidates:
         say("  none")
+    new = sum(1 for c in candidates if not traps.get(c["after"]) and not c["hanging"])
+    say(f"\n{new} NEW, {len(own)} of them clear the own-course bar (met in {args.course_bar:g}%+ of the course's games, "
+        f"or one of a sequence); {unanswered} of the rest the course does not punish with the engine's move")
 
     say("\nTRAP COURSES THIS COURSE REACHES (by position, deepest shared ply):")
     reached = {}
