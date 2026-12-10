@@ -136,7 +136,7 @@ OPENING = {
         "d4 d5 Bf4 h5 e3 e5 Bxe5 f6": [
             {"san": "Be2", "severity": "playable", "tier": "Foundation",
              "why": "The damage control: give the bishop up for pawns. 5...fxe5 6.Bxh5+ Ke7 7.dxe5 is three pawns for the bishop. That is level on material, though the engine still prefers Black by about a pawn and a half.",
-             "line": "fxe5 Bxh5+ Ke7 dxe5"},
+             "line": "fxe5 Bxh5+ Ke7"},
         ],
     },
     "progression": {
@@ -165,7 +165,7 @@ OPENING = {
                 ],
                 "drill": "Play the deep-dive position against an engine from Black's side, and the position after 5.Be2 from White's.",
                 "mistake": "Grabbing more pawns as Black before the king is safe. Every black kingside pawn has moved, and White's pieces will come for the e-file.",
-                "ready": "You win the extra piece as Black, and as White you reach the 3.c4 position without thinking about it.",
+                "ready": "You spring the hunt from memory as Black, and as White you reach the 3.c4 position without thinking about it.",
             },
         ],
         "study": "The London chapter on this site covers 1.d4 d5 2.Bf4 in full. Every evaluation here comes from Stockfish at depth twenty.",

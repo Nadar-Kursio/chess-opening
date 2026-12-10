@@ -7,7 +7,7 @@ OPENING = {
     "tagline": "The Jobava player's own trap: a white piece left on b5 with nothing guarding it, and one queen check that hits the king and the piece together.",
     "level": "Beginner → Intermediate",
     "theory": {
-        "big_idea": "The Jobava London sends its pieces to b5: the knight to hit c7, the bishop to pin a knight on c6. A piece on b5 is guarded only by what White has put there to guard it, and the queen on d8 reaches a5 in one move. From a5 she checks the king on e1 and attacks b5 along the fifth rank, and White has to answer the check first. Club players on White's side walk into it again and again, and this course teaches it from Black's chair, then shows White the safe move.",
+        "big_idea": "The Jobava London sends its pieces to b5: the knight to hit c7, the bishop to pin a knight on c6. A piece on b5 is guarded only by what White has put there to guard it, and the queen on d8 reaches a5 in one move. From a5 she checks the king on e1 and attacks b5 along the fifth rank, and White has to answer the check first. Club players walk into it all the time: after 6...Nc6 in the bishop line, one White player in six plays 7.Bb5?, and Black finds 7...Qa5+ in only about one game in ten. This course teaches it from Black's chair, then shows White the safe move.",
         "structure": "Two diagonals and one rank. The queen on a5 checks along the a5–e1 diagonal, which is open whenever White's c- and d-pawns have left c3 and d2 and nothing stands on b4. She hits b5 along the fifth rank. The check is only a fork when the piece on b5 has no defender, so the question to ask before every Nb5 or Bb5 is whether a pawn or a piece guards that square.",
         "white_plans": [
             "Before Nb5 or Bb5, ask what guards b5. The knight that is chased back to c3 and the bishop that pins on b5 both need a defender if ...Qa5+ is legal.",
@@ -23,7 +23,7 @@ OPENING = {
             "After 1.d4 d5 2.Nc3 Nf6 3.Bf4 e6 4.Nb5 Bd6 5.Nxd6+ cxd6 6.e3 Nc6, the natural 7.Bb5? loses the bishop to 7...Qa5+ 8.c3 Qxb5.",
             "After 3...c5, the early 4.Nb5? is met by 4...Qa5+ 5.Nc3 cxd4 6.Qxd4 Nc6 7.Qa4 Qxa4 8.Nxa4 e5: material is level, and the engine has Black about three pawns better.",
         ],
-        "who": "Jobava London players first, because the system is built on Nb5 and Bb5 and this is the trick that punishes them. And Black players who meet the Jobava, because it is a free piece that club players hand over in hundreds of games a month.",
+        "who": "Jobava London players first, because the system is built on Nb5 and Bb5 and this is the trick that punishes them. And Black players who meet the Jobava, because White offers that piece in hundreds of club games a month and most Black players never take it.",
     },
     "lines": [
         {
@@ -146,6 +146,68 @@ OPENING = {
             21: "The bishop moves again, to h4, where it looks at the knight on f6.",
             22: "Develop the last minor piece. The engine has Black about six pawns better.",
         },
+    },
+    "branches": {
+        # Black's 3rd: the move the Jobava fork course is about
+        "d4 d5 Nc3 Nf6 Bf4": [
+            {"san": "Nc6", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The natural knight move, and it is the one that invites 4.Nb5: the queen alone guards c7, and the queen trade on d5 that follows is a trap of its own. This course plays 3...e6 or 3...c5.",
+             "see": "jobavafork"},
+        ],
+        # White's 4th against 3...e6: the knight stays at home
+        "d4 d5 Nc3 Nf6 Bf4 e6": [
+            {"san": "e3", "severity": "playable", "tier": "Foundation",
+             "why": "Half of club players play 4.e3 here instead of the knight jump, and there is no piece on b5 to fork. The knight on c3 can be pinned at once instead: 4...Bb4, the engine's choice, and the game is level.",
+             "line": "Bb4"},
+            {"san": "Nf3", "severity": "playable", "tier": "Foundation",
+             "why": "One club player in eight develops the knight instead. The answer is the same pin, 4...Bb4, and the engine calls the game level.",
+             "line": "Bb4"},
+        ],
+        # White's 6th after 5.Nxd6+ cxd6: the knight before the e-pawn
+        "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Bd6 Nxd6+ cxd6": [
+            {"san": "Nf3", "severity": "playable", "tier": "Foundation",
+             "why": "A quarter of club players develop the knight first. 6...Qb6 hits b2 at once, the engine's choice, and Black is fine: the bishop on f4 has left b2 with no guard.",
+             "line": "Qb6"},
+        ],
+        # White's 7th after 6...Nc6: the moves other than the bishop pin
+        "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Bd6 Nxd6+ cxd6 e3 Nc6": [
+            {"san": "Nf3", "severity": "playable", "tier": "Foundation",
+             "why": "The most common move here and the safe one: nothing stands on b5, so ...Qa5+ wins nothing. Castle, and it is the position of the last chapter, with White a little better.",
+             "line": "O-O"},
+            {"san": "Bd3", "severity": "playable", "tier": "Foundation",
+             "why": "The bishop develops to a square the queen cannot reach, so ...Qa5+ would only be a check. 7...e5 hits the f4-bishop and opens Black's game, and the engine calls it level.",
+             "line": "e5"},
+            {"san": "c3", "severity": "playable", "tier": "Foundation",
+             "why": "White closes the a5–e1 diagonal before it can matter. 7...e5 hits the f4-bishop at once, and Black is fine.",
+             "line": "e5"},
+        ],
+        # White's 8th in the safe line: the same pin one move later
+        "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Bd6 Nxd6+ cxd6 e3 Nc6 Nf3 O-O": [
+            {"san": "Bb5", "severity": "blunder", "tier": "Foundation",
+             "why": "The same pin one move later, and one club player in seven plays it here. Castling changed nothing about b5: 8...Qa5+ checks and hits the bishop, and after 9.Nd2 Qxb5 it is gone.",
+             "line": "Qa5+ Nd2 Qxb5"},
+        ],
+        # White's 8th after 7.Bb5? Qa5+: every block loses the bishop
+        "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Bd6 Nxd6+ cxd6 e3 Nc6 Bb5 Qa5+": [
+            {"san": "Qd2", "severity": "blunder", "tier": "Foundation",
+             "why": "Blocking with the queen offers a queen trade, and it does nothing for the bishop: 8...Qxb5, and the piece is gone just the same.",
+             "line": "Qxb5"},
+        ],
+        # White's 4th against 3...c5
+        "d4 d5 Nc3 Nf6 Bf4 c5": [
+            {"san": "e3", "severity": "playable", "tier": "Foundation",
+             "why": "The Jobava course's move and the most common one: the e-pawn guards d4, and b5 can wait. Take on d4 and play ...a6, so no knight ever lands on b5: 4...cxd4 5.exd4 a6.",
+             "line": "cxd4 exd4 a6"},
+            {"san": "dxc5", "severity": "inaccuracy", "tier": "Structure",
+             "why": "Taking the pawn gives Black the centre with tempo: 4...d4! hits the knight on c3, and after 5.Nb1 e5 Black wins the pawn back with the better game. The engine gives Black more than half a pawn.",
+             "line": "d4 Nb1 e5"},
+        ],
+        # White's 5th after 4.Nb5? Qa5+: block with a pawn and the knight still falls
+        "d4 d5 Nc3 Nf6 Bf4 c5 Nb5 Qa5+": [
+            {"san": "c3", "severity": "blunder", "tier": "Foundation",
+             "why": "The pawn blocks the check and leaves the knight on b5 with no defender. 5...Qxb5, and Black is a piece up. Only 5.Nc3 saves the knight.",
+             "line": "Qxb5"},
+        ],
     },
     "progression": {
         "arc": "One trap, two chairs: spring it as Black, and never hand it over as the Jobava player.",

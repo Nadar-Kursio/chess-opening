@@ -187,7 +187,7 @@ OPENING = {
              "see": "london"},
             {"san": "Nc3", "severity": "playable", "tier": "Structure",
              "why": "Develop first: 2...Nf6. The Slav reflex 2...c6 does not work before White has committed the c-pawn, because 3.e4 is then available — 3...dxe4 4.Nxe4 and White has the free centre the Slav exists to deny. Once c4 has been played, ...c6 is the move; before it, it is a tempo.",
-             "line": "Nf6 Bf4 e6"},
+             "line": "Nf6"},
             {"san": "e3", "severity": "playable", "tier": "Foundation",
              "why": "A Colle or a slow London, and White has shut the c1-bishop in first. That is your cue to take the free move and get your own bishop out before ...e6 — the Slav rule works in every 1.d4 opening, not just this one.",
              "line": "Nf6 Nf3 Bf5 c4 e6"},

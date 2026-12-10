@@ -150,7 +150,7 @@ OPENING = {
              "why": "The mate the trap is famous for: the knight that guarded h2 leaves, and the queen lands there with the g4-knight behind her.",
              "line": "Qh2#"},
             {"san": "Qd3", "severity": "blunder", "tier": "Foundation",
-             "why": "Saving the queen does not save the king: 10...Nxf3+ removes h2's guard with check, and whether White takes back or steps to h1, ...Qh2 is mate.",
+             "why": "Saving the queen does not save the king: 10...Nxf3+ removes h2's guard with check, and ...Qh2 is mate whether the queen takes back or the king steps to h1.",
              "line": "Nxf3+ Qxf3 Qh2#"},
         ],
         # Black's 9th, against the antidote
@@ -169,7 +169,7 @@ OPENING = {
                 "goal": "Spring it as Black, and never fall for it as White.",
                 "learn": [
                     "The set-up: ...Qc7 on the b8–h2 diagonal and ...Ng4, so that only the f3-knight guards h2.",
-                    "The jump: 9...Nd4! against 9.h3, and the two mates it threatens.",
+                    "The jump: 9...Nd4! against 9.h3?, and the two mates it threatens.",
                     "From White's chair: 9.Rd1 first, then h3.",
                 ],
                 "drill": "Drill the trap as Black, then the sidestep as White. Then set up the position after 8...Ng4 and say which guards h2 has before choosing a move.",
@@ -186,7 +186,7 @@ OPENING = {
                 ],
                 "drill": "Play the position after 11.Bxe2 against an engine from Black's side until you can win it without giving back material.",
                 "mistake": "Grabbing more pawns with the queen before castling. Two knights on an open board can still hunt a king in the centre.",
-                "ready": "You win the queen-for-two-knights position comfortably, and as White you reach the position after 13.Be3 by reflex.",
+                "ready": "You convert the queen-for-two-knights position comfortably, and as White you reach the position after 13.Be3 by reflex.",
             },
         ],
         "study": "Wikipedia's Siberian Trap article gives the move order and its history. Every evaluation here comes from Stockfish at depth twenty.",

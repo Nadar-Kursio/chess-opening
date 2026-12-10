@@ -25,7 +25,7 @@ OPENING = {
             "Its cousin with colours reversed: the Englund Gambit Trap, where it is Black's queen that takes b2 and White who has to know the one safe reply.",
             "And the London's other trap, set against the London player: 2...h5 3.e3? e5! and the bishop is hunted down (see the ...h5 bishop hunt course).",
         ],
-        "who": "London players first, because this is the trick that explains why the system can leave b2 unguarded. And everyone who meets the London as Black, because 3...Qb6 is the first idea most players reach for against it.",
+        "who": "London players first, because this is the trick that explains why the system can leave b2 unguarded. And everyone who meets the London as Black, because the queen raid on b2 is a natural idea against it: 3...Qb6 comes in about a thousand club games a month.",
     },
     "lines": [
         {
@@ -37,7 +37,7 @@ OPENING = {
             "drill": True,
             "plan": {
                 "tier": "Foundation",
-                "point": "The fork has landed. The c7-knight attacks the a8-rook and the f4-bishop guards it, so the rook is lost. Black's best try, 8...e5, only wins a bishop back (the deep dive plays it out), and the engine counts the position as more than five pawns for White.",
+                "point": "The fork has landed. The c7-knight attacks the a8-rook and the f4-bishop guards it, so the rook is lost. Black's best try, 8...e5, hits the bishop that guards c7, but White takes the rook first and the trade on e5 is knight for bishop (the deep dive plays it out). The engine counts the position as more than five pawns for White.",
                 "next": [
                     "From Black's chair, the cure is 4...e6!, giving d5 its guard. After 5.Nb5 Na6 White keeps only a small edge. The second chapter plays it.",
                     "The offer works because the knight can still reach c3. Once you have played c3, the knight cannot go there, and the London chapter covers the other answer to ...Qb6.",

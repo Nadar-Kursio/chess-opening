@@ -89,7 +89,7 @@ OPENING = {
                 10: "The hook: the knight is left hanging. Take it, and ...hxg4 opens the h-file onto your king.",
                 11: "The antidote, and the engine's choice: leave the knight on g4, where it is doing nothing, and prepare d4.",
                 12: "Black strikes in the centre.",
-                13: "The queen lines up behind the bishop on the a4–e8 diagonal: the c6-knight is now attacked twice.",
+                13: "The queen lines up behind the bishop on the a4–e8 diagonal, and Bxc6+ followed by Qxc6+ is the threat.",
                 14: "Black takes e4 and attacks the f3-knight.",
                 15: "Taking on c6 with check.",
                 16: "Recapturing.",
@@ -107,7 +107,7 @@ OPENING = {
         "tier": "Structure",
         "plan": {
             "tier": "Structure",
-            "point": "Black is a knight for a pawn down on the board, and the engine gives Black about eighteen pawns: the king cannot use f2, and the h-file is still open. The engine's line goes 9.d4 Bxd4+ 10.Qxd4 g3, giving up the bishop to take f2 and h2 for good, and after 11.Rd1 Qxh2+ 12.Kf1 Nxd4 White's queen falls to the knight.",
+            "point": "Black is a knight for a pawn down on the board, and the engine gives Black about thirteen pawns: the king cannot use f2, and the h-file is still open. The engine's line goes 9.d4 Bxd4+ 10.Qxd4 g3, giving up the bishop to take f2 and h2 for good, and after 11.Rd1 Qxh2+ 12.Kf1 Nxd4 White's queen falls to the knight.",
             "next": [
                 "Keep checking and keep the h-file: the queen and the h8-rook are the whole attack.",
                 "Collect the material White gives back before you worry about your own king.",
@@ -124,7 +124,7 @@ OPENING = {
         "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Ng4 h3 h5": [
             {"san": "c3", "severity": "playable", "tier": "Foundation",
              "why": "The antidote, and the engine's choice: leave the knight on g4, where it is doing nothing, and get on with d4. White is about two pawns better.",
-             "line": "d5 Qa4 dxe4 Bxc6+ bxc6 Qxc6+ Bd7 Qxe4"},
+             "line": "d5 Qa4 dxe4 Bxc6+ bxc6 Qxc6+ Bd7"},
             {"san": "d4", "severity": "playable", "tier": "Foundation",
              "why": "Also good: strike in the centre and keep the h-file closed.",
              "line": "exd4 Bf4 a6"},

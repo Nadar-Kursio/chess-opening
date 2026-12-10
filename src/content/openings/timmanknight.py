@@ -154,7 +154,7 @@ OPENING = {
                     "From Black's chair: 6...N6d7, and 7...Bc8 if the knight is already on d5.",
                 ],
                 "drill": "Drill the trap as White, then the sidestep as Black. Then set up the position after 7.Qb3 and list what each of Black's pawn moves uncovers.",
-                "mistake": "Playing 8.Ne5 when Black can still block a check with ...c6. The knight move wins a piece only after ...b6.",
+                "mistake": "Playing 8.Ne5 when Black can still block a check with ...c6. The knight move only works after ...b6.",
                 "ready": "You can explain, without a board, why the g4-bishop has no safe square after 8.Ne5.",
             },
             {
