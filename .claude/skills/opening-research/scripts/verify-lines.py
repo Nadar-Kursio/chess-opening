@@ -18,12 +18,14 @@ and `endgame`, `theory`, `progression`, notes, branch `why`s and model-game note
   claims     every sentence that spells a line and says it wins something ("wins the queen",
              "picks up a pawn", "a piece up"): the move that claims it, the engine's eval after it
              from the claimant's side, the engine's reply there (the move the sentence may be
-             ignoring) and the eval at the end of the line. The claimant is the side the sentence
-             names ("and Black is a pawn up", "you win"), else the side the move walks into it
-             against, else the mover. It is `doubt` when the eval after the claiming move is under
-             half the material claimed (a pawn 50cp, the exchange 100, a piece 150, a rook 250,
-             the queen or mate 300), or for material won back, under -50cp: read the line against
-             the reply.
+             ignoring) and the eval at the end of the line. The claimant is the other side when
+             the claiming move is written with `?` or `??`, else the side the sentence names ("and
+             Black is a pawn up", "you win"), else the side the move walks into it against, else
+             the mover. It is `doubt` when the eval after the claiming move turns the claim over:
+             under half the material claimed for a piece or more (a piece 150cp, a rook 250, the
+             queen or mate 300), below 0 for a pawn or the exchange (a pawn won is often a pawn of
+             compensation given), below -100 for material won back. Read the line against the
+             reply.
 
 Evals come from the shipped files first, then the sideline cache (.engine/sideline-cache.json,
 depth 20, shared with sidelines.py, exits.py and trap-scan.py), then Stockfish, capped at
@@ -117,9 +119,13 @@ def label(board):
 
 
 def claimant(between, claim, learner):
-    """Who the sentence says wins: the side it names between the claiming move and the claim ("and
-    Black is a pawn up", "you win"), else the other side when the move walks into it ("8...Ke7 walks
-    into mate"), else the side that played the move."""
+    """Who the sentence says wins. The other side when the claiming move is written as a mistake
+    ("6...cxb5?? is mate in one"); else the side the sentence names between the move and the claim
+    ("and Black is a pawn up", "you win"); else the other side when the move walks into it ("8...Ke7
+    walks into mate"); else the side that played the move."""
+    written = between.split()[:1]
+    if written and "?" in written[0]:
+        return claim.turn
     named = SUBJECT.findall(between)
     if named:
         return {"white": chess.WHITE, "black": chess.BLACK}.get(named[-1].lower(), learner)
@@ -159,9 +165,11 @@ def read(op, score):
             sign = 1 if claimant(between, claim, learner) == chess.WHITE else -1
             ev, reply = score(claim)
             end_ev = score(last)[0] if last.fen() != claim.fen() else ev
-            # Winning material back only has to leave the claimant no worse off.
+            # A pawn won is often given back as compensation, and winning material back only has to
+            # leave the claimant standing: the claims worth a doubt are the ones the eval turns over,
+            # like "13.Bg5+ wins the queen" against 13...Kxg5.
             back = "back" in gain.group(0).lower() or sentence[gain.end():gain.end() + 5] == " back"
-            want = -DOUBT if back else min(CAP, DOUBT * WORTH[what])
+            want = -2 * DOUBT if back else 0 if WORTH[what] < 3 else min(CAP, DOUBT * WORTH[what])
             row = {"where": where, "sentence": sentence.strip(), "claim": label(claim) if claim.move_stack else "start",
                    "says": gain.group(0), "ev": None if ev is None else sign * ev,
                    "reply": claim.san(reply) if reply else None,
