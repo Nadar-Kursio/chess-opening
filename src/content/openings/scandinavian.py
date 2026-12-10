@@ -618,8 +618,8 @@ OPENING = {
             {"san": "Be2", "severity": "playable", "tier": "Structure",
              "why": "Quiet development. 7...Nbd7 first, the engine's choice: after 7...e6 8.Ne4! the queen is hit again before your pieces are out. Against 8.Nh4 the bishop drops to g6.",
              "line": "Nbd7 Nh4 Bg6"},
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
-             "why": "White offers to trade light-squared bishops. Take it: 7...Bxd3 8.cxd3, and White's pawns are doubled on d3 and d4. Then ...e6 and the usual set-up.",
+            {"san": "Bd3", "severity": "inaccuracy", "tier": "Structure",
+             "why": "White offers to trade light-squared bishops, and the engine says it gives you the edge. Take it: 7...Bxd3 8.cxd3, and White's pawns are doubled on d3 and d4. Then ...e6 and the usual set-up.",
              "line": "Bxd3 cxd3 e6"},
         ],
 
