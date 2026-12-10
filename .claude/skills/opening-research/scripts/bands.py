@@ -3,17 +3,20 @@
 
     .venv/bin/python3 .claude/skills/opening-research/scripts/bands.py vienna
 
-The learner sees two verdicts on a deviation: the course's `severity` in its text, and the move
-mark (`?!`, `??`) the trainer derives from the shipped depth-20 evals with marks.py's bands. When
-they disagree, the page calls a move fine beside an inaccuracy mark. verify-branches.py's wide
-bands and its `≈` catch this only for the rows it searches; this reads the evals the course
-ships, so it takes a second and covers every branch entry on both sides.
+A deviation reaches the learner twice: the course's `severity` in its words, and Stockfish's line
+under it on the site ("4...Bh5 gives up 0.41 for Black", EvalMove), coloured by the same bands
+marks.py and the trainer's verdicts use. When the two disagree, the page calls a move fine in a
+colour that says otherwise. verify-branches.py's wide bands and its `≈` catch this only for the
+rows it searches; this reads the evals the course ships, so it takes a second and covers every
+branch entry on both sides.
 
 The cost is the eval before the move minus the eval after it, from the mover's side, and the band
 is marks.py's: `blunder` from BLUNDER (300cp), `inaccuracy` from INACCURACY (50cp), `playable`
-below, and nothing short of a blunder counts in a position its mover already scores DECIDED
-(250cp) behind. A row whose either position is unscored is counted, not judged: run
-generate.py. No engine, no network. Exits 1 when any severity is off its band.
+below. A move from a position its mover already scores DECIDED (250cp) behind is not judged, as
+verify-branches.py's `off_band` does not judge it. A label at most HOLD (30cp, the noise between
+two depth-20 searches) past its band's edge is printed with `~` and does not fail: relabelling it
+would follow noise the next eval run can flip back. Further past is `!!`, and exits 1. A row whose
+either position is unscored is counted, not judged: run generate.py. No engine, no network.
 """
 import argparse
 import importlib.util
@@ -23,6 +26,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
 from _course import generated, move_label, opening      # noqa: E402
+from engine.marks import HOLD                           # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
     "verify_branches", os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify-branches.py"))
@@ -31,7 +35,8 @@ _spec.loader.exec_module(verify_branches)
 
 
 def off_bands(op, scores):
-    """Rows (label, severity, cost, band) for every entry off its band, and the unscored entries."""
+    """Rows (label, severity, cost, band, cp past the edge) for every entry off its band, and the
+    unscored entries."""
     off, unscored = [], []
     for prefix, entries in (op.get("branches") or {}).items():
         base = chess.Board()
@@ -47,9 +52,10 @@ def off_bands(op, scores):
                 continue
             before = sign * scores[base.epd()]
             cost = before - sign * scores[after.epd()]
-            band = verify_branches.marks_band(cost, before)
-            if verify_branches.off_band(br["severity"], cost, before) > 0:
-                off.append((f"{' '.join(prefix.split()[-2:])} {label}", br["severity"], cost, band))
+            past = verify_branches.off_band(br["severity"], cost, before)
+            if past > 0:
+                off.append((f"{' '.join(prefix.split()[-2:])} {label}", br["severity"], cost,
+                            verify_branches.marks_band(cost, before), past))
     return off, unscored
 
 
@@ -63,13 +69,16 @@ def main():
         raise SystemExit(f"no src/content/evals/{args.opening}.json: run generate.py first")
     scores = {epd: v["v"] for epd, v in evals["scores"].items()}
     off, unscored = off_bands(op, scores)
-    for label, severity, cost, band in off:
-        print(f"!! {label:<24} {severity:<10} costs {cost:+5d}cp from the mover's side: marks.py says {band}")
+    for label, severity, cost, band, past in sorted(off, key=lambda row: -row[4]):
+        print(f"{'!!' if past > HOLD else '~ '} {label:<24} {severity:<10} costs {cost:+5d}cp from the mover's "
+              f"side: marks.py says {band}, {past}cp past the edge")
     if unscored:
         print(f"-- unscored: {', '.join(unscored[:12])}{' ...' if len(unscored) > 12 else ''}")
     total = sum(len(entries) for entries in (op.get("branches") or {}).values())
-    print(f"{len(off)} of {total} severities off marks.py's bands, {len(unscored)} unscored")
-    raise SystemExit(1 if off else 0)
+    drift = sum(1 for row in off if row[4] > HOLD)
+    print(f"{drift} of {total} severities more than {HOLD}cp off marks.py's bands, {len(off) - drift} within "
+          f"{HOLD}cp of an edge, {len(unscored)} unscored")
+    raise SystemExit(1 if drift else 0)
 
 
 if __name__ == "__main__":
