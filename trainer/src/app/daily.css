@@ -1,0 +1,129 @@
+/* The daily loop: Home's timed plan and the quests that open their session, and Recall's daily
+   round (its size picker and its done state). */
+
+/* ---------- Home: the plan ---------- */
+
+.plan__item--timed {
+  grid-template-columns: var(--home-plan-icon) minmax(0, 1fr) auto;
+}
+.plan__minutes {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--brand-muted);
+  white-space: nowrap;
+}
+.plan__item--first .plan__minutes {
+  color: var(--gold);
+}
+
+.today__more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.today__more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  color: var(--brand-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.today__more-link:hover {
+  color: var(--brand-ink);
+  text-decoration: underline;
+}
+
+/* ---------- Home: quests ---------- */
+
+.quest-door {
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  max-width: 100%;
+}
+.quest-door__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.quest-door__text .pulse__meta {
+  overflow-wrap: anywhere;
+}
+.quest-door__go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding-left: var(--space-2);
+  font-weight: 700;
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+
+/* the quest card on the badges page */
+.quest__where {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.quest--done:hover {
+  background: none;
+}
+
+/* ---------- Recall: the daily round ---------- */
+
+.round-size {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.round-size__title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.round-size__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.round-size__option {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  border: var(--hairline) solid var(--brand-line);
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.round-size__option span {
+  color: var(--brand-muted);
+  font-size: var(--text-xs);
+}
+.round-size__option[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--brand-deep);
+}
+.round-size__option[aria-pressed='true'] span {
+  color: inherit;
+}
+.round-size__option:disabled {
+  cursor: progress;
+}
+
+@media (max-width: 640px) {
+  .quest-door {
+    width: 100%;
+  }
+}

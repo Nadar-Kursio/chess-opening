@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { BADGES, badgeStates, longestRun, newlyMet, tierCounts, tierName, type Totals } from '../src/lib/achievements.ts';
 import { positionKey, toMove } from '../src/lib/course.ts';
-import { QUEST_DEFS, questStates, questsFor, type Today } from '../src/lib/quests.ts';
+import { QUEST_DEFS, questById, questDoor, questStates, questsFor, type QuestContext, type Today } from '../src/lib/quests.ts';
 import { lineCards } from '../src/lib/recall.ts';
 import { POOL_SIZE, multiplier, rushOrder, rushPool } from '../src/lib/rush.ts';
 import type { Opening } from '../src/lib/types.ts';
@@ -245,6 +245,48 @@ test('quest progress is capped at the goal and done when it is reached', () => {
     rushRuns: 4,
   });
   assert.ok(busy.every((q) => q.done && q.value === q.goal && q.share === 1));
+});
+
+/* ---------- where each quest goes ---------- */
+
+const quest = (id: string, value = 0) => questStates([questById(id)!], { ...QUIET, [questById(id)!.metric]: value })[0];
+const vienna = { courseId: 'vienna', courseName: 'Vienna Game' };
+const CTX: QuestContext = {
+  first: { href: '/recall/session', where: 'your Recall round' },
+  lesson: { href: '/openings/vienna/bc5/learn', where: 'Vienna Game, chapter 4' },
+  learned: [
+    { ...vienna, chapter: 2, slug: 'nf6', isDrilledClean: true, isAced: false },
+    { ...vienna, chapter: 1, slug: 'nc6', isDrilledClean: false, isAced: true },
+  ],
+  recall: { left: 20, another: 20 },
+  untouched: [{ href: '/openings/carokann/advance/drill', where: 'Caro-Kann Defence, chapter 5 · Drill' }],
+};
+
+test('an open quest opens the session that moves it on', () => {
+  assert.deepEqual(questDoor(quest('moves-40', 12), CTX), { href: '/recall/session', where: 'Starts with your Recall round' });
+  assert.deepEqual(questDoor(quest('sessions-3', 2), CTX), { href: '/recall/session', where: '1 more, starting with your Recall round' });
+  assert.deepEqual(questDoor(quest('learn'), CTX), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
+  assert.deepEqual(questDoor(quest('clean-drill'), CTX), { href: '/openings/vienna/nc6/drill', where: 'Opens Vienna Game, chapter 2 · Drill' });
+  assert.deepEqual(questDoor(quest('perfect-quiz'), CTX), { href: '/openings/vienna/nf6/quiz', where: 'Opens Vienna Game, chapter 3 · Quiz' });
+  assert.deepEqual(questDoor(quest('recall'), CTX), { href: '/recall/session', where: '20 moves, about 4 min' });
+  assert.deepEqual(questDoor(quest('two-courses', 1), CTX), { href: '/openings/carokann/advance/drill', where: 'Opens Caro-Kann Defence, chapter 5 · Drill' });
+  assert.deepEqual(questDoor(quest('rush-15', 9), CTX), { href: '/play/rush/run?course=all', where: 'Best today 9 of 15' });
+  assert.deepEqual(questDoor(quest('rush-runs'), CTX), { href: '/play/rush/run?course=all', where: 'Straight into a run' });
+});
+
+test('a done quest goes nowhere', () => {
+  for (const q of QUEST_DEFS) assert.equal(questDoor(quest(q.id, q.goal), CTX), null, q.id);
+});
+
+test('with nothing to point at, a quest still goes somewhere sensible', () => {
+  const allDone = { ...CTX, learned: CTX.learned.map((c) => ({ ...c, isDrilledClean: true, isAced: true })) };
+  assert.equal(questDoor(quest('clean-drill'), allDone)!.href, '/openings/vienna/nf6/drill', 'every chapter drilled clean: the latest again');
+  const bare: QuestContext = { first: null, lesson: null, learned: [], recall: { left: 0, another: 0 }, untouched: [] };
+  assert.deepEqual(questDoor(quest('clean-drill'), { ...bare, lesson: CTX.lesson }), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
+  assert.deepEqual(questDoor(quest('moves-20'), bare), { href: '/play', where: 'Opens Play' });
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: { left: 0, another: 20 } }), { href: '/recall/session', where: 'Another round of 20' });
+  assert.equal(questDoor(quest('recall'), bare)!.href, '/stats/practice');
+  for (const q of QUEST_DEFS) assert.ok(questDoor(quest(q.id), bare)!.href.startsWith('/'), q.id);
 });
 
 /* ---------- Opening Rush ---------- */
