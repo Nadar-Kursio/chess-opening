@@ -55,8 +55,11 @@ SCREEN = 16
 def region(tree, counts, moves, min_games):
     """Positions club games reach while the learner plays the course, with how often: {epd: (reach, path)}.
 
-    Off the course by one reply too, because a trap is usually just past where the book ends."""
+    Off the course by one reply too, because a trap is usually just past where the book ends. Inside
+    the prefix every chapter shares only the opening's own move is followed, and reach counts from
+    the games that play it, as in sidelines.py: 1...c5 against the Vienna is another opening."""
     found = {}
+    opening_moves = tree.opening_moves()
 
     def visit(board, path, weight):
         epd = board.epd()
@@ -75,6 +78,11 @@ def region(tree, counts, moves, min_games):
                 b = board.copy()
                 b.push_san(san)
                 visit(b, path + [san], weight * w / n)
+            return
+        if epd in opening_moves:
+            b = board.copy()
+            b.push_san(opening_moves[epd])
+            visit(b, path + [opening_moves[epd]], weight)
             return
         for reply, n in club.items():
             b = board.copy()

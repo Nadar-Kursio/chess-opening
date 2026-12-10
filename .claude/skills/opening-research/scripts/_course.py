@@ -126,16 +126,27 @@ class Tree:
 
     def opening_positions(self):
         """Positions every chapter from this chair passes through (spar.ts sharedOpening)."""
+        return set(self.opening_moves()) | {self.prefix_end()}
+
+    def opening_moves(self):
+        """The prefix every chapter from this chair shares, as {position: the move played from it}."""
         lines = [line["moves"].split() for line in self.op["lines"]
                  if colour(line.get("side", self.op["orientation"])) == self.side]
-        shared = {chess.Board().epd()}
+        moves = {}
         board = chess.Board()
         for i in range(min(map(len, lines)) if lines else 0):
             if len({tuple(m[:i + 1]) for m in lines}) > 1:
                 break
+            moves[board.epd()] = lines[0][i]
             board.push_san(lines[0][i])
-            shared.add(board.epd())
-        return shared
+        self._prefix_end = board.epd()
+        return moves
+
+    def prefix_end(self):
+        """The position after the shared prefix."""
+        if not hasattr(self, "_prefix_end"):
+            self.opening_moves()
+        return self._prefix_end
 
 
 def club_window(op_id):
