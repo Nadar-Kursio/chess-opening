@@ -607,7 +607,7 @@ OPENING = {
              "line": "Bb3 Bc5 a4 Bb7 c3 d6 d4"},
             {"san": "Bc5", "severity": "playable", "tier": "Plans",
              "name": "Møller Defence",
-             "why": "The active bishop, aimed at f2, and a genuinely awkward move to meet. 6.c3 is right and 6.Nxe5?? is not: 6...Nxe5 7.d4 hits both, but 7...b5! 8.Bb3 Bxd4 and Black comes out on top. Take the centre, not the pawn.",
+             "why": "The active bishop, aimed at f2, and a genuinely awkward move to meet. 6.c3 is the move. The fork trick from the Berlin chapter does less here: 6.Nxe5 Nxe5 7.d4 b5! 8.dxe5 Nxe4, and the engine calls it level, because the bishop on a4 is hit first. Take the centre, not the pawn.",
              "line": "c3 b5 Bb3 d6 d4"},
             {"san": "d6", "severity": "playable", "tier": "Foundation",
              "why": "The deferred Steinitz. Solid and a shade slow: the c8-bishop is behind its pawn again. 6.Re1 and 7.c3 and you have the standard set-up while Black still has a piece to untangle.",
@@ -1002,7 +1002,7 @@ OPENING = {
                     "Two answers club players meet you with often, 3...d6 and 3...Bc5: d4 at once, the pin on c6, and 7.Kf1 against the check on b4.",
                 ],
                 "drill": "Play the Exchange Variation for a month. It teaches you the structure without the memorisation, and you will win endgames.",
-                "mistake": "Playing 5.Nxe5 after 4.Bxc6 dxc6. It loses the pawn straight back to 5...Qd4 and it is the single most common Ruy Lopez error.",
+                "mistake": "Playing 5.Nxe5 after 4.Bxc6 dxc6. It loses the pawn straight back to 5...Qd4, and it is the move club players choose most in that position.",
                 "ready": "You can reach move nine of the Closed Ruy from memory and you have won a game with the Exchange endgame plan.",
             },
             {
@@ -1011,7 +1011,7 @@ OPENING = {
                 "goal": "Understand the two centres: the tense one and the closed one.",
                 "learn": [
                     "After c3 and d4, the three ways the centre can resolve: d5 (closed, play on the wings), dxe5 (open, piece play), or keeping the tension (usually best).",
-                    "The Carlsbad-like queenside chain b5–c6–a6 and White's undermining a4.",
+                    "Black's queenside pawns on a6 and b5, and the a2–a4 push that undermines them.",
                     "Why the h3 move is played in almost every line: it stops ...Bg4, which would undermine the defence of d4.",
                 ],
                 "drill": "Set up the position after 11.d4 in the Chigorin and play it out against an engine ten times from both sides. Note what changes when White plays d5.",
