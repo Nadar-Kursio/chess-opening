@@ -11,7 +11,9 @@ import type { Opening } from '../src/lib/types';
    (src/lib/speech.ts), and never past a course's budget: what each course has spent is kept in
    NARRATION_DIR/ledger.json, and a course whose clips would take it past NARRATION_BUDGET_USD
    (default 5, per course) records nothing; the others still record. `--dry-run` prints what a run
-   would record and cost, course by course; `--course <id>` limits a run to one course. */
+   would record and cost, course by course; `--course <id>` limits a run to one course.
+   Recording is off: nothing reaches Polly unless NARRATION_RECORD=1 is set for that run, so neither a
+   deploy nor a stray `npm run narrate` spends money. The clips already on disk keep playing. */
 
 /* Recording these too would cross the shared budget by $0.13, and no learner has picked Amy. */
 const SKIPPED: Partial<Record<Voice, string[]>> = {
@@ -117,6 +119,10 @@ async function main() {
     );
   }
   if (dryRun) return;
+  if (process.env.NARRATION_RECORD !== '1') {
+    console.error('Recording is off. Set NARRATION_RECORD=1 for this run to record, with the user\'s go-ahead.');
+    process.exit(1);
+  }
   for (const voice of new Set(jobs.map((j) => j.voice))) mkdirSync(path.join(NARRATION_DIR, voice), { recursive: true });
   const allowed = jobs.filter((j) => !j.course || !over.includes(pot(j.course)));
   jobs.splice(0, jobs.length, ...allowed);
