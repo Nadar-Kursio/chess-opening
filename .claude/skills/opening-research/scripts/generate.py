@@ -45,7 +45,9 @@ Wait for the log's last line to start "done" or "failed"; `kill -- -<pid>` stops
 One node cap holds for every engine step (--nodes, 60 million by default, about 40 s a search on
 this box): a search that passes it is taken at the depth it reached and cached as such, so a
 lopsided raid line does not cost a minute or more a position. --nodes 5000000 is the setting for a
-course full of them (the Vienna's 4.Qg4 trees); a cached answer is used whatever cap made it.
+course full of them (the Vienna's 4.Qg4 trees); a cached answer is used whatever cap made it. The cap
+goes to every step as SEARCH_NODES, not as an argument, so it is not part of a step's fingerprint: a
+course generated at 5 million does not read as stale to `--status` (or check.py) at the default.
 
 Sidelines are held to the course's size (--reach, --share, --moves): a reply grows into a
 sideline when it is chosen by --share % of club games at a position --reach % of the course's
@@ -86,7 +88,7 @@ def steps(op_id, args, trap):
                                        "--share", str(args.share), "--moves", str(args.moves), "--lock", LOCK],
          [own("sidelines")], [], False),
         ("club", "club-moves.py", [op_id], [own("club")], [own("sidelines")], False),
-        ("evals", "position-evals.py", [op_id, "--threads", threads, "--nodes", str(args.nodes), "--lock", LOCK]
+        ("evals", "position-evals.py", [op_id, "--threads", threads, "--lock", LOCK]
          + (["--skip", args.skip] if args.skip else []), [own("evals")], [own("sidelines")], False),
         ("book", "book.py", [op_id], [own("book")], [own("evals")], False),
         ("verdicts", "move-verdicts.py", [op_id, "--workers", threads], [own("verdicts")], [own("sidelines")], True),
@@ -190,8 +192,8 @@ def main():
     ap.add_argument("--skip", default="", help="position-evals: model games to leave unscored, comma-separated "
                     "(default: the ones the course's evals file already skips)")
     ap.add_argument("--nodes", type=int, default=int(os.environ.get("SEARCH_NODES", "60000000")),
-                    help="the node cap of every engine step: passed to the evals as --nodes and to sidelines, exits "
-                    "and the trap scan as SEARCH_NODES (default SEARCH_NODES, else 60 million; 0: no cap)")
+                    help="the node cap of every engine step, passed to each as SEARCH_NODES and so kept out of the "
+                    "steps' fingerprints (default SEARCH_NODES, else 60 million; 0: no cap)")
     ap.add_argument("--only", help="run only these steps, comma-separated")
     ap.add_argument("--force", action="store_true", help="rerun steps even when nothing they read changed")
     ap.add_argument("--status", action="store_true", help="say what would run, and stop")
