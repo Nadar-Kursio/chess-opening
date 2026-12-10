@@ -74,13 +74,20 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   players", "N%") against the club games at the positions it can mean: under `--floor`
   50 games the share is noise, and the row fails. Quote a share only where 50+ club
   games stand behind it; below that, say "some club players" or name the move without a
-  number.
+  number. It reads the course's month: `CLUB_MONTHS` when set, else the club file's
+  `window`, else, for the files made before windows were recorded (london,
+  queensgambit, ruylopez, scandinavian, sicilian), the month their `source` names.
+  check.py passes that same month to every row. Regenerating the club file records a
+  window and ends the fallback.
 - **`bands.py <id>`** (a second, no engine). Every authored severity, on both sides,
   against marks.py's band for the same move on the shipped evals: the cost is the eval
   before minus the eval after, from the mover's side; `blunder` from 300cp, `inaccuracy`
-  from 50cp, `playable` below, and nothing short of a blunder where the mover already
-  stands 250cp worse. The learner sees the move mark beside the text, so the label
-  follows the band: a `playable` at 59cp is an `inaccuracy`.
+  from 50cp, `playable` below; a move from a position its mover already stands 250cp
+  behind is not judged. The site shows Stockfish's line under every deviation ("4...Bh5
+  gives up 0.41 for Black"), coloured by these bands, so the label follows them: a
+  `playable` at 90cp is an `inaccuracy`. A label up to 30cp past an edge (marks.py's
+  HOLD, the noise between two depth-20 searches) is printed with `~` and is a `look`;
+  further past is `!!` and fails.
 - **`check.py <id>`** (a minute). Every gate above that needs no engine, plus the
   build's warnings for the course, `verify-prose.py --check`, `verify-lines.py
   --cached`, the generated files' freshness and the cross-check and trap-scan reports,
@@ -96,13 +103,16 @@ Lichess API token in `~/.config/lichess-token` (any account, no scopes).
   `to dodge` (club players on the learner's side make it), each with the punishing
   line, marked `trap course X`, `hanging` (the punishment takes a piece nothing
   defends: a deviation answers it) or `NEW`, and with what the course plays there.
-  A `NEW` candidate is one of two kinds. `NEW, own course` clears the second bar, the
+  A `NEW` candidate is one of three kinds. `NEW, own course` clears the second bar, the
   one for a trap course of its own: met in `--course-bar` 0.5%+ of the course's games,
-  or one mistake of a sequence (its road passes another candidate's mistake, or another
-  candidate's road passes it, like the Vienna's 4.Qg4 Qf6 raid). The rest, most of a
-  1.e4 e5 course's 30 to 40, are single slips the course answers itself: a deviation or
-  a sideline that punishes it with the engine's move. The summary line counts both, and
-  how many of the rest the course does not punish yet. Then the trap courses the course
+  or one mistake of a sequence (its road passes another candidate mistake by the same
+  side, or another one's road passes it). `NEW, extends trap course X` is such a
+  sequence whose other mistake is already that trap course's: a line for it, not a new
+  course (the Vienna's 7...Rf8 after viennaqg4's 6...Nf6). The rest, most of a 1.e4 e5
+  course's 30 to 40, are single slips the course answers itself: a deviation or a
+  sideline that punishes it with the engine's move. The summary line counts each kind,
+  and how many own-course ones and single slips the course does not punish yet; only
+  those keep check.py's row on `look`. Then the trap courses the course
   reaches and how deep (the build links those at 5 plies or more). The report is also
   written to `.engine/trapscan/<id>.txt`. It is generate.py's last step, so a job
   restarted for an earlier step never gets there: once the inputs are final, run it on
@@ -136,8 +146,10 @@ and its band does not change past depth 14. A search stopped short is cached und
 own key with the depth it reached, never as a depth-20 answer. generate.py's `--nodes`
 sets the cap for all of them and for `position-evals.py`, so one number holds for every
 engine step; `--nodes 5000000` suits a course full of lopsided raid lines, where 60
-million cost the Vienna 75 s a position. Given `--lock` (generate.py
-passes the box's), `sidelines.py`, `exits.py`, `trap-scan.py` and `position-evals.py` take
+million cost the Vienna 75 s a position. It reaches each step as `SEARCH_NODES`, not as
+an argument, so it is not part of a step's fingerprint and a course generated at 5
+million does not read as stale. Given `--lock` (generate.py passes the box's),
+`sidelines.py`, `exits.py`, `trap-scan.py`, `position-evals.py` and `verify-lines.py` take
 the engine lock only for a search the cache cannot answer, and the first three let go of it
 before any Lichess request and, in the trap scan, every 100 moves.
 
@@ -381,7 +393,8 @@ THREADS=2 flock /home/ec2-user/chess-opening/.worktrees/.heavy.lock nice -n 10 .
 # every LINE spelled in prose, played out: plan cards, theory, notes, whys, game notes.
 # A line that breaks off is a failure; every "wins the queen" / "a pawn up" along a line
 # gets the engine's eval after the claiming move and the engine's reply there, `??` when
-# the eval doubts it. Read each `??` against the reply: "13.Bg5+ wins the queen" that
+# the eval turns it over (a pawn or the exchange below 0, a piece or more under half its
+# worth; a move written with ? or ?? hands the claim to the other side). Read each `??` against the reply: "13.Bg5+ wins the queen" that
 # ignores 13...Kxg5 is the kind it finds. Engine: under the lock.
 .venv/bin/python3 .claude/skills/opening-research/scripts/verify-lines.py ruylopez --threads 2 --lock /home/ec2-user/chess-opening/.worktrees/.heavy.lock
 
@@ -573,7 +586,8 @@ someone reads once.
   name the move without a number.
 - **Severities follow marks.py's bands** on the shipped evals (`bands.py`): `playable`
   under 50cp, `inaccuracy` from 50, `blunder` from 300, the cost from the mover's
-  side. The learner sees the move mark beside the words.
+  side. Stockfish's line under the deviation is coloured by the same bands, so a label
+  that disagrees reads wrong beside it. Within 30cp of an edge is depth noise: leave it.
 - **Theory prose becomes a board.** `engine/lesson.py` (the machine is
   `engine/illustrate.py`) turns move runs in `big_idea`, the plans, `structure`
   and `traps` into tappable chips with a board. A run starts at a numbered move
@@ -604,7 +618,8 @@ a collection, so it can grow variations the way `friedliver.py` has.
 - **A game attribution needs the game.** Name a game only if `fetch-games.py`
   finds it in the stated form; otherwise ship the moves without the name.
 - **Which traps earn a course.** `trap-scan.py`'s `NEW, own course` rows: met in 0.5%+
-  of a course's games, or a sequence of club mistakes on one road. A `NEW` row below
+  of a course's games, or a sequence of one side's club mistakes on one road. `NEW,
+  extends trap course X` is a line to add to that course. A `NEW` row below
   that bar is a single slip: answer it in the course it came from (a deviation with the
   punishment in its `line`, or the generated sideline), not with a new module.
 

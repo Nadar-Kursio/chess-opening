@@ -147,10 +147,11 @@ on the page is measured again at depth 20 in step 5.
    runs as the last step of step 5's job, scoring only the club moves that could clear
    the trap-course bar (met in 0.05%+ of the course's games, or by 300+ club games: 7,029
    moves to score on the Caro-Kann became 2,891). Its report is
-   `.engine/trapscan/<id>.txt`, and a `NEW` candidate is one of two kinds. `NEW, own
-   course` clears the second bar, met in 0.5%+ of the course's games or one mistake of a
-   sequence on one road: that is a trap course to write ([Trap
-   courses](../opening-research/SKILL.md#trap-courses)), or a line in an existing one. A
+   `.engine/trapscan/<id>.txt`, and a `NEW` candidate is one of three kinds. `NEW, own
+   course` clears the second bar, met in 0.5%+ of the course's games or one of a sequence
+   of one side's mistakes on one road: that is a trap course to write ([Trap
+   courses](../opening-research/SKILL.md#trap-courses)), unless the course already punishes
+   it. `NEW, extends trap course X` is a line to add to that trap course. A
    plain `NEW` is a single slip (a 1.e4 e5 course lists 30 to 40): the course answers it
    itself, with a deviation whose `line` punishes it or the generated sideline, and the
    report says whether it already does. A `hanging` one (the punishment takes a piece
@@ -184,7 +185,8 @@ trainer](../opening-research/SKILL.md#writing-for-the-trainer). Done means:
   without a number;
 - deviations at the real decision points, severity from `verify-branches.py` and in
   marks.py's bands (`bands.py`: `playable` under 50cp, `inaccuracy` from 50, `blunder`
-  from 300, the cost from the mover's side), an answer in `line`; every `blunder` with
+  from 300, the cost from the mover's side; within 30cp of an edge is depth noise), an
+  answer in `line`; every `blunder` with
   its refutation in `line`. **Where club players' main
   reply to a deviation is itself a mistake, the `line` follows that reply**, so the
   learner practises the punishment (the club move, not the engine's best);
@@ -221,7 +223,7 @@ spells out (plan cards, `theory`, notes, whys, model-game notes): a line that br
 is a failure (an intended one, about a position the text only describes, goes in
 `prose-allow.json` with the move as `claim`), and every claim to win something along a
 line prints the engine's eval and reply there, `??` where the eval doubts it. Read each
-`??` against the reply. `bands.py` and `shares.py` must print 0. `--counts` puts the board's numbers (and the
+`??` against the reply. `bands.py` must print 0 rows past 30cp (`!!`), and `shares.py` 0. `--counts` puts the board's numbers (and the
 line's record, beside any sentence about games or results) next to the claims `--check`
 cannot settle; read them. Fix the text, then re-run. Generating before the lines settle
 only means generating twice.
@@ -320,12 +322,14 @@ cd /home/ec2-user/chess-opening/.worktrees/<id> && .venv/bin/python3 .claude/ski
 
 prints every gate that needs no engine as one table for the PR, and exits 1 on any
 `FAIL`: the build's warnings for this course, note keys, `verify-prose --check`, the
-spelled lines (`verify-lines.py --cached`: broken lines, claims the engine doubts, claims
-not scored yet), severities off marks.py's bands, unexplained overlaps, coverage (GAPS,
+spelled lines (`verify-lines.py --cached`: a broken line fails; claims the engine doubts
+and claims not scored yet are `look`), severities off marks.py's bands (a `FAIL` past
+30cp, a `look` within), unexplained overlaps, coverage (GAPS,
 replies covered, book end, exits answered), unanswered learner mistakes, club shares
 quoted from under 50 games, stale generated files, the cross-check's confirmed and
-unchecked rows, and the trap scan's `NEW, own course` candidates and the single slips the
-course does not punish yet. It asks Lichess about any position not cached yet, on the
+unchecked rows, and the trap scan's `NEW, own course` candidates and single slips the
+course does not punish yet. A course whose club file predates recorded windows is checked
+against the month its `source` names (`CLUB_MONTHS` overrides it). It asks Lichess about any position not cached yet, on the
 box-wide queue, so it can wait while another course generates; `--offline` never asks and
 says which rows it skipped. A crashed check is a `FAIL`. The `narration` row is always
 `n/a`: recording is off, and it is never a reason to leave a narrated course's text
