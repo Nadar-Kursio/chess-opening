@@ -156,6 +156,27 @@ export function courseMap(op: Opening, club: ClubIndex | null): MapBranch {
   };
 }
 
+/** Where a chapter parts from the rest: the opponent's move it starts from. */
+export interface ChapterStart {
+  label: string;
+  /** The ply index of that move in the chapter. */
+  ply: number;
+  /** Its club share, as on the map. */
+  club: number | null;
+}
+
+/** Each chapter's start (by index into the course's lines): the last move the opponent picks on the way down the map to it. */
+export function chapterStarts(map: MapBranch) {
+  const out = new Map<number, ChapterStart>();
+  const walk = (b: MapBranch, above: ChapterStart | null) => {
+    const here = b.chooser === 'them' && b.moves.length ? { label: b.moves[0].label, ply: b.moves[0].ply, club: b.club } : above;
+    if (here) for (const ch of b.chapters) out.set(ch, here);
+    for (const c of b.branches) walk(c, here);
+  };
+  walk(map, null);
+  return out;
+}
+
 export function mapLines(op: Opening): MapLine[] {
   return op.lines.map((line) => ({
     slug: line.slug,

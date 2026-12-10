@@ -1,4 +1,4 @@
-/* The course page: a band in the course's cover colour (title, progress, the one button and the
+/* The course page: a band in the course's cover colour (title, progress and the
    section tabs), then one section at a time. The map draws the chapters as the tree of moves
    where they part; the chapter panel sits beside it on a wide screen and opens in place on a phone. */
 
@@ -113,6 +113,7 @@
   gap: var(--space-3);
 }
 .course-band__nums b {
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--text-xl);
@@ -141,40 +142,6 @@
   align-items: center;
   gap: var(--space-2);
   font-weight: 700;
-}
-.course-band__go {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--btn-cover-bg);
-  color: var(--cover);
-  box-shadow: 0 var(--press) 0 var(--btn-cover-lip);
-  text-decoration: none;
-  transition: transform var(--fast) var(--ease);
-}
-.course-band .course-band__go {
-  color: var(--cover);
-}
-.course-band__go:hover {
-  transform: translateY(calc(var(--nudge) * -1));
-}
-.course-band__go:active {
-  transform: translateY(var(--nudge));
-  box-shadow: 0 calc(var(--press) - var(--btn-sink)) 0 var(--btn-cover-lip);
-}
-.course-band__go-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: var(--text-xl);
-}
-.course-band__go-sub {
-  font-size: var(--text-sm);
-  font-weight: 600;
 }
 .course-band :focus-visible {
   outline-color: var(--cover-ink);
@@ -910,9 +877,6 @@
   }
   .course-band__side-col {
     gap: var(--space-3);
-  }
-  .course-band__go {
-    padding: var(--space-2) var(--space-4);
   }
   .cmap__list:not(.cmap__list--leaf) {
     --rail: var(--map-rail-sm);
