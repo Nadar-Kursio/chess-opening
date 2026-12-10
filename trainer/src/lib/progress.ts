@@ -4,7 +4,7 @@ import { gradeCards, introduce } from './cards';
 import { getOpening } from './content';
 import { query, queryOne, transaction } from './db';
 import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
-import { lineCards } from './recall';
+import { lineCards, ROUND_SIZE, type RoundSize } from './recall';
 import type { SoundSet } from './sound';
 import type { LessonDays } from './units';
 import type { SPEECH_RATES, Voice } from './speech';
@@ -92,6 +92,8 @@ export interface Settings {
   voice: Voice;
   /** Percent of normal speaking speed. */
   speech_rate: (typeof SPEECH_RATES)[number];
+  /** Recall's daily round; null is everything due. */
+  recall_round: RoundSize;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -101,11 +103,12 @@ const DEFAULT_SETTINGS: Settings = {
   narration: true,
   voice: 'brian',
   speech_rate: 100,
+  recall_round: ROUND_SIZE,
 };
 
 export async function getSettings(userId: string): Promise<Settings> {
   const row = await queryOne<Settings>(
-    `select daily_goal, sound, coordinates, narration, voice, speech_rate
+    `select daily_goal, sound, coordinates, narration, voice, speech_rate, recall_round
        from user_settings where user_id = $1`,
     [userId],
   );
@@ -252,12 +255,12 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
 
 export async function saveSettings(userId: string, s: Settings) {
   await query(
-    `insert into user_settings (user_id, daily_goal, sound, coordinates, narration, voice, speech_rate)
-     values ($1, $2, $3, $4, $5, $6, $7)
+    `insert into user_settings (user_id, daily_goal, sound, coordinates, narration, voice, speech_rate, recall_round)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)
      on conflict (user_id) do update set daily_goal = excluded.daily_goal, sound = excluded.sound,
        coordinates = excluded.coordinates, narration = excluded.narration, voice = excluded.voice,
-       speech_rate = excluded.speech_rate, updated_at = now()`,
-    [userId, s.daily_goal, s.sound, s.coordinates, s.narration, s.voice, s.speech_rate],
+       speech_rate = excluded.speech_rate, recall_round = excluded.recall_round, updated_at = now()`,
+    [userId, s.daily_goal, s.sound, s.coordinates, s.narration, s.voice, s.speech_rate, s.recall_round],
   );
 }
 

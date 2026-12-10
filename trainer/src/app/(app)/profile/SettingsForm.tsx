@@ -6,8 +6,10 @@ import { useAppearance } from '@/components/Appearance';
 import Board from '@/components/Board';
 import { BOARDS, THEMES, type BoardTheme, type Theme } from '@/lib/appearance';
 import { PIECE_SETS, pieceUrl, type PieceSet } from '@/lib/pieces';
+import { ROUND_SIZES, type RoundSize } from '@/lib/recall';
 import { play, SOUND_SET_INFO, SOUND_SETS, type SoundSet } from '@/lib/sound';
 import { SPEECH_RATES, VOICES, brianOnlyNote, type Voice } from '@/lib/speech';
+import { roundChoice } from '@/lib/today';
 import '../../appearance.css';
 
 const GOALS = [
@@ -55,6 +57,7 @@ interface FormSettings {
   narration: boolean;
   voice: Voice;
   speech_rate: (typeof SPEECH_RATES)[number];
+  recall_round: RoundSize;
 }
 
 export default function SettingsForm({
@@ -107,6 +110,26 @@ export default function SettingsForm({
               <span>{g.note}</span>
             </button>
           ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Daily Recall round</legend>
+        <div className="goal-options">
+          {ROUND_SIZES.map((n) => {
+            const choice = roundChoice(n);
+            return (
+              <button
+                key={String(n)}
+                type="button"
+                className={`goal-option${s.recall_round === n ? ' goal-option--on' : ''}`}
+                aria-pressed={s.recall_round === n}
+                onClick={() => save({ ...s, recall_round: n })}
+              >
+                <b>{choice.label}</b>
+                <span>{choice.note}</span>
+              </button>
+            );
+          })}
         </div>
       </fieldset>
       <fieldset>
