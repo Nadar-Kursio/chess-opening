@@ -268,7 +268,7 @@ OPENING = {
         # ── ply 10 · Black's answers to 5.Qb3 ───────────────────────────────────
         "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6 Qb3": [
             {"san": "Qe7", "severity": "blunder", "tier": "Foundation",
-             "why": "Guarding everything with one queen move, and it throws away more than three pawns of what 5...Nd4! wins. Black stays better, about a pawn and a half after 6.Nf3 Nxe4 7.O-O, but the point of this position is that the fork wins material, and a defence that merely survives is the expensive choice.",
+             "why": "Guarding everything with one queen move, and it throws away more than three pawns of what the fork on d4 would have won. A defence that merely survives is the expensive choice here: after 6.Nf3 Nxe4 7.O-O Black is only about a pawn and a half better.",
              "line": "Nf3 Nxe4 O-O"},
             {"san": "d5", "severity": "inaccuracy", "tier": "Structure",
              "why": "The right break a move early: 6.Bb5! pins the c6-knight and White untangles at the cost of a pawn's worth of position instead of a piece. The fork move first; the break keeps.",
@@ -328,7 +328,7 @@ OPENING = {
                 "learn": [
                     "The queen hunt: 5.Qb3 Nd4! and the fork geometry (queen and c2, then the trapped bishop after Bxf7+ Ke7).",
                     "What to do when White retreats correctly: bank the tempo, develop with threats, and play the resulting position like a normal opening you are winning slightly.",
-                    "The ...Nd4 fork square: it wins material against 5.Qb3, and against a White who has developed with Ne2 and Nbc3 it only trades pieces off, as the deep dive shows.",
+                    "The ...Nd4 fork square: against 5.Qb3? it wins material, and against a White who has developed with Ne2 and Nbc3 it only trades pieces off, as the deep dive shows.",
                 ],
                 "drill": "Play the punishment line from Black until 8...Kxf7 is automatic, then set an engine to play 2.Qh5 with random follow-ups and refute whatever comes.",
                 "mistake": "Chasing the queen with weakening pawn moves instead of developing pieces. Every tempo you win must leave a piece better placed, or you are spending the lead, not growing it.",

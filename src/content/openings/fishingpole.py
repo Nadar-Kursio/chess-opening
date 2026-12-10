@@ -17,7 +17,7 @@ OPENING = {
         "black_plans": [
             "Know the price: 4...Ng4 is objectively poor. It is a trap for fast games against players who take everything.",
             "After 5.h3, play 5...h5, the hook, and leave the knight hanging.",
-            "After 6.hxg4 hxg4, the f3-knight is attacked; after 7.Nh2 Qh4 the queen threatens mate with the rook behind her.",
+            "After 6.hxg4 hxg4, the f3-knight is attacked; after 7.Nh2 Qh4 the queen and the rook behind her both aim at h2.",
         ],
         "traps": [
             "The Fishing Pole: 1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Ng4 5.h3 h5 6.hxg4? hxg4 7.Nh2 Qh4 and ...Qxh2 mate is threatened. The cure: 6.c3 or 6.d4.",

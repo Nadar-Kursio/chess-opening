@@ -17,7 +17,7 @@ OPENING = {
         "black_plans": [
             "Play 3...Nd4 only as a trap: against 4.Nxd4 you are simply worse.",
             "After 4.Nxe5, play 4...Qg5!: the queen forks the e5-knight and g2.",
-            "After 5.Nxf7, ignore the fork of queen and rook: 5...Qxg2, 6...Qxe4+ and 7...Nf3 is mate.",
+            "After 5.Nxf7, ignore the fork of queen and rook: 5...Qxg2 and 6...Qxe4+, and if White blocks with 7.Be2?, 7...Nf3 is mate.",
         ],
         "traps": [
             "The smothered mate: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5? Qg5! 5.Nxf7?? Qxg2 6.Rf1 Qxe4+ 7.Be2 Nf3#. The cure: 4.Nxd4!",

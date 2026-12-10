@@ -72,7 +72,7 @@ OPENING = {
                 "tier": "Foundation",
                 "point": "No trap, and a fight for the centre: the e5-pawn and the c6-knight both hit d4, and if it falls the d7-knight can take on c5. The engine still gives White about a pawn (White has the two bishops and Black's king has not castled), and that edge was already there after 5...Bg4.",
                 "next": [
-                    "The engine's continuation is 10.Be3 exd4 11.Bxd4 Nxd4 12.Qxd4 Nxc5: Black wins the c5-pawn, and White gets the open e-file and a lead in development for it.",
+                    "The engine's continuation is 10.Be3 exd4 11.Bxd4 Nxd4 12.Qxd4 Nxc5: Black takes the c5-pawn, and White gets the open e-file and a lead in development for it; the engine still prefers White.",
                     "Castle as soon as you can: the e-file opens the moment the centre pawns come off.",
                     "The rule from this chapter: when a pawn kicks your knight, look at what the opponent's queen can hit on each square before you choose one.",
                 ],

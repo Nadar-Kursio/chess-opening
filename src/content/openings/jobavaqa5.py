@@ -199,7 +199,7 @@ OPENING = {
              "why": "The Jobava course's move and the most common one: the e-pawn guards d4, and b5 can wait. Take on d4 and play ...a6, so no knight ever lands on b5: 4...cxd4 5.exd4 a6.",
              "line": "cxd4 exd4 a6"},
             {"san": "dxc5", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Taking the pawn gives Black the centre with tempo: 4...d4! hits the knight on c3, and after 5.Nb1 e5 Black wins the pawn back with the better game. The engine gives Black more than half a pawn.",
+             "why": "Taking the pawn gives Black the centre with tempo: 4...d4! hits the knight on c3, and after 5.Nb1 e5 Black wins the pawn back with the better game, and the engine prefers Black.",
              "line": "d4 Nb1 e5"},
         ],
         # White's 5th after 4.Nb5? Qa5+: block with a pawn and the knight still falls

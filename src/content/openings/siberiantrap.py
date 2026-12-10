@@ -12,7 +12,7 @@ OPENING = {
         "white_plans": [
             "Develop fast and use the files: Nc3, Nf3, Bc4, O-O, Qe2 and a rook to d1 is the Morra set-up.",
             "When a black queen and knight both aim at h2, count its guards before you touch the knight on g4. With only the f3-knight left, 9.Rd1 comes first, and then h3 is safe.",
-            "If you have already played 9.h3 and 9...Nd4 lands, take the g4-knight and give up the queen: 10.hxg4 Nxe2+ is lost, but 10.Nxd4 and 10.Qd3 are mate.",
+            "If you have already played 9.h3 and 9...Nd4 lands, take the g4-knight and give up the queen: 10.hxg4 Nxe2+ is lost, but 10.Nxd4? and 10.Qd3? are worse: both lose to mate on h2.",
         ],
         "black_plans": [
             "Accept the gambit and develop: ...Nc6, ...e6, ...Qc7 on the b8–h2 diagonal, ...Nf6 and ...Ng4.",
