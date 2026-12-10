@@ -1,12 +1,13 @@
 import { notFound } from 'next/navigation';
-import LineSession, { type Alternative } from '@/components/session/LineSession';
+import LineSession from '@/components/session/LineSession';
 import QuizSession from '@/components/session/QuizSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, alternativesAt, lineBySlug, lineSide, otherChapterMoves, quizFor, sharedStart, sidelineLine, toMove, turnOf, type ChapterMove, type StepKind } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, quizFor, sharedStart, sidelineLine, turnOf, type StepKind } from '@/lib/course';
 import { narrationFor } from '@/lib/narration';
-import { getProgress, getSettings, learnedIn } from '@/lib/progress';
+import { getProgress, getSettings, learnedIn, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { nextAfter, shuffled } from '@/lib/steps';
+import { lineHelp, nextAfter, shuffled } from '@/lib/steps';
+import { checkpointHref, coursePath, unitByKey } from '@/lib/units';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,23 +28,28 @@ export async function generateMetadata({ params }: Params) {
 }
 
 export default async function StepPage({ params, searchParams }: Params) {
-  const [{ id, line: slug, step }, { ply }] = await Promise.all([params, searchParams]);
+  const [{ id, line: slug, step }, { ply, checkpoint }] = await Promise.all([params, searchParams]);
   const found = resolve(id, slug, step);
   if (!found) notFound();
   const user = await requirePageUser(`/openings/${id}/${slug}/${step}`);
   const at = Number(ply);
   const wantsPly = typeof ply === 'string' && Number.isInteger(at) && at > (found.line.start ?? 0) && at < found.line.plies.length - 1;
-  const [settings, progress] = await Promise.all([getSettings(user.id), wantsPly && found.step === 'learn' ? getProgress(user.id, id) : null]);
+  const [settings, progress, days] = await Promise.all([getSettings(user.id), getProgress(user.id, id), learnerDays()]);
   const { op, line } = found;
+  const byLine = progress.get(id) ?? new Map();
   const side = turnOf(lineSide(op, line));
   const title = `${STEP_INFO[found.step].label} · ${line.name}`;
+  const isSideline = !!sidelineLine(op, slug);
+  // A chapter sent back from a checkpoint returns there once its Drill is done.
+  const unit = typeof checkpoint === 'string' && !isSideline ? unitByKey(coursePath(op.progression.stages, chapters(op)), checkpoint) : null;
+  const back = unit ? { href: checkpointHref(id, unit), label: 'Back to the checkpoint' } : null;
   const common = {
     openingId: id,
     title,
     side,
-    closeHref: sidelineLine(op, slug) ? `/openings/${id}#sidelines` : `/openings/${id}`,
+    closeHref: isSideline ? `/openings/${id}#sidelines` : `/openings/${id}`,
     engineView: !!op.engineView,
-    next: nextAfter(op, slug, found.step),
+    next: back && found.step !== 'learn' ? back : nextAfter(op, slug, found.step, byLine, days),
     sound: settings.sound,
     coordinates: settings.coordinates,
   };
@@ -52,22 +58,17 @@ export default async function StepPage({ params, searchParams }: Params) {
     return <QuizSession {...common} mode="quiz" lineSlug={slug} questions={shuffled(quizFor(op, line))} />;
   }
 
-  const alternatives: Record<number, Alternative[]> = {};
-  const repertoire: Record<number, ChapterMove[]> = {};
-  line.plies.forEach((p, i) => {
-    if (toMove(p) !== side) return;
-    const others = otherChapterMoves(op, line, i);
-    if (others.length) repertoire[i] = others;
-    const alts = alternativesAt(op, line, i)
-      .filter((b) => b.plies[0].from && b.plies[0].to)
-      .map((b) => ({ san: b.plies[0].num, from: b.plies[0].from!, to: b.plies[0].to!, sev: b.sev, why: b.why, name: b.name }));
-    if (alts.length) alternatives[i] = alts;
-  });
-
+  const { alternatives, repertoire } = lineHelp(op, line);
   // Learn only in a chapter already learned: finishing Learn puts every move of the chapter into
   // Recall, so an unlearned chapter starts at the top.
-  const startAt = wantsPly && (found.step === 'drill' || (progress && learnedIn(progress)(id, slug))) ? at : null;
+  const startAt = wantsPly && (found.step === 'drill' || learnedIn(progress)(id, slug)) ? at : null;
   const clips = found.step === 'learn' ? narrationFor(id, line, lineSide(op, line), settings.voice) : {};
+  const shared = isSideline ? null : sharedStart(op, line);
+  // A whole Learn hands straight on to the lesson's Drill, on the same page.
+  const drill =
+    found.step === 'learn' && startAt === null
+      ? { title: `${STEP_INFO.drill.label} · ${line.name}`, next: back ?? nextAfter(op, slug, 'drill', byLine, days), shared }
+      : undefined;
   return (
     <LineSession
       {...common}
@@ -76,8 +77,11 @@ export default async function StepPage({ params, searchParams }: Params) {
       alternatives={alternatives}
       repertoire={repertoire}
       startAt={startAt}
-      shared={found.step === 'learn' || sidelineLine(op, slug) ? null : sharedStart(op, line)}
+      shared={found.step === 'learn' ? null : shared}
       narration={Object.keys(clips).length ? { clips, on: settings.narration, rate: settings.speech_rate } : null}
+      drill={drill}
+      chapter={isSideline ? null : op.lines.indexOf(line) + 1}
+      learnt={learnedIn(progress)(id, slug)}
     />
   );
 }

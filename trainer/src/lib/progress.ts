@@ -6,6 +6,7 @@ import { query, queryOne, transaction } from './db';
 import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
 import { lineCards } from './recall';
 import type { SoundSet } from './sound';
+import type { LessonDays } from './units';
 import type { SPEECH_RATES, Voice } from './speech';
 
 export type Mode = StepKind | 'free' | 'review' | 'rush' | 'spar';
@@ -37,6 +38,12 @@ export function dayIn(tz: string, at = new Date()) {
     DAY.set(tz, fmt);
   }
   return fmt.format(at);
+}
+
+/** The learner's calendar for the course path's "best tomorrow". */
+export async function learnerDays(now = new Date()): Promise<LessonDays> {
+  const tz = await learnerTimezone();
+  return { today: dayIn(tz, now), dayOf: (at) => dayIn(tz, new Date(at)) };
 }
 
 function shiftDay(day: string, by: number) {
@@ -209,6 +216,14 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
            last_practiced_at = now()`,
         [userId, r.openingId, r.lineSlug, passed, r.score, isRun ? 1 : 0, isClean ? 1 : 0],
       );
+      // A clean run from memory means the lesson is known: testing out of a checkpoint counts it.
+      if (passed && r.mode === 'recall') {
+        await client.query(
+          `update line_progress set learned_at = coalesce(learned_at, now()), drilled_at = coalesce(drilled_at, now())
+            where user_id = $1 and opening_id = $2 and line_slug = $3`,
+          [userId, r.openingId, r.lineSlug],
+        );
+      }
     }
     for (const p of r.positions) {
       await client.query(
@@ -227,6 +242,9 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
       await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug), at);
     } else {
       await gradeCards(client, userId, r.openingId, r.positions, day, at);
+      if (passed && r.mode === 'recall' && r.lineSlug) {
+        await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug), at);
+      }
     }
   });
   return { passed };
