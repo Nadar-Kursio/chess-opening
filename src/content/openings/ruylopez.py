@@ -503,8 +503,8 @@ OPENING = {
         # ── ply 12 · after 6.Nc3 ────────────────────────────────────────────────
         "e4 e5 Nf3 Nc6 Bb5 d6 d4 exd4 Nxd4 Bd7 Nc3": [
             {"san": "Nf6", "severity": "playable", "tier": "Structure",
-             "why": "Black develops instead of trading. 7.O-O Be7 8.Nxc6 Bxc6 9.Bxc6+ bxc6 10.f4 is the engine's line: Black's c-pawns are doubled and your f- and e-pawns are ready to roll. The masters more often play 8.Bxc6 bxc6 9.Qf3, which leaves the same weak pawns.",
-             "line": "O-O Be7 Nxc6 Bxc6 Bxc6+ bxc6 f4"},
+             "why": "Black develops instead of trading. 7.Bxc6, the engine's move: after 7...bxc6 8.Qf3 Black's c-pawns are doubled and the queen covers e4. The masters more often castle first with 7.O-O, and the same doubled pawns usually follow.",
+             "line": "Bxc6 bxc6 Qf3"},
             {"san": "a6", "severity": "playable", "tier": "Structure",
              "why": "Black asks the bishop to decide. 7.Nxc6 bxc6 8.Ba4 keeps it on the diagonal, and Black's queenside pawns are split on a6, c6 and c7.",
              "line": "Nxc6 bxc6 Ba4"},
@@ -608,7 +608,7 @@ OPENING = {
             {"san": "Bc5", "severity": "playable", "tier": "Plans",
              "name": "Møller Defence",
              "why": "The active bishop, aimed at f2, and a genuinely awkward move to meet. 6.c3 is right and 6.Nxe5?? is not: 6...Nxe5 7.d4 hits both, but 7...b5! 8.Bb3 Bxd4 and Black comes out on top. Take the centre, not the pawn.",
-             "line": "c3 b5 Bb3 d6 d4 Bb6 a4"},
+             "line": "c3 b5 Bb3 d6 d4"},
             {"san": "d6", "severity": "playable", "tier": "Foundation",
              "why": "The deferred Steinitz. Solid and a shade slow: the c8-bishop is behind its pawn again. 6.Re1 and 7.c3 and you have the standard set-up while Black still has a piece to untangle.",
              "line": "Re1 b5 Bb3 Be7 c3 O-O h3"},
