@@ -1,7 +1,7 @@
 'use server';
 
 import { getOpening, hasOpening } from '@/lib/content';
-import { chapters, courseProgress } from '@/lib/course';
+import { courseProgress } from '@/lib/course';
 import { getFun, takeNews } from '@/lib/fun';
 import type { CrownedChapter, Snapshot } from '@/lib/moments';
 import { getProgress, getPulse } from '@/lib/progress';
@@ -25,7 +25,7 @@ export async function momentSnapshot(openingId: string | null): Promise<Snapshot
     streak: pulse.streak,
     crowns: fun.crowns,
     courses: fun.totals.coursesFinished,
-    chapters: id && progress ? courseProgress(chapters(getOpening(id)), progress.get(id) ?? new Map()).chaptersDone : null,
+    chapters: id && progress ? courseProgress(getOpening(id), progress.get(id) ?? new Map()).chaptersDone : null,
   };
 }
 

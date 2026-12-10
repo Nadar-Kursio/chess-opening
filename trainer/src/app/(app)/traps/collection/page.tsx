@@ -5,7 +5,7 @@ import PageHead from '@/components/ui/PageHead';
 import { trapCourses } from '@/lib/catalog';
 import { getOpening } from '@/lib/content';
 import { coverIndex } from '@/lib/cover';
-import { chapters, courseProgress, type LineProgress } from '@/lib/course';
+import { courseProgress, type LineProgress } from '@/lib/course';
 import { syncFun } from '@/lib/fun';
 import { getPlayRecord, trapHome } from '@/lib/playRecord';
 import { getProgress, learnerTimezone } from '@/lib/progress';
@@ -100,7 +100,7 @@ function Slot({
   const sprung = e.events.sprung;
   const got = sprung.length > 0;
   const op = getOpening(e.id);
-  const p = courseProgress(chapters(op), progress ?? new Map());
+  const p = courseProgress(op, progress ?? new Map());
   const home = trapHome(e.id, studied);
   const side = e.setter === 'white' ? 'White' : 'Black';
   const sparred = sprung.filter((x) => x.source === 'spar').length;
