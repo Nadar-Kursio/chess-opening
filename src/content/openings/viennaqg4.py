@@ -4,10 +4,10 @@ OPENING = {
     "eco": "C25",
     "section": "traps",
     "orientation": "white",
-    "tagline": "1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5 4.Qg4 and the pawn on g7 has no defender. Club players try to win something back, and most of the ways they try lose material or get mated.",
+    "tagline": "1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5 4.Qg4 and the pawn on g7 has no defender. Club players hit back, and most of their tries walk into a raid on g7 or a mate on f7.",
     "level": "Beginner → Intermediate",
     "theory": {
-        "big_idea": "After 1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5, Black's bishop has left f8, and with it the only piece that defended g7. 4.Qg4 attacks it at once. Two quiet moves hold, 4...Kf8 and 4...g6, and the engine gives White only a small edge after either. Club players prefer to hit back: 4...Qf6, attacking f2 with queen and bishop, is the most common reply of all. 5.Nd5! attacks the queen and threatens Nxc7+, and after 5...Qxf2+ 6.Kd1 Black has won a pawn with check, but the queen is far from home and g7 is loose again. Every sixth move but one loses material.",
+        "big_idea": "After 1.e4 e5 2.Nc3 Nc6 3.Bc4 Bc5, Black's bishop has left f8, and with it the only piece that defended g7. 4.Qg4 attacks it at once. Two quiet moves hold, 4...Kf8 and 4...g6: the engine gives White under half a pawn after 4...Kf8, and a little more after 4...g6. Club players prefer to hit back: 4...Qf6, attacking f2 with queen and bishop, is the most common reply of all. 5.Nd5! attacks the queen and threatens Nxc7+, and after 5...Qxf2+ 6.Kd1 Black has won a pawn with check, but the queen is far from home and g7 is loose again. Every sixth move but one loses material.",
         "structure": "No structure, only two loose squares. g7 is defended by nothing once the bishop leaves f8, and c7 is defended only by the queen, which has gone to f2. Your knight on d5 hits c7, your queen hits g7, and the rook on h8 behind g7 is the prize.",
         "white_plans": [
             "Against 4...Qf6, 5.Nd5: the queen is attacked and Nxc7+ is threatened.",
@@ -144,7 +144,7 @@ OPENING = {
             "drill": True,
             "plan": {
                 "tier": "Foundation",
-                "point": "Mate. The queen on f7 is guarded by the bishop on c4, and the king on e8 has no square: the queen covers d7, e7 and f8, and d8 holds Black's own queen.",
+                "point": "Mate. The queen on f7 is guarded by the bishop on c4, and the king on e8 has no square: the queen covers e7 and f8, and d7 and d8 hold Black's own pawn and queen.",
                 "next": [
                     "Against 5...Rf8 the rook is safe for now. Develop with d3 and Bg5, and the pin on the knight on f6 adds a second attacker.",
                 ],
@@ -213,13 +213,13 @@ OPENING = {
         },
         "notes": {
             20: "The queen runs from the knight to h4.",
-            21: "Offer the trade. A piece up, the ending wins itself. The plan card says what comes next.",
+            21: "Offer the trade. A piece up, you want the queens off: Black's queen near your king is all the play Black has left. The plan card says what comes next.",
         },
     },
     "branches": {
         "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4": [
-            {"san": "g6", "severity": "playable", "tier": "Foundation",
-             "why": "The other safe move, three club players in ten. The pawn blocks the queen. 5.Qf3 hits f7 instead, and after 5...Nf6 6.Nge2 White keeps a small edge, with weak dark squares around Black's king.",
+            {"san": "g6", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The other move that holds, three club players in ten, though the eval bar gives White a little more than after 4...Kf8. The pawn blocks the queen and leaves dark squares around Black's king. 5.Qf3 hits f7 instead, and after 5...Nf6 6.Nge2 White keeps the edge.",
              "line": "Qf3 Nf6 Nge2"},
         ],
         "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1": [
@@ -229,10 +229,27 @@ OPENING = {
             {"san": "Bb6", "severity": "blunder", "tier": "Foundation",
              "why": "One club player in eight covers c7 with the bishop and leaves g7. 7.Qxg7 and the rook on h8 is next.",
              "line": "Qxg7"},
+            {"san": "g6", "severity": "blunder", "tier": "Foundation",
+             "why": "One club player in eight saves g7 with the pawn, and it does nothing for the queen or c7. 7.Nh3 hits the queen on f2, and after 7...Qd4 8.d3 Be7 9.Qf3 your pieces close in, with Nxc7+ to come: the engine has White four and a half pawns better.",
+             "line": "Nh3 Qd4 d3 Be7 Qf3"},
+            {"san": "Na5", "severity": "blunder", "tier": "Foundation",
+             "why": "The knight hits your bishop and leaves g7 alone. 7.Nh3 drives the queen off f2 first, and after 7...d6 8.Qxg7 the rook on h8 is attacked.",
+             "line": "Nh3 d6 Qxg7"},
+            {"san": "Bd6", "severity": "blunder", "tier": "Foundation",
+             "why": "The bishop guards c7 and leaves g7. 7.Nh3 hits the queen, and after 7...Nh6 8.Qxg7 Rg8 9.Qxg8+ Nxg8 10.Nxf2 both queens are off and you have won the rook.",
+             "line": "Nh3 Nh6 Qxg7 Rg8 Qxg8+ Nxg8 Nxf2"},
+            {"san": "Nge7", "severity": "blunder", "tier": "Foundation",
+             "why": "Black develops and covers nothing that matters. 7.Nh3 hits the queen, and after 7...Qd4 8.Qxg7 the rook on h8 is attacked. Not 7...Qf6?, which walks into 8.Nxf6+.",
+             "line": "Nh3 Qd4 Qxg7"},
+        ],
+        "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5": [
+            {"san": "Bxf2+", "severity": "blunder", "tier": "Foundation",
+             "why": "One club player in twenty checks with the bishop instead of the queen. 6.Kf1, and the queen on f6 is still attacked by the knight. After 6...Qh4 7.Qxh4 Bxh4 8.Nxc7+ Kd8 9.Nxa8 you take the rook in the corner.",
+             "line": "Kf1 Qh4 Qxh4 Bxh4 Nxc7+ Kd8 Nxa8"},
         ],
         "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 Nf6 Qxg7": [
-            {"san": "Nxd5", "severity": "blunder", "tier": "Foundation",
-             "why": "Four club players in ten take your knight first. 8.exd5 and the knight on c6 is attacked by the pawn while the rook on h8 is attacked by the queen; Black cannot save both.",
+            {"san": "Nxd5", "severity": "playable", "tier": "Foundation",
+             "why": "Four club players in ten take your knight first. Black is already lost after 7.Qxg7, and this changes little: 8.exd5 and the knight on c6 is attacked by the pawn while the rook on h8 is attacked by the queen; Black cannot save both.",
              "line": "exd5 Rf8 dxc6"},
         ],
         "e4 e5 Nc3 Nc6 Bc4 Bc5 Qg4 Qf6 Nd5 Qxf2+ Kd1 d6": [

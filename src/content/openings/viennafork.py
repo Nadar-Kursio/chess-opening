@@ -4,14 +4,14 @@ OPENING = {
     "eco": "C25",
     "section": "traps",
     "orientation": "white",
-    "tagline": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Nc6 4.Nxe5! and d2–d4 forks bishop and knight. Black gets the piece back by giving up the centre, and most club players go wrong a move later.",
+    "tagline": "1.e4 e5 2.Nc3 Bc5 3.Nf3 Nc6 4.Nxe5! and d2–d4 forks bishop and knight. Black gets the piece back, and half of club players do it the wrong way: 5...Bxd4 already costs a pawn.",
     "level": "Beginner → Intermediate",
     "theory": {
-        "big_idea": "After 1.e4 e5 2.Nc3 Bc5 3.Nf3 Nc6 the pawn on e5 is defended only by the knight. 4.Nxe5! gives a knight for a pawn for one move: after 4...Nxe5 5.d4 the pawn attacks the bishop on c5 and the knight on e5 together, and Black wins the piece back only by giving you the centre. Black's best is 5...Bd6 6.dxe5 Bxe5, with material level and the e-pawn and the freer game yours. Half of club players take on d4 with the bishop instead. Material is still level after 6.Qxd4, but the queen in the middle of the board hits the knight on e5 and the pawn on g7, and four club players in ten then lose material with 6...Nc6? or 6...Qf6?.",
+        "big_idea": "After 1.e4 e5 2.Nc3 Bc5 3.Nf3 Nc6 the pawn on e5 is defended only by the knight. 4.Nxe5! gives a knight for a pawn for one move: after 4...Nxe5 5.d4 the pawn attacks the bishop on c5 and the knight on e5 together, and Black wins the piece back only by giving you the centre. Black's best is 5...Bd6 6.dxe5 Bxe5, with material level and the e-pawn and the freer game yours. Half of club players take on d4 with the bishop instead, and that is the real mistake. Material is level after 6.Qxd4, but the queen in the middle of the board hits the knight on e5 and the pawn on g7 at once, and the engine has White two pawns better. Four club players in ten then lose material on the spot with 6...Nc6? or 6...Qf6?.",
         "structure": "The trick works because the knight on c6 is Black's only defender of e5, and d2–d4 hits c5 and e5 at the same time. Afterwards White has the e4-pawn against no Black centre pawn, the open d-file for the queen, and a king that castles long behind it.",
         "white_plans": [
             "4.Nxe5 against 3...Nc6, and 5.d4 after 4...Nxe5.",
-            "After 5...Bxd4 6.Qxd4: if Black leaves g7, take it; if Black's queen comes to f6, Nb5 hits c7.",
+            "After 5...Bxd4 6.Qxd4 you are already two pawns better by the engine's count: if Black leaves g7, take it; if Black's queen comes to f6, Nb5 hits c7.",
             "After 4...Bxf2+ 5.Kxf2 Nxe5 6.d4, the knight is chased again. Against 6...Qh4+, 7.g3 hits the queen.",
             "After 5...Bd6 6.dxe5 Bxe5: Bd3, castle, and f2–f4 to drive the bishop off e5.",
         ],
@@ -21,6 +21,7 @@ OPENING = {
             "After 5...Bxd4 6.Qxd4, play 6...d6 at once: the knight on e5 needs a pawn behind it, and g7 is safe once the queen has to watch e5.",
         ],
         "traps": [
+            "The first mistake: 5...Bxd4? 6.Qxd4. Material is level, but the queen hits e5 and g7 at once, and the engine has White two pawns better.",
             "The rook on h8: 5...Bxd4 6.Qxd4 Nc6? 7.Qxg7, and nine club players in ten then trade queens with 7...Qf6, leaving a pawn and a long-term edge behind.",
             "The knight on b5: 5...Bxd4 6.Qxd4 Qf6? 7.Nb5, and c7 falls with check or the king walks.",
             "The check that backfires: 4...Bxf2+ 5.Kxf2 Nxe5 6.d4 Qh4+? 7.g3, and the queen and the knight on e5 are both attacked.",
@@ -53,7 +54,7 @@ OPENING = {
                 7: "Take the pawn. The knight is only lent: d2–d4 gets it back.",
                 8: "Six club players in ten take the knight.",
                 9: "The fork. The pawn hits the bishop on c5 and the knight on e5.",
-                10: "Half of club players take on d4. Material stays level, and your queen recaptures in the centre.",
+                10: "Half of club players take on d4. Material is level, but it is already a mistake: the engine has White two pawns better, because your queen hits e5 and g7 at once.",
                 11: "Take. The queen hits the knight on e5 and the pawn on g7.",
                 12: "A quarter of club players move the knight to c6 to hit your queen. It leaves g7.",
                 13: "Take the pawn. The rook on h8 is attacked.",
@@ -88,8 +89,8 @@ OPENING = {
                 7: "Take the pawn.",
                 8: "Black takes the knight.",
                 9: "The fork.",
-                10: "The bishop takes on d4.",
-                11: "Recapture with the queen.",
+                10: "The bishop takes on d4, the mistake half of club players make.",
+                11: "Recapture with the queen, which hits e5 and g7 at once.",
                 12: "One club player in six guards the knight and g7 with the queen. It leaves c7 to the queen alone, and the queen has just left.",
                 13: "The knight hits c7, with a fork of king and rook.",
                 14: "Half of club players step the king to d8 to guard c7.",
@@ -99,7 +100,7 @@ OPENING = {
         {
             "name": "4...Bxf2+: the check, and the queen check after it",
             "slug": "bxf2",
-            "note": "A third of club players check on f2 before taking the knight. Material comes out level, but your king walks to g1 safely and d2–d4 chases the knight. Then 6...Qh4+? is the mistake: 7.g3 hits the queen, and the knight on e5 is still attacked.",
+            "note": "A third of club players check on f2 before taking the knight. Material comes out level, your king is safe once g3 and Kg2 follow, and d2–d4 chases the knight. Then 6...Qh4+? is the mistake: 7.g3 hits the queen, and the knight on e5 is still attacked.",
             "moves": "e4 e5 Nc3 Bc5 Nf3 Nc6 Nxe5 Bxf2+ Kxf2 Nxe5 d4 Qh4+ g3 Qf6+ Bf4",
             "tier": "Foundation",
             "drill": True,
@@ -218,12 +219,12 @@ OPENING = {
         ],
         "e4 e5 Nc3 Bc5 Nf3 Nc6 Nxe5 Nxe5 d4 Bxd4 Qxd4": [
             {"san": "d6", "severity": "playable", "tier": "Foundation",
-             "why": "The best move, and nearly half of club players find it. The pawn guards the knight and opens the bishop. 7.Be3 and castle long, and your queen still owns the centre.",
+             "why": "The best move here, and nearly half of club players find it. It limits the damage of 5...Bxd4, though the engine still has White two pawns better. The pawn guards the knight and opens the bishop. 7.Be3 and castle long, and your queen still owns the centre.",
              "line": "Be3 Nf6 O-O-O"},
         ],
     },
     "progression": {
-        "arc": "One sacrifice that is not a sacrifice, and three ways for Black to go wrong after it.",
+        "arc": "One sacrifice that is not a sacrifice, and the club's favourite answer to it is already a mistake.",
         "stages": [
             {
                 "tier": "Foundation",
@@ -231,7 +232,7 @@ OPENING = {
                 "goal": "Spring the fork trick and know Black's best answer.",
                 "learn": [
                     "The pattern: a bishop on c5, a knight on c6 as e5's only defender, and d2–d4 waiting.",
-                    "Black's mistakes after the fork: 6...Nc6 and 6...Qf6 after 5...Bxd4, and 6...Qh4+ after 4...Bxf2+.",
+                    "Black's mistakes after the fork: 5...Bxd4 itself, then 6...Nc6 and 6...Qf6, and 6...Qh4+ after 4...Bxf2+.",
                     "Black's best: 5...Bd6, and from Black's chair, 3...d6 to avoid it all.",
                 ],
                 "drill": "Drill each line from White's chair, then the safe line from Black's.",
