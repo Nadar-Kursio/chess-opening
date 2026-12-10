@@ -256,7 +256,7 @@ function Today({
           </Link>
           <figcaption>
             <span>
-              {resume.summary.name}, chapter {next.chapter + 1}
+              {resume.summary.name}, {next.kind === 'checkpoint' ? next.chapterName : `chapter ${next.chapter + 1}`}
             </span>
             <span>
               After {ply.num}. {colourName(toMove(ply))} to play

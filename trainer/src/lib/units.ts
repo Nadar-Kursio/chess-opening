@@ -48,6 +48,9 @@ export const checkpointHref = (courseId: string, unit: Pick<Unit, 'key'>) => `/o
 
 export const unitName = (unit: Unit) => unit.stage.tier;
 
+/** Quiz positions a checkpoint asks of each chapter: five keeps the quiz's 80% pass mark at one slip. */
+export const CHECKPOINT_QUIZ = 5;
+
 /* ---------- where the learner is on it ---------- */
 
 /** The learner's calendar, for "best tomorrow": a checkpoint waits a night after the unit's last lesson. */

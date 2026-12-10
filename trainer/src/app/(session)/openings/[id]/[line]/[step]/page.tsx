@@ -6,6 +6,7 @@ import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, quizFor, sharedS
 import { narrationFor } from '@/lib/narration';
 import { getProgress, getSettings, learnedIn, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
+import { wayOn } from '@/lib/daily';
 import { lineHelp, nextAfter, shuffled } from '@/lib/steps';
 import { checkpointHref, coursePath, unitByKey } from '@/lib/units';
 
@@ -49,7 +50,7 @@ export default async function StepPage({ params, searchParams }: Params) {
     side,
     closeHref: isSideline ? `/openings/${id}#sidelines` : `/openings/${id}`,
     engineView: !!op.engineView,
-    next: back && found.step !== 'learn' ? back : nextAfter(op, slug, found.step, byLine, days),
+    next: back && found.step !== 'learn' ? back : await wayOn(user.id, nextAfter(op, slug, found.step, byLine, days)),
     sound: settings.sound,
     coordinates: settings.coordinates,
   };
@@ -67,7 +68,7 @@ export default async function StepPage({ params, searchParams }: Params) {
   // A whole Learn hands straight on to the lesson's Drill, on the same page.
   const drill =
     found.step === 'learn' && startAt === null
-      ? { title: `${STEP_INFO.drill.label} · ${line.name}`, next: back ?? nextAfter(op, slug, 'drill', byLine, days), shared }
+      ? { title: `${STEP_INFO.drill.label} · ${line.name}`, next: back ?? (await wayOn(user.id, nextAfter(op, slug, 'drill', byLine, days))), shared }
       : undefined;
   return (
     <LineSession

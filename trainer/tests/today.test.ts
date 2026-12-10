@@ -7,8 +7,8 @@ import {
   clubShare,
   countWord,
   headline,
+  checkpointMinutes,
   movedPiece,
-  nextHref,
   recallMinutes,
   shortName,
   stepMinutes,
@@ -21,13 +21,24 @@ import {
 const drill = {
   courseId: 'london',
   courseName: 'London System',
+  kind: 'lesson' as const,
   chapter: 0,
   chapterName: 'Main Line vs ...e6: The Ne5 Attack',
   step: 'drill' as const,
-  href: nextHref('london', { slug: 'ne5-attack', step: 'drill' }),
+  href: '/openings/london/ne5-attack/drill',
+  label: 'Continue the lesson',
   minutes: 2,
 };
-const lesson = { ...drill, chapter: 2, chapterName: 'The Jobava', step: 'learn' as const, href: '/openings/london/jobava/learn', minutes: 3 };
+const lesson = { ...drill, chapter: 2, chapterName: 'The Jobava', step: 'learn' as const, href: '/openings/london/jobava/learn', label: 'Start the lesson', minutes: 3 };
+const checkpoint = {
+  ...drill,
+  kind: 'checkpoint' as const,
+  chapterName: 'Foundation checkpoint',
+  step: 'recall' as const,
+  href: '/openings/london/checkpoint/foundation',
+  label: 'Take the checkpoint',
+  minutes: 4,
+};
 const day = (due: number, answered = 0, size: number | null = 20): RecallDay => ({ due, answered, size });
 const input = (d: RecallDay, next: TodayInput['next'] = lesson): TodayInput => ({
   round: todayRound(d),
@@ -107,6 +118,21 @@ test('a Recall round’s end screen hands on to the plan’s next item', () => {
   assert.equal(test.where, 'London System, chapter 1 · Test');
 });
 
+test('a checkpoint is planned and named as one, and a backlog never holds it back', () => {
+  const [, item] = todayPlan(input(day(25), checkpoint));
+  assert.equal(item.kind, 'checkpoint');
+  assert.equal(item.title, 'Foundation checkpoint');
+  assert.equal(item.href, '/openings/london/checkpoint/foundation');
+  assert.equal(item.where, 'London System, Foundation checkpoint');
+  assert.equal(item.sub, 'Lines from memory and quiz positions · London System');
+  assert.equal(headline(input(day(3), checkpoint)), 'Three moves to recall, then the Foundation checkpoint in London System.');
+  assert.deepEqual(
+    todayPlan(input(day(97), checkpoint)).map((p) => p.kind),
+    ['round', 'round', 'checkpoint'],
+  );
+  assert.equal(backlogNote(input(day(97), checkpoint)), '97 moves are due. New chapters add more, so Recall comes first today.', 'the second round still says why');
+});
+
 test('the headline says what today is', () => {
   assert.equal(headline(input(day(12), drill)), 'Twelve moves to recall, then your London System drill.');
   assert.equal(headline(input(day(1))), 'One move to recall, then your next London System chapter.');
@@ -123,6 +149,8 @@ test('time estimates: twelve seconds a Recall move, a lesson walks the line then
   assert.equal(recallMinutes(1), 1);
   assert.equal(stepMinutes('learn', { plies: 20, yourMoves: 10 }), 3);
   assert.equal(stepMinutes('drill', { plies: 20, yourMoves: 10 }), 1);
+  // Two lines of ten moves and two quizzes of five positions: 120 + 120 seconds.
+  assert.equal(checkpointMinutes([10, 10], 2), 4);
 });
 
 test('a course name reads inside a sentence', () => {
