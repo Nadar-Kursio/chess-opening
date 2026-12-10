@@ -616,13 +616,6 @@ OPENING = {
              "line": "Nxg4 Bd2 Nc6 Qe2 Be7"},
         ],
 
-        # ── ply 19 · White's tenth, with both sides fully developed ─────────────
-        "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Be7 Qd2 O-O": [
-            {"san": "g4", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Storming with the king still on e1, which is the one thing that makes the central break work: 10...d5! 11.exd5 Nxd5 12.Nxd5 Bh4+ and the check lands on the diagonal that f2–f3 opened. White has to block on f2 and the attack is over before it started.",
-             "line": "d5 exd5 Nxd5 Nxd5 Bh4+"},
-        ],
-
         # ══ THE ...Nc6 SICILIANS ════════════════════════════════════════════════
 
         # ── ply 7 · your own fourth move after 3...cxd4 4.Nxd4 ──────────────────
@@ -689,6 +682,14 @@ OPENING = {
              "name": "7.Nd5: the modern main line",
              "why": "The modern main line. Instead of pinning first, White puts the knight on the hole immediately. 7...Nxd5 8.exd5 Nb8! (the knight goes home to come back to d7) 9.a4 Be7 and the position is a long, quiet fight about whether that pawn on d5 is a spearhead or a target.",
              "line": "Nxd5 exd5 Nb8 a4 Be7"},
+        ],
+
+        # ── ply 17 · White's ninth in the Sveshnikov ────────────────────────────
+        "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5": [
+            {"san": "Nd5", "severity": "playable", "tier": "Structure",
+             "name": "9.Nd5: the other main line",
+             "why": "Club players choose it far more often than 9.Bxf6, and so do the masters. 9...Be7 develops and gets ready to take back on f6 with the bishop: 10.Bxf6 Bxf6 11.c3 Rb8, and you have the chapter's plans with your f-pawns undoubled.",
+             "line": "Be7 Bxf6 Bxf6 c3 Rb8"},
         ],
 
         # ══ ALAPIN ══════════════════════════════════════════════════════════════
