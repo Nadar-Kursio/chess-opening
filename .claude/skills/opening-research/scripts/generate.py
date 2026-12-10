@@ -68,8 +68,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _engine import ROOT                                # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOCK = os.path.join(os.path.dirname(ROOT) if os.path.basename(os.path.dirname(ROOT)) == ".worktrees"
-                    else os.path.join(ROOT, ".worktrees"), ".heavy.lock")
+SHARED_LOCK = os.path.join(os.path.dirname(ROOT) if os.path.basename(os.path.dirname(ROOT)) == ".worktrees"
+                           else os.path.join(ROOT, ".worktrees"), ".heavy.lock")
+# HEAVY_LOCK picks the engine slot, for a course given its own while the shared one is crowded.
+LOCK = os.environ.get("HEAVY_LOCK") or SHARED_LOCK
 STATE = os.path.join(ROOT, ".engine", "generate")
 INCOMPLETE = 3      # crosscheck.py's "report written, some positions unchecked"
 EXPECTED = {"dossier": 30, "sidelines": 60, "club": 20, "evals": 60, "book": 10, "verdicts": 60, "exits": 150,
@@ -148,7 +150,9 @@ def fingerprint(content, step):
     _, argv, _, reads, script, _ = step
     with open(script, "rb") as f:
         code = f.read()
-    return digest(content, " ".join(argv[2:]), digest(code), *[file_digest(r) for r in reads])
+    # The slot a step ran in does not change what it writes, so fingerprints name the shared one.
+    args = [SHARED_LOCK if a == LOCK else a for a in argv[2:]]
+    return digest(content, " ".join(args), digest(code), *[file_digest(r) for r in reads])
 
 
 def load_state(op_id):
