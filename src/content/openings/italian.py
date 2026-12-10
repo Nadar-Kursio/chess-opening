@@ -597,8 +597,8 @@ OPENING = {
              "why": "Declining costs the queen: 7.Nxd8 Kxd8 and White has a queen for a knight. When a knight lands on f7 and hits d8 and h8 at once, the only question left is which one you can afford to lose.",
              "line": "Nxd8 Kxd8"},
             {"san": "Qe7", "severity": "blunder", "tier": "Foundation",
-             "why": "Saving the queen loses the rook: 7.Nxh8. Do not go looking for a way out for the knight — from h8 it has exactly two squares, f7 and g6, and Black's king, queen and h-pawn cover both. It is worth a rook and a pawn for a knight sitting in the corner, and that is the whole point.",
-             "line": "Nxh8"},
+             "why": "Saving the queen loses more than the rook. Take in the right order: 7.Bxd5! wins the undefended knight first, and the h8-rook is still there afterwards. Grabbing the rook at once lets Black's pieces out.",
+             "line": "Bxd5"},
         ],
 
         # ── ply 16 · after 8.Nc3 — how Black is actually supposed to defend ──────

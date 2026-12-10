@@ -72,7 +72,7 @@ OPENING = {
                 "tier": "Foundation",
                 "point": "No trap, and a fight for the centre: the e5-pawn and the c6-knight both hit d4, and if it falls the d7-knight can take on c5. The engine still gives White about a pawn (White has the two bishops and Black's king has not castled), and that edge was already there after 5...Bg4.",
                 "next": [
-                    "The engine's continuation is 10.Be3 exd4 11.Bxd4 Nxd4 12.Qxd4 Nxc5: Black wins the c5-pawn, and White gets the open e-file and a lead in development for it.",
+                    "The engine's continuation is 10.Be3 exd4 11.Bxd4 Nxd4 12.Qxd4 Nxc5: Black takes the c5-pawn, and White gets the open e-file and a lead in development for it; the engine still prefers White.",
                     "Castle as soon as you can: the e-file opens the moment the centre pawns come off.",
                     "The rule from this chapter: when a pawn kicks your knight, look at what the opponent's queen can hit on each square before you choose one.",
                 ],
@@ -154,7 +154,7 @@ OPENING = {
                     "From Black's chair: 6...N6d7, and 7...Bc8 if the knight is already on d5.",
                 ],
                 "drill": "Drill the trap as White, then the sidestep as Black. Then set up the position after 7.Qb3 and list what each of Black's pawn moves uncovers.",
-                "mistake": "Playing 8.Ne5 when Black can still block a check with ...c6. The knight move wins a piece only after ...b6.",
+                "mistake": "Playing 8.Ne5 when Black can still block a check with ...c6. The knight move only works after ...b6.",
                 "ready": "You can explain, without a board, why the g4-bishop has no safe square after 8.Ne5.",
             },
             {

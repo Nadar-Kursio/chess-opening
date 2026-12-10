@@ -159,6 +159,11 @@ OPENING = {
         },
     },
     "branches": {
+        # White's 4th: the Italian's main move, and why this course plays Nc3
+        "e4 e5 Nf3 Nc6 Bc4 d6": [
+            {"san": "d4", "severity": "playable", "tier": "Foundation",
+             "why": "The Italian's main answer to the Semi-Italian: take the centre at once. It is as good as 4.Nc3 or better. This course plays 4.Nc3 because the trap needs that knight: it is the piece that mates from d5."},
+        ],
         # Black's 5th
         "e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3": [
             {"san": "Bxf3", "severity": "playable", "tier": "Foundation",
@@ -196,7 +201,7 @@ OPENING = {
                 ],
                 "drill": "Drill all three chapters, then set up the position after 5...Bh5 and say, before moving, what each of Black's replies to 6.Nxe5 leads to.",
                 "mistake": "Walking the knight out of the pin before Nc3 is in. The mate needs the knight on c3 to reach d5.",
-                "ready": "You can play the mate from memory, and as Black you play 5...Bxf3 without thinking.",
+                "ready": "You can play the trap from memory, and as Black you play 5...Bxf3 without thinking.",
             },
         ],
         "study": "Wikipedia's Légal Trap article gives the history: Légal de Kermur, eighteenth-century Paris. Every evaluation here comes from Stockfish at depth twenty.",

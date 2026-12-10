@@ -171,7 +171,7 @@ OPENING = {
                 "when": "After the Ruy Lopez chapter",
                 "goal": "Play a piece for two pawns the way Capablanca did.",
                 "learn": [
-                    "The deep dive: 12.Bxc4 bxc4 13.Qxc4, and quiet development a piece up.",
+                    "The deep dive: 12.Bxc4 bxc4 13.Qxc4, and Black develops quietly with a bishop for two pawns.",
                 ],
                 "drill": "Play the position after 15...O-O against an engine as Black.",
                 "mistake": "Grabbing more pawns before the pieces are out. White's two extra pawns only matter if Black's pieces are passive.",

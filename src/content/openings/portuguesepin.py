@@ -7,7 +7,7 @@ OPENING = {
     "tagline": "Give back the pawn and two more to open the e-file, and the natural Be3 walks into a pin it cannot survive.",
     "level": "Intermediate",
     "theory": {
-        "big_idea": "In the Portuguese Variation, 1.e4 d5 2.exd5 Nf6 3.d4 Bg4, Black lets White keep the d5-pawn and offers more, to open lines while White's kingside pieces are still at home. After 4.f3 Bf5 5.c4 e6 6.dxe6 Nc6 7.exf7+ Kxf7 White is two pawns up, and the natural 8.Be3 puts an undefended bishop on the e-file in front of its own king: ...Bb4+, ...Re8 and ...Qxd4 collect it. White's way out is 8.Ne2, which keeps a game, or better 5.g4!, which chases the bishop before Black can open anything.",
+        "big_idea": "In the Portuguese Variation, 1.e4 d5 2.exd5 Nf6 3.d4 Bg4, Black lets White keep the d5-pawn and offers more, to open lines while White's kingside pieces are still at home. After 4.f3 Bf5 5.c4 e6 6.dxe6 Nc6 7.exf7+ Kxf7 White has two extra pawns, and the natural 8.Be3 puts an undefended bishop on the e-file in front of its own king: ...Bb4+, ...Re8 and ...Qxd4 collect it. White's way out is 8.Ne2, which keeps a game, or better 5.g4!, which chases the bishop before Black can open anything.",
         "structure": "No structure to speak of: by move eight the e- and f-files are open and White's king is still on e1. The whole trap is one file: the e-file, with an e8-rook at one end, the white king at the other, and whatever White puts between them.",
         "white_plans": [
             "Chase the bishop before Black opens lines: 5.g4! Bg6 6.c4, and hold d5 with the c3-knight rather than taking on e6.",
@@ -138,7 +138,10 @@ OPENING = {
         "e4 d5 exd5 Nf6 d4 Bg4 f3 Bf5 c4 e6 dxe6 Nc6 exf7+ Kxf7": [
             {"san": "Ne2", "severity": "playable", "tier": "Foundation",
              "why": "The antidote: develop the knight first, covering d4 a second time and leaving nothing on the e-file. White keeps the two extra pawns, and the engine still slightly prefers Black (about half a pawn), but that is a game, instead of the three-pawn deficit 8.Be3 leads to.",
-             "line": "Nb4 Ng3"},
+             "line": "Nb4"},
+            {"san": "d5", "severity": "blunder", "tier": "Foundation",
+             "why": "The club's favourite here, two White players in three, and it is even worse than 8.Be3. 8.d5 hits the knight, and it jumps to b4 with ...Nc2+ threatened, the f5-bishop helping. 9.Na3 stops the fork, and 9...Bc5 aims at g1 with White's king still in the centre: the engine gives Black more than three and a half pawns. Ignore the threat with 9.Be2? and the knight checks on c2 and takes the a1-rook.",
+             "line": "Nb4 Na3 Bc5"},
         ],
     },
     "progression": {

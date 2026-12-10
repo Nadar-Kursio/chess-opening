@@ -1,7 +1,7 @@
 {
   "engine": "Stockfish dev-20260726-23cf5d82",
   "depth": 20,
-  "generated": "2026-08-05",
+  "generated": "2026-12-10",
   "skipped": [],
   "scores": {
     "r1b1kb1r/ppp2p1p/2n3p1/3Qp1q1/4P3/8/PPPP1PPP/RNB1K1NR w KQkq -": {"v":-199},
@@ -40,7 +40,6 @@
     "r1bq1rk1/ppp2pbp/3p2p1/3n4/2BpP3/3P1Q2/PPP2PPP/R1B2RK1 w - -": {"v":13},
     "r1bq1rk1/pppp1pbp/2n2np1/4p3/2B1P3/2N2Q2/PPPPNPPP/R1B1K2R w KQ -": {"v":-59},
     "r1bq1rk1/pppp1pbp/2n2np1/4p3/2B1P3/2NP1Q2/PPP1NPPP/R1B1K2R b KQ -": {"v":-58},
-    "r1bqk1nr/pppp1pbp/2n3p1/4p3/2B1P3/3P4/PPP2PPP/RNBQK1NR b KQkq -": {"v":-27},
     "r1bqk1nr/pppp1pbp/2n3p1/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq -": {"v":-29},
     "r1bqk1nr/pppp2bp/2n2pp1/4p3/2B1P3/2N2Q2/PPPPNPPP/R1B1K2R b KQkq -": {"v":63},
     "r1bqk1nr/pppp2bp/2n2pp1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R w KQkq -": {"v":62},
@@ -48,7 +47,10 @@
     "r1bqk2r/ppp2pbp/2np1np1/4p3/2B1P3/2NP1Q2/PPP1NPPP/R1B1K2R b KQkq -": {"v":-32},
     "r1bqk2r/pppp1pbp/2n2np1/4p3/2B1P3/2N2Q2/PPPPNPPP/R1B1K2R b KQkq -": {"v":-33},
     "r1bqk2r/pppp1pbp/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R w KQkq -": {"v":-30},
+    "r1bqk2r/pppp1pbp/5np1/3N4/2BpP3/5Q2/PPPP1PPP/R1B1K2R b KQkq -": {"v":1},
+    "r1bqk2r/pppp1pbp/5np1/4p3/2BNP3/2N2Q2/PPPP1PPP/R1B1K2R b KQkq -": {"v":8},
     "r1bqk2r/pppp1pbp/5np1/4p3/2BnP3/2N2Q2/PPPPNPPP/R1B1K2R w KQkq -": {"v":35},
+    "r1bqk2r/pppp1pbp/5np1/8/2BpP3/2N2Q2/PPPP1PPP/R1B1K2R w KQkq -": {"v":9},
     "r1bqkb1r/p1pp1p1p/6p1/Qp2p3/2Bnn3/8/PPPP1PPP/RNB1K1NR w KQkq -": {"v":-663},
     "r1bqkb1r/ppp2p1p/2n2np1/1B1pp3/4P3/1Q6/PPPP1PPP/RNB1K1NR b KQkq -": {"v":-252},
     "r1bqkb1r/ppp2p1p/2n2np1/3Bp3/4P3/3Q4/PPPP1PPP/RNB1K1NR b KQkq -": {"v":-204},

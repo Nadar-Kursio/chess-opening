@@ -14,21 +14,21 @@ OPENING = {
             "After 6...Kxf7 the follow-up is 7.Qf3+ and nothing else. The queen checks the king and hits the pinned knight on d5 in the same move; 7.Bxd5+ and 7.Qh5+ both let Black keep the piece.",
             "With the king on e6, pile everything onto the pinned knight: Nc3, d4, O-O, as in 7.Qf3+ Ke6 8.Nc3 Ne7 9.d4. Count the defenders of d5 every single move. Against 8...Nb4 castle at once with 9.O-O; the tempting 9.a3 and 9.Qe4 are what the engine likes least.",
             "Against the Polerio 5...Na5 play 6.Bb5+, and after 6...c6 7.dxc6 bxc6 accept the facts: you are a pawn up, your pieces will be kicked, and the job is to finish developing without losing the pawn back. 8.Bd3 is the modern retreat; 8.Be2 is the old main line.",
-            "Against the Traxler 4...Bc5, refuse the bait: 5.Bxf7+! wins a clean pawn with the king stuck on e7. Taking with the knight, 5.Nxf7 Bxf2+, is safe only if you then refuse the bishop with 6.Kf1. Taking it back on f2 is what Black is praying for.",
+            "Against the Traxler 4...Bc5, refuse the bait: 5.Bxf7+! wins a clean pawn with the king stuck on e7. Taking with the knight, 5.Nxf7 Bxf2+, gives up some of that edge, and then the cold 6.Kf1 avoids the king hunt. Taking back on f2 is just as level by the engine, but it is the move Black is hoping for: from there one wrong king step loses.",
         ],
         "black_plans": [
             "Meet 4.Ng5 with 4...d5. It is the only good move, and it works because it blocks the c4-bishop, which is what makes ...Kxf7 a legal answer to the sacrifice.",
             "Play 5...Na5!, the Polerio Defence: give the d5-pawn back, chase the bishop with ...c6 (6.Bb5+ c6 7.dxc6 bxc6), and take over the game with a lead in development. Against 8.Be2 kick the knight with 8...h6 9.Nf3 e4; against 8.Bd3 put a knight on d5 and f4 and take the bishop pair: 8...Nd5 9.Nf3 Bd6 10.O-O Nf4 11.Nc3 Nxd3.",
             "If you do land in the Fried Liver, defend by counting: keep three defenders on d5, prefer moves that defend by attacking (8...Nb4 hits c2 while it guards d5), and walk the king home the moment White stops for breath.",
-            "As a counter-trap, the Traxler 4...Bc5!? offers a whole bishop. Objectively White stands better by taking with the bishop, but the player who grabs with the knight and then takes on f2, 5.Nxf7 Bxf2+ 6.Kxf2, is defending against mate four moves later.",
+            "As a counter-trap, the Traxler 4...Bc5!? offers a whole bishop. Objectively White stands better by taking with the bishop, but the player who grabs with the knight and then takes on f2, 5.Nxf7 Bxf2+ 6.Kxf2, faces a king hunt that the engine calls level and that few humans survive.",
         ],
         "traps": [
-            "The Fried Liver itself: 4.Ng5 d5 5.exd5 Nxd5?! 6.Nxf7! Kxf7 7.Qf3+ and the king must come forward: 7...Ke8 gives the piece back, 7...Kg8 is mate in three.",
+            "The Fried Liver itself: 4.Ng5 d5 5.exd5 Nxd5?! 6.Nxf7! Kxf7 7.Qf3+ and the king must come forward: 7...Ke8 gives the piece back, and 7...Kg8? is mate in three.",
             "The back-rank finish after 7...Ke8 8.Bxd5: the bishop guards f7 and Black's own queen blocks d8, so 8...Nd4?? or 8...Bd6?? is met by 9.Qf7#. Only 8...Qf6 holds.",
             "The same sacrifice one move early (5.Nxf7?? before Black recaptures) loses a piece for a pawn: with the pawn still on d5 the bishop's diagonal is blocked and ...Kxf7 is simply legal.",
-            "The Traxler tripwire: after 4...Bc5 5.Nxf7 Bxf2+, the natural 6.Kxf2? Nxe4+ hands the edge back and it is White's king that gets hunted. 6.Kf1! sidesteps the whole attack. Even after the correct 5.Bxf7+ Ke7 6.Bd5 Rf8, the careless 7.c3? allows 7...Bxf2+! 8.Kxf2 Nxd5+, a discovered check from the rook.",
+            "The Traxler tripwire: after 4...Bc5 5.Nxf7 Bxf2+, the natural 6.Kxf2 Nxe4+ is still level by the engine, but it is White's king that gets hunted, and only exact moves hold. 6.Kf1 sidesteps the whole attack. Even after the correct 5.Bxf7+ Ke7 6.Bd5 Rf8, the careless 7.c3? allows 7...Bxf2+! 8.Kxf2 Nxd5+, a discovered check from the rook.",
             "The Fritz fork: after 5...Nd4 6.c3 b5 7.Bf1 Nxd5 8.cxd4 Qxg5 9.Bxb5+ Kd8, the natural 10.Qf3? runs into 10...exd4 11.Bc6 Nb4 12.Bxa8 Nc2+, and the knight forks king and rook. Castle first.",
-            "5...Qxd5?? recaptures with the wrong piece: 6.Bxd5 Nxd5 wins the queen, because the bishop on c4 was watching d5 the whole time.",
+            "5...Qxd5?? recaptures with the wrong piece: 6.Bxd5 wins the queen, because the bishop on c4 was watching d5 the whole time.",
         ],
         "who": "Everyone below about 1400 meets 4.Ng5 constantly, from both chairs. Learn it as White for the games it wins outright, and as Black so that a ten-move loss can never happen to you, and so that you know the Polerio well enough to enjoy the extra tempi. It is also the best first lesson in attacking an uncastled king.",
     },
@@ -40,7 +40,7 @@ OPENING = {
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nce7 d4 c6 dxe5",
             "tier": "Foundation",
             "drill": True,
-            "record": {"at": 11, "games": 425, "white": 76, "draw": 5, "black": 19},
+            "record": {"at": 11, "games": 73, "white": 33, "draw": 55, "black": 12},
             "plan": {
                 "tier": 'Plans',
                 "point": 'There is no pawn structure here; there is a black king on e6 and a piece-count that says you must finish the job before Black finishes developing. The engine puts White about two pawns up after the capture. The attack has stopped being speculative.',
@@ -71,11 +71,10 @@ OPENING = {
         {
             "name": "The king runs home: 7...Ke8",
             "slug": "king-runs-home",
-            "note": "The retreat that more than a quarter of the masters chose: the piece comes straight back, and White converts with two checks and a pawn.",
+            "note": "The retreat: the king runs from the checks, the piece comes straight back, and White converts with two checks and a pawn.",
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke8 Bxd5 Qf6 Bxc6+ bxc6 Qh5+ g6 Qe2",
             "tier": "Foundation",
             "drill": True,
-            "record": {"at": 14, "games": 109, "white": 84, "draw": 4, "black": 12},
             "plan": {
                 "tier": 'Structure',
                 "point": 'Nothing is sacrificed any more. You are a pawn up (the f7-pawn you took on move six), the black king has moved and can never castle, and Black\'s queenside pawns are split. The engine scores it close to three pawns. This is no longer an attack; it is a better position you play slowly.',
@@ -95,7 +94,7 @@ OPENING = {
                 11: "The sacrifice. The knight takes a pawn and forks d8 and h8, so Black has to take it.",
                 12: "Taken: Black is a knight up for a pawn, for the moment.",
                 13: "The check that does two jobs: it hits the king, and the queen joins the c4-bishop against the knight on d5.",
-                14: "The retreat: 109 of the 394 master games here chose it. The king is out of the checks, but look at what it abandoned: on e6 it was defending d5. Now the knight is attacked by the bishop and the queen and defended only by the queen on d8.",
+                14: "The retreat. Masters always step forward to e6 here, but running back is the natural move at the board. The king is out of the checks, but look at what it abandoned: on e6 it was defending d5. Now the knight is attacked by the bishop and the queen and defended only by the queen on d8.",
                 15: "The piece comes straight back, and White is a pawn up. The bishop also sets up a mate: it guards f7, Black's own queen on d8 blocks the king's last exit, and the queen landing on f7 would be checkmate. 8...Nd4?? and 8...Bd6?? both allow it.",
                 16: "The only good defence: the queen covers f7 and offers a trade on f3 at the same time.",
                 17: "Before Black can trade queens, take the second knight with check. Bishop for knight, and Black's queenside pawns are about to be broken.",
@@ -112,7 +111,6 @@ OPENING = {
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 d4 exd4 O-O Be7 Nxf7 Kxf7 Qf3+ Bf6 Bxd5+ Kf8 Re1",
             "tier": "Plans",
             "drill": True,
-            "record": {"at": 11, "games": 94, "white": 71, "draw": 12, "black": 17},
             "plan": {
                 "tier": 'Plans',
                 "point": 'Material is level (each side has lost a knight and two pawns), and the position is not. Black\'s king is on f8 and can never castle, the h8-rook is buried behind it, and only White\'s queenside pieces are still at home. The engine gives White more than two pawns.',
@@ -132,7 +130,7 @@ OPENING = {
                 11: "The Lolli Attack. Instead of sacrificing at once, open the centre: e5 is attacked, and if the pawn takes, the e-file opens toward a king that has not castled. The knight on g5 still hits f7 next move, so Black has two problems at once.",
                 12: "The natural capture, and the one that opens the e-file. The engine prefers 6...Nxd4, keeping the file closed. The deviation panel shows it.",
                 13: "Castle, and the rook is one move from the e-file. The pawn on d4 can wait.",
-                14: "The obvious developing move, played in half the games that got here: Black wants to castle next move. The engine's choice is 7...Ne5, defending f7 with a piece.",
+                14: "The obvious developing move: Black wants to castle next move. The engine's choice is 7...Ne5, defending f7 with a piece.",
                 15: "Now the sacrifice, one move before Black castles. The knight forks d8 and h8 again, so it has to be taken.",
                 16: "Taken.",
                 17: "The same check as the Fried Liver: it hits the king, and the queen joins the c4-bishop against the knight on d5, which is pinned to the king on f7.",
@@ -150,7 +148,7 @@ OPENING = {
             "tier": "Mastery",
             "drill": True,
             "side": "black",
-            "record": {"at": 16, "games": 91, "white": 64, "draw": 12, "black": 24},
+            "record": {"at": 16, "games": 71, "white": 31, "draw": 56, "black": 13},
             "plan": {
                 "tier": 'Mastery',
                 "point": 'You are a piece up and the engine still gives White most of a pawn. That is the price of the king on e6. The defensive rules that got you here are the ones that get you out: defend by attacking, keep three defenders on d5, and walk the king home the moment White stops giving checks.',
@@ -169,7 +167,7 @@ OPENING = {
                 10: "The natural move, and the one theory calls dubious. Play the Polerio instead when you can. But every club player takes here sooner or later, so learn what comes next.",
                 11: "The sacrifice. Do not decline it: the knight forks d8 and h8, so refusing costs the queen or a rook. Take, and defend with a piece for a pawn in the bank.",
                 12: "Take it. The compensation is White's; the material is yours. Keep the accounting straight and you will make the right choices.",
-                13: "The check that drags you forward. Both retreats lose something: 7...Ke8 8.Bxd5 hands the piece back, and 7...Kg8 8.Bxd5+ is mate in three.",
+                13: "The check that drags you forward. Both retreats lose something: 7...Ke8 8.Bxd5 hands the piece back. 7...Kg8 is worse still: 8.Bxd5+ and White mates in three.",
                 14: "Forward, to the only square that holds the knight. This feels terrifying; the engine prices White's whole attack at under a pawn. Trust the count: you are up a piece for a pawn, and every defensive move you find keeps it that way.",
                 15: "The third attacker arrives on d5. Now the move that separates this line from the old books.",
                 16: "The engine's defence, and the shape to memorise: the knight defends d5 a third time and attacks c2 at the same time. Defending by attacking: White must now spend a move on the threat of ...Nxc2, and a move is exactly what the attack cannot spare.",
@@ -189,10 +187,10 @@ OPENING = {
             "tier": "Structure",
             "drill": True,
             "side": "black",
-            "record": {"at": 10, "games": 6378, "white": 42, "draw": 18, "black": 40},
+            "record": {"at": 10, "games": 3024, "white": 31, "draw": 46, "black": 23},
             "plan": {
                 "tier": 'Structure',
-                "point": 'You are a pawn down and it does not matter. Count development: White has moved the king\'s knight five times and still has the c1-bishop, the b1-knight and the king at home; you have a bishop, a knight and the queen out and castle next move. Over thousands of master games this position scores as well for Black as for White.',
+                "point": 'You are a pawn down and it does not matter. Count development: White has moved the king\'s knight five times and still has the c1-bishop, the b1-knight and the king at home; you have a bishop, a knight and the queen out and castle next move. Over three thousand master games from 5...Na5, White has scored only a little better than Black, and the engine calls this position close to level.',
                 "next": [
                     '...O-O, ...Bf5 and a rook to d8: every piece to an open line pointing at White\'s king position. That is the order Flear played in the model game below.',
                     'Then ...c5–c4 to hit the knight on d3: the split pawns are not weak while they are moving, and the a5-knight comes back into the game through c4.',
@@ -205,7 +203,7 @@ OPENING = {
                 7: "The question: two pieces on f7, one defender. Do not panic. This move has an answer, and you are about to play it.",
                 8: "The only good move. It blocks the bishop's diagonal, and nothing else deals with both attackers. Play it instantly, every time.",
                 9: "Taking. Now comes the move this whole line exists for.",
-                10: "The Polerio Defence, and the move that killed the Fried Liver at every level above the playground: three quarters of the master games here choose it. You offer the d5-pawn permanently; what you buy is the bishop chased off the diagonal, the knight about to be kicked, and three free developing moves.",
+                10: "The Polerio Defence, and the move that killed the Fried Liver at every level above the playground: more than four master games in five here choose it. You offer the d5-pawn permanently; what you buy is the bishop chased off the diagonal, the knight about to be kicked, and three free developing moves.",
                 11: "The best try: check first, so the bishop escapes the ...c6 fork with tempo. 6.d3 is the quiet alternative.",
                 12: "Blocking with the pawn you were going to play anyway. The bishop must now choose a square.",
                 13: "White grabs the pawn while it is there. This is the accounting: White is a pawn up and will spend the next several moves retreating.",
@@ -217,7 +215,7 @@ OPENING = {
                 19: "The knight finds its only active square. Count White's developed pieces when it lands: the bishop on e2 and this knight, which has now moved four times.",
                 20: "Development with a threat: the bishop hits e5 and eyes h2 behind it. The most played move here, and the cleanest.",
                 21: "Propping up the knight: the pawn on d4 defends e5 and opens the c1-bishop. It also offers the e4-pawn an en passant capture.",
-                22: "En passant. Take it, as almost four games in five do here. The knight on e5 loses its prop, and White must spend another move recapturing.",
+                22: "En passant. Take it, as nine master games in ten do here. The knight on e5 loses its prop, and White must spend another move recapturing.",
                 23: "The fifth move of the same knight. White's c1-bishop, b1-knight and king are all still at home.",
                 24: "The queen steps in behind the bishop on the b8–h2 diagonal: a battery aimed at h2, the square White's king will lean on once it castles short. Castling, ...Bf5 and a rook on d8 come next. You are a pawn down with most of your army out, and that is the bargain this defence offers.",
             },
@@ -230,7 +228,7 @@ OPENING = {
             "tier": "Structure",
             "drill": True,
             "side": "black",
-            "record": {"at": 15, "games": 2338, "white": 46, "draw": 19, "black": 35},
+            "record": {"at": 15, "games": 1377, "white": 29, "draw": 51, "black": 20},
             "plan": {
                 "tier": 'Plans',
                 "point": 'A pawn down, with the bishop pair and White\'s d-pawns doubled. The engine calls it level. This is a quieter game than the 8.Be2 line: no kicking, no tempo chase. You are playing with two bishops against a structure that has a hole on every square the d3-pawn no longer covers.',
@@ -251,7 +249,7 @@ OPENING = {
                 12: "Blocking with the pawn you were going to play anyway.",
                 13: "White grabs the pawn while it is there.",
                 14: "Recapture toward the centre and open the b-file.",
-                15: "The modern retreat, and now the most played: 2338 of the 5106 master games here. The bishop stays active, and above all it guards e4: the ...e4 kick that drives the 8.Be2 line is not available here.",
+                15: "The modern retreat, and now the most played: 1,377 of the 2,655 master games here. The bishop stays active, and above all it guards e4: the ...e4 kick that drives the 8.Be2 line is not available here.",
                 16: "The engine's move and the most popular: the knight heads for f4, where it will hit the d3-bishop. Kicking the g5-knight with ...h6 first is the alternative.",
                 17: "Retreating before ...h6 can ask, and hitting e5.",
                 18: "Guarding e5 and developing. Not 9...e4?, because the d3-bishop takes it and White is simply two pawns up. The one idea from the 8.Be2 line that does not transfer.",
@@ -271,10 +269,10 @@ OPENING = {
             "tier": "Plans",
             "drill": True,
             "side": "black",
-            "record": {"at": 15, "games": 1079, "white": 41, "draw": 16, "black": 43},
+            "record": {"at": 15, "games": 512, "white": 30, "draw": 42, "black": 28},
             "plan": {
                 "tier": 'Plans',
-                "point": 'A pawn down, castled, with a rook on the half-open b-file and every minor piece ready to jump. White\'s queen came out on move eight and has done nothing since; the engine calls it level, and in master practice Black has scored slightly better than White from 8.Qf3.',
+                "point": 'A pawn down, castled, with a rook on the half-open b-file and every minor piece ready to jump. White\'s queen came out on move eight and has done nothing since; the engine calls it level, and master games from 8.Qf3 have come out close to even.',
                 "next": [
                     'The b-file is yours: ...Rb4 or ...Rb8–b2 ideas hit the queenside while White\'s c1-bishop is still at home.',
                     'Kick the queen whenever it costs nothing: ...Bg4 and ...e4 both come with tempo once your pieces are ready.',
@@ -307,7 +305,7 @@ OPENING = {
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nd4 c3 b5 Bf1 Nxd5 cxd4 Qxg5 Bxb5+ Kd8 O-O Bb7 Qf3",
             "tier": "Plans",
             "drill": True,
-            "record": {"at": 10, "games": 675, "white": 43, "draw": 14, "black": 43},
+            "record": {"at": 10, "games": 148, "white": 45, "draw": 21, "black": 34},
             "plan": {
                 "tier": 'Plans',
                 "point": 'A pawn up (the b-pawn), and the black king stuck on d8 for good. The engine gives White about half a pawn: Black\'s pieces are active and the e5-pawn is still a big centre pawn, so this is an edge you have to keep, not one that keeps itself.',
@@ -324,7 +322,7 @@ OPENING = {
                 8: "The only good answer.",
                 9: "Taking.",
                 10: "The Fritz Variation. Black does not recapture; the knight goes to d4 to support ...b5, which will chase the bishop off c4 so that d5 can be taken back. It also means c3 comes with tempo.",
-                11: "Kick it at once, as 523 of the 675 master games here do. The knight on d4 is the piece the whole idea leans on.",
+                11: "Kick it at once, as 139 of the 148 master games here do. The knight on d4 is the piece the whole idea leans on.",
                 12: "The point: deflect the bishop. 7.Bxb5+ is not possible, because the d4-knight covers b5.",
                 13: "The bishop goes home. On b3 or e2 the d4-knight would take it; on f1 it is safe and still watching b5 down the f1–a6 diagonal.",
                 14: "Black regains the pawn. The d4-knight is still hanging, and Black is counting on the next move.",
@@ -344,7 +342,7 @@ OPENING = {
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 b5 Bf1 Nxd5 Bxb5 Bb7 d4 exd4 O-O Be7",
             "tier": "Plans",
             "drill": True,
-            "record": {"at": 10, "games": 802, "white": 41, "draw": 16, "black": 43},
+            "record": {"at": 10, "games": 252, "white": 40, "draw": 26, "black": 34},
             "plan": {
                 "tier": 'Plans',
                 "point": 'Material is level and the black king is still on e8 with the e-file opening in front of it. The engine gives White a small edge: the pin on c6, the rook about to arrive on e1, and a knight on g5 that Black has not yet dealt with.',
@@ -361,7 +359,7 @@ OPENING = {
                 8: "The only good answer.",
                 9: "Taking.",
                 10: "The Ulvestad Variation: hit the bishop first and take back on d5 afterwards. The idea is the same as the Fritz: get the c4-bishop off the a2–g8 diagonal before recapturing.",
-                11: "The strongest reply and the most played (478 of 802 games). From f1 the bishop still sees b5, and nothing can hit it there.",
+                11: "The strongest reply and the most played (211 of 252 master games). From f1 the bishop still sees b5, and nothing can hit it there.",
                 12: "Recapturing on d5 at last. 6...Nd4 transposes to the Fritz, and 6...h6?! runs into 7.Nxf7!; both are on the deviation panel.",
                 13: "Now take the pawn the variation offered, and the bishop pins the c6-knight to the king.",
                 14: "Defending the pinned knight with the bishop, so the pin costs nothing for now.",
@@ -379,10 +377,10 @@ OPENING = {
             "tier": "Mastery",
             "drill": True,
             "side": "black",
-            "record": {"at": 8, "games": 514, "white": 40, "draw": 18, "black": 42},
+            "record": {"at": 8, "games": 131, "white": 44, "draw": 35, "black": 21},
             "plan": {
                 "tier": 'Mastery',
-                "point": 'Know what this is: against 5.Bxf7+! the engine gives White a clean pawn and the better game, and you are playing on practical chances. Against 5.Nxf7 the engine sidesteps with 6.Kf1!, but after the natural 6.Kxf2 (a third of the masters\' choice, and far more below that) you have a forced attack that wins far more often than it should.',
+                "point": 'Know what this is: against 5.Bxf7+! the engine gives White a clean pawn and the better game, and you are playing on practical chances. Against 5.Nxf7 the engine is happy to sidestep with 6.Kf1, but after the natural 6.Kxf2 (a third of the masters\' choice, and far more below that) you have a forced attack that wins far more often than it should.',
                 "next": [
                     'The rook on f8 pins the knight that started it all. ...d5 comes next, opening the c8-bishop with tempo, and White\'s extra rook sits on h1 watching.',
                     'Every move must check or threaten mate. The moment White consolidates, the material count wins. You are betting the game on never giving a free move.',
@@ -393,12 +391,12 @@ OPENING = {
             "notes": {
                 6: "The Two Knights move order, but this time you have no intention of playing ...d5.",
                 7: "The trap White thinks is being set. You are about to set the other one.",
-                8: "The Traxler. You ignore the attack on f7 entirely and aim your bishop at f2, the mirror of White's target. Know the verdict before you play it: 5.Bxf7+! keeps a safe extra pawn, 5.Nxf7 followed by 6.Kf1! sidesteps it too, and everything else is your attack.",
-                9: "The greedy move, and a third of your opponents play it: the fork on d8 and h8 looks like it wins on the spot. Objectively it is not bad, but the safe follow-up is the cold 6.Kf1, and Black's next move shows why f2 mattered more than f7.",
-                10: "The point. Taking is natural, and it is the mistake you are playing for: the engine's answer is to step aside with 6.Kf1, which avoids the king hunt altogether. The deviation panel shows it.",
+                8: "The Traxler. You ignore the attack on f7 entirely and aim your bishop at f2, the mirror of White's target. Know the verdict before you play it: 5.Bxf7+! keeps a safe extra pawn. Against 5.Nxf7 Bxf2+ the engine holds both 6.Kf1 and 6.Kxf2: 6.Kf1 avoids the hunt, and 6.Kxf2 has to survive it. That hunt is what you are playing for.",
+                9: "The greedy move, and one master in five plays it: the fork on d8 and h8 looks like it wins on the spot. It gives up some of the edge 5.Bxf7+ would keep. After Black's next move White can step aside with 6.Kf1 or take and survive a king hunt, both level by the engine, and the hunt shows why f2 mattered more than f7.",
+                10: "The point. Taking is natural, and the engine calls it level, the same as stepping aside with 6.Kf1. But it is the move you are playing for: after it every white king move is a test, while 6.Kf1 avoids the king hunt altogether. The deviation panel shows it.",
                 11: "Taken. Now the king on f2 stands where your knight and queen can reach it.",
                 12: "The knight joins with check, opening the queen's diagonal to h4. The engine holds two king moves level: the natural retreat this line follows, and the cold-blooded 7.Ke3, walking toward the storm. 7.Kf1 is the one that loses ground. The deviation panel prices it.",
-                13: "Back home. It is natural, and the engine says it holds. But it walks into the attack this line drills to the end, and of the master games that reached 6...Nxe4+, Black won half and White fewer than one in five.",
+                13: "Back home. It is natural, and the engine says it holds. But it walks into the attack this line drills to the end, and of the ten master games that reached 6...Nxe4+, Black won half and White only one.",
                 14: "The queen arrives with mate on f2 in the air: the knight on e4 covers the square, and White must block the road or guard f2 at once.",
                 15: "The pawn blocks the h4–f2 road. Guarding f2 with the queen is the alternative; this is the move most players choose.",
                 16: "Ripping the cover off. The knight has done its work on e4; it dies opening the g-file.",
@@ -415,7 +413,7 @@ OPENING = {
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 Bc5 Bxf7+ Ke7 Bd5 Rf8 O-O d6 Nf3 Bg4 Bxc6 bxc6 d3",
             "tier": "Structure",
             "drill": True,
-            "record": {"at": 9, "games": 270, "white": 44, "draw": 19, "black": 37},
+            "record": {"at": 9, "games": 88, "white": 43, "draw": 36, "black": 21},
             "plan": {
                 "tier": 'Structure',
                 "point": 'A pawn up, castled, with Black\'s king on e7 and its queenside pawns doubled. Black has the bishop pair and the half-open f-file for compensation. The engine gives White a modest, lasting edge, with nothing to cash today.',
@@ -431,7 +429,7 @@ OPENING = {
                 7: "The question to f7.",
                 8: "The Traxler. Black lets f7 go and aims the bishop at f2, the mirror of White's target.",
                 9: "Take with the bishop, and with check, so Black never gets the free move that ...Bxf2+ needs. A pawn up, and the black king dragged out.",
-                10: "The usual square: 253 of the 270 games here. The king blocks nothing important and stays near the f-file.",
+                10: "The only square the masters choose: all 88 games here. The king blocks nothing important and stays near the f-file.",
                 11: "The most played retreat, and as good as 6.Bb3: the e4-pawn defends the bishop, and from d5 it eyes c6 and the queenside.",
                 12: "The rook takes the f-file the pawn left. Behind the f6-knight, it is now looking at f2.",
                 13: "Castling, and it is not routine. With the king on g1 and the rook on f1, f2 is guarded twice. The careless 7.c3? walks into 7...Bxf2+! 8.Kxf2 Nxd5+: the knight takes the bishop and uncovers the f8-rook's check on the king.",
@@ -473,17 +471,17 @@ OPENING = {
         "e4 e5 Nf3 Nc6 Bc4 Nf6": [
             {"san": "d4", "severity": "playable", "tier": "Plans",
              "why": "The modern anti-theory choice: 4...exd4 5.O-O and Black cannot fall back on memorised Polerio and Fritz lines. At depth twenty it is level with 4.Ng5; what it buys is a game nobody has prepared.",
-             "line": "exd4 e5 Ne4 Qe2 Nc5 O-O"},
+             "line": "exd4 e5 Ne4 Qe2 Nc5"},
             {"san": "d3", "severity": "playable", "tier": "Foundation",
-             "why": "The quiet move the top players prefer (two thirds of the master games here), transposing to the slow Italian: Black plays ...Bc5 or ...Be7 and no piece gets sacrificed on f7 by anybody.",
+             "why": "The quiet move the top players prefer (three master games in four here), transposing to the slow Italian: Black plays ...Bc5 or ...Be7 and no piece gets sacrificed on f7 by anybody.",
              "see": "italian"},
         ],
 
         # ── ply 8 · after 4.Ng5 — the whole chapter in one panel ────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5": [
-            {"san": "Bc5", "severity": "playable", "tier": "Mastery",
+            {"san": "Bc5", "severity": "inaccuracy", "tier": "Mastery",
              "name": "Traxler Counterattack",
-             "why": "Black ignores f7 completely and offers a whole piece for the attack. Against 5.Nxf7 Bxf2+ 6.Kxf2? it is White who defends for their life. The safe answer is 5.Bxf7+!: a pawn up, and it is Black's king that has moved. That line has its own chapter.",
+             "why": "Black ignores f7 completely and offers a whole piece for the attack. Against 5.Nxf7 Bxf2+ 6.Kxf2 it is White who defends for their life, even though the engine calls it level. The safe answer is 5.Bxf7+!: a pawn up, and it is Black's king that has moved. That line has its own chapter.",
              "line": "Bxf7+ Ke7 Bd5 Rf8 O-O",
              "see": "friedliver#traxler-refused"},
             {"san": "d5", "severity": "playable", "tier": "Foundation",
@@ -503,14 +501,14 @@ OPENING = {
              "line": "Nxf7 Na5 Nxd8"},
             {"san": "Nxe4", "severity": "inaccuracy", "tier": "Structure",
              "why": "Grabbing the pawn and forgetting the diagonal. 5.Bxf7+! Ke7 6.d4! opens the centre while the king stands in it: material comes out level and Black has paid with the right to castle and a king on the walk.",
-             "line": "Bxf7+ Ke7 d4 h6 Nxe4 Kxf7"},
+             "line": "Bxf7+ Ke7 d4 h6 Nxe4"},
         ],
 
         # ── ply 9 · your own fifth move — three ways to lose a piece ────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5": [
             {"san": "d3", "severity": "blunder", "tier": "Foundation",
              "why": "Propping up e4 and forgetting what ...d5 attacked: 5...dxc4! and the bishop goes. Black's fourth move hit the e4-pawn and the c4-bishop at once, and only one of them can be saved by a pawn move.",
-             "line": "dxc4 dxc4"},
+             "line": "dxc4"},
             {"san": "Bxd5", "severity": "blunder", "tier": "Foundation",
              "why": "Taking with the bishop drops the knight on g5: 5...Nxd5 6.exd5 Qxg5! The queen on d8 was watching g5 the whole time, and once the bishop leaves c4 there is nothing on f7 to distract her. 7.dxc6 Qxg2 8.Rf1 gets the piece back and loses the position: king stuck, rook on f1, queen loose in your camp.",
              "line": "Nxd5 exd5 Qxg5 dxc6 Qxg2"},
@@ -524,7 +522,7 @@ OPENING = {
             {"san": "Na5", "severity": "playable", "tier": "Structure",
              "name": "Polerio Defence",
              "why": "Black's best, and the move that ends the Fried Liver: the pawn is given up to chase the bishop off the a2–g8 diagonal, and Black gets a big lead in development for it. Drilled move by move in its own lines.",
-             "line": "Bb5+ c6 dxc6 bxc6 Bd3 Nd5",
+             "line": "Bb5+ c6 dxc6 bxc6 Bd3",
              "see": "friedliver#polerio"},
             {"san": "Nxd5", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The most natural recapture on the board, and the trap's front door: 6.Nxf7! drags the king out, and the quieter 6.d4! keeps a grip Black never fully shakes. If you must live here, the survival line is drilled from Black's chair on this page.",
@@ -540,7 +538,7 @@ OPENING = {
              "see": "friedliver#ulvestad"},
             {"san": "Qxd5", "severity": "blunder", "tier": "Foundation",
              "why": "Recapturing with the wrong piece, and it costs the queen: d5 is guarded by the bishop, so 6.Bxd5! Nxd5 is a queen for a bishop. The knight recapture has the queen on d8 behind it; a queen on d5 has nothing behind her at all.",
-             "line": "Bxd5 Nxd5 Nc3"},
+             "line": "Bxd5 Nxd5 d4"},
         ],
 
         # ── ply 11 · your own sixth move — the Fried Liver or Fischer's move ────
@@ -556,23 +554,29 @@ OPENING = {
              "why": "The queen one move early. It hits d5 and f7, but it leaves the g5-knight with no defender: 6...Qxg5! 7.Bxd5 Nd4 and Black's queen and knight are the ones attacking. The sacrifice has to come first; the check on f3 is the follow-up, not the opener.",
              "line": "Qxg5 Bxd5 Nd4"},
             {"san": "O-O", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Losing the thread. 6...Qxg5! wins the knight (it was only ever safe while it threatened f7), and 7.Bxd5 gets the piece back at the price of the attack, with nothing left to play for.",
+             "why": "Losing the thread. 6...Qxg5! takes the knight (it was only ever safe while it threatened f7), and 7.Bxd5 gets the piece back at the price of the attack, with nothing left to play for.",
              "line": "Qxg5 Bxd5 Bd7 d4 Qg6"},
             {"san": "Bxd5", "severity": "inaccuracy", "tier": "Structure",
              "why": "Trading the best piece in the opening for the knight it was attacking. 6...Qxd5 7.O-O Bf5 and Black is better: the queen sits safely on d5 now that no bishop looks at it, and the knight on g5 has to run.",
              "line": "Qxd5 O-O Bf5 d3 h6"},
         ],
 
+        # ── ply 19 · your tenth move in the main attack ─────────────────────────
+        "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nce7 d4 c6": [
+            {"san": "Bg5", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The pin Polerio played in the model game, and the old books' move. It costs about two pawns of the engine's score: 10...h6 11.Bxe7 Bxe7 and Black untangles. The chapter plays 10.dxe5, which opens the d-file beside the king first."},
+        ],
+
         # ── ply 12 (Lolli) · after 6.d4 — Black's choices ───────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 d4": [
             {"san": "Nxd4", "severity": "playable", "tier": "Mastery",
              "why": "The engine's answer: take with the knight and keep the e-file shut. 7.c3 b5 8.Bd3 h6 9.Nxf7! Kxf7 and White's attack is still worth most of a pawn, but Black's king has company.",
-             "line": "c3 b5 Bd3 h6 Nxf7 Kxf7"},
+             "line": "c3 b5 Bd3 h6 Nxf7"},
             {"san": "Be7", "severity": "playable", "tier": "Plans",
-             "why": "The most played reply: develop and get ready to castle. 7.Nxf7! Kxf7 8.Qf3+ Ke8 9.Bxd5 and White has the piece back with the black king stuck in the middle.",
+             "why": "The natural reply: develop and get ready to castle. 7.Nxf7! Kxf7 8.Qf3+ Ke8 9.Bxd5 and White has the piece back with the black king stuck in the middle.",
              "line": "Nxf7 Kxf7 Qf3+ Ke8 Bxd5"},
-            {"san": "Bb4+", "severity": "playable", "tier": "Plans",
-             "why": "A check to gain time. 7.c3 blocks it with tempo, and after 7...f6 8.dxe5 fxg5 9.Bxd5 White has a pawn and a king to aim at.",
+            {"san": "Bb4+", "severity": "inaccuracy", "tier": "Plans",
+             "why": "A check to gain time, and it costs about half a pawn. 7.c3 blocks it with tempo, and after 7...f6 8.dxe5 fxg5 9.Bxd5 White has a pawn and a king to aim at.",
              "line": "c3 f6 dxe5 fxg5 Bxd5"},
         ],
 
@@ -600,9 +604,9 @@ OPENING = {
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7": [
             {"san": "Ke7", "severity": "blunder", "tier": "Foundation",
              "why": "Declining costs the queen: 7.Nxd8 Kxd8 and White has a queen for a knight. When a knight lands on f7 and hits d8 and h8 at once, the only question left is which one you can afford to lose.",
-             "line": "Nxd8 Kxd8"},
+             "line": "Nxd8"},
             {"san": "Qe7", "severity": "blunder", "tier": "Foundation",
-             "why": "Saving the queen loses more than the rook. Take in the right order: 7.Bxd5! wins the pinned knight first, 8.Bxc6+ collects its brother with check, and the h8-rook is still there afterwards. Grabbing the rook at once lets Black's pieces out; the bishop harvest does not.",
+             "why": "Saving the queen loses more than the rook. Take in the right order: 7.Bxd5! wins the undefended knight first, 8.Bxc6+ collects its brother with check, and the h8-rook is still there afterwards. Grabbing the rook at once lets Black's pieces out; the bishop harvest does not.",
              "line": "Bxd5 Bf5 Bxc6+ bxc6 Nxh8"},
         ],
 
@@ -632,7 +636,7 @@ OPENING = {
              "why": "8.Bxd5+, and this one is not merely the piece back. It is mate: 8...Qxd5 9.Qxd5+ Be6 10.Qxe6#. Tucking the king into the corner puts it on the a2–g8 diagonal, which is the one place in this whole opening you must never stand.",
              "line": "Bxd5+ Qxd5 Qxd5+ Be6 Qxe6#"},
             {"san": "Kg6", "severity": "blunder", "tier": "Foundation",
-             "why": "Walking toward the attack. Take the piece first: 8.Bxd5! Qf6 9.Qg3+ Qg5 10.Qxg5+ Kxg5 11.d3+ and the pawn move uncovers the c1-bishop: one pawn up with the queens off and the black king on g5 among all your pieces. The move that does not work is the natural 8.Qf5+??, because the d-pawn is gone and the c8-bishop has a clear road to f5: 8...Bxf5 wins the queen.",
+             "why": "Walking toward the attack. Take the piece first: 8.Bxd5! Qf6 9.Qg3+ Qg5 10.Qxg5+ Kxg5 11.d3+ and the pawn move uncovers the c1-bishop: one pawn up with the queens off and the black king on g5 among all your pieces. The move that does not work is the natural 8.Qf5+??, because the d-pawn is gone and the c8-bishop has a clear road to f5: the bishop takes the queen.",
              "line": "Bxd5 Qf6 Qg3+ Qg5 Qxg5+ Kxg5 d3+"},
         ],
 
@@ -666,7 +670,7 @@ OPENING = {
         # ── ply 17 · after 8...Nb4 — castle, nothing else ───────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nb4": [
             {"san": "a3", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Estrin's move, and the engine dislikes it: chasing the knight away from d5 sounds right, but 9...Nxc2+ 10.Kd1 Nxa1 11.Nxd5 Qh4 leaves Black a whole rook up with the attack slowing down. Shirov won from here at the 2014 Olympiad; the engine still prefers Black.",
+             "why": "Estrin's move, and the engine dislikes it: chasing the knight away from d5 sounds right, but 9...Nxc2+ 10.Kd1 Nxa1 11.Nxd5 Qh4 leaves Black a rook ahead on the board, with the knight on a1 trapped and the attack slowing down. Shirov won from here at the 2014 Olympiad; the engine still prefers Black.",
              "line": "Nxc2+ Kd1 Nxa1 Nxd5 Qh4"},
             {"san": "Qe4", "severity": "inaccuracy", "tier": "Structure",
              "why": "The queen centralises and guards c2, and gives Black the time to bring the knight round: 9...c6 10.a3 Na6 11.d4 Nc7 and d5 is held by everything. The engine prefers Black.",
@@ -680,7 +684,7 @@ OPENING = {
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5": [
             {"san": "d3", "severity": "playable", "tier": "Plans",
              "why": "Holding the pawn without the check. 6...h6 7.Nf3 e4 8.Qe2 Nxc4 9.dxc4 and Black has the bishop pair and the kicked knight for the pawn: the same bargain as the main line, a move order apart.",
-             "line": "h6 Nf3 e4 Qe2 Nxc4 dxc4"},
+             "line": "h6 Nf3 e4 Qe2 Nxc4"},
             {"san": "Qe2", "severity": "inaccuracy", "tier": "Plans",
              "why": "The queen guards the bishop, and Black takes it anyway: 6...Nxc4 7.Qxc4 Qxd5 and the d5-pawn falls too. The bishop that eyed f7 is gone, the material is level, and the engine prefers Black.",
              "line": "Nxc4 Qxc4 Qxd5 Qxd5 Nxd5"},
@@ -689,7 +693,7 @@ OPENING = {
         # ── ply 12 (Polerio) · after 6.Bb5+ ─────────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+": [
             {"san": "Bd7", "severity": "playable", "tier": "Plans",
-             "why": "The block with a piece, chosen in one game in eight. The engine's answer is 7.Qe2 Bd6 8.Bxd7+, trading off the blocker; Firouzja–Carlsen, Esports World Cup 2025, went 8.Nc3 c6 instead and Black got the pawn back later. Sound, but ...c6 at once gains more: the pawn is gone anyway, and the b-file opens.",
+             "why": "The block with a piece, chosen in one master game in ten. The engine's answer is 7.Qe2 Bd6 8.Bxd7+, trading off the blocker; Firouzja–Carlsen, Esports World Cup 2025, went 8.Nc3 c6 instead and was drawn. Sound, but ...c6 at once gains more: the pawn is gone anyway, and the b-file opens.",
              "line": "Qe2 Bd6 Bxd7+ Qxd7 Nc3"},
         ],
 
@@ -707,7 +711,7 @@ OPENING = {
              "see": "friedliver#polerio-qf3"},
             {"san": "Ba4", "severity": "inaccuracy", "tier": "Plans",
              "why": "Keeping the bishop on the a4–e8 diagonal, and it loses the whole edge: 8...h6 9.Nh3 Qd4! hits the bishop on a4 and the pawn on f2 at once, and the engine prefers Black by more than a pawn.",
-             "line": "h6 Nh3 Qd4 Nc3 Bg4 f3"},
+             "line": "h6 Nh3 Qd4 Nc3 Bg4"},
         ],
 
         # ── ply 17 (Polerio) · after 8.Be2 h6 ───────────────────────────────────
@@ -724,8 +728,8 @@ OPENING = {
              "why": "The main alternative to ...Bd6: from c5 the bishop stops d4 outright, and it eyes f2. After 11.O-O Qd4 12.Ng4 Black trades the knight off at once with 12...Bxg4. The natural 12...O-O? 13.c3 drives the queen away first, and the engine gives White almost four pawns.",
              "line": "O-O Qd4 Ng4 Bxg4 Bxg4"},
             {"san": "Qc7", "severity": "playable", "tier": "Plans",
-             "why": "Göring's move: the queen guards nothing yet and waits for d4, then ...Bd6 follows with the same battery. It usually transposes; Eliskases beat Spielmann with it in 1936.",
-             "line": "d4 exd3 Nxd3 Bd6"},
+             "why": "Göring's move: the queen guards nothing yet and waits for d4, then ...Bd6 follows with the same battery. It usually transposes.",
+             "line": "d4 exd3 Nxd3"},
             {"san": "Qd4", "severity": "playable", "tier": "Plans",
              "why": "The queen hits the e5-knight and f2 at once. 11.f4 Bc5 12.Rf1 holds both, and White keeps an edge but has given up kingside castling.",
              "line": "f4 Bc5 Rf1"},
@@ -733,53 +737,53 @@ OPENING = {
 
         # ── ply 18 (Polerio) · after 8.Bd3 Nd5 9.Nf3 ────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6 Bd3 Nd5 Nf3": [
-            {"san": "e4", "severity": "blunder", "tier": "Foundation",
+            {"san": "e4", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The kick that wins tempo against 8.Be2 loses a pawn against 8.Bd3: 10.Bxe4 and the bishop was guarding e4 all along. Two pawns down for nothing. Learn the two retreats as a pair.",
-             "line": "Bxe4 Bd6 O-O O-O"},
+             "line": "Bxe4 Bd6 O-O"},
         ],
 
         # ── ply 16 (Polerio) · after 8.Qf3 — the Bogoljubow ─────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6 Qf3": [
             {"san": "cxb5", "severity": "playable", "tier": "Mastery",
              "why": "Taking the bishop and giving the rook: 9.Qxa8 Qc7! and the queen on a8 is a long way from home, with ...Bb7 or ...Nc6 threatening to shut her in. The engine calls it level: an exchange down for a bishop's worth of initiative. For the brave only.",
-             "line": "Qxa8 Qc7 Qf3 Nc6"},
+             "line": "Qxa8 Qc7 Qf3"},
             {"san": "Rb8", "severity": "playable", "tier": "Plans",
              "why": "Unpinning at once: the rook leaves the diagonal for the b-file. 9.Be2 Be7 10.Nc3 O-O, and it is the main line by a different order.",
-             "line": "Be2 Be7 Nc3 O-O"},
+             "line": "Be2 Be7 Nc3"},
         ],
 
         # ── ply 15 (Fritz) · after 7...Nxd5 — the two main lines ────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nd4 c3 b5 Bf1 Nxd5": [
             {"san": "Ne4", "severity": "playable", "tier": "Mastery",
              "why": "The other main line: the knight retreats before ...Qxg5 is possible and keeps the d4-knight under attack. Black regroups with ...Ne6, and the engine calls it close to level.",
-             "line": "Ne6 Bxb5+ Bd7 Bc4"},
+             "line": "Ne6 Bxb5+ Bd7"},
             {"san": "Nxf7", "severity": "playable", "tier": "Mastery",
              "why": "The Fried Liver reflex, and here it works too: 8...Kxf7 9.cxd4 exd4 10.Qf3+ Kg8 11.Bxb5 and White has won a pawn with the black king pushed into the corner. The engine rates it level with 8.cxd4.",
-             "line": "Kxf7 cxd4 exd4 Qf3+ Kg8 Bxb5"},
+             "line": "Kxf7 cxd4 exd4 Qf3+ Kg8"},
         ],
 
         # ── ply 19 (Fritz) · after 9...Kd8 — castle before the queen ────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nd4 c3 b5 Bf1 Nxd5 cxd4 Qxg5 Bxb5+ Kd8": [
             {"san": "Qf3", "severity": "inaccuracy", "tier": "Structure",
-             "why": "The natural attacking move, and the Fritz's trap: 10...exd4 11.Bc6 Nb4! 12.Bxa8 Nc2+ 13.Kd1. White has won the a8-rook, but the king has been driven off e1 and the knight on c2 still forks it against the a1-rook. The engine calls the whole thing level: the edge is gone. Castle first and the fork never exists.",
-             "line": "exd4 Bc6 Nb4 Bxa8 Nc2+ Kd1"},
+             "why": "The natural attacking move, and the Fritz's trap: 10...exd4 11.Bc6 Nb4! 12.Bxa8 Nc2+ 13.Kd1. White has taken the a8-rook, but the king has been driven off e1 and the knight on c2 still forks it against the a1-rook. The engine calls the whole thing level: the edge is gone. Castle first and the fork never exists.",
+             "line": "exd4 Bc6 Nb4 Bxa8 Nc2+"},
         ],
 
         # ── ply 11 (Ulvestad) · after 5...b5 ────────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 b5": [
-            {"san": "Bxb5", "severity": "inaccuracy", "tier": "Structure",
+            {"san": "Bxb5", "severity": "playable", "tier": "Structure",
              "why": "Taking the pawn with the bishop gives Black what the variation wanted: 6...Qxd5 and the queen recaptures while hitting the b5-bishop and the g2-pawn at once. Retreat first, take on b5 later.",
              "line": "Qxd5 Nc3 Qxg2"},
-            {"san": "dxc6", "severity": "inaccuracy", "tier": "Structure",
+            {"san": "dxc6", "severity": "playable", "tier": "Structure",
              "why": "A piece for a piece: 6...bxc4 and the trades are even, but the c4-bishop was the piece that made 4.Ng5 a threat, and the pawn left on c6 is a target. The engine calls it level, so the edge 6.Bf1 keeps is gone.",
-             "line": "bxc4 Nc3 h6 Nf3 Bd6 O-O"},
+             "line": "bxc4 Nc3 h6 Nf3 Bd6"},
         ],
 
         # ── ply 12 (Ulvestad) · after 6.Bf1 ─────────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 b5 Bf1": [
             {"san": "Nd4", "severity": "playable", "tier": "Plans",
              "why": "The most played move, transposing to the Fritz after 7.c3: the same position as 5...Nd4 6.c3 b5 7.Bf1.",
-             "line": "c3 Nxd5 cxd4 Qxg5 Bxb5+ Kd8",
+             "line": "c3 Nxd5 cxd4 Qxg5 Bxb5+",
              "see": "friedliver#fritz"},
             {"san": "h6", "severity": "inaccuracy", "tier": "Structure",
              "why": "Kicking the knight with the d5-pawn still unrecaptured lets the Fried Liver back in: 7.Nxf7! Kxf7 8.dxc6 and White has a knight and two pawns for the piece and a king on f7. The engine gives White more than a pawn.",
@@ -792,8 +796,8 @@ OPENING = {
              "why": "The refutation, as far as one exists: take with the bishop, not the knight. 5...Ke7 6.Bd5 Rf8 7.O-O and White is a clean pawn up with the black king stuck on e7. That is the engine's verdict on the whole Traxler, and it is drilled in its own chapter.",
              "line": "Ke7 Bd5 Rf8 O-O d6",
              "see": "friedliver#traxler-refused"},
-            {"san": "Nxf7", "severity": "playable", "tier": "Mastery",
-             "why": "The greedy capture, played by a third of the masters who met it, and objectively fine as long as White meets 5...Bxf2+ with 6.Kf1! and not by taking the bishop. The Traxler chapter drills the taking from Black's chair.",
+            {"san": "Nxf7", "severity": "inaccuracy", "tier": "Mastery",
+             "why": "The greedy capture, played by one master in five who met it. It gives up some of the edge 5.Bxf7+ keeps. After 5...Bxf2+ the engine holds both 6.Kf1 and 6.Kxf2: 6.Kf1 avoids the hunt, and 6.Kxf2 has to survive it. The Traxler chapter drills the taking from Black's chair.",
              "line": "Bxf2+ Kf1 Qe7 Nxh8 d5",
              "see": "friedliver#traxler"},
             {"san": "d4", "severity": "playable", "tier": "Mastery",
@@ -804,10 +808,10 @@ OPENING = {
         # ── ply 11 (Traxler) · after 5.Nxf7 Bxf2+ — take, or step aside ─────────
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 Bc5 Nxf7 Bxf2+": [
             {"san": "Kf1", "severity": "playable", "tier": "Mastery",
-             "why": "The engine's move, and the real answer to the knight version of the Traxler: the king steps aside instead of taking, and after 6...Qe7 7.Nxh8 d5 the engine has White at least level with no king hunt to survive. Taking on f2 instead invites ...Nxe4+, and from there the king walks a tightrope that only engines enjoy. Black's whole setup was priced for the taking.",
+             "why": "The engine's move, and the real answer to the knight version of the Traxler: the king steps aside instead of taking, and after 6...Qe7 7.Nxh8 d5 the engine calls it level, with no king hunt to survive. Taking on f2 instead invites ...Nxe4+, and from there the king walks a tightrope that only engines enjoy. Black's whole setup was priced for the taking.",
              "line": "Qe7 Nxh8 d5 exd5 Nd4"},
-            {"san": "Ke2", "severity": "blunder", "tier": "Mastery",
-             "why": "The one square that loses: 6...Nd4+! arrives with tempo: the knight hits the king and covers the escape squares, and by the time the king finds shelter Black's attack has paid for the bishop twice over.",
+            {"san": "Ke2", "severity": "inaccuracy", "tier": "Mastery",
+             "why": "The worst of the king moves: 6...Nd4+! arrives with tempo, the knight hits the king and covers its escape squares, and the engine swings to Black by more than two and a half pawns.",
              "line": "Nd4+ Kxf2 Nxe4+ Kg1 Qh4"},
         ],
 
@@ -815,10 +819,16 @@ OPENING = {
         "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 Bc5 Nxf7 Bxf2+ Kxf2 Nxe4+": [
             {"san": "Ke3", "severity": "playable", "tier": "Mastery",
              "why": "The computer's move: walk the king INTO the storm, hold everything tactically, and keep the material argument alive. It holds at depth twenty and it has rarely worked for a human with a clock running. It is the Traxler bargain stated as a chess move.",
-             "line": "Qh4 g3 Nxg3 hxg3 Qd4+ Kf3"},
+             "line": "Qh4 g3 Nxg3 hxg3 Qd4+"},
             {"san": "Kf1", "severity": "inaccuracy", "tier": "Mastery",
              "why": "The one innocent-looking square that concedes something real: 7...Qh4 8.Qe1 Ng3+! 9.Qxg3 Qxc4+ forks king and bishop. The knight vacates e4 with check and the queen harvests along the rank. A king move that looks identical to the right ones.",
              "line": "Qh4 Qe1 Ng3+ Qxg3 Qxc4+"},
+        ],
+
+        # ── ply 11 (Traxler refused) · your sixth move ──────────────────────────
+        "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 Bc5 Bxf7+ Ke7": [
+            {"san": "Bb3", "severity": "playable", "tier": "Structure",
+             "why": "The other retreat, and as good as 6.Bd5: the bishop stays on the a2–g8 diagonal, out of reach of ...Nd4 and ...Na5 tricks. The chapter plays 6.Bd5, where the e4-pawn guards it and it eyes c6."},
         ],
 
         # ── ply 13 (Traxler refused) · after 6...Rf8 — f2 is still the target ───
@@ -849,7 +859,7 @@ OPENING = {
                 27: "White takes the pawn back and opens the centre; from e5 the pawn also takes d6 and f6 away from the black king.",
                 35: "The knight on d5 finally falls, traded for White's own, with the black king still standing on e6.",
                 37: "The rook recaptures on d5 and lands next to the king.",
-                39: "Check, and the king has to step off e6 for the first time since move seven. The engine finds a forced mate here instead (after 19...Qg5 the position was already lost for Black), but the check wins comfortably too.",
+                39: "Check, and the king has to step off e6 for the first time since move seven. After 19...Qg5? White had a forced mate here, and the check wins comfortably too.",
                 41: "The queen arrives on d5 beside the rook, 1-0. The d-file, the bishop's diagonal and the queen all meet around the black king, and the knight that started it all on move six was the first piece to go.",
             },
         },
@@ -890,7 +900,7 @@ OPENING = {
                     "The order that makes the sacrifice work: Ng5 hits f7, ...d5 blocks, exd5, and Nxf7 only after ...Nxd5. One move early and it loses a piece.",
                     "The one follow-up: 7.Qf3+. Not Bxd5+, not Qh5+: the queen has to check the king and hit d5 at once.",
                     "Why 4...d5 is the only defence: it is not about defending f7, it is about making ...Kxf7 legal.",
-                    "The king's three answers to 7.Qf3+: e6 holds the piece, e8 gives it back, g8 is mate.",
+                    "The king's three answers to 7.Qf3+: e6 holds the piece, e8 gives it back, and g8 walks into a mating attack.",
                 ],
                 "drill": "Drill the executed line and the 7...Ke8 line as White until the move order is automatic. Then flip the board and play 4...d5 5.exd5 Na5 twenty times as Black. The point is that neither side ever has to think before move six.",
                 "mistake": "Playing 5.Nxf7 before Black has recaptured on d5. Count it every time: if the pawn still stands on d5, the bishop does not see f7 and the sacrifice is just a lost piece.",
@@ -930,7 +940,7 @@ OPENING = {
                 "learn": [
                     "The survival line: 8...Nb4! and the defend-by-attacking rule, then the king walk to e7 once the checks stop.",
                     "Why White must castle against 8...Nb4: 9.a3 and 9.Qe4 let Black consolidate.",
-                    "The Traxler from Black's chair: the forced attack after 5.Nxf7 Bxf2+ 6.Kxf2, and the verdict against 5.Bxf7+ and 6.Kf1.",
+                    "The Traxler from Black's chair: the forced attack after 4...Bc5 5.Nxf7 Bxf2+ 6.Kxf2, and the engine's two cold answers: 6.Kf1 instead of taking the bishop, and 5.Bxf7+ a move earlier.",
                 ],
                 "drill": "Set the position after 8.Nc3 and defend it as Black against the engine, once with 8...Nce7 and once with 8...Nb4. Lose it a few times; the defensive rules only stick after the king has been mated on e6.",
                 "mistake": "Learning the Traxler's fireworks and not the refutation. Half the players who face your Traxler will play 5.Bxf7+, and you need a plan for a long game a pawn down.",

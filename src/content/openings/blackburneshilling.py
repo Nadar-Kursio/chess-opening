@@ -17,7 +17,7 @@ OPENING = {
         "black_plans": [
             "Play 3...Nd4 only as a trap: against 4.Nxd4 you are simply worse.",
             "After 4.Nxe5, play 4...Qg5!: the queen forks the e5-knight and g2.",
-            "After 5.Nxf7, ignore the fork of queen and rook: 5...Qxg2, 6...Qxe4+ and 7...Nf3 is mate.",
+            "After 5.Nxf7, ignore the fork of queen and rook: 5...Qxg2 and 6...Qxe4+, and if White blocks with 7.Be2?, 7...Nf3 is mate.",
         ],
         "traps": [
             "The smothered mate: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5? Qg5! 5.Nxf7?? Qxg2 6.Rf1 Qxe4+ 7.Be2 Nf3#. The cure: 4.Nxd4!",
@@ -39,7 +39,7 @@ OPENING = {
                 "point": "Black is a whole queen up (the knights traded one for one and the pawns are even), and the engine gives Black more than seven pawns. The black king has walked to f7, but White has nothing left to attack it with.",
                 "next": [
                     "Bring the pieces out and the king to safety: ...d5, ...Nf6 and ...Kg8 are the engine's plan. The deep dive starts it.",
-                    "If White blocks with the bishop instead, 7.Be2, it is mate. That is the next chapter.",
+                    "If White blocks with the bishop instead, 7.Be2?, it is mate. That is the next chapter.",
                     "From White's chair the cure is 4.Nxd4!, which the last chapter plays.",
                 ],
             },
@@ -56,7 +56,7 @@ OPENING = {
                 10: "The queen takes g2 and attacks the h1-rook. Forget the a8-rook; the white king is the target now.",
                 11: "Saving the rook. The natural move.",
                 12: "Check down the e-file, and the e-pawn falls with it.",
-                13: "White's best: block with the queen. The only other legal move, 7.Be2, is mate next move.",
+                13: "White's best: block with the queen. The only other legal move, 7.Be2?, is mate next move.",
                 14: "The d4-knight, which started the whole trap, takes the queen.",
                 15: "Recapturing.",
                 16: "And the f7-knight falls too. A knight each has left the board, and Black is a whole queen up.",
@@ -65,7 +65,7 @@ OPENING = {
         {
             "name": "Blackburne Shilling Gambit",
             "slug": "blackburne-shilling",
-            "note": "Black's trap against the Italian: 3...Nd4 leaves e5 hanging, and the greedy 4.Nxe5 runs into a queen fork, a rook chase and a smothered mate on f3. Objectively 3...Nd4 is a poor move, which is exactly why the White chair needs to know it.",
+            "note": "Black's trap against the Italian: 3...Nd4 leaves e5 hanging, and the greedy 4.Nxe5 runs into a queen fork. If White keeps grabbing with 5.Nxf7??, a rook chase and a smothered mate on f3 follow. Objectively 3...Nd4 is a poor move, which is exactly why the White chair needs to know it.",
             "moves": "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#",
             "tier": "Foundation",
             "drill": True,
@@ -154,20 +154,32 @@ OPENING = {
         },
     },
     "branches": {
+        # Black's 3rd: the sound moves this course gives up for the trap
+        "e4 e5 Nf3 Nc6 Bc4": [
+            {"san": "Nf6", "severity": "playable", "tier": "Foundation",
+             "why": "The Two Knights Defence, a sound developing move: the engine has the game level. 4.Ng5 leads into the Fried Liver course. This course plays 3...Nd4 only as a trap: it is about a pawn worse against 4.Nxd4, and it pays only against a player who grabs on e5.",
+             "see": "friedliver"},
+            {"san": "d6", "severity": "playable", "tier": "Foundation",
+             "why": "The Semi-Italian: solid, and it costs Black little. After 4.Nc3 Bg4 5.h3 Bh5? it walks into the oldest trap in the book. Legal's Mate has its own course. This course plays 3...Nd4 only as a trap: it is about a pawn worse against 4.Nxd4.",
+             "see": "legalsmate"},
+        ],
         # White's 4th
         "e4 e5 Nf3 Nc6 Bc4 Nd4": [
             {"san": "Nxd4", "severity": "playable", "tier": "Foundation",
              "why": "The antidote: trade off the knight that started it. After 4...exd4 5.O-O the engine gives White about a pawn. That is the reward for not being greedy.",
-             "line": "exd4 O-O Nf6 Re1"},
+             "line": "exd4 O-O Nf6"},
             {"san": "O-O", "severity": "playable", "tier": "Foundation",
-             "why": "Also good: castle, and leave e5 alone. The engine still gives White most of a pawn.",
+             "why": "Safe: castle, and leave e5 alone. It keeps less than 4.Nxd4 does, but White is still better.",
              "line": "Nxf3+ Qxf3 Qf6"},
         ],
         # White's 5th
         "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5": [
+            {"san": "Bxf7+", "severity": "playable", "tier": "Foundation",
+             "why": "The club's most common move here: the bishop grabs a second pawn with check before the knight falls. Step to d8, not e7: 5...Kd8 6.O-O Qxe5 and Black has the knight for two pawns, more than half a pawn better. After 5...Ke7? 6.O-O Qxe5 7.Bxg8 Rxg8 the king stands in the open and the engine prefers White.",
+             "line": "Kd8"},
             {"san": "O-O", "severity": "playable", "tier": "Foundation",
              "why": "The damage control: castle and let the knight go. 5...Qxe5 6.c3 and Black is only about half a pawn better, instead of a whole army better after 5.Nxf7.",
-             "line": "Qxe5 c3 Ne6 d4"},
+             "line": "Qxe5 c3 Ne6"},
         ],
         # White's 7th
         "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+": [

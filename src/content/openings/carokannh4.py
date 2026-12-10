@@ -7,7 +7,7 @@ OPENING = {
     "tagline": "3.e5 Bf5 4.h4, and the automatic 4...e6? loses the bishop. Three pawn moves, g4, f3 and h5, and it has no square left.",
     "level": "Beginner → Intermediate",
     "theory": {
-        "big_idea": "In the Advance Caro-Kann Black's bishop comes out to f5 before ...e6, and that is the whole point of the opening. It also means the bishop stands in front of its own pawns. After 1.e4 c6 2.d4 d5 3.e5 Bf5 4.h4, the move Black has played in every other line, 4...e6, takes away the bishop's last retreat. 5.g4 hits it, and from e4 or g6 it is chased again by f3 or h5. With h7 occupied by Black's own pawn and every other square covered by a white pawn, the bishop is lost for one or two pawns. One club player in five plays 4...e6 here.",
+        "big_idea": "In the Advance Caro-Kann Black's bishop comes out to f5 before ...e6, and that is the whole point of the opening. It also means the bishop stands in front of its own pawns. After 1.e4 c6 2.d4 d5 3.e5 Bf5 4.h4, the move Black has played in every other line, 4...e6, takes away the bishop's last retreat. 5.g4 hits it, and from e4 or g6 it is chased again by f3 or h5. With h7 occupied by Black's own pawn and every other square covered by a white pawn, the bishop is lost for one or two pawns. About one club player in six plays 4...e6 here.",
         "structure": "Four white pawns do the work: e5 and d4 hold the centre, g4 covers f5 and h5, f3 covers e4 and g4, and the h-pawn on h5 covers g6. Black's own pawns on h7, e6 and d5 take the rest of the bishop's squares. The only way out is through c2, and that costs the bishop for a pawn.",
         "white_plans": [
             "After 4...e6, play 5.g4 at once. The bishop has to go to e4 or g6.",
@@ -15,7 +15,7 @@ OPENING = {
             "When the bishop takes a pawn to escape, take it back and develop: you are a piece for a pawn or two up, and Black's kingside pawns are still at home.",
         ],
         "black_plans": [
-            "Answer 4.h4 with 4...h5. It stops h4–h5, gives the bishop g6 as a retreat, and the engine calls the position level.",
+            "Answer 4.h4 with 4...h5. It stops h4–h5, gives the bishop g6 as a retreat, and leaves White only the usual Advance edge, under half a pawn.",
             "After 5.Bd3, take the bishop: 5...Bxd3 6.Qxd3 e6 and now ...e6 costs nothing, because the bishop has gone.",
             "Against 5.Bg5, 5...Qb6 hits b2 and d4 at once.",
         ],
@@ -180,7 +180,7 @@ OPENING = {
                 3: "The second centre pawn.",
                 5: "The Advance.",
                 7: "The Tal Variation.",
-                9: "The bishop goes to g5, the second most common move here, and club players with Black score badly against it.",
+                9: "The bishop goes to g5, the second most common move here, and club players with Black score worse against it than against 5.Bd3.",
                 11: "White ignores the threat and offers the bishop trade.",
                 13: "The knight hits the queen.",
                 15: "White trades on f5.",
@@ -215,6 +215,47 @@ OPENING = {
             18: "The knight joins the attack on d4.",
             19: "And the c-pawn holds it. d4 and e5 are both guarded by pawns now.",
         },
+    },
+    "branches": {
+        # Black's 4th: the moves that keep the bishop safe
+        "e4 c6 d4 d5 e5 Bf5 h4": [
+            {"san": "h5", "severity": "playable", "tier": "Foundation",
+             "why": "The best answer and the most common one: the pawn stops h4–h5 and the bishop gets g6 for good. Offer the trade with 5.Bd3, and after 5...Bxd3 6.Qxd3 it is a normal Advance with White a little better. The last two chapters play it from Black's chair.",
+             "line": "Bd3 Bxd3 Qxd3"},
+            {"san": "h6", "severity": "playable", "tier": "Foundation",
+             "why": "The second most common move: the bishop gets h7 as a retreat. 5.g4 chases it anyway, and after 5...Be4 6.f3 Bh7 7.e6! the pawn breaks into Black's position before the knight on g8 has moved. White keeps a small edge.",
+             "line": "g4 Be4 f3 Bh7 e6"},
+        ],
+        # Black's 5th after 5.g4
+        "e4 c6 d4 d5 e5 Bf5 h4 e6 g4": [
+            {"san": "Qa5+", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "A check to see how you block it. 6.Bd2 keeps everything: the bishop on f5 is still attacked, and after 6...Qb6 7.gxf5 Qxd4 White is a piece for a pawn up. The natural 6.c3? lets the bishop out through b1, 6...Be4 7.f3 Bxb1: White is still about a pawn better, but the trap is gone.",
+             "line": "Bd2 Qb6 gxf5"},
+            {"san": "Bxg4", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The bishop grabs a pawn, and the queen takes it back: the e-pawn left e2 on move three, so the d1–g4 diagonal is open. 6.Qxg4 and White is a piece for a pawn up, as in every other line.",
+             "line": "Qxg4"},
+        ],
+        # Black's 6th after 5...Bg6 6.h5
+        "e4 c6 d4 d5 e5 Bf5 h4 e6 g4 Bg6 h5": [
+            {"san": "Bxh5", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The bishop takes the h-pawn at once instead of going to e4. Take it back with the g-pawn, 7.gxh5, and White is a piece for a pawn up with the g-file open for a rook.",
+             "line": "gxh5"},
+        ],
+        # Black's 6th after 5...Be4 6.f3
+        "e4 c6 d4 d5 e5 Bf5 h4 e6 g4 Be4 f3": [
+            {"san": "Bxf3", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "One club player in eight gives the bishop for the f-pawn. Take it with the knight: 7.Nxf3, and White is a piece for a pawn up with the knight developed.",
+             "line": "Nxf3"},
+            {"san": "Qa5+", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "One club player in seven checks first, and the block decides everything. 7.Nc3! puts a knight on c3, so the bishop has nothing to take on its way out, and after 7...Bg6 8.h5 it is trapped as before. The natural 7.c3? lets it escape: 7...Bxb1 takes the knight. White is still about a pawn better, but the trap is gone.",
+             "line": "Nc3 Bg6 h5"},
+            {"san": "Bb4+", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The other check, and here the pawn block is right: 7.c3 hits the bishop on b4. 7...Bxb1 8.cxb4, and Rxb1 next wins the second bishop as well.",
+             "line": "c3 Bxb1 cxb4"},
+            {"san": "Be7", "severity": "blunder", "tier": "Foundation",
+             "why": "Black develops and leaves the bishop to its fate. 7.fxe4 and White is simply a piece up.",
+             "line": "fxe4"},
+        ],
     },
     "progression": {
         "arc": "One trap, two chairs: spring it as White with 4.h4, and answer it with 4...h5 as a Caro-Kann player.",

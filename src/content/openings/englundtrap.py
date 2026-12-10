@@ -49,7 +49,7 @@ OPENING = {
                 3: "White takes.",
                 4: "Attacking e5.",
                 5: "Defending it with a developing move.",
-                6: "A third attacker on e5, and the queen now eyes b4 for a check.",
+                6: "A second attacker on e5, and the queen now eyes b4 for a check.",
                 7: "The bishop defends e5.",
                 8: "The check that forks: the queen attacks the king and the b2-pawn at once.",
                 9: "Blocking with gain of time on the queen.",
@@ -67,7 +67,7 @@ OPENING = {
         {
             "name": "The Englund Gambit Trap",
             "slug": "englund-gambit-trap",
-            "note": "What a London player meets on move one: 1...e5, a gambit that is objectively bad and has one famous trick. Black's queen grabs b2, and the natural 6.Bc3 is answered by a pin, a trade and mate on c1.",
+            "note": "What a London player meets on move one: 1...e5, a gambit that is objectively bad and has one famous trick. Black's queen grabs b2, and the natural 6.Bc3? is answered by a pin, a trade and mate on c1.",
             "moves": "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3 Qxc3 Qc1#",
             "tier": "Foundation",
             "drill": True,
@@ -86,7 +86,7 @@ OPENING = {
                 3: "Take the pawn.",
                 4: "Attacking e5.",
                 5: "Defending it with a developing move.",
-                6: "A third attacker on e5, and the queen now eyes b4 for a check.",
+                6: "A second attacker on e5, and the queen now eyes b4 for a check.",
                 7: "The London bishop defends e5. Natural and good.",
                 8: "The check that forks: the queen attacks the king and the b2-pawn at once.",
                 9: "Blocking with gain of time on the queen.",
@@ -122,7 +122,7 @@ OPENING = {
                 3: "Take it.",
                 4: "Attacking e5.",
                 5: "Defending it with a developing move.",
-                6: "A third attacker on e5, and the queen eyes b4.",
+                6: "A second attacker on e5, and the queen eyes b4.",
                 7: "The bishop defends e5.",
                 8: "Check, and the queen hits b2 as well.",
                 9: "Blocking with gain of time.",
@@ -170,7 +170,7 @@ OPENING = {
         "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4 Rb1 Qa3": [
             {"san": "Nd5", "severity": "playable", "tier": "Foundation",
              "why": "Playable, and the engine rates it a touch higher: the knight hits the b4-bishop and the c7-pawn, where Nxc7+ would fork king and rook. Black's best is to trade with 8...Bxd2+ and guard c7 with the king from d8. The London course plays it. This chapter plays 8.Rb3 to keep one plan: chase the queen, then take the centre with e4.",
-             "line": "Bxd2+ Qxd2 Kd8 e4"},
+             "line": "Bxd2+ Qxd2 Kd8"},
         ],
         # White's 8th
         "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3": [

@@ -139,7 +139,7 @@ OPENING = {
         "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Bc4 g6 Nxc6 bxc6 e5": [
             {"san": "Ng4", "severity": "playable", "tier": "Foundation",
              "why": "The antidote, and Fischer's recommendation: the knight steps out of the attack without opening the d-file. The engine gives White only a small edge.",
-             "line": "Bf4 d5 Nxd5 Bg7"},
+             "line": "Bf4 d5 Nxd5"},
             {"san": "Nh5", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The other knight move, and not good enough: 9.Qf3 joins the bishop against f7 and hits the c6-pawn, and the engine gives White more than two and a half pawns.",
              "line": "Qf3 d5 Nxd5"},
