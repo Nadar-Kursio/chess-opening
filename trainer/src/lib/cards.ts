@@ -80,7 +80,7 @@ export async function gradeCards(
   client: PoolClient,
   userId: string,
   openingId: string,
-  answers: { key: string; hit: boolean; ms?: number | null }[],
+  answers: { key: string; hit: boolean; ms?: number | null; recall?: boolean }[],
   day: string,
   now = new Date(),
 ) {
@@ -112,9 +112,9 @@ export async function gradeCards(
       [userId, openingId, a.key, next.state, next.due, next.stability, next.difficulty, next.reps, next.lapses, next.last_review, day, now],
     );
     await client.query(
-      `insert into review_log (user_id, opening_id, position_key, rating, think_ms, state, stability, difficulty, due, reviewed_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [userId, openingId, a.key, rating, a.ms ?? null, next.state, next.stability, next.difficulty, next.due, now],
+      `insert into review_log (user_id, opening_id, position_key, rating, think_ms, state, stability, difficulty, due, reviewed_at, from_recall)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [userId, openingId, a.key, rating, a.ms ?? null, next.state, next.stability, next.difficulty, next.due, now, !!a.recall],
     );
     out.push({
       key: a.key,
