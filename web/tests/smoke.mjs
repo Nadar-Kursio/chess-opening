@@ -172,9 +172,9 @@ step("read: the move marks — tape badge, square disc, and the word", async () 
 step("read: variations are links, and a trap line names its chair", async () => {
   const { window, document } = await loadPage("openings/ruylopez", { expectIsland: true });
   const rows = [...document.querySelectorAll(".variation")];
-  ok(rows.length === 7, `7 variation rows (got ${rows.length})`);
+  ok(rows.length === 10, `10 variation rows (got ${rows.length})`);
   ok(rows[0].getAttribute("aria-current") === "page", "the current row marked");
-  ok(rows[1].getAttribute("href") === "/openings/ruylopez/exchange/", "a slug URL on the second row");
+  ok(rows[1].getAttribute("href") === "/openings/ruylopez/steinitz/", "a slug URL on the second row");
   window.close();
 
   const trap = await loadPage("openings/scholarsmate", { expectIsland: true });
