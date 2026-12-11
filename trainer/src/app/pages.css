@@ -122,7 +122,7 @@
   --btn-line: var(--btn-cover-ghost-line);
 }
 
-/* The level ring and the week's flames, as the header draws them on the felt. */
+/* The level ring, as the header draws it on the felt. */
 .band .level-ring b {
   color: var(--brand-ink);
 }
@@ -132,19 +132,6 @@
 }
 .band .level-ring__fill {
   stroke: var(--gold);
-}
-.band .week__day {
-  color: var(--brand-muted);
-}
-.band .week__day--today {
-  color: var(--brand-ink);
-}
-.band .week__dot {
-  background: var(--brand-wash);
-  color: var(--brand-deep);
-}
-.band .week__day--on .week__dot {
-  background: var(--gold);
 }
 
 /* A figure on the band: a big number over what it counts. */

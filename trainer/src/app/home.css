@@ -25,7 +25,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--home-board));
   gap: var(--space-10);
-  align-items: center;
+  align-items: start;
 }
 .today__grid--solo {
   grid-template-columns: minmax(0, 1fr);
@@ -62,62 +62,6 @@
   text-wrap: balance;
 }
 
-.plan {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.plan__item {
-  display: grid;
-  grid-template-columns: var(--home-plan-icon) minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: center;
-  min-height: var(--tap);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--brand-wash);
-  color: var(--brand-ink);
-  text-decoration: none;
-  transition:
-    background var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
-}
-.plan__item--first {
-  background: var(--brand-line);
-}
-.plan__item:hover {
-  background: var(--brand-2);
-  transform: translateX(var(--space-1));
-}
-.plan__icon {
-  width: var(--home-plan-icon);
-  height: var(--home-plan-icon);
-  border-radius: var(--radius-md);
-  display: grid;
-  place-items: center;
-  background: var(--brand-pill);
-  color: var(--brand-pill-ink);
-}
-.plan__item--first .plan__icon {
-  background: var(--gold);
-  color: var(--brand-deep);
-}
-.plan__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.plan__text b {
-  font-size: var(--text-md);
-  overflow-wrap: anywhere;
-}
-.plan__text span {
-  font-size: var(--text-sm);
-  color: var(--brand-muted);
-}
 .today__go {
   display: flex;
   align-items: center;
@@ -526,10 +470,6 @@
   }
   .today__go .btn {
     flex: 1 1 100%;
-  }
-  .plan__item {
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
   }
   .home__body {
     padding-top: var(--space-6);

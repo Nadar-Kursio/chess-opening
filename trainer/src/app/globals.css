@@ -406,6 +406,20 @@ a.card:hover {
 .week__day--today .week__dot {
   box-shadow: 0 0 0 var(--border) var(--gold);
 }
+/* the week on the felt: the green bands and Home's Your day card */
+.week--felt .week__day {
+  color: var(--brand-muted);
+}
+.week--felt .week__day--today {
+  color: var(--brand-ink);
+}
+.week--felt .week__dot {
+  background: var(--brand-wash);
+  color: var(--brand-deep);
+}
+.week--felt .week__day--on .week__dot {
+  background: var(--gold);
+}
 
 .pawn {
   width: var(--tap);
