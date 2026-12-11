@@ -2,8 +2,8 @@ import 'server-only';
 import { cache } from 'react';
 import { dueCards, endOfDay, syncDeck } from './cards';
 import { courseCard, courses } from './catalog';
-import { getOpening } from './content';
-import type { LineProgress } from './course';
+import { getClub, getOpening } from './content';
+import { sidesTaught, type LineProgress } from './course';
 import { query } from './db';
 import { getFun } from './fun';
 import { dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
@@ -100,7 +100,19 @@ export const getToday = cache(async (userId: string) => {
     next: resume ? nextStep(resume, progress.get(resume.summary.id) ?? new Map(), days) : null,
     done: [...roundsDone(day, day.answeredAt), ...onPath].sort((a, b) => a.at - b.at),
   };
-  return { cards, repertoire, progress, recent, resume, day, input, plan: todayPlan(input) };
+  const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;
+  const hasLearned = (c: Card) => [...(progress.get(c.summary.id)?.values() ?? [])].some((l) => l.learned_at);
+  const spar =
+    sparCourse && hasLearned(sparCourse) && getClub(sparCourse.summary.id)
+      ? {
+          href:
+            sidesTaught(getOpening(sparCourse.summary.id)).length > 1
+              ? `/play/spar/${sparCourse.summary.id}?side=${sparCourse.summary.orientation}`
+              : `/play/spar/${sparCourse.summary.id}`,
+          courseName: sparCourse.summary.name,
+        }
+      : null;
+  return { cards, repertoire, progress, recent, resume, day, input, plan: todayPlan(input), spar };
 });
 
 /**
@@ -129,7 +141,7 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
     ),
     query<{ opening_id: string }>(`select distinct opening_id from practice_sessions where user_id = $1 and day = $2`, [userId, dayIn(tz)]),
   ]);
-  const { cards, repertoire, progress, resume, plan, day } = today;
+  const { cards, repertoire, progress, resume, input, plan, day, spar } = today;
   const drilledClean = new Set(cleanDrills.map((r) => `${r.opening_id}/${r.line_slug}`));
 
   const learned: (LearnedChapter & { at: number })[] = cards.flatMap((c) =>
@@ -167,12 +179,14 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
     .filter((c) => !practisedToday.has(c.summary.id))
     .flatMap((c) => stepOf(c) ?? []);
 
+  const lesson = plan.find((p) => p.kind !== 'round');
   const ctx: QuestContext = {
-    first: plan[0] ? { href: plan[0].href, where: plan[0].where } : null,
+    planned: lesson && input.next ? { href: lesson.href, where: lesson.where, kind: input.next.kind } : null,
     lesson: [resume, ...repertoire].flatMap((c) => (c ? (lessonOf(c) ?? []) : []))[0] ?? null,
     learned,
     recall: day.round,
     untouched,
+    spar: spar ? { href: spar.href, where: `Opens a sparring game with your ${spar.courseName}` } : null,
   };
   return new Map(fun.quests.map((q) => [q.id, questDoor(q, ctx)]));
 }
