@@ -1,6 +1,5 @@
 import { alternativesAt, buildTree, chapterNumber, lineBySlug, lineSide, otherTurn, positionKey, toMove, turnOf, variationOf, yourMoveIndexes, type Tree } from './course.ts';
 import type { FromGame } from './gamePrep.ts';
-import { recallOdds, type CardState } from './memory.ts';
 import type { Colour, Opening, Ply, Severity, Turn, Variation } from './types.ts';
 
 /* Recall, as rounds of runs. A card is a position where the learner has a move to find; a run
@@ -81,36 +80,6 @@ export interface Run {
 export interface Due {
   openingId: string;
   key: string;
-}
-
-/** A card as the deck stores it, as much as choosing today's round needs. */
-export interface DeckCard extends CardState {
-  opening_id: string;
-  position_key: string;
-  last_day: string | null;
-}
-
-/**
- * The cards a Recall round can ask before `before`, most urgent first: reviews by how likely they
- * are to be forgotten by `now`, then cards never yet answered, in the order they were learned. Only
- * what an answer can clear: a position its course (`opening`, null once it is gone) still asks,
- * once (a position two courses share is one question), and not one already graded on the learner's
- * `today`, which a game's missed move can make due again but no answer moves until tomorrow.
- */
-export function roundCards(cards: DeckCard[], { before, today, now, opening }: { before: Date; today: string; now: Date; opening: (id: string) => Opening | null }): Due[] {
-  const rows = cards.filter((c) => {
-    const op = c.due < before && c.last_day !== today ? opening(c.opening_id) : null;
-    return !!op && isCard(op, c.position_key);
-  });
-  const odds = new Map(rows.map((c) => [c, recallOdds(c, now)]));
-  const seen = new Set<string>();
-  return rows
-    .sort((a, b) => {
-      if ((a.reps === 0) !== (b.reps === 0)) return a.reps === 0 ? 1 : -1;
-      return a.reps === 0 ? a.due.getTime() - b.due.getTime() : odds.get(a)! - odds.get(b)!;
-    })
-    .filter((c) => (seen.has(c.position_key) ? false : (seen.add(c.position_key), true)))
-    .map((c) => ({ openingId: c.opening_id, key: c.position_key }));
 }
 
 interface Edge {

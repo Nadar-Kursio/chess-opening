@@ -1,6 +1,6 @@
 import RecallSession from '@/components/session/RecallSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { mapAtParam } from '@/lib/courseMap';
+import { chapterOnMap } from '@/lib/courseMap';
 import { getDueToday, getToday } from '@/lib/daily';
 import { gameCards } from '@/lib/gameImport';
 import { withGames } from '@/lib/gamePrep';
@@ -9,7 +9,7 @@ import { getProgress, getSettings, learnedIn } from '@/lib/progress';
 import { buildRuns, byLearned, chapterDue } from '@/lib/recall';
 import { withWrongMoves } from '@/lib/recallMoves';
 import { requirePageUser } from '@/lib/session';
-import { afterRound, anotherRound, planAction, roundLimit } from '@/lib/today';
+import { afterRound, anotherRound, planAction, roundLimit, todayNextHref } from '@/lib/today';
 import ToRecall from './ToRecall';
 
 export const dynamic = 'force-dynamic';
@@ -47,7 +47,7 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   const remaining = Math.max(0, due.length - asked);
   const then = op ? null : afterRound(today.input, asked, today.day)[0];
   // Back to the course page with the chapter the round came from open, at its Memory block (CourseMap).
-  const chapterHref = op && line ? `/openings/${op.id}?at=${mapAtParam(line, line.plies.length - 1)}&open=1` : null;
+  const chapterHref = op && line ? chapterOnMap(op.id, line) : null;
 
   // Rendered even with nothing due: saving a round refreshes this page, and a round that just used
   // up the day's cards keeps its summary. Only a round that starts empty goes to the caught-up page.
@@ -60,8 +60,12 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
         op
           ? undefined
           : {
-              next: then ? { ...planAction(then), isRound: then.kind === 'round' } : null,
-              another: anotherRound(round.another),
+              next: !then
+                ? null
+                : then.kind === 'round'
+                  ? { ...planAction(then), isRound: true }
+                  : { label: planAction(then).label, href: todayNextHref('round'), reload: true, isRound: false },
+              another: anotherRound(Math.min(remaining, size ?? remaining)),
             }
       }
       caughtUp={line ? 'Nothing else in this chapter is due.' : undefined}

@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
 import { alternativesAt, chapterNumber, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, review, strengthOf, SLOW_MS } from '../src/lib/memory.ts';
-import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, roundCards, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type DeckCard, type Due } from '../src/lib/recall.ts';
+import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
+import { roundCards, type DeckCard } from '../src/lib/round.ts';
 import { withWrongMoves } from '../src/lib/recallMoves.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
@@ -380,4 +381,12 @@ test('today’s round holds only what an answer can clear: each position once, s
     ],
     'reviews first; a shared position once; no orphan, retired course, card graded today or card not yet due',
   );
+  // Answered today in one course, a shared position is answered for every course's copy.
+  const twin = roundCards([card('london', first), card('jobava', first, { last_day: '2026-12-10' })], {
+    before,
+    today: '2026-12-10',
+    now,
+    opening: (id) => (openings.has(id) ? opening(id) : null),
+  });
+  assert.deepEqual(twin, []);
 });

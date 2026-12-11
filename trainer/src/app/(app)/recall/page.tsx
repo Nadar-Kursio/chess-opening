@@ -6,7 +6,7 @@ import PageHead from '@/components/ui/PageHead';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
 import { courses } from '@/lib/catalog';
-import { getToday } from '@/lib/daily';
+import { getDueToday, getToday } from '@/lib/daily';
 import { dayName, dueByDay, nextDue } from '@/lib/dueDays';
 import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
@@ -35,14 +35,17 @@ export default async function RecallPage() {
   const tz = await learnerTimezone();
   await syncDeck(user.id);
   const end = endOfDay(tz);
-  const [decks, schedule, pulse, fun, today] = await Promise.all([
-    deckByCourse(user.id, end),
+  const [dueToday, dated, pulse, fun, today] = await Promise.all([
+    getDueToday(user.id),
     dueDates(user.id),
     getPulse(user.id),
     getFun(user.id),
     getToday(user.id),
   ]);
 
+  const decks = await deckByCourse(user.id, dueToday);
+  // Today's column is today's round; the days after it, the deck's own dates.
+  const schedule = [...dueToday.map((d) => ({ openingId: d.openingId, due: new Date(0) })), ...dated.filter((c) => c.due >= end)];
   const names = new Map(courses().map((o) => [o.id, o.name]));
   const due = decks.reduce((n, d) => n + d.due, 0);
   const cards = decks.reduce((n, d) => n + d.counts.new + d.counts.learning + d.counts.familiar + d.counts.mastered, 0);
@@ -142,9 +145,11 @@ export default async function RecallPage() {
                   <Play size={18} /> {planAction(then).label}
                 </Link>
               ) : null}
-              <Link href="/recall/session" className={`btn ${then ? 'btn--ghost' : 'btn--secondary'} btn--lg`}>
-                {anotherRound(round.another)}
-              </Link>
+              {round.another ? (
+                <Link href="/recall/session" className={`btn ${then ? 'btn--ghost' : 'btn--secondary'} btn--lg`}>
+                  {anotherRound(round.another)}
+                </Link>
+              ) : null}
               {keepGoing ? (
                 <Link href={keepGoing.next.href} className="btn btn--ghost btn--lg">
                   Keep going: {nextWhere(keepGoing.next)}
