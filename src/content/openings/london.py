@@ -636,7 +636,7 @@ OPENING = {
              "line": "O-O c5 c3 Nc6 h3"},
             {"san": "c5", "severity": "playable", "tier": "Plans",
              "why": "The immediate challenge, and ...Qb6 usually follows it. 6.O-O d6 7.h3 Qb6 8.Qc1 is the quiet answer in this structure: the queen steps aside, and from c1 she is herself the piece guarding b2. That is how this works with no pawn on c3.",
-             "line": "O-O d6 h3 Qb6 Qc1 Nc6"},
+             "line": "O-O d6 h3 Qb6 Qc1"},
         ],
 
         # ── ply 13 · after 7.O-O — the break that comes too early ───────────────

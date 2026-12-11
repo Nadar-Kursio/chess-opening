@@ -165,8 +165,10 @@ class TestRealCatalogue(unittest.TestCase):
                          {"londonb2": "set", "londonh5hunt": "watch", "englundtrap": "watch",
                           "jobavafork": "set", "jobavaqa5": "watch"})
         self.assertEqual(traps["londonb2"]["chapter"], "c5-challenge")
-        self.assertEqual(traps["londonh5hunt"]["sideline"], "leaves-2-h5")
-        self.assertEqual(traps["englundtrap"]["sideline"], "leaves-1-e5")
+        self.assertNotIn("sideline", traps["londonh5hunt"],
+                         "2...h5 is under sidelines.py's SET_SHARE, so only its deviation teaches it")
+        self.assertEqual(traps["englundtrap"]["chapter"], "englund")
+        self.assertNotIn("sideline", traps["englundtrap"], "the Englund is a chapter, not a way out")
         self.assertEqual(self.files["openings/londonb2.json"]["partOf"], ["london"])
 
     def test_the_other_repertoire_courses(self):
