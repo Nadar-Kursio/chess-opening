@@ -361,7 +361,7 @@ OPENING = {
                 9: "Nineteen club players in twenty take, and it is White's best: the alternative is to leave the bishop where a pawn can push it around.",
                 10: "Recapturing with the pawn opens the e-file and the c8-bishop's diagonal. The pawn on d5 is backed by the one on c5 for now, and every one of your pieces has a free square.",
                 11: "The bishop moves out of the pawn's reach and pins the knight on c6 to the king.",
-                12: "Developing the bishop to its most active square, where it looks at h2 and gets out of the way of castling.",
+                12: "Developing the bishop to its most active square, where it looks at h2 and gets out of the way of castling. Not 6...Bd7, which one club player in seven chooses to break the pin: 7.d4 and Re1+ open the centre while your king is still on e8, and the engine rates it more than half a pawn worse.",
                 13: "White checks down the open e-file before your king can castle.",
                 14: "Blocking with the knight. It is the piece that wanted to come to e7 anyway, and from there it supports d5. The pin on c6 stays until you castle.",
                 15: "White strikes at c5 while your king is still in the middle.",
