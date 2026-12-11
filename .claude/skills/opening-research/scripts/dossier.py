@@ -350,7 +350,8 @@ def main():
     ap.add_argument("--reach", type=float, default=0.25, help="...while the position gets this share (%%) of games")
     ap.add_argument("--show", type=float, default=1, help="the map lists positions this share (%%) of games reach")
     ap.add_argument("--chapter", type=float, default=5, help="a candidate chapter is reached this often (%%)")
-    ap.add_argument("--since", help="first month of club games, YYYY-MM (default: the latest whole month)")
+    ap.add_argument("--since", help="first month of club games, YYYY-MM (default: CLUB_MONTHS, else the course's "
+                    "committed window, else the latest whole month)")
     ap.add_argument("--until", help="last month of club games, YYYY-MM")
     ap.add_argument("--pgn", metavar="ID", help="print one master game's PGN and stop")
     ap.add_argument("--name", help="file name under .engine/dossier/ (default: the course id)")
@@ -363,6 +364,9 @@ def main():
         ap.error("name the course")
 
     course = load_course(args.opening)
+    if not args.since and not args.until and course is not None:
+        from _course import club_window
+        args.since, args.until = club_window(args.opening)
     side_name = args.side or (course.op["orientation"] if course else "white")
     side = chess.WHITE if side_name == "white" else chess.BLACK
     if args.start is None:

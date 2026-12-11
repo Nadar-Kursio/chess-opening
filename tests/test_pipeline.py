@@ -30,6 +30,7 @@ import _course  # noqa: E402
 
 bands = script("bands")
 shares = script("shares")
+sidelines = script("sidelines")
 trap_scan = script("trap-scan")
 verify_lines = script("verify-lines")
 
@@ -179,6 +180,45 @@ class Lines(unittest.TestCase):
         broken, _ = self.read("4.Nxe5 Qg5 5.Bxf7+ Ke7 Qxd8.", 0)
         self.assertEqual([token for _, token, _ in broken], ["Qxd8"])
         self.assertEqual(self.read("4.Nxe5 Qg5 5.Bxf7+ Ke7.", 0)[0], [])
+
+
+class SidelineSlugs(unittest.TestCase):
+    """A sideline slug is a learner's progress key: a rebuild never moves one to another position."""
+
+    def rebuild(self, old, made):
+        """sidelines.py's slugging for `made`, a list of (moves, reply) in the order a build finds them."""
+        known = sidelines.slug_book(old)
+        taken, items = set(known.values()), []
+        for moves, reply in made:
+            item = {"moves": moves, "reply": reply}
+            item["slug"] = sidelines.slug_of(item, board(moves), known, taken, {it["slug"] for it in items})
+            items.append(item)
+        return {"sidelines": items, "retired": sidelines.retired_after(known, items)}
+
+    def slugs(self, body):
+        return {(it["moves"], it["reply"]): it["slug"] for it in body["sidelines"]}
+
+    def test_a_position_keeps_its_slug_whatever_order_the_build_finds_it_in(self):
+        first = self.rebuild(None, [("d4 d5 Bf4", "e5"), ("d4 c5 d5", "e5")])
+        self.assertEqual(self.slugs(first), {("d4 d5 Bf4", "e5"): "leaves-2-e5", ("d4 c5 d5", "e5"): "leaves-2-e5-2"})
+        again = self.rebuild(first, [("d4 c5 d5", "e5"), ("d4 d5 Bf4", "e5")])
+        self.assertEqual(self.slugs(again), self.slugs(first))
+
+    def test_a_gone_position_retires_its_slug_and_no_new_position_takes_it(self):
+        first = self.rebuild(None, [("d4 d5 Bf4", "e5")])
+        second = self.rebuild(first, [("d4 e6 Bf4", "e5")])
+        self.assertEqual(self.slugs(second), {("d4 e6 Bf4", "e5"): "leaves-2-e5-2"})
+        self.assertEqual(second["retired"], [{"slug": "leaves-2-e5", "moves": "d4 d5 Bf4", "reply": "e5"}])
+
+    def test_a_retired_slug_stays_retired_and_comes_back_only_with_its_own_position(self):
+        first = self.rebuild(None, [("d4 d5 Bf4", "e5")])
+        second = self.rebuild(first, [])
+        third = self.rebuild(second, [("d4 c5 d5", "e5")])
+        self.assertEqual(self.slugs(third), {("d4 c5 d5", "e5"): "leaves-2-e5-2"})
+        self.assertEqual([r["slug"] for r in third["retired"]], ["leaves-2-e5"])
+        back = self.rebuild(third, [("d4 c5 d5", "e5"), ("d4 d5 Bf4", "e5")])
+        self.assertEqual(self.slugs(back)[("d4 d5 Bf4", "e5")], "leaves-2-e5")
+        self.assertEqual(back["retired"], [])
 
 
 if __name__ == "__main__":

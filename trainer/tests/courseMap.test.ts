@@ -45,16 +45,18 @@ test('the London: 1.d4, then the replies, with the deep dive below the chapter i
   assert.deepEqual(labels(map), ['1.d4']);
   assert.equal(map.chooser, 'you');
   assert.equal(map.club, null);
-  const [d5, nf6] = map.branches;
+  const [d5, e5, nf6] = map.branches;
   assert.deepEqual(labels(d5), ['1...d5', '2.Bf4']);
   assert.equal(d5.chooser, 'them');
+  assert.equal(e5.moves[0].label, '1...e5');
+  assert.deepEqual(e5.chapters, [4]);
   assert.equal(nf6.moves[0].label, '1...Nf6');
-  assert.deepEqual(nf6.chapters, [1]);
+  assert.deepEqual(nf6.chapters, [5]);
   const ne5 = d5.branches.find((b) => b.chapters.includes(0))!;
-  assert.deepEqual(ne5.branches[0].chapters, [3]);
+  assert.deepEqual(ne5.branches[0].chapters, [8]);
   // The replies the chapters take and the rest add up to the club games after 1.d4.
-  assert.ok(d5.club! > 0 && nf6.club! > 0 && map.elsewhere! > 0);
-  assert.ok(Math.abs(d5.club! + nf6.club! + map.elsewhere! - 100) < 0.5);
+  assert.ok(d5.club! > 0 && e5.club! > 0 && nf6.club! > 0 && map.elsewhere! > 0);
+  assert.ok(Math.abs(d5.club! + e5.club! + nf6.club! + map.elsewhere! - 100) < 0.5);
 });
 
 test('club numbers only where the opponent picks and the course ships them', () => {
