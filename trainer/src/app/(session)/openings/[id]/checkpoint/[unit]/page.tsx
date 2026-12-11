@@ -73,6 +73,7 @@ export default async function CheckpointPage({ params }: Params) {
         user.id,
         pathNext(op, chs, passed, days),
         items.flatMap((it) => (it.kind === 'line' ? lineCards(op, it.slug) : it.questions.map((q) => positionKey(q.position)))),
+        { courseId: id, kind: 'checkpoint', key: unit.key },
       )}
       sound={settings.sound}
       coordinates={settings.coordinates}

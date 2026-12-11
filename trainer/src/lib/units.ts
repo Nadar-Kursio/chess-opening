@@ -153,6 +153,12 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
 /** A lesson or a checkpoint finished today: `key` is the chapter's slug or the unit's key, `at` when, `chapter` the lesson's number on the path. */
 export type PathFinish = { kind: 'lesson'; key: string; name: string; chapter: number; at: Date } | { kind: 'checkpoint'; key: string; name: string; at: Date };
 
+/** A unit's checkpoint as finished, when its last line or quiz passed. */
+function checkpointFinish(unit: Unit, byLine: Map<string, LineProgress>): PathFinish {
+  const at = Math.max(...unit.chapters.flatMap((ch) => [byLine.get(ch.slug)!.recalled_at, byLine.get(ch.slug)!.quizzed_at]).map((t) => new Date(t!).getTime()));
+  return { kind: 'checkpoint', key: unit.key, name: `${unitName(unit)} checkpoint`, at: new Date(at) };
+}
+
 /**
  * What the course finished today, the day's one lesson and any more: a chapter's lesson finished
  * today (its Drill passed) or a unit's checkpoint passed today. A sideline's Drill, one checkpoint
@@ -169,8 +175,7 @@ export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress
     });
     const rows = u.chapters.map((ch) => byLine.get(ch.slug));
     if (!rows.every(checkpointDone) || !rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at))) return lessons;
-    const at = Math.max(...rows.flatMap((p) => [p!.recalled_at, p!.quizzed_at]).map((t) => new Date(t!).getTime()));
-    return [...lessons, { kind: 'checkpoint', key: u.key, name: `${unitName(u)} checkpoint`, at: new Date(at) }];
+    return [...lessons, checkpointFinish(u, byLine)];
   });
 }
 
@@ -217,10 +222,7 @@ export function pathItem(
   }
   const unit = unitByKey(path, item.key);
   if (!unit) return null;
-  if (unit.chapters.every((ch) => checkpointDone(byLine.get(ch.slug)))) {
-    const at = Math.max(...unit.chapters.flatMap((ch) => [byLine.get(ch.slug)!.recalled_at, byLine.get(ch.slug)!.quizzed_at]).map((t) => new Date(t!).getTime()));
-    return { finish: { kind: 'checkpoint', key: unit.key, name: `${unitName(unit)} checkpoint`, at: new Date(at) } };
-  }
+  if (unit.chapters.every((ch) => checkpointDone(byLine.get(ch.slug)))) return { finish: checkpointFinish(unit, byLine) };
   return { next: checkpointNext(courseId, unit, byLine) };
 }
 

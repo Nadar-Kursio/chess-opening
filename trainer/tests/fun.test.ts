@@ -203,6 +203,7 @@ const NOTHING_DUE: DayShape = { hasRound: false, hasLesson: true };
 const recallDay = (due: number, answered = 0): RecallDay => ({
   rounds: planDay({ morning: Array.from({ length: due + answered }, (_, i) => `p${i}`), size: 20, next: null, finished: null }).rounds,
   loadLeft: due,
+  clearedAt: null,
   due,
   answeredAt: Array.from({ length: answered }, (_, i) => i),
   size: 20,

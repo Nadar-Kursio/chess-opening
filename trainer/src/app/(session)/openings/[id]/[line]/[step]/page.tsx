@@ -47,13 +47,13 @@ export default async function StepPage({ params, searchParams }: Params) {
   const from = isSideline ? null : checkpointFrom(coursePath(op.progression.stages, chs), checkpoint);
   const back = from ? { href: checkpointHref(id, from), label: 'Back to the checkpoint' } : null;
   const questions = found.step === 'quiz' ? shuffled(quizFor(op, line)) : [];
-  // A chapter's Drill is the day's lesson done: it hands on to the day, the path beside it. A Quiz
-  // goes on along the path, and to the day only when the course has nothing more today.
+  // A chapter's Drill finishes its lesson, the day's or another: it hands on to the day, the path
+  // beside it. A Quiz goes on along the path, and to the day only when the course has nothing more today.
   const wayOn = async (kind: StepKind) => {
     const path = nextAfter(op, chs, slug, kind, byLine, days);
     if (isSideline || kind === 'learn' || kind === 'recall') return path;
-    if (kind === 'drill') return onward(user.id, path, lineCards(op, slug));
-    return path ?? onward(user.id, null, questions.map((q) => positionKey(q.position)));
+    if (kind === 'drill') return onward(user.id, path, lineCards(op, slug), { courseId: id, kind: 'lesson', key: slug });
+    return path ?? onward(user.id, null, questions.map((q) => positionKey(q.position)), null);
   };
   const common = {
     openingId: id,
