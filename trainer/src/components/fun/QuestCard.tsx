@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { questDoors } from '@/lib/questDoors';
 import { getFun } from '@/lib/fun';
+import { questDoors } from '@/lib/questDoors';
 import type { QuestState } from '@/lib/quests';
 import { XP } from '@/lib/xp';
 import '@/app/fun.css';

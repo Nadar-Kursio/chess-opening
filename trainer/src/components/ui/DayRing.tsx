@@ -1,5 +1,6 @@
 import { Check } from './icons';
 import type { DayProgress } from '@/lib/today';
+import '@/app/daily.css';
 
 /** Today's plan as a ring, the day's goal: a share for each item ticked, and a tick once it is clear. */
 export default function DayRing({ progress }: { progress: DayProgress }) {

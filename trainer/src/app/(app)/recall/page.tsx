@@ -99,7 +99,7 @@ export default async function RecallPage() {
   const then = today.plan[0];
   const keepGoing = later(today.input);
   const picker = <RoundPicker initial={size} />;
-  const tiles = <PulseTiles pulse={pulse} plan={dayProgress(today.input)} level={fun.level} />;
+  const tiles = <PulseTiles pulse={pulse} progress={dayProgress(today.input)} level={fun.level} />;
   const now = roundNow(round);
   const waiting = round.left ? round.rest : round.rest - round.second;
 
@@ -239,7 +239,7 @@ export default async function RecallPage() {
   );
 }
 
-function PulseTiles({ pulse, plan, level }: { pulse: Pulse; plan: DayProgress; level: XpLevel }) {
+function PulseTiles({ pulse, progress, level }: { pulse: Pulse; progress: DayProgress; level: XpLevel }) {
   const today = pulse.week[pulse.week.length - 1];
   return (
     <div className="rh-pulse">
@@ -252,15 +252,15 @@ function PulseTiles({ pulse, plan, level }: { pulse: Pulse; plan: DayProgress; l
           <span className="rh-tile__label">
             {today.practised ? 'Streak, and today counts' : pulse.streak ? 'Streak: practise today to keep it' : 'Practise today to start a streak'}
           </span>
-          <WeekStrip week={pulse.week} size={12} className="rh-week" />
+          <WeekStrip week={pulse.week} size={12} className="rh-week week--felt" />
         </span>
       </Link>
-      {plan.total ? (
+      {progress.total ? (
         <Link href="/" className="rh-tile">
-          <DayRing progress={plan} />
+          <DayRing progress={progress} />
           <span className="rh-tile__body">
             <b>Today’s plan</b>
-            <span className="rh-tile__label">{dayStatus(plan)}</span>
+            <span className="rh-tile__label">{dayStatus(progress)}</span>
           </span>
         </Link>
       ) : null}

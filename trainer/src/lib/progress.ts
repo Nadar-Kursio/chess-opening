@@ -101,7 +101,7 @@ export async function getSettings(userId: string): Promise<Settings> {
 }
 
 export interface Pulse {
-  /** Moves found today: a stat, not a goal. The day's goal is its plan (today.ts). */
+  /** Moves found today, for Profile's day card. */
   today: number;
   streak: number;
   /** The last seven days, oldest first: did the learner practise? */

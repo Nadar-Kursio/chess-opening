@@ -27,7 +27,7 @@ export const metadata = { title: 'Profile' };
 export default async function ProfilePage() {
   const user = await requirePageUser('/profile');
   const today = dayIn(await learnerTimezone());
-  const [totals, pulse, settings, progress, mascotId, fun, todayRows, day] = await Promise.all([
+  const [totals, pulse, settings, progress, mascotId, fun, todayRows, { input }] = await Promise.all([
     getTotals(user.id),
     getPulse(user.id),
     getSettings(user.id),
@@ -37,7 +37,7 @@ export default async function ProfilePage() {
     practiceByMode(user.id, today, 1),
     getToday(user.id),
   ]);
-  const plan = dayProgress(day.input);
+  const planProgress = dayProgress(input);
   const activity = dayActivity(todayRows)[0] ?? emptyActivity(today);
   const mascot = mascotById(mascotId);
   const started = courses()
@@ -111,16 +111,16 @@ export default async function ProfilePage() {
               {new Date(`${today}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
             </span>
           </div>
-          {plan.total ? (
+          {planProgress.total ? (
             <div className="day-today__goal">
-              <div className="bar bar--thin bar--gold" role="img" aria-label={`Today’s plan: ${dayStatus(plan)}`}>
-                <span style={{ width: `${(plan.ticked / plan.total) * 100}%` }} />
+              <div className="bar bar--thin bar--gold" role="img" aria-label={`Today’s plan: ${dayStatus(planProgress)}`}>
+                <span style={{ width: `${(planProgress.ticked / planProgress.total) * 100}%` }} />
               </div>
               <span className="small">
                 <Link href="/" className="tap-link">
                   Today’s plan
                 </Link>
-                : {dayStatus(plan)} · <b>{pulse.today}</b> {pulse.today === 1 ? 'move' : 'moves'} found
+                : {dayStatus(planProgress)} · <b>{pulse.today}</b> {pulse.today === 1 ? 'move' : 'moves'} found
               </span>
             </div>
           ) : null}
