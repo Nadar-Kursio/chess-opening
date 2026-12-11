@@ -122,6 +122,8 @@ export interface Done {
   sub: string;
   /** When it was finished, in epoch milliseconds. */
   at: number;
+  /** Done beyond the day's plan: a round past today's (and a backlog's second), or a lesson after the day's one. */
+  isExtra: boolean;
 }
 
 export interface PlanItem {
@@ -294,18 +296,20 @@ export function backlogNote(input: TodayInput) {
  */
 export function roundsDone(day: RecallDay, answeredAt: number[]): Done[] {
   const { size } = day;
-  if (size === null) return todayRound(day).isDone ? [{ kind: 'round', title: `Recall ${movesWord(day.answered)}`, sub: 'Every due move', at: answeredAt[day.answered - 1] }] : [];
+  if (size === null) return todayRound(day).isDone ? [{ kind: 'round', title: `Recall ${movesWord(day.answered)}`, sub: 'Every due move', at: answeredAt[day.answered - 1], isExtra: false }] : [];
   const isBacklog = todayRound(day).isBacklog;
   const rounds: Done[] = [];
   for (let from = 0; from < day.answered; from += size) {
     const moves = Math.min(size, day.answered - from);
     if (moves < size && day.due) break;
     const nth = rounds.length;
+    const isSecond = nth === 1 && isBacklog;
     rounds.push({
       kind: 'round',
-      title: nth === 0 ? `Recall ${movesWord(moves)}` : nth === 1 && isBacklog ? `A second round of ${movesWord(moves)}` : anotherRound(moves),
-      sub: nth === 0 ? 'Today’s round' : nth === 1 && isBacklog ? 'Catching up on what is due' : 'An extra round',
+      title: nth === 0 ? `Recall ${movesWord(moves)}` : isSecond ? `A second round of ${movesWord(moves)}` : anotherRound(moves),
+      sub: nth === 0 ? 'Today’s round' : isSecond ? 'Catching up on what is due' : 'An extra round',
       at: answeredAt[from + moves - 1],
+      isExtra: nth > 0 && !isSecond,
     });
   }
   return rounds;
@@ -314,8 +318,48 @@ export function roundsDone(day: RecallDay, answeredAt: number[]): Done[] {
 /** A lesson or checkpoint the learner's path finished today, as its ticked item. */
 export function pathDone(courseName: string, finish: PathFinish): Done {
   const at = finish.at.getTime();
-  if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at };
-  return { kind: 'drill', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at };
+  if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at, isExtra: false };
+  return { kind: 'drill', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at, isExtra: false };
+}
+
+/** Today's ticks in the order they were done. The first lesson or checkpoint finished was the day's one; any after it was an extra. */
+export function dayDone(rounds: Done[], path: Done[]): Done[] {
+  const byTime = (a: Done, b: Done) => a.at - b.at;
+  const lessons = [...path].sort(byTime).map((d, i) => ({ ...d, isExtra: i > 0 }));
+  return [...rounds, ...lessons].sort(byTime);
+}
+
+/** How far through today's plan the learner is. The plan is the daily goal: what it ticked, against that and what is left. */
+export function dayProgress(input: TodayInput) {
+  const ticked = input.done.filter((d) => !d.isExtra).length;
+  const total = ticked + todayPlan(input).length;
+  return { ticked, total, isClear: total > 0 && ticked === total };
+}
+
+export type DayProgress = ReturnType<typeof dayProgress>;
+
+/** The plan's progress in words, for a ring's label; null on a day with nothing to do. */
+export function dayStatus({ ticked, total, isClear }: DayProgress) {
+  if (!total) return null;
+  return isClear ? 'Daily goal done' : `${ticked} of ${total} done`;
+}
+
+/** Home's gold button: it starts the day, then continues it; none once the day is clear. */
+export function dayAction(input: TodayInput) {
+  const plan = todayPlan(input);
+  if (!plan.length) return null;
+  const minutes = plan.reduce((n, p) => n + p.minutes, 0);
+  return { href: plan[0].href, label: `${dayProgress(input).ticked ? 'Continue' : 'Start today'} · about ${minutes} min` };
+}
+
+/**
+ * What Home's board picture says about the course's next thing: the plan's next unticked item, or
+ * once the day is clear, what tomorrow starts with. `isTomorrow` when it names tomorrow.
+ */
+export function boardCaption(input: TodayInput) {
+  const first = todayPlan(input)[0];
+  if (first) return { lead: `Next: ${first.title}`, isTomorrow: false };
+  return input.next ? { lead: `Up next tomorrow: ${nextWhere(input.next)}`, isTomorrow: true } : null;
 }
 
 /** The plan once a Recall round of `asked` moves is over: what its end screen hands on to. */

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { LevelRing } from '@/components/fun/LevelChip';
 import WeekStrip from '@/components/ui/WeekStrip';
 import CourseMark from '@/components/ui/CourseMark';
+import DayRing from '@/components/ui/DayRing';
 import PageHead from '@/components/ui/PageHead';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
@@ -12,7 +13,7 @@ import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
 import { getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { anotherRound, courseList, later, nextWhere, planAction, recallMinutes, roundNow } from '@/lib/today';
+import { anotherRound, courseList, dayProgress, dayStatus, later, nextWhere, planAction, recallMinutes, roundNow, type DayProgress } from '@/lib/today';
 import type { Level as XpLevel } from '@/lib/xp';
 import Forecast, { type ForecastDay } from './Forecast';
 import RoundPicker from './RoundPicker';
@@ -98,6 +99,7 @@ export default async function RecallPage() {
   const then = today.plan[0];
   const keepGoing = later(today.input);
   const picker = <RoundPicker initial={size} />;
+  const tiles = <PulseTiles pulse={pulse} plan={dayProgress(today.input)} level={fun.level} />;
   const now = roundNow(round);
   const waiting = round.left ? round.rest : round.rest - round.second;
 
@@ -111,7 +113,7 @@ export default async function RecallPage() {
               ? `${courseList(today.input.dueCourses)}: the moves you are likeliest to forget come first.`
               : `${plural(round.rest, 'move')} are due. Recall comes first today, before anything new.`
           }
-          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          aside={tiles}
           actions={
             <>
               <Link href="/recall/session" className="btn btn--gold btn--lg">
@@ -137,7 +139,7 @@ export default async function RecallPage() {
             </span>
           }
           lead={`That was today’s round. ${plural(due, 'more move')} ${due === 1 ? 'is' : 'are'} due and can wait.`}
-          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          aside={tiles}
           actions={
             <>
               {then ? (
@@ -181,7 +183,7 @@ export default async function RecallPage() {
               )}
             </>
           }
-          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          aside={tiles}
           actions={picker}
         >
           <p className="band__meta">
@@ -237,9 +239,8 @@ export default async function RecallPage() {
   );
 }
 
-function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
+function PulseTiles({ pulse, plan, level }: { pulse: Pulse; plan: DayProgress; level: XpLevel }) {
   const today = pulse.week[pulse.week.length - 1];
-  const left = Math.max(0, pulse.goal - pulse.today);
   return (
     <div className="rh-pulse">
       <Link href="/stats" className={`rh-tile${pulse.streak ? '' : ' rh-tile--cold'}`}>
@@ -254,15 +255,15 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
           <WeekStrip week={pulse.week} size={12} className="rh-week" />
         </span>
       </Link>
-      <Link href="/profile" className="rh-tile">
-        <GoalRing share={Math.min(1, pulse.today / pulse.goal)} />
-        <span className="rh-tile__body">
-          <b>
-            {pulse.today}/{pulse.goal}
-          </b>
-          <span className="rh-tile__label">{left ? `${plural(left, 'move')} to today’s goal` : 'Today’s goal done'}</span>
-        </span>
-      </Link>
+      {plan.total ? (
+        <Link href="/" className="rh-tile">
+          <DayRing progress={plan} />
+          <span className="rh-tile__body">
+            <b>Today’s plan</b>
+            <span className="rh-tile__label">{dayStatus(plan)}</span>
+          </span>
+        </Link>
+      ) : null}
       <Link href="/achievements" className="rh-tile">
         <LevelRing level={level.level} share={level.share} />
         <span className="rh-tile__body">
@@ -273,16 +274,6 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
         </span>
       </Link>
     </div>
-  );
-}
-
-function GoalRing({ share }: { share: number }) {
-  return (
-    <svg viewBox="0 0 48 48" className="rh-goal" aria-hidden="true">
-      <circle cx="24" cy="24" r="20" className="rh-goal__track" />
-      <circle cx="24" cy="24" r="20" pathLength={100} className="rh-goal__fill" strokeDasharray={`${share * 100} 100`} transform="rotate(-90 24 24)" />
-      {share >= 1 ? <path d="M16 24.5l5.5 5.5L32 19.5" className="rh-goal__check" /> : null}
-    </svg>
   );
 }
 

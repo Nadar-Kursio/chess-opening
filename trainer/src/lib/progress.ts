@@ -103,8 +103,8 @@ export async function getSettings(userId: string): Promise<Settings> {
 }
 
 export interface Pulse {
+  /** Moves found today: a stat, not a goal. The day's goal is its plan (today.ts). */
   today: number;
-  goal: number;
   streak: number;
   /** The last seven days, oldest first: did the learner practise? */
   week: { day: string; label: string; practised: boolean; today: boolean }[];
@@ -114,16 +114,13 @@ export interface Pulse {
 export async function getPulse(userId: string): Promise<Pulse> {
   const tz = await learnerTimezone();
   const today = dayIn(tz);
-  const [settings, days] = await Promise.all([
-    getSettings(userId),
-    query<{ day: string; moves: number }>(
-      `select day, sum(correct)::int as moves
-         from practice_sessions
-        where user_id = $1 and day > $2::date - 400
-        group by day order by day desc`,
-      [userId, today],
-    ),
-  ]);
+  const days = await query<{ day: string; moves: number }>(
+    `select day, sum(correct)::int as moves
+       from practice_sessions
+      where user_id = $1 and day > $2::date - 400
+      group by day order by day desc`,
+    [userId, today],
+  );
   const practised = new Set(days.map((d) => d.day));
   // A streak survives until the end of today: yesterday's practice still counts this morning.
   let streak = 0;
@@ -142,7 +139,6 @@ export async function getPulse(userId: string): Promise<Pulse> {
   });
   return {
     today: days.find((d) => d.day === today)?.moves ?? 0,
-    goal: settings.daily_goal,
     streak,
     week,
   };

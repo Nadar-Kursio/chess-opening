@@ -8,7 +8,7 @@ import { query } from './db';
 import { getFun } from './fun';
 import { dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
 import { questDoor, type Door, type LearnedChapter, type QuestContext } from './quests';
-import { afterLesson, checkpointMinutes, nextWhere, pathDone, roundsDone, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
+import { afterLesson, checkpointMinutes, dayDone, nextWhere, pathDone, roundsDone, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
 import { chapterHref, checkpointAsks, finishedToday, forToday, lessonDays, type LessonDays, type NextLink } from './units';
 
 /* The learner's day, read once per request: what is left of today's Recall round, the Today plan
@@ -98,7 +98,7 @@ export const getToday = cache(async (userId: string) => {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
     next: resume ? nextStep(resume, progress.get(resume.summary.id) ?? new Map(), days) : null,
-    done: [...roundsDone(day, day.answeredAt), ...onPath].sort((a, b) => a.at - b.at),
+    done: dayDone(roundsDone(day, day.answeredAt), onPath),
   };
   const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;
   const hasLearned = (c: Card) => [...(progress.get(c.summary.id)?.values() ?? [])].some((l) => l.learned_at);
