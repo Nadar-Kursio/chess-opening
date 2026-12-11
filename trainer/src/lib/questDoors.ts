@@ -23,7 +23,7 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
     ),
     query<{ opening_id: string }>(`select distinct opening_id from practice_sessions where user_id = $1 and day = $2`, [userId, dayIn(tz)]),
   ]);
-  const { cards, repertoire, progress, linesOf, days, resume, plan, day, spar } = today;
+  const { cards, repertoire, progress, linesOf, days, resume, plan, day } = today;
   const drilledClean = new Set(cleanDrills.map((r) => `${r.opening_id}/${r.line_slug}`));
 
   const learned: (LearnedChapter & { at: number })[] = cards.flatMap((c) =>
@@ -69,7 +69,6 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
     learned,
     recall: day.round,
     untouched,
-    spar: spar ? { href: spar.href, where: `Opens a sparring game with your ${spar.courseName}` } : null,
   };
   return new Map(fun.quests.map((q) => [q.id, questDoor(q, ctx)]));
 }

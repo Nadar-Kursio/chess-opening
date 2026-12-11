@@ -215,7 +215,6 @@ const QUIET: Today = {
   cleanDrills: 0,
   quizWins: 0,
   courses: 0,
-  spars: 0,
   rushBest: 0,
   rushCombo: 0,
   rushRuns: 0,
@@ -274,10 +273,10 @@ test('a plan with no lesson has "Finish today’s plan" in the lesson’s slot, 
 });
 
 test('the all-three bonus counts only today’s quests, so a clear of one the day no longer has makes no third', () => {
-  const today = [{ id: 'recall' }, { id: 'plan' }, { id: 'spar' }];
+  const today = [{ id: 'recall' }, { id: 'plan' }, { id: 'two-courses' }];
   const clears = (day: string, ...quests: string[]) => quests.map((quest) => ({ day, quest }));
   assert.equal(clearedDays([...clears('2026-12-11', 'moves-20', 'learn', 'recall')], '2026-12-11', today), 0);
-  assert.equal(clearedDays([...clears('2026-12-11', 'recall', 'plan', 'spar')], '2026-12-11', today), 1);
+  assert.equal(clearedDays([...clears('2026-12-11', 'recall', 'plan', 'two-courses')], '2026-12-11', today), 1);
   assert.equal(clearedDays([...clears('2026-12-10', 'moves-20', 'learn', 'recall')], '2026-12-11', today), 1, 'an earlier day keeps what it cleared');
 });
 
@@ -292,7 +291,6 @@ test('quest progress is capped at the goal and done when it is reached', () => {
     cleanDrills: 1,
     quizWins: 1,
     courses: 3,
-    spars: 1,
     rushBest: 31,
     rushCombo: 12,
     rushRuns: 4,
@@ -314,7 +312,6 @@ const CTX: QuestContext = {
   ],
   recall: todayRound(recallDay(40)),
   untouched: [{ href: '/openings/carokann/advance/drill', where: 'Caro-Kann Defence, chapter 5 · Drill' }],
-  spar: { href: '/play/spar/vienna', where: 'Opens a sparring game with your Vienna Game' },
 };
 
 test('an open quest opens the session that moves it on', () => {
@@ -325,7 +322,6 @@ test('an open quest opens the session that moves it on', () => {
   assert.deepEqual(questDoor(quest('two-courses', 1), CTX), { href: '/openings/carokann/advance/drill', where: 'Opens Caro-Kann Defence, chapter 5 · Drill' });
   assert.deepEqual(questDoor(quest('rush-15', 9), CTX), { href: '/play/rush/run?course=all', where: 'Best today 9 of 15' });
   assert.deepEqual(questDoor(quest('rush-runs'), CTX), { href: '/play/rush/run?course=all', where: 'Straight into a run' });
-  assert.deepEqual(questDoor(quest('spar'), CTX), { href: '/play/spar/vienna', where: 'Opens a sparring game with your Vienna Game' });
 });
 
 test('a plan quest opens the plan’s own lesson or checkpoint while it is still to do', () => {
@@ -346,11 +342,10 @@ test('a done quest goes nowhere', () => {
 test('with nothing to point at, a quest still goes somewhere sensible', () => {
   const allDone = { ...CTX, learned: CTX.learned.map((c) => ({ ...c, isDrilledClean: true, isAced: true })) };
   assert.equal(questDoor(quest('clean-drill'), allDone)!.href, '/openings/vienna/nf6/drill', 'every chapter drilled clean: the latest again');
-  const bare: QuestContext = { first: null, planned: null, lesson: null, learned: [], recall: todayRound(recallDay(0)), untouched: [], spar: null };
+  const bare: QuestContext = { first: null, planned: null, lesson: null, learned: [], recall: todayRound(recallDay(0)), untouched: [] };
   assert.deepEqual(questDoor(quest('clean-drill'), { ...bare, lesson: CTX.lesson }), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
   assert.deepEqual(questDoor(quest('lesson'), bare), { href: '/play', where: 'Opens Play' });
   assert.deepEqual(questDoor(quest('plan'), bare), { href: '/', where: 'Opens your day' });
-  assert.deepEqual(questDoor(quest('spar'), bare), { href: '/play/spar', where: 'Opens sparring' });
   assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound(recallDay(30, 20)) }), { href: '/recall/session', where: 'Another round of 20' });
   assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound(recallDay(1)) }), { href: '/recall/session', where: '1 move, about 1 min' }, 'one move, said as one');
   assert.deepEqual(
