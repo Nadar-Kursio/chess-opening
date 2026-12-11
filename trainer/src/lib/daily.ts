@@ -70,9 +70,13 @@ export const getToday = cache(async (userId: string) => {
   const days = lessonDays(tz);
   const cards = courses().map((o) => courseCard(o, progress.get(o.id), days));
   const repertoire = cards.filter((c) => !isTrap(c));
-  // Pick up the course of the last lesson or step, else the first repertoire course with something for today.
+  // Pick up the course of the last lesson or step, else a course already started, else the first repertoire course with something for today.
   const hasToday = (c: Card) => !!forToday(c.progress.next);
-  const resume = cards.find((c) => c.summary.id === recent && hasToday(c)) ?? repertoire.find(hasToday) ?? null;
+  const resume =
+    cards.find((c) => c.summary.id === recent && hasToday(c)) ??
+    cards.find((c) => progress.has(c.summary.id) && hasToday(c)) ??
+    repertoire.find(hasToday) ??
+    null;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
   const isToday = (at: string | Date | null) => !!at && days.dayOf(at) === days.today;
   const input: TodayInput = {
