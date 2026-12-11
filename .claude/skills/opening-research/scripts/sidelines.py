@@ -33,7 +33,9 @@ club games at a position --reach % of them get to, within the opponent's first
 inside the sidelines it has just made, so it goes round until none is left (or
 --rounds). Each becomes a sideline judged the same way, its autopilot move being the
 one the learner plays against the course's expected reply. --no-grow skips it.
-Items already in the file keep their slugs: they are made first, in the same order.
+A slug is a learner's progress key, so it stays with its position for good. A sideline the
+committed file already has, matched by its moves and reply, keeps its slug; a slug whose position
+is gone goes to `retired`, with that position, and no other position is ever given it.
 
 Lines come from the authored branch when there is one. Otherwise the learner's moves
 are Stockfish's best and the opponent's are what club players play (club_reply: the top
@@ -177,6 +179,26 @@ def slug_for(board_before, reply, taken):
     return slug
 
 
+def slug_book(old):
+    """(moves, reply) -> slug for every sideline the committed file has, and every one it retired."""
+    known = {(r["moves"], r["reply"]): r["slug"] for r in (old or {}).get("retired", [])}
+    known.update({(it["moves"], it["reply"]): it["slug"] for it in (old or {}).get("sidelines", [])})
+    return known
+
+
+def slug_of(item, before, known, taken, used):
+    """The slug the committed file gave this position, else a new one no file has used."""
+    slug = known.get((item["moves"], item["reply"]))
+    return slug if slug and slug not in used else slug_for(before, item["reply"], taken)
+
+
+def retired_after(known, items):
+    """Every known slug this build leaves unused, with the position it names."""
+    used = {it["slug"] for it in items}
+    return sorted(({"slug": slug, "moves": moves, "reply": reply}
+                   for (moves, reply), slug in known.items() if slug not in used), key=lambda r: r["slug"])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -223,8 +245,15 @@ def main():
                     studied_moves.setdefault(b.epd(), set()).add(san)
                 b.push_san(san)
 
+    out = os.path.join(ROOT, "src", "content", "sidelines", f"{args.opening}.json")
+    old = None
+    if os.path.exists(out):
+        with open(out, encoding="utf-8") as f:
+            old = json.load(f)
+    known = slug_book(old)
+
     search = Search(args.threads, args.lock)
-    items, moments, taken, seen = [], [], set(), set()
+    items, moments, taken, seen = [], [], set(known.values()), set()
 
     def club_reply(board):
         """The opponent's move a lesson should expect, with 20+ club games here: the top club
@@ -336,7 +365,7 @@ def main():
 
     def add(item, before):
         if item:
-            item["slug"] = slug_for(before, item["reply"], taken)
+            item["slug"] = slug_of(item, before, known, taken, {it["slug"] for it in items})
             items.append(item)
             print(f"  {item['kind']:8} {before.fullmove_number}...{item['reply']:7} {item['pct']:>3}% "
                   f"n={item['games']:<6} auto {item.get('auto')} {item.get('autoEv')} "
@@ -607,15 +636,13 @@ def main():
     name = search.name
     search.quit()
 
-    out = os.path.join(ROOT, "src", "content", "sidelines", f"{args.opening}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     items.sort(key=lambda it: (it["kind"] in ("keep", "chapter"), -it["pct"], -it["games"]))
     body = {"engine": name, "depth": SEARCH, "generated": time.strftime("%Y-%m-%d", time.gmtime()),
             "source": club["source"], "scanned": club["scanned"], "games": club["games"],
-            "elo": club["elo"], "moments": moments, "coverage": coverage, "sidelines": items}
-    if os.path.exists(out):
-        with open(out, encoding="utf-8") as f:
-            old = json.load(f)
+            "elo": club["elo"], "moments": moments, "coverage": coverage, "sidelines": items,
+            "retired": retired_after(known, items)}
+    if old is not None:
         # Through JSON both ways, so tuples and lists compare the way they were written.
         if {**old, "generated": None} == json.loads(json.dumps({**body, "generated": None})):
             print(f"{os.path.relpath(out, ROOT)} unchanged: {len(items)} sidelines")
