@@ -205,7 +205,10 @@ export async function resizeToday(userId: string, size: RoundSize) {
   const day = await getRecallDay(userId);
   if (!day.isKept) return;
   const state = await getCourses(userId);
-  const record = replanDay(day.record, { size, next: state.next, finished: firstFinish(state), isBegun: day.answeredAt.length > 0 || (day.rounds.length > 0 && !day.loadLeft) });
+  const recorded = day.record.lesson;
+  const recordedCard = recorded ? state.cards.find((c) => c.summary.id === recorded.courseId) : undefined;
+  const next = recordedCard ? nextStep(recordedCard, state.linesOf(recordedCard), state.days) : recorded ? null : state.next;
+  const record = replanDay(day.record, { size, next, finished: firstFinish(state), isBegun: day.answeredAt.length > 0 || (day.rounds.length > 0 && !day.loadLeft) });
   if (record === day.record) return;
   await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(await learnerTimezone()), record]);
 }

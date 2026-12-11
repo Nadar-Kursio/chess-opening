@@ -508,6 +508,11 @@ test('a change of round size plans the day again only while no round is begun, s
   assert.deepEqual([long.rounds, long.lesson, long.isHeldBack, long.quests], [[40], planned('london', 'jobava'), false, backlog.quests]);
   // The same once a round is begun: left as it is, the lesson still held back.
   assert.equal(replanDay(backlog, { size: 40, next: lesson, finished: null, isBegun: true }), backlog);
+
+  // Another course's step came first (a quest's Drill): the day keeps its own lesson, only the rounds change.
+  const caro = { ...lesson, courseId: 'carokann', key: 'advance', slug: 'advance', courseName: 'Caro-Kann Defence' };
+  const kept = replanDay(record, { size: 10, next: caro, finished: planned('carokann', 'panov'), isBegun: false });
+  assert.deepEqual([kept.rounds, kept.lesson, kept.isHeldBack, kept.quests], [[10, 10], record.lesson, record.isHeldBack, record.quests]);
 });
 
 test('a stored record is read only in the shape this code writes', () => {
