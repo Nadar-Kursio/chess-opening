@@ -1,12 +1,13 @@
 import { STEP_INFO, type Chapter, type StepKind } from './course.ts';
-import { ROUND_SIZES, type RoundSize } from './recall.ts';
+import type { RoundSize } from './recall.ts';
 import { CHECKPOINT_QUIZ, type PathFinish } from './units.ts';
 
 /* Home's Today plan: a checklist of today's Recall round and one lesson (or checkpoint), with the
-   headline that says what is left in one sentence. What was finished today stays on it, ticked,
-   in the order it was done, so the list never refills behind the learner. Every end screen hands
-   on to the first item not ticked, and once the day's lesson is done and the round with it, the
-   day is done. The plan and the round maths live here, pure, and tests/today.test.ts pins them down. */
+   headline that says what is left in one sentence. The plan is recorded as the day begins
+   (DayRecord) and ticked off against that record, so the list never grows, shrinks or refills
+   behind the learner; anything else done today is an extra. Every end screen hands on to the
+   first item not ticked. The plan and the round maths live here, pure, and tests/today.test.ts
+   pins them down. */
 
 /** Seconds a Recall question takes, replay included: for time estimates only. */
 const RECALL_SECONDS = 12;
@@ -35,14 +36,70 @@ export function roundChoice(size: number | null) {
   return size === null ? { label: 'All', note: 'every due move' } : { label: ROUND_NAME[size] ?? `${size} moves`, note: `${size} moves, ${recallMinutes(size)} min` };
 }
 
+/**
+ * Today's plan as it was recorded at the day's first read, and ticked off against all day: the
+ * rounds and the lesson are fixed then, so nothing done later can grow, shrink or reopen them.
+ * Stored as JSON (day_plans), so it changes only by adding fields.
+ */
+export interface DayRecord {
+  /** The positions due by tonight as the day began: today's rounds are made of these. */
+  morning: string[];
+  /** The rounds' sizes, in order: a first round and, past three rounds' worth, a second. */
+  rounds: number[];
+  /** The day's lesson or checkpoint, null when a backlog holds a new lesson back or none is left. */
+  lesson: PlanKey | null;
+  /** A backlog holds a new lesson back today. */
+  isHeldBack: boolean;
+  /** The day's three quests, chosen with the plan. */
+  quests: string[];
+}
+
+/** A lesson or checkpoint, by its course and its chapter's slug or its unit's key. */
+export interface PlanKey {
+  courseId: string;
+  kind: 'lesson' | 'checkpoint';
+  key: string;
+}
+
+/**
+ * The day's plan from how it begins: rounds from the morning's due positions and the learner's
+ * size; the course's next thing as the lesson unless a backlog holds a new one back. A lesson
+ * already finished today (the record made late, on the day it first ships) is the day's lesson.
+ */
+export function planDay({ morning, size, next, finished }: { morning: string[]; size: RoundSize; next: NextStep | null; finished: PlanKey | null }) {
+  const rounds = roundsFor(morning.length, size);
+  const isHeldBack = !finished && rounds.length > 1 && next?.kind === 'lesson' && (next.step === 'learn' || isHalfDone(next));
+  const lesson = finished ?? (next && !isHeldBack ? { courseId: next.courseId, kind: next.kind, key: next.key } : null);
+  return { morning, rounds, lesson, isHeldBack };
+}
+
+/**
+ * The rounds after a change of round size: a round already begun keeps its size, and the ones not
+ * yet begun are sized again, the second only if the morning is still past three rounds of the new size.
+ */
+export function resizeRounds(rounds: number[], load: number, size: RoundSize, answered: number) {
+  const kept: number[] = [];
+  let start = 0;
+  for (const moves of rounds) {
+    if (answered <= start) break;
+    kept.push(moves);
+    start += moves;
+  }
+  if (!kept.length) return roundsFor(load, size);
+  const left = load - start;
+  return kept.length === 1 && size !== null && load > BACKLOG_ROUNDS * size && left > 0 ? [...kept, Math.min(size, left)] : kept;
+}
+
+/** Rounds for a morning of `load` due moves: one of the learner's size and, past three rounds' worth, a second. */
+function roundsFor(load: number, size: RoundSize) {
+  const first = Math.min(size ?? load, load);
+  return [first, size !== null && load > BACKLOG_ROUNDS * size ? Math.min(size, load - first) : 0].filter((n) => n > 0);
+}
+
 export interface RecallDay {
-  /**
-   * The morning load: moves due by the end of the learner's day as it began. Today's rounds are
-   * made of these alone, so moves that come due later (today's Learn, a game's missed moves)
-   * neither grow nor reopen them; they are there for another round.
-   */
-  load: number;
-  /** Of the morning load, the moves still to answer: neither Recall nor a lesson has graded them today. */
+  /** The recorded rounds' sizes. */
+  rounds: number[];
+  /** Of the morning's positions, those still due: neither Recall nor a lesson has answered them today. */
   loadLeft: number;
   /** Everything Recall can ask now, moves learned today included. */
   due: number;
@@ -50,11 +107,6 @@ export interface RecallDay {
   answeredAt: number[];
   /** The daily round the learner chose; null is everything due. */
   size: RoundSize;
-  /**
-   * The settings were saved today after this many Recall answers, null if not today. A round the
-   * learner finished at a smaller size before a change stays ticked.
-   */
-  resizedAfter: number | null;
 }
 
 export interface Round {
@@ -72,52 +124,32 @@ export interface Round {
   another: number;
 }
 
-/** One of today's rounds, sized from the morning load: `at` is when it was ticked, null while it is open. */
-interface DayRound {
-  moves: number;
-  isSecond: boolean;
-  at: number | null;
-  /** What is left of it to ask. */
-  left: number;
-}
-
-/** The smaller round sizes a learner who changed their size today may have finished a round at. */
-const smallerSizes = (size: RoundSize) => ROUND_SIZES.filter((n) => n !== null && (size === null || n < size)) as number[];
-
 /**
- * Today's rounds, fixed by the morning load: a first round of the learner's size and, past three
- * rounds' worth, a second. A round is ticked once today's Recall answers reach it, or once it was
- * begun and every morning move has been answered, and it stays ticked: answers only grow and the
- * morning's moves only get answered.
+ * The recorded rounds ticked off: today's Recall answers fill them in order, and a round also ticks
+ * once nothing of the morning is left for it to ask (a lesson's Drill may answer it all). Answers
+ * only grow and the morning's positions only get answered, so a tick never reverts.
  */
-function dayRounds({ load, loadLeft, answeredAt, size, resizedAfter }: RecallDay): { rounds: DayRound[]; isBacklog: boolean } {
+function dayRounds({ rounds, loadLeft, answeredAt }: RecallDay) {
   const answered = answeredAt.length;
-  const isBacklog = size !== null && load > BACKLOG_ROUNDS * size;
-  let first = Math.min(size ?? load, load);
-  // A round finished at a smaller size before the size changed keeps its tick.
-  const kept = resizedAfter === null ? null : smallerSizes(size).map((n) => Math.min(n, load)).findLast((n) => n > 0 && n <= resizedAfter && answered < first);
-  if (kept) first = kept;
-  const sizes = [first, size !== null && isBacklog ? Math.min(size, load - first) : 0].filter((n) => n > 0);
-  let from = 0;
+  let start = 0;
   let budget = loadLeft;
-  const rounds = sizes.map((moves, k) => {
-    const to = from + moves;
-    const isTicked = answered >= to || (!loadLeft && answered > from);
-    const left = isTicked ? 0 : Math.min(to - Math.max(from, answered), budget);
+  return rounds.map((moves, k) => {
+    const end = start + moves;
+    const isTicked = answered >= end || !loadLeft;
+    const left = isTicked ? 0 : Math.min(end - Math.max(start, answered), budget);
     budget -= left;
-    const round = { moves, isSecond: k === 1, at: isTicked ? answeredAt[Math.min(to, answered) - 1] : null, left };
-    from = to;
+    const round = { moves, isSecond: k === 1, at: isTicked ? (answeredAt[Math.min(end, answered) - 1] ?? 0) : null, left };
+    start = end;
     return round;
   });
-  return { rounds, isBacklog };
 }
 
 export function todayRound(day: RecallDay): Round {
-  const { rounds, isBacklog } = dayRounds(day);
-  const left = rounds.find((r) => !r.isSecond)?.left ?? 0;
-  const second = rounds.find((r) => r.isSecond)?.left ?? 0;
+  const rounds = dayRounds(day);
+  const left = rounds[0]?.left ?? 0;
+  const second = rounds[1]?.left ?? 0;
   const rest = Math.max(0, day.due - left);
-  return { left, rest, isDone: rounds.length > 0 && rounds.every((r) => r.at !== null), isBacklog, second, another: Math.min(rest, day.size ?? rest) };
+  return { left, rest, isDone: rounds.length > 0 && rounds.every((r) => r.at !== null), isBacklog: rounds.length > 1, second, another: Math.min(rest, day.size ?? rest) };
 }
 
 /** The Recall round to play now: what is left of today's, else a backlog's second round. */
@@ -134,6 +166,10 @@ const CATCHING_UP = 'Catching up on what is due';
 /** A course's next thing on its path, `courseProgress().next`, with what the Today plan says about it. */
 export interface NextStep {
   courseId: string;
+  /** The chapter's slug, or the checkpoint's unit key: what the day's record names it by. */
+  key: string;
+  /** The chapter it plays: the lesson's, or the checkpoint's first still to pass. */
+  slug: string;
   courseName: string;
   kind: 'lesson' | 'checkpoint';
   /** The lesson's chapter number on the path, or the checkpoint's first chapter still to pass. */
@@ -163,8 +199,13 @@ export interface TodayInput {
   round: Round;
   /** Names of the courses the due cards come from, most urgent first, each once. */
   dueCourses: string[];
+  /** The day's recorded lesson or checkpoint while it is still to do, as the step it is at now. */
+  lesson: NextStep | null;
+  /** A backlog holds a new lesson back today. */
+  isHeldBack: boolean;
+  /** The course's next thing now, planned or not: Home offers it once the day is done. */
   next: NextStep | null;
-  /** What was finished today, in the order it was done. A lesson or a checkpoint among it was the day's one, so the plan holds no other. */
+  /** What was finished today, in the order it was done: the record's items, and anything else as an extra. */
   done: Tick[];
 }
 
@@ -220,42 +261,31 @@ function stepPhrase(next: NextStep) {
  */
 const isHalfDone = (next: NextStep | null) => next?.kind === 'lesson' && next.step === 'drill' && next.isLearnedToday;
 
-/** A new lesson adds moves to Recall, so a backlog holds it back, and one started anyway too; nothing else. */
-const isHeldBack = ({ round, next }: TodayInput) => round.isBacklog && next?.kind === 'lesson' && (next.step === 'learn' || isHalfDone(next));
-
-/** A lesson or checkpoint was finished today, the day's or an extra: the plan holds no other. */
-const hasFinished = (input: TodayInput) => input.done.some((d) => d.kind !== 'round');
-
-const isPlanned = (input: TodayInput) => !!input.next && !isHeldBack(input) && !hasFinished(input);
-
-/** Today's plan has a lesson or checkpoint in it, still to do or ticked. */
-const hasDayLesson = (input: TodayInput) => isPlanned(input) || input.done.some((d) => d.kind !== 'round' && !d.isExtra);
-
-/** What today's plan has ticked, as the quests count it, and whether the plan holds a lesson, which decides the day's quests. */
+/** What today's plan has ticked, as the quests count it. */
 export function dayCounts(input: TodayInput) {
-  const lessons = input.done.filter((t) => t.kind !== 'round');
-  const { total, isClear } = dayProgress(input);
+  const planned = input.done.filter((t) => !t.isExtra);
   return {
-    lessons: lessons.length,
-    checkpoints: lessons.filter((t) => t.kind === 'checkpoint').length,
-    recallRounds: input.done.filter((t) => t.kind === 'round' && !t.isExtra).length,
-    planDone: isClear || !total ? 1 : 0,
-    hasLesson: hasDayLesson(input),
+    lessons: planned.filter((t) => t.kind !== 'round').length,
+    checkpoints: input.done.filter((t) => t.kind === 'checkpoint').length,
+    recallRounds: planned.filter((t) => t.kind === 'round').length,
+    planDone: dayProgress(input).isClear ? 1 : 0,
   };
 }
 
 /**
- * The course's next thing when today's plan leaves it out, for Home to offer quietly: a lesson a
- * backlog holds back, a Drill left after an extra Learn, or the next lesson once the day's is done.
+ * The course's next thing when today's plan doesn't hold it, for Home to offer quietly: a lesson a
+ * backlog holds back, a Drill left after an extra Learn, or what comes after the day's lesson.
  */
-export function later(input: TodayInput): { next: NextStep; why: 'backlog' | 'drill' | 'done' } | null {
-  if (!input.next || isPlanned(input)) return null;
-  return { next: input.next, why: isHalfDone(input.next) ? 'drill' : isHeldBack(input) ? 'backlog' : 'done' };
+export function later({ next, lesson, isHeldBack }: TodayInput): { next: NextStep; why: 'backlog' | 'drill' | 'done' } | null {
+  if (!next || lesson?.href === next.href) return null;
+  return { next, why: isHalfDone(next) ? 'drill' : isHeldBack ? 'backlog' : 'done' };
 }
 
+/** How Home names a Drill left after an extra Learn, in Keep going and under the board alike. */
+export const finishDrill = (next: NextStep) => `Finish your drill: ${nextWhere(next)}`;
+
 export function headline(input: TodayInput) {
-  const { round, next } = input;
-  const planned = isPlanned(input) ? next : null;
+  const { round, next, lesson: planned } = input;
   const moves = (n: number) => `${countWord(n)} ${n === 1 ? 'move' : 'moves'} to recall`;
   if (planned && isHalfDone(planned)) {
     return `Finish ${stepPhrase(planned)}${round.left ? `, then ${moves(round.left).toLowerCase()}` : ''}.`;
@@ -298,7 +328,7 @@ export const todayNextHref = (after: Finished) => `/today/next?after=${after}`;
  * day is done.
  */
 export function liveNext(input: TodayInput, after: Finished | null) {
-  const plan = after === 'lesson' ? todayPlan({ ...input, next: null }) : todayPlan(input);
+  const plan = after === 'lesson' ? todayPlan({ ...input, lesson: null }) : todayPlan(input);
   return plan.find((p) => after !== 'round' || p.kind !== 'round')?.href ?? '/';
 }
 
@@ -308,14 +338,14 @@ export function liveNext(input: TodayInput, after: Finished | null) {
  * `input` holds the round as it will be once the session's own moves are graded.
  */
 export function afterLesson(input: TodayInput, path: { href: string; label: string } | null) {
-  const item = todayPlan({ ...input, next: null })[0];
+  const item = todayPlan({ ...input, lesson: null })[0];
   const primary = item ? { href: todayNextHref('lesson'), label: planAction(item).label, reload: true } : DONE_FOR_TODAY;
   return { ...primary, ...(path ? { also: path } : {}) };
 }
 
 /** What is left to do today, in order: the Recall round and a backlog's second, then the day's lesson. A half-done lesson comes first. */
 export function todayPlan(input: TodayInput): PlanItem[] {
-  const { round, dueCourses, next } = input;
+  const { round, dueCourses, lesson: next } = input;
   const plan: PlanItem[] = [];
   if (round.left) {
     plan.push({
@@ -337,7 +367,7 @@ export function todayPlan(input: TodayInput): PlanItem[] {
       minutes: recallMinutes(round.second),
     });
   }
-  if (next && isPlanned(input)) {
+  if (next) {
     plan[isHalfDone(next) ? 'unshift' : 'push']({
       kind: next.kind === 'checkpoint' ? 'checkpoint' : next.step,
       title: next.chapterName,
@@ -356,7 +386,7 @@ export function todayPlan(input: TodayInput): PlanItem[] {
 /** Why a backlog gave today a second round, or moved the next lesson out of the plan: only while a round is still to play. */
 export function backlogNote(input: TodayInput) {
   const { round } = input;
-  if (!roundNow(round) || (!round.second && !isHeldBack(input))) return null;
+  if (!roundNow(round) || (!round.second && !input.isHeldBack)) return null;
   return `${round.left + round.rest} moves are due, so Recall comes before anything new today.`;
 }
 
@@ -365,7 +395,7 @@ export function backlogNote(input: TodayInput) {
  * morning load sized them, then every answer past them as extra rounds of the learner's size.
  */
 export function roundsDone(day: RecallDay): Tick[] {
-  const { rounds } = dayRounds(day);
+  const rounds = dayRounds(day);
   const ticks: Tick[] = rounds.flatMap((r) =>
     r.at === null
       ? []
@@ -380,27 +410,16 @@ export function roundsDone(day: RecallDay): Tick[] {
   return ticks;
 }
 
-/**
- * A lesson or checkpoint the learner's path finished today, as its ticked item. A backlog day holds
- * new lessons back, so one learned anyway that day is an extra.
- */
-export function pathDone(courseName: string, finish: PathFinish, isBacklog: boolean): Tick {
+/** A lesson or checkpoint the learner's path finished today, as its ticked item: the day's recorded lesson, or an extra. */
+export function pathDone(courseId: string, courseName: string, finish: PathFinish, lesson: PlanKey | null): Tick {
   const at = finish.at.getTime();
-  if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at, isExtra: false };
-  return { kind: 'lesson', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at, isExtra: isBacklog && finish.isNew };
+  const isExtra = lesson?.courseId !== courseId || lesson.kind !== finish.kind || lesson.key !== finish.key;
+  if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at, isExtra };
+  return { kind: 'lesson', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at, isExtra };
 }
 
-/** Today's ticks in the order they were done. The first lesson or checkpoint the plan could hold was the day's one; any after it was an extra. */
-export function dayDone(rounds: Tick[], lessons: Tick[]): Tick[] {
-  const byTime = (a: Tick, b: Tick) => a.at - b.at;
-  let hasDayLesson = false;
-  const marked = [...lessons].sort(byTime).map((t) => {
-    const isExtra = t.isExtra || hasDayLesson;
-    hasDayLesson ||= !isExtra;
-    return { ...t, isExtra };
-  });
-  return [...rounds, ...marked].sort(byTime);
-}
+/** Today's ticks in the order they were done. */
+export const dayDone = (rounds: Tick[], lessons: Tick[]) => [...rounds, ...lessons].sort((a, b) => a.at - b.at);
 
 /** How far through today's plan the learner is. The plan is the daily goal: what it ticked, against that and what is left. */
 export function dayProgress(input: TodayInput) {
@@ -427,16 +446,18 @@ export function dayAction(input: TodayInput) {
 
 /**
  * What Home's board picture of the course's next thing says: today's lesson or checkpoint while the
- * plan holds it, the lesson a backlog holds back while Recall catches up, else tomorrow's. It opens the lesson only when
- * that is the gold button's next item too.
+ * plan holds it, a Drill left after an extra Learn, the lesson a backlog holds back while Recall
+ * catches up, else tomorrow's. It opens the lesson only when that is the gold button's next item too.
  */
 export function boardCaption(input: TodayInput) {
-  const { next } = input;
+  const { next, lesson } = input;
+  if (lesson) {
+    const plan = todayPlan(input);
+    return { lead: `Today’s lesson: ${nextWhere(lesson)}`, isLink: plan[0].href === lesson.href };
+  }
   if (!next) return null;
-  const plan = todayPlan(input);
-  const lesson = plan.find((p) => p.kind !== 'round');
-  if (lesson) return { lead: `Today’s lesson: ${lesson.where}`, isLink: plan[0] === lesson };
-  if (isHeldBack(input) && roundNow(input.round)) return { lead: `${shortName(next.courseName)}, chapter ${next.chapter} · after Recall catches up`, isLink: false };
+  if (isHalfDone(next)) return { lead: finishDrill(next), isLink: false };
+  if (input.isHeldBack && roundNow(input.round)) return { lead: `${shortName(next.courseName)}, chapter ${next.chapter} · after Recall catches up`, isLink: false };
   return { lead: `Up next tomorrow: ${nextWhere(next)}`, isLink: false };
 }
 
