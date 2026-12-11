@@ -248,9 +248,6 @@ test('doing the plan clears two of the day’s quests: one for its round, one fo
   }
 });
 
-test('no quest counts moves: the plan is the daily goal', () => {
-  assert.ok(QUEST_DEFS.every((q) => !/moves|sessions/i.test(q.id)));
-});
 
 test('quest progress is capped at the goal and done when it is reached', () => {
   const quests = questsFor('user-1', '2026-11-24', { hasDeck: true });

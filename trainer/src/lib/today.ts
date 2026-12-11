@@ -77,6 +77,9 @@ export const roundNow = (round: Round) => round.left || round.second;
 export const roundLimit = (round: Round, size: number | null) => roundNow(round) || (size ?? Infinity);
 
 export const anotherRound = (n: number) => `Another round of ${n}`;
+const firstRound = (n: number) => `Recall ${movesWord(n)}`;
+const secondRound = (n: number) => `A second round of ${movesWord(n)}`;
+const CATCHING_UP = 'Catching up on what is due';
 
 /** A course's next thing on its path, `courseProgress().next`, with what the Today plan says about it. */
 export interface NextStep {
@@ -112,12 +115,12 @@ export interface TodayInput {
   dueCourses: string[];
   next: NextStep | null;
   /** What was finished today, in the order it was done. A lesson or a checkpoint among it was the day's one, so the plan holds no other. */
-  done: Done[];
+  done: Tick[];
 }
 
 /** Something finished today: Home's list keeps it, ticked. */
-export interface Done {
-  kind: 'round' | 'drill' | 'checkpoint';
+export interface Tick {
+  kind: 'round' | 'lesson' | 'checkpoint';
   title: string;
   sub: string;
   /** When it was finished, in epoch milliseconds. */
@@ -251,7 +254,7 @@ export function todayPlan(input: TodayInput): PlanItem[] {
   if (round.left) {
     plan.push({
       kind: 'round',
-      title: `Recall ${movesWord(round.left)}`,
+      title: firstRound(round.left),
       sub: `${courseList(dueCourses)}, most likely forgotten first`,
       href: '/recall/session',
       where: 'your Recall round',
@@ -261,8 +264,8 @@ export function todayPlan(input: TodayInput): PlanItem[] {
   if (round.second) {
     plan.push({
       kind: 'round',
-      title: `A second round of ${movesWord(round.second)}`,
-      sub: 'Catching up on what is due, most likely forgotten first',
+      title: secondRound(round.second),
+      sub: `${CATCHING_UP}, most likely forgotten first`,
       href: '/recall/session',
       where: 'a second Recall round',
       minutes: recallMinutes(round.second),
@@ -294,11 +297,11 @@ export function backlogNote(input: TodayInput) {
  * Today's Recall rounds already played, from the times of today's Recall answers: each full round
  * of the learner's size, and a last short one when it emptied what was due.
  */
-export function roundsDone(day: RecallDay, answeredAt: number[]): Done[] {
+export function roundsDone(day: RecallDay, answeredAt: number[]): Tick[] {
   const { size } = day;
-  if (size === null) return todayRound(day).isDone ? [{ kind: 'round', title: `Recall ${movesWord(day.answered)}`, sub: 'Every due move', at: answeredAt[day.answered - 1], isExtra: false }] : [];
+  if (size === null) return todayRound(day).isDone ? [{ kind: 'round', title: firstRound(day.answered), sub: 'Every due move', at: answeredAt[day.answered - 1], isExtra: false }] : [];
   const isBacklog = todayRound(day).isBacklog;
-  const rounds: Done[] = [];
+  const rounds: Tick[] = [];
   for (let from = 0; from < day.answered; from += size) {
     const moves = Math.min(size, day.answered - from);
     if (moves < size && day.due) break;
@@ -306,8 +309,8 @@ export function roundsDone(day: RecallDay, answeredAt: number[]): Done[] {
     const isSecond = nth === 1 && isBacklog;
     rounds.push({
       kind: 'round',
-      title: nth === 0 ? `Recall ${movesWord(moves)}` : isSecond ? `A second round of ${movesWord(moves)}` : anotherRound(moves),
-      sub: nth === 0 ? 'Today’s round' : isSecond ? 'Catching up on what is due' : 'An extra round',
+      title: nth === 0 ? firstRound(moves) : isSecond ? secondRound(moves) : anotherRound(moves),
+      sub: nth === 0 ? 'Today’s round' : isSecond ? CATCHING_UP : 'An extra round',
       at: answeredAt[from + moves - 1],
       isExtra: nth > 0 && !isSecond,
     });
@@ -316,15 +319,15 @@ export function roundsDone(day: RecallDay, answeredAt: number[]): Done[] {
 }
 
 /** A lesson or checkpoint the learner's path finished today, as its ticked item. */
-export function pathDone(courseName: string, finish: PathFinish): Done {
+export function pathDone(courseName: string, finish: PathFinish): Tick {
   const at = finish.at.getTime();
   if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at, isExtra: false };
-  return { kind: 'drill', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at, isExtra: false };
+  return { kind: 'lesson', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at, isExtra: false };
 }
 
 /** Today's ticks in the order they were done. The first lesson or checkpoint finished was the day's one; any after it was an extra. */
-export function dayDone(rounds: Done[], path: Done[]): Done[] {
-  const byTime = (a: Done, b: Done) => a.at - b.at;
+export function dayDone(rounds: Tick[], path: Tick[]): Tick[] {
+  const byTime = (a: Tick, b: Tick) => a.at - b.at;
   const lessons = [...path].sort(byTime).map((d, i) => ({ ...d, isExtra: i > 0 }));
   return [...rounds, ...lessons].sort(byTime);
 }

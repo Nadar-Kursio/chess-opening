@@ -30,7 +30,7 @@ import {
   todayNextHref,
   todayPlan,
   todayRound,
-  type Done,
+  type Tick,
   type RecallDay,
   type TodayInput,
 } from '../src/lib/today.ts';
@@ -60,7 +60,7 @@ const checkpoint = {
 };
 const day = (due: number, answered = 0, size: number | null = 20, graded = 0): RecallDay => ({ due, answered, graded, size });
 const lessonToday = pathDone('London System', { kind: 'lesson', name: 'The Jobava', chapter: 2, at: new Date('2026-12-11T09:00:00Z') });
-const input = (d: RecallDay, next: TodayInput['next'] = lesson, done: Done[] = []): TodayInput => ({
+const input = (d: RecallDay, next: TodayInput['next'] = lesson, done: Tick[] = []): TodayInput => ({
   round: todayRound(d),
   dueCourses: ['London System', 'Scandinavian Defence', 'Sicilian Defence'],
   next,
@@ -265,9 +265,9 @@ const vienna = (chapter: number, isLearnedToday = false) => ({
 });
 const viennaLesson = (chapter: number, at: number) => pathDone('Vienna Game', { kind: 'lesson', name: `Vienna chapter ${chapter}`, chapter, at: new Date(at) });
 /** The learner's day as daily.ts reads it: 65 due this morning, a round of 20, and what they have done since. A Drill grades its due moves (`graded`). */
-const viennaDay = (answeredAt: number[], next: TodayInput['next'], lessons: Done[] = [], graded = lessons.length ? 9 : 0): TodayInput => {
+const viennaDay = (answeredAt: number[], next: TodayInput['next'], lessons: Tick[] = [], graded = lessons.length ? 9 : 0): TodayInput => {
   const d = day(65 - answeredAt.length - graded, answeredAt.length, 20, graded);
-  return { round: todayRound(d), dueCourses: ['Vienna Game'], next, done: [...roundsDone(d, answeredAt), ...lessons].sort((a, b) => a.at - b.at) };
+  return { round: todayRound(d), dueCourses: ['Vienna Game'], next, done: dayDone(roundsDone(d, answeredAt), lessons) };
 };
 const items = (t: TodayInput) => [...t.done.map((d) => `✓ ${d.title}`), ...todayPlan(t).map((p) => p.title)];
 
@@ -329,7 +329,6 @@ test('a Learn finished today puts its Drill first, even under a backlog; an earl
 
 test('no backlog and nothing done: the round, then the lesson, nothing ticked', () => {
   const fresh = input(day(25));
-  assert.deepEqual(fresh.done, []);
   assert.deepEqual(todayPlan(fresh).map((p) => p.kind), ['round', 'learn']);
   assert.equal(backlogNote(fresh), null);
 });

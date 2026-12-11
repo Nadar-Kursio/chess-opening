@@ -459,3 +459,6 @@ export function sidesTaught(op: Opening): Colour[] {
   const sides = new Set(op.lines.map((l) => lineSide(op, l)));
   return (['white', 'black'] as Colour[]).filter((s) => sides.has(s));
 }
+
+/** A sparring game with this opening from one chair: the side is named only when the course teaches both. */
+export const sparHref = (op: Opening, side: Colour) => (sidesTaught(op).length > 1 ? `/play/spar/${op.id}?side=${side}` : `/play/spar/${op.id}`);

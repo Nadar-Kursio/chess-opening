@@ -75,10 +75,13 @@ export interface LessonDays {
   /** Today in the learner's timezone, YYYY-MM-DD. */
   today: string;
   dayOf: (at: Date | string) => string;
+  isToday: (at: Date | string | null) => at is Date | string;
 }
 
 export function lessonDays(tz: string, now = new Date()): LessonDays {
-  return { today: dayIn(tz, now), dayOf: (at) => dayIn(tz, new Date(at)) };
+  const today = dayIn(tz, now);
+  const dayOf = (at: Date | string) => dayIn(tz, new Date(at));
+  return { today, dayOf, isToday: (at): at is Date | string => !!at && dayOf(at) === today };
 }
 
 /** A chapter's lesson is done when its Learn and its Drill are. */
@@ -156,7 +159,7 @@ export type PathFinish = { kind: 'lesson'; name: string; chapter: number; at: Da
  * item, a lone Quiz or the lessons a test-out counts are not one.
  */
 export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress>, days: LessonDays): PathFinish[] {
-  const isToday = (at: string | Date | null) => !!at && days.dayOf(at) === days.today;
+  const { isToday } = days;
   return path.units.flatMap((u): PathFinish[] => {
     const lessons = u.chapters.flatMap((ch): PathFinish[] => {
       const p = byLine.get(ch.slug);
