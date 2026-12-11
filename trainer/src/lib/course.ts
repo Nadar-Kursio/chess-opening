@@ -1,5 +1,5 @@
 import type { Branch, Colour, Line, Opening, Ply, Severity, Tier, Turn, Variation } from './types';
-import { coursePath, lessonDone, walkPath, type LessonDays, type PathNext } from './units.ts';
+import { coursePath, lessonDone, walkPath, type CoursePath, type LessonDays, type PathNext, type UnitProgress } from './units.ts';
 
 /* The course model, derived from the compiled opening alone: chapters, the steps through each,
    quiz questions and the move tree free practice walks. Pure, so tests/course.test.ts can drive
@@ -43,6 +43,8 @@ export function lineSide(op: Opening, line: Line): Colour {
 
 export interface Chapter {
   index: number;
+  /** Its place on the course's path, counted from 1: the number the app calls it by. */
+  number: number;
   slug: string;
   name: string;
   note: string;
@@ -53,10 +55,11 @@ export interface Chapter {
 }
 
 export function chapters(op: Opening): Chapter[] {
-  return op.lines.map((line, index) => {
+  const chs = op.lines.map((line, index) => {
     const side = lineSide(op, line);
     return {
       index,
+      number: 0,
       slug: line.slug,
       name: line.name,
       note: line.note,
@@ -65,6 +68,19 @@ export function chapters(op: Opening): Chapter[] {
       yourMoves: yourMoveIndexes(line, side).length,
     };
   });
+  coursePath(op.progression.stages, chs)
+    .units.flatMap((u) => u.chapters)
+    .forEach((ch, i) => (ch.number = i + 1));
+  return chs;
+}
+
+const NUMBERS = new WeakMap<Opening, number[]>();
+
+/** The number a chapter (by its index in `lines`) goes by: its place on the path. */
+export function chapterNumber(op: Opening, index: number) {
+  let numbers = NUMBERS.get(op);
+  if (!numbers) NUMBERS.set(op, (numbers = chapters(op).map((ch) => ch.number)));
+  return numbers[index];
 }
 
 export function lineBySlug(op: Opening, slug: string) {
@@ -112,12 +128,22 @@ export function alternativesAt(op: Opening, line: Line, i: number): Branch[] {
   return (op.branchsets?.[bx] ?? []).filter((b) => b.san !== played);
 }
 
+/** An authored alternative to the learner's move, as a line session answers it. */
+export interface Alternative {
+  san: string;
+  from: string;
+  to: string;
+  sev: Severity;
+  why: string;
+  name?: string;
+}
+
 /** A move another chapter plays from a position this line reaches: part of the repertoire too. */
 export interface ChapterMove {
   num: string;
   from: string;
   to: string;
-  /** The chapter's number in the course. */
+  /** The chapter's number on the path. */
   chapter: number;
   name: string;
 }
@@ -139,7 +165,7 @@ export function otherChapterMoves(op: Opening, line: Line, i: number): ChapterMo
       const next = other.plies[j + 1];
       if (!next?.from || !next.to || positionKey(p) !== key) return;
       if (next.from + next.to === own.from! + own.to! || out.some((m) => m.from === next.from && m.to === next.to)) return;
-      out.push({ num: number + next.san, from: next.from, to: next.to, chapter: index + 1, name: other.name });
+      out.push({ num: number + next.san, from: next.from, to: next.to, chapter: chapterNumber(op, index), name: other.name });
     });
   });
   return out;
@@ -199,11 +225,12 @@ export interface CourseProgress {
   checkpoints: { passed: number; total: number };
   /** Where the gold button goes: the path's next lesson or checkpoint. */
   next: PathNext | null;
+  path: CoursePath;
+  units: UnitProgress[];
 }
 
-/** `days` is the learner's calendar: without it a checkpoint never waits for tomorrow. */
-export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, days?: LessonDays): CourseProgress {
-  const chs = chapters(op);
+/** `days` is the learner's calendar: without it a checkpoint never waits for tomorrow. Pass `chs` when you have them. */
+export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, days?: LessonDays, chs = chapters(op)): CourseProgress {
   let done = 0;
   let chaptersDone = 0;
   for (const ch of chs) {
@@ -212,7 +239,8 @@ export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, d
     done += steps;
     if (steps === STEP_KINDS.length) chaptersDone++;
   }
-  const { units, next } = walkPath(op.id, coursePath(op.progression.stages, chs), byLine, days);
+  const path = coursePath(op.progression.stages, chs);
+  const { units, next } = walkPath(op.id, path, byLine, days);
   const total = chs.length * STEP_KINDS.length;
   return {
     done,
@@ -222,6 +250,8 @@ export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, d
     learned: chs.filter((ch) => lessonDone(byLine.get(ch.slug))).length,
     checkpoints: { passed: units.filter((u) => u.checkpoint === 'passed').length, total: units.length },
     next,
+    path,
+    units,
   };
 }
 

@@ -1072,6 +1072,16 @@ a.card:hover {
   margin: 0 auto;
   padding: var(--space-3) var(--gutter);
 }
+/* Read by screen readers, not shown. */
+.sr-only {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .session__title {
   font-family: var(--font-display);
   font-weight: 600;
@@ -2141,8 +2151,14 @@ a.card:hover {
   .session__top {
     gap: var(--space-2);
   }
-  .session__title {
+  .session__title:not(.session__title--kept) {
     display: none;
+  }
+  .session__title--kept {
+    max-width: 45%;
+    white-space: normal;
+    font-size: var(--text-xs);
+    line-height: 1.2;
   }
   .session__foot-inner {
     flex-wrap: wrap;
@@ -2197,7 +2213,8 @@ a.card:hover {
   }
   /* The run is over and what's left is to read: the board makes room for the coach's last word,
      unless the learner put the end screen aside to look back at the board. */
-  .session--done:not(.session--looking) .session__board:not(:has(.review-board--back)) {
+  .session--done:not(.session--looking) .session__board:not(:has(.review-board--back)),
+  .session--reading .session__board:not(:has(.review-board--back)) {
     width: min(50%, var(--board-max));
   }
   .session__foot {

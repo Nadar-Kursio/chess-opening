@@ -7,7 +7,8 @@ import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variatio
 import { chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
-import { getProgress, learnerDays, learnerTimezone } from '@/lib/progress';
+import { getRecallDay } from '@/lib/daily';
+import { getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
 import { movedPiece } from '@/lib/today';
@@ -17,7 +18,7 @@ import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
 import { crownSummary, crownView, memoryLine, type CrownLevel } from '@/lib/crowns';
 import { dayName } from '@/lib/dueDays';
-import { checkpointHref, coursePath, lessonDone, unitName, walkPath } from '@/lib/units';
+import { checkpointAsks, checkpointDone, checkpointHref, lessonDays, lessonDone, unitName } from '@/lib/units';
 import '@/app/crowns.css';
 import CourseMap, { type ChapterView } from './CourseMap';
 import Path, { type KeepGoing, type PathUnit, type UpNext } from './Path';
@@ -44,7 +45,9 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const user = await requirePageUser(`/openings/${id}`);
   const op = getOpening(id);
   const summary = getCatalog().openings.find((o) => o.id === id)!;
-  const [progress, tz, days] = await Promise.all([getProgress(user.id), learnerTimezone(), learnerDays(), syncDeck(user.id)]);
+  const tz = await learnerTimezone();
+  const [progress, { round }] = await Promise.all([getProgress(user.id), getRecallDay(user.id), syncDeck(user.id)]);
+  const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
@@ -71,6 +74,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     const href = (k: string) => `/openings/${id}/${ch.slug}/${k}`;
     return {
       index: ch.index,
+      number: ch.number,
       name: ch.name,
       note: ch.note,
       meta: [ch.side !== op.orientation ? `Taught as ${chair(ch.side)}` : null, ch.tier, `${ch.yourMoves} moves`]
@@ -88,7 +92,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         : { label: 'Drill it again', href: href('drill') },
       crown,
       crownAbout: {
-        subject: `Chapter ${ch.index + 1}: ${ch.name}`,
+        subject: `Chapter ${ch.number}: ${ch.name}`,
         marks: crown.level ? { [crown.level]: 'This chapter' } : { 0: 'No crown yet.' },
         lines: [crown.goal, crown.when, crown.progress].filter((s): s is string => !!s),
       },
@@ -123,7 +127,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
 
   const map = courseMap(op, club ? clubIndex(club) : null);
   const starts = chapterStarts(map);
-  const { units: walked } = walkPath(id, coursePath(op.progression.stages, chs), byLine, days);
   const share = (n: number) => (n > 0 && n < 1 ? 'under 1%' : `${Math.round(n)}%`);
   const startOf = (index: number) => {
     const s = starts.get(index);
@@ -134,9 +137,9 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     const at = line.plies[starts.get(index)?.ply ?? line.plies.length - 1];
     return { fen: at.fen, flipped: chs[index].side === 'black', last: { from: at.from, to: at.to } };
   };
-  const unitWith = (slug: string) => walked.find((w) => w.unit.chapters.some((ch) => ch.slug === slug))!;
+  const unitWith = (slug: string) => p.units.find((w) => w.unit.chapters.some((ch) => ch.slug === slug))!;
 
-  const pathUnits: PathUnit[] = walked.map((w) => {
+  const pathUnits: PathUnit[] = p.units.map((w) => {
     const u = w.unit;
     const href = checkpointHref(id, u);
     const total = u.chapters.length;
@@ -150,21 +153,15 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         const lp = byLine.get(ch.slug);
         const isNext = next?.kind === 'lesson' && next.slug === ch.slug;
         const learned = lessonDone(lp);
+        const passed = checkpointDone(lp);
         return {
-          number: ch.index + 1,
+          number: ch.number,
           name: ch.name,
-          href: isNext ? next.href : view.go.href,
+          // A learned chapter's Test and Quiz are its unit's checkpoint's to ask.
+          href: isNext ? next.href : learned && !passed ? href : view.go.href,
           meta: [startOf(ch.index), view.meta].filter(Boolean).join(' · '),
           state: learned ? 'done' : isNext ? 'current' : 'later',
-          status: learned
-            ? lp?.recalled_at && lp.quizzed_at
-              ? 'Passed'
-              : 'Learned'
-            : lp?.learned_at
-              ? 'Play it back'
-              : isNext
-                ? 'Up next'
-                : 'Not started',
+          status: learned ? (passed ? 'Passed' : 'Learned') : lp?.learned_at ? 'Play it back' : isNext ? 'Up next' : 'Not started',
           crown: learned && view.crown.level ? { level: view.crown.level, label: view.crown.label } : null,
           steps: [
             ...view.steps.map(({ label, href, done, score }) => ({ label, href, done, score })),
@@ -175,31 +172,35 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       checkpoint: {
         state: w.checkpoint,
         href,
-        meta: `${total === 1 ? 'The line' : `All ${total} lines`} from memory, plus quiz positions`,
+        meta: `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions`,
         status:
           w.checkpoint === 'passed'
             ? 'Passed'
-            : w.started
+            : w.isStarted
               ? `${w.passed} of ${total} passed`
               : w.checkpoint === 'tomorrow'
                 ? 'Best tomorrow'
                 : w.checkpoint === 'open'
                   ? 'Ready'
-                  : `After chapter ${u.chapters.at(-1)!.index + 1}`,
-        isNext: next?.kind === 'checkpoint' && next.href === href,
+                  : `After chapter ${u.chapters.at(-1)!.number}`,
+        isNext: next?.kind === 'checkpoint' && next.unit === u,
       },
-      testOut: w.checkpoint === 'waiting',
+      canTestOut: w.checkpoint === 'waiting',
     };
   });
 
-  const waiting = walked.find((w) => w.checkpoint === 'tomorrow');
+  const waiting = p.units.find((w) => w.checkpoint === 'tomorrow');
+  const backlog =
+    round.isBacklog && next?.kind === 'lesson'
+      ? { text: `${round.left + round.rest} moves are due. Recall first keeps them.`, href: '/recall/session', label: 'Recall now' }
+      : null;
   let upNext: UpNext;
   if (next?.kind === 'lesson') {
     const ch = chs[nextIndex];
     const lp = byLine.get(ch.slug);
     const unit = unitWith(ch.slug).unit;
     upNext = {
-      eyebrow: `Up next · Unit ${unit.number}, chapter ${ch.index + 1}`,
+      eyebrow: `Up next · Unit ${unit.number}, chapter ${ch.number}`,
       title: ch.name,
       text: lp?.learned_at
         ? `You have learned this line. Play it back from memory to finish the lesson: ${ch.yourMoves} of your moves.`
@@ -212,27 +213,25 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       href: next.href,
       label: next.label,
       aside: waiting && waiting.unit !== unit ? `The ${unitName(waiting.unit)} checkpoint is best tomorrow, after a night’s sleep.` : null,
+      backlog,
     };
   } else if (next) {
-    const w = unitWith(next.slug);
-    const rows = w.unit.chapters.map((ch) => byLine.get(ch.slug));
-    const lines = rows.filter((r) => !r?.recalled_at).length;
-    const quizzes = rows.filter((r) => !r?.quizzed_at).length;
+    const asks = checkpointAsks(next.unit, byLine);
     upNext = {
-      eyebrow: `Up next · Unit ${w.unit.number}`,
+      eyebrow: `Up next · Unit ${next.unit.number}`,
       title: next.name,
-      text:
-        w.checkpoint === 'tomorrow'
-          ? 'Every lesson in this unit is done. The checkpoint goes best after a night’s sleep, but it is ready now.'
-          : 'Each line in this unit from memory, and the positions where the opponent leaves the book. What passes stays passed.',
-      board: boardOf(w.unit.chapters[0].index),
+      text: next.isTomorrow
+        ? 'Every lesson in this unit is done. The checkpoint goes best after a night’s sleep, but it is ready now.'
+        : 'Each line in this unit from memory, and the positions where the opponent leaves the book. What passes stays passed.',
+      board: boardOf(next.unit.chapters[0].index),
       chips: [
-        { label: `${lines} ${lines === 1 ? 'line' : 'lines'} from memory`, done: lines === 0 },
-        { label: `${quizzes} ${quizzes === 1 ? 'quiz' : 'quizzes'}`, done: quizzes === 0 },
+        { label: `${asks.lines.length} ${asks.lines.length === 1 ? 'line' : 'lines'} from memory`, done: !asks.lines.length },
+        { label: `${asks.quizzes.length} ${asks.quizzes.length === 1 ? 'quiz' : 'quizzes'}`, done: !asks.quizzes.length },
       ],
       href: next.href,
       label: next.label,
       aside: null,
+      backlog: null,
     };
   } else {
     upNext = {
@@ -244,6 +243,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       href: afterCourse.href,
       label: afterCourse.label,
       aside: null,
+      backlog: null,
     };
   }
 
@@ -274,7 +274,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     },
   ];
 
-  const keepGoing: KeepGoing[] = coursePath(op.progression.stages, chs).after.map((stage) => ({
+  const keepGoing: KeepGoing[] = p.path.after.map((stage) => ({
     name: stage.tier,
     when: stage.when,
     goal: stage.goal,
@@ -374,7 +374,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         coverage={sidelines.coverage}
         // The lessons stay on the server: the page only needs what the rows show.
         items={sidelines.items.map(({ line, ...row }) => ({ ...row, variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null }))}
-        chapters={chs.map((ch) => ({ slug: ch.slug, name: ch.name, index: ch.index }))}
+        chapters={chs.map((ch) => ({ slug: ch.slug, name: ch.name, number: ch.number }))}
         learned={[...learned]}
         drilled={[...byLine.values()].filter((l) => l.drilled_at).map((l) => l.line_slug)}
         traps={Object.fromEntries((op.traps ?? []).map((t) => [t.id, { name: t.name, group: t.group }]))}

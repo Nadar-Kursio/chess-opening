@@ -1,15 +1,6 @@
 /* The stats page (/stats). Every value comes from tokens.css; the memory colours are in
    repertoire.css. */
 
-.sr-only {
-  position: absolute;
-  width: var(--hairline);
-  height: var(--hairline);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .stats-filter {
   display: inline-flex;
   align-self: flex-start;

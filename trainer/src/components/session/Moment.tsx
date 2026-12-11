@@ -64,6 +64,13 @@ export function useMoment(openingId: string | null, learn = false) {
   return { state, begin, settle, skip };
 }
 
+/** Where a session's end screen goes on to, and a second way on beside it. */
+export interface Onward {
+  href: string;
+  label: string;
+  also?: { href: string; label: string };
+}
+
 export interface EndAction {
   label: string;
   href?: string;
@@ -83,6 +90,10 @@ export interface Ending {
   moment: MomentState;
   /** A milestone the session knows itself, such as a personal best. */
   milestone?: Milestone | null;
+  /** Milestones this end screen says better itself, such as a chapter finished by a checkpoint. */
+  ignore?: Milestone['kind'][];
+  /** The run fell short: no tick, and the title leads. */
+  isMiss?: boolean;
   primary: EndAction;
   secondary?: EndAction;
   /** What comes back in Recall, or what's worth another look. */
@@ -174,7 +185,8 @@ export function Moment({
   const title = useRef<HTMLHeadingElement>(null);
   const { moment } = end;
   const ready = moment.status === 'ready' ? moment : null;
-  const milestone = end.milestone ?? ready?.milestone ?? null;
+  const found = end.milestone ?? ready?.milestone ?? null;
+  const milestone = found && !end.isMiss && !end.ignore?.includes(found.kind) ? found : null;
   const t = useCountUp(!!ready);
 
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
@@ -214,9 +226,11 @@ export function Moment({
       </div>
 
       <div className="moment__hero">
-        <span className={`moment__badge${milestone ? ' moment__badge--gold' : ''}`} aria-hidden="true">
-          <MilestoneIcon m={milestone} />
-        </span>
+        {end.isMiss ? null : (
+          <span className={`moment__badge${milestone ? ' moment__badge--gold' : ''}`} aria-hidden="true">
+            <MilestoneIcon m={milestone} />
+          </span>
+        )}
         <span className="moment__eyebrow">{end.eyebrow}</span>
         <h2 id="moment-title" className="moment__title" ref={title} tabIndex={-1}>
           {end.title}
