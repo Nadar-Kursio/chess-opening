@@ -173,7 +173,7 @@ OPENING = {
                 10: "Black takes back toward the centre.",
                 11: "Now the queen: she hits b7, which nothing guards since the bishop left c8, and the bishop on b4.",
                 12: "Black gives up the bishop with check rather than leave it hanging on b4. b7 still needs covering, by ...b6 or the queen, next move.",
-                13: "Take back with the pawn and keep the queen on b3, where she still watches b7. The b-file is half-open now, so a rook on b1 can join her, and you have the two bishops. The engine rates 7.Qxc3 about a fifth of a pawn higher; the course keeps the queen aimed at b7.",
+                13: "Take back with the pawn and keep the queen on b3, where she still watches b7. The b-file is half-open now, so a rook on b1 can join her, and you have the two bishops. The engine rates 7.Qxc3 about a tenth of a pawn higher; the course keeps the queen aimed at b7.",
             },
         },
         {
@@ -188,9 +188,9 @@ OPENING = {
                 "tier": "Foundation",
                 "point": "Count it: six pawns against seven, so you are a pawn down, and the engine has you more than two and a half pawns better. Black has developed the queen and one knight, the queen is far away on a2, the king is still on e8, and your knight on d5 is one jump from c7.",
                 "next": [
-                    "Nxc7+ is the threat: the knight forks king and rook, and with your rook on d1 the king cannot simply walk to d8 and take it.",
-                    "If Black covers c7 with the king (...Kd8 or ...Kf8), take the pawn anyway with the knight and bring it back via b5: the pawns you gave come back with interest.",
-                    "Then develop the kingside and castle: e3 and the bishop out, and the rook on h1 joins the d-file.",
+                    "Nxc7+ is the threat: the knight forks king and rook.",
+                    "Against 10...Kd8, the usual reply, c7 is guarded: leave it. 11.e4, then Be2 and castling, and the engine gives you more than three pawns. Take on c7 there and the king takes the knight, and the queen can only give a perpetual.",
+                    "Against ...Kf8 or ...Rb8, take on c7 anyway: nothing guards it.",
                 ],
             },
             "notes": {
@@ -245,7 +245,7 @@ OPENING = {
                 11: "The most misunderstood move in the system. It takes g4 from ...Bg4 and ...Ng4, which is the reason usually given. And the reason that actually matters here is that it empties h2. Nothing stops ...Nh5; what h3 buys is a square for the bishop when it comes.",
                 12: "The knight supports ...e5 from d7, so the break can come without dropping the pawn.",
                 13: "Castle before anything opens. With ...e5 coming, your king wants to be out of the centre first.",
-                14: "The rook backs up ...e5 along the e-file, the move that makes the break work; one move earlier, ...e5 costs Black half a pawn (the deviation panel at move seven shows why).",
+                14: "The rook backs up ...e5 along the e-file, the move that makes the break work; one move earlier, ...e5 costs Black more than half a pawn (the deviation panel at move seven shows why).",
                 15: "The gear change. With the kingside safe, White stops playing a system and starts playing a Queen's Gambit: pawns on c4 and d4 against a single pawn on d6, and one extra rank of space in the centre. The engine prefers 8.Nc3, heading for e3–e4, by about a third of a pawn; the course plays c4 because it gains space at once and gives the game the Queen's Gambit shape this chapter is about. It is a normal, slightly more comfortable game.",
                 16: "The break, chosen by most club players here. It attacks d4 a second time and, if you take on e5, opens the long diagonal for the g7-bishop.",
                 17: "Stepping the bishop out of the way in advance, onto the square h3 cleared for it three moves ago. The engine prefers 9.dxe5 by about a third of a pawn; Bh2 keeps the tension and takes the bishop off the e5-pawn's path for good (9.Nc3?? exf4 loses it). It is not sitting on an open diagonal (Black's pawn on e5 blocks it three squares along), but nothing on the board can hit it there, and the moment that pawn moves the diagonal runs all the way to b8.",
@@ -327,7 +327,7 @@ OPENING = {
                 18: "The most common reply, six club players in ten.",
                 19: "The doubled pawn goes first. b4 and b5 gain space on the side where Black's queenside pawns stand and drive the knight from c6; the engine prefers it to 10.Bd3 by about a fifth of a pawn.",
                 20: "Black castles.",
-                21: "The pawn drives the knight off c6, and the engine likes White by about three quarters of a pawn. The knight has to go back to d8 or out to a5, and b5 now keeps it off c6 for good.",
+                21: "The pawn drives the knight off c6, and the engine likes White by about three quarters of a pawn. The knight has to go back to d8 or b8, and b5 now keeps it off c6 for good.",
             },
         },
     ],
@@ -473,7 +473,7 @@ OPENING = {
              "line": "e3 e6 Nf3 c5 c3",
              "see": "london#ne5-attack"},
             {"san": "c5", "severity": "playable", "tier": "Plans",
-             "why": "The sharpest move order: Black hits d4 before committing to ...d5, and ...Qb6 against b2 often follows. The engine's own answer is 3.d5!, turning it into a Benoni where your bishop is already outside the chain; 3.e3 is the system move and perfectly good. What you must not play is 3.Nf3: after 3...cxd4, 4.Nxd4? e5! hits the knight and the bishop together, and even the best reply leaves Black almost half a pawn better.",
+             "why": "The sharpest move order: Black hits d4 before committing to ...d5, and ...Qb6 against b2 often follows. The engine's own answer is 3.d5!, turning it into a Benoni where your bishop is already outside the chain; 3.e3 is the system move and perfectly good. What you must not play is 3.Nf3: after 3...cxd4, 4.Nxd4? e5! hits the knight and the bishop together, and even the best reply leaves Black about a third of a pawn better.",
              "line": "d5 d6 Nc3 g6 e4"},
             {"san": "Ne4", "severity": "inaccuracy", "tier": "Mastery",
              "why": "Straight to the middle on move two, and the answer is a pawn move nobody expects in this opening: 3.f3! The knight has to go home and White gets a broad centre with e2–e4 to follow. It costs Black about half a pawn: not a refutation, simply a bad bargain.",
@@ -645,7 +645,7 @@ OPENING = {
              "why": "The other break, one move before the main line's. 8.c4! and you reach the c4-and-d4 duo you were heading for anyway; Black gets the half-open c-file for it, which is a fair exchange and leaves the game balanced.",
              "line": "c4 cxd4 exd4 e5 Be3"},
             {"san": "e5", "severity": "inaccuracy", "tier": "Structure",
-             "why": "The break one move too early, and it costs Black almost half a pawn: 8.dxe5! Ne4 9.Qd5 and White comes out on top of every line. The reason the main line plays 7...Re8 first is precisely this: the rook backs the pawn up so that the same break works two moves later.",
+             "why": "The break one move too early, and it costs Black more than half a pawn: 8.dxe5! Ne4 9.Qd5 and White comes out on top of every line. The reason the main line plays 7...Re8 first is precisely this: the rook backs the pawn up so that the same break works two moves later.",
              "line": "dxe5 Ne4 Qd5 dxe5 Nxe5"},
             {"san": "b6", "severity": "playable", "tier": "Foundation",
              "why": "The engine's own choice: Black finishes developing before committing a pawn. 8.Bh2 is the useful reply. It steps the bishop onto the square h3 cleared for it, in advance, so that ...Nh5 and ...e5 never come with tempo.",
@@ -760,11 +760,17 @@ OPENING = {
 
         "d4 d5 Bf4 Bf5 c4 e6 Nc3": [
             {"san": "Nf6", "severity": "playable", "tier": "Structure",
-             "why": "Almost as common as the chapter's ...Bb4. The engine's answer is 5.c5!, taking space and keeping Black's dark-squared bishop out of b4 and d6; 5.Qb3 is the other plan, against b7.",
-             "line": "c5 c6 e3"},
+             "why": "Almost as common as the chapter's ...Bb4. 5.Nf3, 5.e3 and 5.Qb3 are all close to level: develop first with 5.Nf3 and 6.e3, and the queen still comes to b3 against b7. 5.c5, grabbing space, costs more than a third of a pawn.",
+             "line": "Nf3 Nbd7 e3 Bb4 Qb3"},
             {"san": "c6", "severity": "playable", "tier": "Structure",
              "why": "Black covers d5 a second time and leaves b7 to the queen. 5.Qb3 hits it at once, and the engine likes White by half a pawn.",
              "line": "Qb3 Qb6 c5"},
+        ],
+
+        "d4 d5 Bf4 Bf5 c4 e6 Nc3 Bb4 cxd5": [
+            {"san": "Qxd5", "severity": "inaccuracy", "tier": "Structure",
+             "why": "More than one club player in five takes back with the queen, and it costs Black about three quarters of a pawn. 6.f3! and e4 comes next, driving the queen and the f5-bishop back and taking the whole centre.",
+             "line": "f3 Qd7 e4 Bg6 h4"},
         ],
 
         "d4 e5 dxe5": [
