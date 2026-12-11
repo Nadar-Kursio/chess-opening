@@ -75,12 +75,16 @@ export function planDay({ morning, size, next, finished }: { morning: string[]; 
 
 /**
  * The day after a change of round size. Before any round is begun (no Recall answer yet, and the
- * morning still due), the day is planned again at the new size, its lesson too: a backlog may
- * start or stop holding it back. Once a round is begun the record stays as it is, so a clear day
- * never reopens. The quests stay the day's.
+ * morning still due), the day is planned again at the new size: a backlog may start or stop
+ * holding the lesson back. `next` must be the recorded lesson's current step; when it no longer
+ * describes that lesson, only the rounds change, so the day's lesson is never swapped for another.
+ * Once a round is begun the record stays as it is, so a clear day never reopens. The quests stay the day's.
  */
 export function replanDay(record: DayRecord, { size, next, finished, isBegun }: { size: RoundSize; next: NextStep | null; finished: PlanKey | null; isBegun: boolean }): DayRecord {
-  return isBegun ? record : { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests };
+  if (isBegun) return record;
+  const { lesson } = record;
+  if (lesson && !(next?.courseId === lesson.courseId && next.key === lesson.key)) return { ...record, rounds: roundsFor(record.morning.length, size) };
+  return { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests };
 }
 
 /** A stored record as this code reads it; a row in another shape is made again. */
