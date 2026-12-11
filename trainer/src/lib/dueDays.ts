@@ -20,6 +20,34 @@ export function dayIn(tz: string, at = new Date()) {
   return fmt.format(at);
 }
 
+const CLOCK = new Map<string, Intl.DateTimeFormat>();
+
+/** How far `tz`'s clock is ahead of UTC at the instant `t`, in milliseconds. */
+function offsetAt(tz: string, t: number) {
+  let fmt = CLOCK.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+    CLOCK.set(tz, fmt);
+  }
+  const p = Object.fromEntries(fmt.formatToParts(t).map((x) => [x.type, Number(x.value)]));
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000;
+}
+
+/** The instant the learner's day `day` (YYYY-MM-DD) begins: midnight in `tz`, right on the days the clocks change. */
+export function dayStart(day: string, tz: string) {
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  // The offset at a first guess, then at the instant it gives: on a day the clocks change the two differ.
+  const guess = midnight - offsetAt(tz, midnight);
+  return new Date(midnight - offsetAt(tz, guess));
+}
+
+/** The learner's day at `now`: when it began and when it ends, the next day's midnight. */
+export function dayBounds(tz: string, now = new Date()) {
+  const today = dayIn(tz, now);
+  const next = new Date(Date.parse(`${today}T12:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+  return { start: dayStart(today, tz), end: dayStart(next, tz) };
+}
+
 export interface DueCard {
   openingId: string;
   due: Date;
