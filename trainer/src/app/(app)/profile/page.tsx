@@ -7,6 +7,7 @@ import ActivityList from '@/components/stats/ActivityList';
 import WeekStrip from '@/components/ui/WeekStrip';
 import { Board, Book, Flame, Target } from '@/components/ui/icons';
 import { courseCard, courses } from '@/lib/catalog';
+import { getToday } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
 import { getMascot } from '@/lib/mascotChoice';
 import { mascotById, stageFor } from '@/lib/mascots';
@@ -16,6 +17,7 @@ import { dayIn, getProgress, getPulse, getSettings, getTotals, learnerTimezone }
 import { requirePageUser } from '@/lib/session';
 import { dayActivity, emptyActivity } from '@/lib/stats';
 import { practiceByMode } from '@/lib/statsData';
+import { dayProgress, dayStatus } from '@/lib/today';
 import SettingsForm from './SettingsForm';
 import '../../activity.css';
 
@@ -25,7 +27,7 @@ export const metadata = { title: 'Profile' };
 export default async function ProfilePage() {
   const user = await requirePageUser('/profile');
   const today = dayIn(await learnerTimezone());
-  const [totals, pulse, settings, progress, mascotId, fun, todayRows] = await Promise.all([
+  const [totals, pulse, settings, progress, mascotId, fun, todayRows, day] = await Promise.all([
     getTotals(user.id),
     getPulse(user.id),
     getSettings(user.id),
@@ -33,7 +35,9 @@ export default async function ProfilePage() {
     getMascot(user.id).catch(() => null),
     getFun(user.id),
     practiceByMode(user.id, today, 1),
+    getToday(user.id),
   ]);
+  const plan = dayProgress(day.input);
   const activity = dayActivity(todayRows)[0] ?? emptyActivity(today);
   const mascot = mascotById(mascotId);
   const started = courses()
@@ -107,22 +111,19 @@ export default async function ProfilePage() {
               {new Date(`${today}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
             </span>
           </div>
-          <div className="day-today__goal">
-            <div className="bar bar--thin bar--gold" role="img" aria-label={pulse.today >= pulse.goal ? `Daily goal of ${pulse.goal} moves done` : `${pulse.today} of ${pulse.goal} moves toward today’s goal`}>
-              <span style={{ width: `${Math.min(100, (pulse.today / pulse.goal) * 100)}%` }} />
+          {plan.total ? (
+            <div className="day-today__goal">
+              <div className="bar bar--thin bar--gold" role="img" aria-label={`Today’s plan: ${dayStatus(plan)}`}>
+                <span style={{ width: `${(plan.ticked / plan.total) * 100}%` }} />
+              </div>
+              <span className="small">
+                <Link href="/" className="tap-link">
+                  Today’s plan
+                </Link>
+                : {dayStatus(plan)} · <b>{pulse.today}</b> {pulse.today === 1 ? 'move' : 'moves'} found
+              </span>
             </div>
-            <span className="small">
-              {pulse.today >= pulse.goal ? (
-                <>
-                  <b>{pulse.today}</b> moves, daily goal of {pulse.goal} done
-                </>
-              ) : (
-                <>
-                  <b>{pulse.today}</b> of {pulse.goal} moves
-                </>
-              )}
-            </span>
-          </div>
+          ) : null}
           <ActivityList activity={activity} empty="Nothing yet today. Play a chapter or clear your Recall cards and it shows up here." />
           <div className="day-today__foot">
             <WeekStrip week={pulse.week} />

@@ -464,7 +464,10 @@
   --home-cover-field: 128px;
   --home-cover-glyph: 148px;
   --home-ring: 56px;
-  --home-pulse-ring: 48px;
+  --home-day-ring: 56px;
+  --home-day-ring-sm: 44px;
+  --home-plan-icon-sm: 28px;
+  --home-day-title: clamp(22px, 2.4vw, 30px);
   --home-pick-swatch: 56px;
   --home-shelf-min: 156px;
   --home-shelf-glyph: 34px;

@@ -1,21 +1,36 @@
 import Link from 'next/link';
 import MascotWelcome from '@/components/mascot/MascotWelcome';
 import CourseCard from '@/components/ui/CourseCard';
+import DayRing from '@/components/ui/DayRing';
 import MiniBoard from '@/components/ui/MiniBoard';
 import WeekStrip from '@/components/ui/WeekStrip';
 import { Book, Brain, Check, ChevronRight, Flag, Flame, Play, Swords, Target, Trap } from '@/components/ui/icons';
 import { courseCard, isFeatured, sideLabel, trapCourses } from '@/lib/catalog';
-import { getClub, getOpening } from '@/lib/content';
+import { getOpening } from '@/lib/content';
 import { coverIndex } from '@/lib/cover';
-import { colourName, lineBySlug, sidesTaught, toMove } from '@/lib/course';
+import { colourName, lineBySlug, toMove } from '@/lib/course';
 import { getToday, questDoors } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
 import { getMascot } from '@/lib/mascotChoice';
 import { getPlayRecord } from '@/lib/playRecord';
 import { getPulse, learnerTimezone } from '@/lib/progress';
+import type { Door, QuestState } from '@/lib/quests';
 import { requirePageUser } from '@/lib/session';
-import { anotherRound, backlogNote, headline, later, movedPiece, nextWhere, type PlanItem } from '@/lib/today';
+import {
+  anotherRound,
+  backlogNote,
+  boardCaption,
+  dayAction,
+  dayProgress,
+  dayStatus,
+  headline,
+  later,
+  movedPiece,
+  nextWhere,
+  type PlanItem,
+} from '@/lib/today';
 import { trapEntries } from '@/lib/trapAlbum';
+import type { Ply } from '@/lib/types';
 import { XP } from '@/lib/xp';
 import '../home.css';
 import '../daily.css';
@@ -38,7 +53,6 @@ export default async function Home() {
   ]);
 
   const { cards, repertoire, progress } = today;
-  const learned = (id: string) => [...(progress.get(id)?.values() ?? [])].filter((l) => l.learned_at).map((l) => l.line_slug);
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
 
@@ -49,83 +63,12 @@ export default async function Home() {
           {firstRun ? (
             <FirstRun name={firstName} featured={repertoire.filter((c) => isFeatured(c.summary.id))} />
           ) : (
-            <Today today={today} tz={tz} pulse={pulse} learned={learned} />
+            <Today today={today} tz={tz} pulse={pulse} quests={fun.quests} questsDone={fun.questsDone} doors={doors} />
           )}
         </div>
       </section>
 
       <div className="home__body">
-        {firstRun ? null : (
-          <section className="pulse" aria-label="Today’s goal, streak and quests">
-            <div className="pulse__part">
-              <GoalRing share={Math.min(1, pulse.today / pulse.goal)} />
-              <span className="pulse__text">
-                {pulse.today >= pulse.goal ? (
-                  <>
-                    <b>{pulse.today} moves today</b>
-                    <span className="pulse__meta">Daily goal of {pulse.goal} done</span>
-                  </>
-                ) : (
-                  <>
-                    <b>
-                      {pulse.today} of {pulse.goal} moves
-                    </b>
-                    <span className="pulse__meta">played today</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <div className="pulse__part">
-              <span className={`pulse__flame${pulse.streak ? '' : ' pulse__flame--cold'}`}>
-                <Flame size={24} />
-              </span>
-              <span className="pulse__text">
-                <b>{pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}</b>
-                <WeekStrip week={pulse.week} size={12} className="pulse__week" />
-              </span>
-            </div>
-            <div className="pulse__part pulse__part--quests">
-              <span className="pulse__text">
-                <b>
-                  Daily quests {fun.quests.filter((q) => q.done).length}/3
-                </b>
-                <span className="pulse__meta">
-                  {fun.questsDone ? `All three cleared: +${XP.questDay} XP.` : `Clear all three for ${XP.questDay} XP.`}
-                </span>
-              </span>
-              <ul className="pulse__quests">
-                {fun.quests.map((q) => {
-                  const door = doors.get(q.id);
-                  return (
-                    <li key={q.id}>
-                      {door ? (
-                        <Link href={door.href} className="pulse__quest quest-door" aria-label={`${q.title}, ${q.value} of ${q.goal}: ${door.where}`}>
-                          <span className="pulse__check" aria-hidden="true" />
-                          <span className="quest-door__text">
-                            <span className="pulse__quest-title">{q.title}</span>
-                            <span className="pulse__meta">{door.where}</span>
-                          </span>
-                          <span className="quest-door__go" aria-hidden="true">
-                            Go <ChevronRight size={16} />
-                          </span>
-                        </Link>
-                      ) : (
-                        <span className="pulse__quest pulse__quest--done">
-                          <span className="pulse__check" aria-hidden="true">
-                            <Check size={14} />
-                          </span>
-                          <span className="pulse__quest-title">{q.title}</span>
-                          <span className="pulse__meta">Done</span>
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </section>
-        )}
-
         {mascot ? null : <MascotWelcome level={fun.level.level} />}
 
         <section className="home__section" aria-labelledby="rep-title">
@@ -157,48 +100,47 @@ function Today({
   today,
   tz,
   pulse,
-  learned,
+  quests,
+  questsDone,
+  doors,
 }: {
   today: Awaited<ReturnType<typeof getToday>>;
   tz: string;
   pulse: Awaited<ReturnType<typeof getPulse>>;
-  learned: (id: string) => string[];
+  quests: QuestState[];
+  questsDone: boolean;
+  doors: Map<string, Door | null>;
 }) {
-  const { cards, recent, resume, input, plan } = today;
+  const { resume, input, plan, spar } = today;
   const next = input.next;
   const op = resume ? getOpening(resume.summary.id) : null;
   const line = op && resume?.progress.next ? lineBySlug(op, resume.progress.next.slug) : null;
   const ply = line ? line.plies[Math.min(line.plies.length - 1, 8)] : null;
 
-  const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;
-  const sparClub = sparCourse && learned(sparCourse.summary.id).length ? getClub(sparCourse.summary.id) : null;
-  const spar =
-    sparCourse && sparClub
-      ? {
-          href:
-            sidesTaught(getOpening(sparCourse.summary.id)).length > 1
-              ? `/play/spar/${sparCourse.summary.id}?side=${sparCourse.summary.orientation}`
-              : `/play/spar/${sparCourse.summary.id}`,
-          courseName: sparCourse.summary.name,
-        }
-      : null;
-  const minutes = plan.reduce((n, p) => n + p.minutes, 0);
+  const progress = dayProgress(input);
+  const status = dayStatus(progress);
+  const action = dayAction(input);
   const backlog = backlogNote(input);
   const keepGoing = later(input);
-  const left = pulse.goal - pulse.today;
+  const caption = boardCaption(input);
+  const another = !action && input.round.another ? input.round.another : 0;
 
   return (
     <div className={`today__grid${ply ? '' : ' today__grid--solo'}`}>
-      <div className="today__text">
-        <div className="today__head">
-          <span className="today__eyebrow">
-            {dayPart(tz)}. {left > 0 ? `${left} ${left === 1 ? 'move' : 'moves'} to today’s goal.` : 'Daily goal done.'}
-          </span>
-          <h1 id="today-title" className="today__title">
-            {headline(input)}
-          </h1>
-          {backlog ? <p className="today__lead">{backlog}</p> : null}
+      <article className={`day${progress.isClear ? ' day--clear' : ''}`} aria-labelledby="today-title">
+        <div className="day__head">
+          {progress.total ? <DayRing progress={progress} /> : null}
+          <div className="day__titles">
+            <span className="day__eyebrow">
+              {dayPart(tz)}
+              {status ? ` · ${status}` : ''}
+            </span>
+            <h1 id="today-title" className="day__title">
+              {headline(input)}
+            </h1>
+          </div>
         </div>
+        {backlog ? <p className="day__lead">{backlog}</p> : null}
         {input.done.length || plan.length ? (
           <ol className="plan">
             {input.done.map((d) => (
@@ -211,7 +153,7 @@ function Today({
                     <b>{d.title}</b>
                     <span>{d.sub}</span>
                   </span>
-                  <span className="plan__minutes">Done</span>
+                  <span className="plan__minutes">{d.isExtra ? 'Extra' : 'Done'}</span>
                 </div>
               </li>
             ))}
@@ -231,55 +173,114 @@ function Today({
             ))}
           </ol>
         ) : null}
-        <div className="today__go">
-          {plan.length ? (
-            <Link href={plan[0].href} className="btn btn--gold btn--lg">
-              {input.done.length ? 'Continue' : 'Start today'} · about {minutes} min
-            </Link>
-          ) : (
-            // The day is done: no gold, only quiet ways to keep going.
-            <Link href={input.round.another ? '/recall/session' : '/play'} className="btn btn--secondary btn--lg">
-              {input.round.another ? anotherRound(input.round.another) : 'Find something to play'}
-            </Link>
-          )}
-          {plan.length > 1 ? <span className="today__hint">Each end screen hands you the next item.</span> : null}
-        </div>
-        {keepGoing || spar ? (
-          <ul className="today__more" aria-label="Keep going">
-            {keepGoing ? (
-              <li>
-                <Link href={keepGoing.next.href} className="today__more-link">
-                  <Book size={18} /> {keepGoing.why === 'backlog' ? 'Learn anyway' : 'Keep going'}: {nextWhere(keepGoing.next)}
-                </Link>
-              </li>
-            ) : null}
-            {spar ? (
-              <li>
-                <Link href={spar.href} className="today__more-link">
-                  <Swords size={18} /> Spar a club opponent with your {spar.courseName}
-                </Link>
-              </li>
-            ) : null}
-          </ul>
+        {action ? (
+          <Link href={action.href} className="btn btn--gold btn--lg day__go">
+            {action.label}
+          </Link>
         ) : null}
-      </div>
-      {resume && ply && line && next ? (
+        {action && !keepGoing && !spar ? null : (
+          <div className="day__more">
+            {action ? null : <span className="day__more-title">Keep going</span>}
+            <ul className="today__more" aria-label="Keep going">
+              {keepGoing ? (
+                <li>
+                  <Link href={keepGoing.next.href} className="today__more-link">
+                    <Book size={18} /> {keepGoing.why === 'backlog' ? 'Learn anyway' : 'Up next'}: {nextWhere(keepGoing.next)}
+                  </Link>
+                </li>
+              ) : null}
+              {another ? (
+                <li>
+                  <Link href="/recall/session" className="today__more-link">
+                    <Brain size={18} /> {anotherRound(another)}
+                  </Link>
+                </li>
+              ) : null}
+              {spar ? (
+                <li>
+                  <Link href={spar.href} className="today__more-link">
+                    <Swords size={18} /> Spar a club opponent with your {spar.courseName}
+                  </Link>
+                </li>
+              ) : null}
+              {action || keepGoing || another || spar ? null : (
+                <li>
+                  <Link href="/play" className="today__more-link">
+                    <Play size={18} /> Find something to play
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+        <Bonus quests={quests} isCleared={questsDone} doors={doors} />
+        <div className="day__streak">
+          <span className={`day__flame${pulse.streak ? '' : ' day__flame--cold'}`} aria-hidden="true">
+            <Flame size={18} />
+          </span>
+          <b>{pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}</b>
+          <WeekStrip week={pulse.week} size={12} className="day__week" />
+        </div>
+      </article>
+      {resume && ply && line && next && caption ? (
         <figure className="today__board">
           {/* The same place as the plan's chapter step, for a tap on the picture; the plan's link is the one in the tab order. */}
           <Link href={next.href} className="today__board-link" tabIndex={-1} aria-hidden="true">
             <MiniBoard fen={ply.fen} flipped={resume.summary.orientation === 'black'} last={ply} />
           </Link>
           <figcaption>
-            <span>
-              {resume.summary.name}, {next.kind === 'checkpoint' ? next.chapterName : `chapter ${next.chapter}`}
-            </span>
-            <span>
-              After {ply.num}. {colourName(toMove(ply))} to play
-            </span>
+            <span className="today__board-lead">{caption.lead}</span>
+            <span>{caption.isTomorrow ? `After ${position(ply)}` : `${resume.summary.name}, after ${position(ply)}`}</span>
           </figcaption>
         </figure>
       ) : null}
     </div>
+  );
+}
+
+/** Today's quests as bonus lines under the plan: each open one opens its session, a done one is ticked. */
+function Bonus({ quests, isCleared, doors }: { quests: QuestState[]; isCleared: boolean; doors: Map<string, Door | null> }) {
+  const cleared = quests.filter((q) => q.done).length;
+  return (
+    <section className="bonus" aria-labelledby="bonus-title">
+      <div className="bonus__head">
+        <h2 id="bonus-title" className="bonus__title">
+          Bonus quests
+        </h2>
+        <span className="bonus__note">
+          {isCleared ? `All three cleared: +${XP.questDay} XP` : `${cleared} of 3 · all three earn ${XP.questDay} XP`}
+        </span>
+      </div>
+      <ul className="bonus__list">
+        {quests.map((q) => {
+          const door = doors.get(q.id);
+          return (
+            <li key={q.id}>
+              {door ? (
+                <Link href={door.href} className="bonus__item" aria-label={`${q.title}, ${q.value} of ${q.goal}: ${door.where}`}>
+                  <span className="bonus__check" aria-hidden="true" />
+                  <span className="bonus__text">
+                    <b>{q.title}</b>
+                    <span>{door.where}</span>
+                  </span>
+                  <ChevronRight size={16} className="bonus__go" />
+                </Link>
+              ) : (
+                <span className="bonus__item bonus__item--done">
+                  <span className="bonus__check" aria-hidden="true">
+                    <Check size={14} />
+                  </span>
+                  <span className="bonus__text">
+                    <b>{q.title}</b>
+                  </span>
+                  <span className="bonus__xp">+{XP.quest} XP</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -396,16 +397,7 @@ function TrapShelf({ cards, record }: { cards: Card[]; record: Awaited<ReturnTyp
   );
 }
 
-function GoalRing({ share }: { share: number }) {
-  const c = 2 * Math.PI * 20;
-  return (
-    <svg viewBox="0 0 48 48" className="pulse__ring" aria-hidden="true">
-      <circle cx="24" cy="24" r="20" className="pulse__ring-track" />
-      {share ? <circle cx="24" cy="24" r="20" className="pulse__ring-fill" strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 24 24)" /> : null}
-      {share >= 1 ? <path d="M16 24.5l5.5 5.5L32 19.5" className="pulse__ring-check" /> : null}
-    </svg>
-  );
-}
+const position = (ply: Ply) => `${ply.num}. ${colourName(toMove(ply))} to play`;
 
 function dayPart(tz: string) {
   const now = new Date();

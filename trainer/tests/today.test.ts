@@ -5,10 +5,15 @@ import {
   afterRound,
   anotherRound,
   backlogNote,
+  boardCaption,
   checkpointMinutes,
   clubPercent,
   clubShare,
   countWord,
+  dayAction,
+  dayDone,
+  dayProgress,
+  dayStatus,
   headline,
   later,
   liveNext,
@@ -346,7 +351,48 @@ test('rounds played today: each full round, a short last one only when it emptie
     title: 'Foundation checkpoint',
     sub: 'Passed · Vienna Game',
     at: MORNING,
+    isExtra: false,
   });
+  assert.deepEqual(roundsDone(day(10, 40), answers(40)).map((r) => r.isExtra), [false, true]);
+  assert.deepEqual(roundsDone(day(57, 40), answers(40)).map((r) => r.isExtra), [false, false], 'a backlog’s second round is in the plan');
+});
+
+test('the plan is the day’s goal: a ring of what it ticked against that and what is left, extras left out', () => {
+  const fresh = input(day(25));
+  assert.deepEqual(dayProgress(fresh), { ticked: 0, total: 2, isClear: false });
+  assert.equal(dayStatus(dayProgress(fresh)), '0 of 2 done');
+  assert.deepEqual(dayAction(fresh), { href: '/recall/session', label: 'Start today · about 7 min' });
+
+  const rounds = answers(20);
+  const roundDone = viennaDay(rounds, vienna(1));
+  assert.deepEqual(dayProgress(roundDone), { ticked: 1, total: 3, isClear: false }, 'a backlog: the round, a second, the Drill');
+  assert.equal(dayStatus(dayProgress(roundDone)), '1 of 3 done');
+  assert.equal(dayAction(roundDone)!.label, 'Continue · about 5 min');
+
+  const clear = viennaDay(answers(40), vienna(2), [viennaLesson(1, MORNING + 9_000_000)]);
+  assert.deepEqual(dayProgress(clear), { ticked: 3, total: 3, isClear: true });
+  assert.equal(dayStatus(dayProgress(clear)), 'Daily goal done');
+  assert.equal(dayAction(clear), null, 'no gold button once the day is clear');
+
+  // Keep going: a second lesson and a third round are ticked as extras, and the goal stays done.
+  const d = day(5, 60, 20, 9);
+  const keen: TodayInput = {
+    ...viennaDay([], vienna(3)),
+    round: todayRound(d),
+    done: dayDone(roundsDone(d, answers(60)), [viennaLesson(2, MORNING + 9_500_000), viennaLesson(1, MORNING + 9_000_000)]),
+  };
+  assert.deepEqual(keen.done.filter((x) => x.isExtra).map((x) => x.title), ['Another round of 20', 'Vienna chapter 2']);
+  assert.deepEqual(dayProgress(keen), { ticked: 3, total: 3, isClear: true });
+
+  assert.equal(dayStatus(dayProgress(input(day(0), null))), null, 'nothing to do and nothing done: no ring');
+});
+
+test('the board picture names the plan’s next item, and once the day is clear, tomorrow’s', () => {
+  assert.deepEqual(boardCaption(input(day(25))), { lead: 'Next: Recall 20 moves', isTomorrow: false });
+  assert.deepEqual(boardCaption(input(day(0, 20))), { lead: 'Next: The Jobava', isTomorrow: false });
+  const clear = viennaDay(answers(40), vienna(2), [viennaLesson(1, MORNING + 9_000_000)]);
+  assert.deepEqual(boardCaption(clear), { lead: 'Up next tomorrow: Vienna Game, chapter 2 · Drill', isTomorrow: true });
+  assert.equal(boardCaption(input(day(0), null)), null);
 });
 
 test('the headline says what today is', () => {

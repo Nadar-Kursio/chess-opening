@@ -30,7 +30,6 @@ export default async function AppFrame({ user, children }: { user: { id: string;
           <div className="topbar__stats">
             <span
               className={`streak${pulse.streak ? '' : ' streak--cold'}`}
-              title={pulse.today >= pulse.goal ? `${pulse.today} moves today, goal met` : `${pulse.today} of ${pulse.goal} moves today`}
               role="img"
               aria-label={pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}
             >
