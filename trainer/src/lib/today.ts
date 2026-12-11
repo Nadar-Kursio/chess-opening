@@ -1,10 +1,11 @@
 import { STEP_INFO, type Chapter, type StepKind } from './course.ts';
-import { CHECKPOINT_QUIZ } from './units.ts';
+import { CHECKPOINT_QUIZ, type PathFinish } from './units.ts';
 
-/* Home's Today plan: what is left of today's Recall round and one lesson (or checkpoint), with the
-   headline that says it in one sentence. Every end screen hands on to the plan's next item, and
-   once the day's lesson is done and the round with it, the day is done. The plan and the round
-   maths live here, pure, and tests/today.test.ts pins them down. */
+/* Home's Today plan: a checklist of today's Recall round and one lesson (or checkpoint), with the
+   headline that says what is left in one sentence. What was finished today stays on it, ticked,
+   in the order it was done, so the list never refills behind the learner. Every end screen hands
+   on to the first item not ticked, and once the day's lesson is done and the round with it, the
+   day is done. The plan and the round maths live here, pure, and tests/today.test.ts pins them down. */
 
 /** Seconds a Recall question takes, replay included: for time estimates only. */
 const RECALL_SECONDS = 12;
@@ -38,6 +39,8 @@ export interface RecallDay {
   due: number;
   /** Recall answers already given today. */
   answered: number;
+  /** Moves that were due today and were answered outside Recall: a lesson's Drill or a checkpoint grades them too. */
+  graded: number;
   /** The daily round the learner chose; null is everything due. */
   size: number | null;
 }
@@ -57,12 +60,12 @@ export interface Round {
   another: number;
 }
 
-export function todayRound({ due, answered, size }: RecallDay): Round {
+export function todayRound({ due, answered, graded, size }: RecallDay): Round {
   if (size === null) return { left: due, rest: 0, isDone: answered > 0 && !due, isBacklog: false, second: 0, another: 0 };
   const left = Math.min(due, Math.max(0, size - answered));
   const rest = due - left;
   // Decided on the day's load, what was due this morning, so answering doesn't talk the second round away.
-  const isBacklog = due + answered > BACKLOG_ROUNDS * size;
+  const isBacklog = due + answered + graded > BACKLOG_ROUNDS * size;
   const second = isBacklog ? Math.min(rest, Math.max(0, 2 * size - answered - left)) : 0;
   return { left, rest, isDone: answered > 0 && !left && !second, isBacklog, second, another: Math.min(rest, size) };
 }
@@ -85,6 +88,8 @@ export interface NextStep {
   /** The chapter's name, or the checkpoint's ("Foundation checkpoint"). */
   chapterName: string;
   step: StepKind;
+  /** A lesson's Drill whose Learn was today: the learner stopped mid-lesson, and the line is fresh. */
+  isLearnedToday: boolean;
   href: string;
   /** The gold button's words for it. */
   label: string;
@@ -106,8 +111,17 @@ export interface TodayInput {
   /** Names of the courses the due cards come from, most urgent first, each once. */
   dueCourses: string[];
   next: NextStep | null;
-  /** A lesson or a checkpoint was finished today: that was the day's one, so the plan holds no other. */
-  hasFinished: boolean;
+  /** What was finished today, in the order it was done. A lesson or a checkpoint among it was the day's one, so the plan holds no other. */
+  done: Done[];
+}
+
+/** Something finished today: Home's list keeps it, ticked. */
+export interface Done {
+  kind: 'round' | 'drill' | 'checkpoint';
+  title: string;
+  sub: string;
+  /** When it was finished, in epoch milliseconds. */
+  at: number;
 }
 
 export interface PlanItem {
@@ -148,10 +162,16 @@ function stepPhrase(next: NextStep) {
 /** A new lesson's Learn adds moves to Recall; a backlog holds those back, and nothing else. */
 const isHeldBack = ({ round, next }: TodayInput) => round.isBacklog && next?.kind === 'lesson' && next.step === 'learn';
 
-/** A lesson whose Learn is done and Drill isn't: it comes first, while the line is fresh. */
-const isHalfDone = (next: NextStep | null) => next?.kind === 'lesson' && next.step === 'drill';
+/**
+ * A lesson left between its Learn and its Drill today: it comes first, Recall round or backlog,
+ * because it is a minute and the line is fresh. A Drill whose Learn was an earlier day is just the
+ * next lesson.
+ */
+const isHalfDone = (next: NextStep | null) => next?.kind === 'lesson' && next.step === 'drill' && next.isLearnedToday;
 
-const isPlanned = (input: TodayInput) => !!input.next && !isHeldBack(input) && (!input.hasFinished || isHalfDone(input.next));
+const hasFinished = (input: TodayInput) => input.done.some((d) => d.kind !== 'round');
+
+const isPlanned = (input: TodayInput) => !!input.next && !isHeldBack(input) && (!hasFinished(input) || isHalfDone(input.next));
 
 /**
  * The course's next thing when today's plan leaves it out: a backlog holds a new lesson back, or
@@ -173,7 +193,7 @@ export function headline(input: TodayInput) {
   if (round.left) return `${moves(round.left)}${then ? `, ${then}` : ''}.`;
   if (round.second) return 'One more Recall round before anything new.';
   if (planned) return `Up next: ${stepPhrase(planned)}.`;
-  if (round.isDone || next || input.hasFinished) return 'Done for today.';
+  if (round.isDone || next || input.done.length) return 'Done for today.';
   return 'Every chapter is done and nothing is due.';
 }
 
@@ -222,7 +242,7 @@ export function afterLesson(input: TodayInput, path: { href: string; label: stri
   return { ...primary, ...(path ? { also: path } : {}) };
 }
 
-/** What is left to do today, in order: the Recall round, then the day's lesson, or a second round instead. A half-done lesson comes first. */
+/** What is left to do today, in order: the Recall round and a backlog's second, then the day's lesson. A half-done lesson comes first. */
 export function todayPlan(input: TodayInput): PlanItem[] {
   const { round, dueCourses, next } = input;
   const plan: PlanItem[] = [];
@@ -265,7 +285,37 @@ export function todayPlan(input: TodayInput): PlanItem[] {
 /** Why a backlog gave today a second round, or moved the next lesson out of the plan. */
 export function backlogNote(input: TodayInput) {
   if (!input.round.second && !isHeldBack(input)) return null;
-  return `${input.round.left + input.round.rest} moves are due. New chapters add more, so Recall comes first today.`;
+  return `${input.round.left + input.round.rest} moves are due, so Recall comes before anything new today.`;
+}
+
+/**
+ * Today's Recall rounds already played, from the times of today's Recall answers: each full round
+ * of the learner's size, and a last short one when it emptied what was due.
+ */
+export function roundsDone(day: RecallDay, answeredAt: number[]): Done[] {
+  const { size } = day;
+  if (size === null) return todayRound(day).isDone ? [{ kind: 'round', title: `Recall ${movesWord(day.answered)}`, sub: 'Every due move', at: answeredAt[day.answered - 1] }] : [];
+  const isBacklog = todayRound(day).isBacklog;
+  const rounds: Done[] = [];
+  for (let from = 0; from < day.answered; from += size) {
+    const moves = Math.min(size, day.answered - from);
+    if (moves < size && day.due) break;
+    const nth = rounds.length;
+    rounds.push({
+      kind: 'round',
+      title: nth === 0 ? `Recall ${movesWord(moves)}` : nth === 1 && isBacklog ? `A second round of ${movesWord(moves)}` : anotherRound(moves),
+      sub: nth === 0 ? 'Today’s round' : nth === 1 && isBacklog ? 'Catching up on what is due' : 'An extra round',
+      at: answeredAt[from + moves - 1],
+    });
+  }
+  return rounds;
+}
+
+/** A lesson or checkpoint the learner's path finished today, as its ticked item. */
+export function pathDone(courseName: string, finish: PathFinish): Done {
+  const at = finish.at.getTime();
+  if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at };
+  return { kind: 'drill', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at };
 }
 
 /** The plan once a Recall round of `asked` moves is over: what its end screen hands on to. */

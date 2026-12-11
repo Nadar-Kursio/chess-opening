@@ -199,8 +199,22 @@ function Today({
           </h1>
           {backlog ? <p className="today__lead">{backlog}</p> : null}
         </div>
-        {plan.length ? (
+        {input.done.length || plan.length ? (
           <ol className="plan">
+            {input.done.map((d) => (
+              <li key={`${d.kind}-${d.at}`}>
+                <div className="plan__item plan__item--timed plan__item--done">
+                  <span className="plan__icon" aria-hidden="true">
+                    <Check size={22} />
+                  </span>
+                  <span className="plan__text">
+                    <b>{d.title}</b>
+                    <span>{d.sub}</span>
+                  </span>
+                  <span className="plan__minutes">Done</span>
+                </div>
+              </li>
+            ))}
             {plan.map((p, i) => (
               <li key={`${p.kind}-${i}`}>
                 <Link href={p.href} className={`plan__item plan__item--timed${i === 0 ? ' plan__item--first' : ''}`}>
@@ -220,7 +234,7 @@ function Today({
         <div className="today__go">
           {plan.length ? (
             <Link href={plan[0].href} className="btn btn--gold btn--lg">
-              Start today · about {minutes} min
+              {input.done.length ? 'Continue' : 'Start today'} · about {minutes} min
             </Link>
           ) : (
             // The day is done: no gold, only quiet ways to keep going.

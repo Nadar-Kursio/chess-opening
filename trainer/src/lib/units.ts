@@ -147,17 +147,25 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
   return last;
 }
 
+/** A lesson or a checkpoint finished today: `at` is when, `chapter` the lesson's number on the path. */
+export type PathFinish = { kind: 'lesson'; name: string; chapter: number; at: Date } | { kind: 'checkpoint'; name: string; at: Date };
+
 /**
- * Whether the course had today's one lesson: a chapter's lesson finished today (its Drill passed)
- * or a unit's checkpoint passed today. A sideline's Drill, one checkpoint item, a lone Quiz or the
- * lessons a test-out counts are not it.
+ * What the course finished today, the day's one lesson and any more: a chapter's lesson finished
+ * today (its Drill passed) or a unit's checkpoint passed today. A sideline's Drill, one checkpoint
+ * item, a lone Quiz or the lessons a test-out counts are not one.
  */
-export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress>, days: LessonDays) {
+export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress>, days: LessonDays): PathFinish[] {
   const isToday = (at: string | Date | null) => !!at && days.dayOf(at) === days.today;
-  return path.units.some((u) => {
+  return path.units.flatMap((u): PathFinish[] => {
+    const lessons = u.chapters.flatMap((ch): PathFinish[] => {
+      const p = byLine.get(ch.slug);
+      return p && isLessonStamp(p, p.drilled_at) && isToday(p.drilled_at) ? [{ kind: 'lesson', name: ch.name, chapter: ch.number, at: new Date(p.drilled_at) }] : [];
+    });
     const rows = u.chapters.map((ch) => byLine.get(ch.slug));
-    if (rows.some((p) => p && isLessonStamp(p, p.drilled_at) && isToday(p.drilled_at))) return true;
-    return rows.every(checkpointDone) && rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at));
+    if (!rows.every(checkpointDone) || !rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at))) return lessons;
+    const at = Math.max(...rows.flatMap((p) => [p!.recalled_at, p!.quizzed_at]).map((t) => new Date(t!).getTime()));
+    return [...lessons, { kind: 'checkpoint', name: `${unitName(u)} checkpoint`, at: new Date(at) }];
   });
 }
 

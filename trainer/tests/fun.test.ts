@@ -259,7 +259,7 @@ const CTX: QuestContext = {
     { ...vienna, chapter: 3, slug: 'nf6', isDrilledClean: true, isAced: false },
     { ...vienna, chapter: 2, slug: 'nc6', isDrilledClean: false, isAced: true },
   ],
-  recall: todayRound({ due: 40, answered: 0, size: 20 }),
+  recall: todayRound({ due: 40, answered: 0, graded: 0, size: 20 }),
   untouched: [{ href: '/openings/carokann/advance/drill', where: 'Caro-Kann Defence, chapter 5 · Drill' }],
 };
 
@@ -282,13 +282,13 @@ test('a done quest goes nowhere', () => {
 test('with nothing to point at, a quest still goes somewhere sensible', () => {
   const allDone = { ...CTX, learned: CTX.learned.map((c) => ({ ...c, isDrilledClean: true, isAced: true })) };
   assert.equal(questDoor(quest('clean-drill'), allDone)!.href, '/openings/vienna/nf6/drill', 'every chapter drilled clean: the latest again');
-  const bare: QuestContext = { first: null, lesson: null, learned: [], recall: todayRound({ due: 0, answered: 0, size: 20 }), untouched: [] };
+  const bare: QuestContext = { first: null, lesson: null, learned: [], recall: todayRound({ due: 0, answered: 0, graded: 0, size: 20 }), untouched: [] };
   assert.deepEqual(questDoor(quest('clean-drill'), { ...bare, lesson: CTX.lesson }), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
   assert.deepEqual(questDoor(quest('moves-20'), bare), { href: '/play', where: 'Opens Play' });
-  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 30, answered: 20, size: 20 }) }), { href: '/recall/session', where: 'Another round of 20' });
-  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 1, answered: 0, size: 20 }) }), { href: '/recall/session', where: '1 move, about 1 min' }, 'one move, said as one');
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 30, answered: 20, graded: 0, size: 20 }) }), { href: '/recall/session', where: 'Another round of 20' });
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 1, answered: 0, graded: 0, size: 20 }) }), { href: '/recall/session', where: '1 move, about 1 min' }, 'one move, said as one');
   assert.deepEqual(
-    questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 77, answered: 20, size: 20 }) }),
+    questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 77, answered: 20, graded: 0, size: 20 }) }),
     { href: '/recall/session', where: '20 moves, about 4 min' },
     'a backlog’s second round is the round to play',
   );

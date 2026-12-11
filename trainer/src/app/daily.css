@@ -16,6 +16,22 @@
   color: var(--gold);
 }
 
+.plan__item--done {
+  background: transparent;
+  color: var(--brand-muted);
+}
+.plan__item--done:hover {
+  background: transparent;
+  transform: none;
+}
+.plan__item--done .plan__icon {
+  background: var(--green);
+  color: var(--on-accent);
+}
+.plan__item--done b {
+  font-weight: 600;
+}
+
 .today__more {
   list-style: none;
   margin: 0;
