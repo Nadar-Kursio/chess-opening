@@ -1,18 +1,19 @@
-import { STEP_INFO, type StepKind } from './course.ts';
+import { STEP_INFO, type Chapter, type StepKind } from './course.ts';
 import { CHECKPOINT_QUIZ } from './units.ts';
 
-/* Home's Today plan: what is left of today's Recall round, then the next lesson, with the headline
-   that says it in one sentence. Every end screen hands on to the plan's next item, so the plan and
-   the round maths live here, pure, and tests/today.test.ts pins them down. */
+/* Home's Today plan: what is left of today's Recall round and one lesson (or checkpoint), with the
+   headline that says it in one sentence. Every end screen hands on to the plan's next item, and
+   once the day's lesson is done and the round with it, the day is done. The plan and the round
+   maths live here, pure, and tests/today.test.ts pins them down. */
 
 /** Seconds a Recall question takes, replay included: for time estimates only. */
 const RECALL_SECONDS = 12;
 /** Seconds per ply a lesson takes: Learn walks the whole line, Drill plays the learner's own moves back. */
 const LESSON_SECONDS = 6;
 /** What is due passes this many rounds, and new lessons wait while Recall catches up. */
-export const BACKLOG_ROUNDS = 3;
+const BACKLOG_ROUNDS = 3;
 
-export const minutesFor = (seconds: number) => Math.max(1, Math.round(seconds / 60));
+const minutesFor = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 export const recallMinutes = (moves: number) => minutesFor(moves * RECALL_SECONDS);
 
 /** A chapter step's length in minutes: a lesson (Learn then Drill) or one of its later steps. */
@@ -21,11 +22,11 @@ export function stepMinutes(step: StepKind, line: { plies: number; yourMoves: nu
 }
 
 /** A checkpoint's length in minutes: the learner's moves in each line it still asks, and its quizzes' positions. */
-export function checkpointMinutes(lines: number[], quizzes: number) {
-  return minutesFor(lines.reduce((n, moves) => n + moves, 0) * LESSON_SECONDS + quizzes * CHECKPOINT_QUIZ * RECALL_SECONDS);
+export function checkpointMinutes(asks: { lines: Pick<Chapter, 'yourMoves'>[]; quizzes: unknown[] }) {
+  return minutesFor(asks.lines.reduce((n, ch) => n + ch.yourMoves, 0) * LESSON_SECONDS + asks.quizzes.length * CHECKPOINT_QUIZ * RECALL_SECONDS);
 }
 
-const ROUND_NAME: Record<number, string> = { 10: 'Light', 20: 'Regular', 40: 'Keen' };
+const ROUND_NAME: Record<number, string> = { 10: 'Quick', 20: 'Standard', 40: 'Long' };
 
 /** How a daily round size reads in a picker: its name and what it costs a day. */
 export function roundChoice(size: number | null) {
@@ -46,7 +47,7 @@ export interface Round {
   left: number;
   /** Due beyond today's round: it waits for the next rounds. */
   rest: number;
-  /** Today's round was played and nothing of it is left. */
+  /** Today's Recall is done: the round was played, and a backlog's second round with it. */
   isDone: boolean;
   /** So much is due that a second round comes before any new lesson. */
   isBacklog: boolean;
@@ -61,22 +62,24 @@ export function todayRound({ due, answered, size }: RecallDay): Round {
   const left = Math.min(due, Math.max(0, size - answered));
   const rest = due - left;
   const isBacklog = due > BACKLOG_ROUNDS * size;
-  return {
-    left,
-    rest,
-    isDone: answered > 0 && !left,
-    isBacklog,
-    second: isBacklog ? Math.min(rest, Math.max(0, 2 * size - answered - left)) : 0,
-    another: Math.min(rest, size),
-  };
+  const second = isBacklog ? Math.min(rest, Math.max(0, 2 * size - answered - left)) : 0;
+  return { left, rest, isDone: answered > 0 && !left && !second, isBacklog, second, another: Math.min(rest, size) };
 }
+
+/** The Recall round to play now: what is left of today's, else a backlog's second round. */
+export const roundNow = (round: Round) => round.left || round.second;
+
+/** How many moves the day's Recall session asks: the round to play now, else another of the learner's size. */
+export const roundLimit = (round: Round, size: number | null) => roundNow(round) || (size ?? Infinity);
+
+export const anotherRound = (n: number) => `Another round of ${n}`;
 
 /** A course's next thing on its path, `courseProgress().next`, with what the Today plan says about it. */
 export interface NextStep {
   courseId: string;
   courseName: string;
   kind: 'lesson' | 'checkpoint';
-  /** Zero-based, as `Chapter.index`: the lesson's chapter, or the first chapter the checkpoint still asks. */
+  /** The lesson's chapter number on the path, or the checkpoint's first chapter still to pass. */
   chapter: number;
   /** The chapter's name, or the checkpoint's ("Foundation checkpoint"). */
   chapterName: string;
@@ -87,13 +90,9 @@ export interface NextStep {
   minutes: number;
 }
 
-export function chapterHref(courseId: string, slug: string, step: StepKind) {
-  return `/openings/${courseId}/${slug}/${step}`;
-}
-
-/** Where a chapter step is, the way a chip or a button names it: "Vienna Game, chapter 3 · Drill". */
+/** Where a chapter step is, the way a chip or a button names it: "Vienna Game, chapter 3 · Drill". `chapter` is its number. */
 export function stepWhere(courseName: string, chapter: number, step: StepKind) {
-  return `${shortName(courseName)}, chapter ${chapter + 1}${step === 'learn' ? '' : ` · ${STEP_INFO[step].label}`}`;
+  return `${shortName(courseName)}, chapter ${chapter}${step === 'learn' ? '' : ` · ${STEP_INFO[step].label}`}`;
 }
 
 /** Where a course's next thing is: a chapter step, or "Vienna Game, Foundation checkpoint". */
@@ -106,6 +105,8 @@ export interface TodayInput {
   /** Names of the courses the due cards come from, most urgent first, each once. */
   dueCourses: string[];
   next: NextStep | null;
+  /** A lesson or a checkpoint was finished today: that was the day's one, so the plan holds no other. */
+  hasFinished: boolean;
 }
 
 export interface PlanItem {
@@ -139,32 +140,67 @@ const STEP_NOUN: Record<StepKind, string> = { learn: 'chapter', drill: 'drill', 
 
 function stepPhrase(next: NextStep) {
   if (next.kind === 'checkpoint') return `the ${next.chapterName} in ${shortName(next.courseName)}`;
-  return `your ${next.step === 'learn' ? 'next ' : ''}${shortName(next.courseName)} ${STEP_NOUN[next.step]}`;
+  if (next.step === 'learn') return `a new ${shortName(next.courseName)} chapter`;
+  return `your ${shortName(next.courseName)} ${STEP_NOUN[next.step]}`;
 }
 
 /** A new lesson's Learn adds moves to Recall; a backlog holds those back, and nothing else. */
 const isHeldBack = ({ round, next }: TodayInput) => round.isBacklog && next?.kind === 'lesson' && next.step === 'learn';
 
+/** A lesson whose Learn is done and Drill isn't: it comes first, while the line is fresh. */
+const isHalfDone = (next: NextStep | null) => next?.kind === 'lesson' && next.step === 'drill';
+
+const isPlanned = (input: TodayInput) => !!input.next && !isHeldBack(input) && (!input.hasFinished || isHalfDone(input.next));
+
+/**
+ * The course's next thing when today's plan leaves it out: a backlog holds a new lesson back, or
+ * the day's lesson is already done. Home offers it quietly, so a keen learner still goes on.
+ */
+export function later(input: TodayInput): { next: NextStep; why: 'backlog' | 'done' } | null {
+  if (!input.next || isPlanned(input)) return null;
+  return { next: input.next, why: isHeldBack(input) ? 'backlog' : 'done' };
+}
+
 export function headline(input: TodayInput) {
   const { round, next } = input;
-  const plan = todayPlan(input);
+  const planned = isPlanned(input) ? next : null;
   const moves = (n: number) => `${countWord(n)} ${n === 1 ? 'move' : 'moves'} to recall`;
-  const then = round.second ? 'then a second round' : next && !isHeldBack(input) ? `then ${stepPhrase(next)}` : '';
+  if (planned && isHalfDone(planned)) {
+    return `Finish ${stepPhrase(planned)}${round.left ? `, then ${moves(round.left).toLowerCase()}` : ''}.`;
+  }
+  const then = round.second ? 'then a second round' : planned ? `then ${stepPhrase(planned)}` : '';
   if (round.left) return `${moves(round.left)}${then ? `, ${then}` : ''}.`;
   if (round.second) return 'One more Recall round before anything new.';
-  if (next && plan.length) return `Up next: ${stepPhrase(next)}.`;
-  if (round.isDone || next) return 'Done for today.';
+  if (planned) return `Up next: ${stepPhrase(planned)}.`;
+  if (round.isDone || next || input.hasFinished) return 'Done for today.';
   return 'Every chapter is done and nothing is due.';
 }
 
-function list(names: string[]) {
+/** Course names inside a sentence: two, then how many more. */
+export function courseList(names: string[]) {
   if (names.length <= 2) return names.join(' and ');
   return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 }
 
-const movesWord = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
+export const movesWord = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 
-/** What is left to do today, in order: the Recall round, then the next lesson, or a second round instead. */
+/** A plan item as the button that hands on to it. */
+export function planAction(item: PlanItem) {
+  return { href: item.href, label: item.kind === 'round' ? item.title : `Next: ${item.where}` };
+}
+
+export const DONE_FOR_TODAY = { href: '/', label: 'Done for today' };
+
+/**
+ * Where a finished lesson or checkpoint hands on: the day's lesson is done, so to what is left of
+ * today's Recall, else "Done for today"; the course's next thing (`path`) stays one tap away.
+ */
+export function afterLesson(input: TodayInput, path: { href: string; label: string } | null) {
+  const item = todayPlan({ ...input, next: null })[0];
+  return { ...(item ? planAction(item) : DONE_FOR_TODAY), ...(path ? { also: path } : {}) };
+}
+
+/** What is left to do today, in order: the Recall round, then the day's lesson, or a second round instead. A half-done lesson comes first. */
 export function todayPlan(input: TodayInput): PlanItem[] {
   const { round, dueCourses, next } = input;
   const plan: PlanItem[] = [];
@@ -172,7 +208,7 @@ export function todayPlan(input: TodayInput): PlanItem[] {
     plan.push({
       kind: 'round',
       title: `Recall ${movesWord(round.left)}`,
-      sub: `${list(dueCourses)}, most likely forgotten first`,
+      sub: `${courseList(dueCourses)}, most likely forgotten first`,
       href: '/recall/session',
       where: 'your Recall round',
       minutes: recallMinutes(round.left),
@@ -188,14 +224,14 @@ export function todayPlan(input: TodayInput): PlanItem[] {
       minutes: recallMinutes(round.second),
     });
   }
-  if (next && !isHeldBack(input)) {
-    plan.push({
+  if (next && isPlanned(input)) {
+    plan[isHalfDone(next) ? 'unshift' : 'push']({
       kind: next.kind === 'checkpoint' ? 'checkpoint' : next.step,
       title: next.chapterName,
       sub:
         next.kind === 'checkpoint'
           ? `Lines from memory and quiz positions · ${next.courseName}`
-          : `${STEP_INFO[next.step].label} · ${next.courseName}, chapter ${next.chapter + 1}`,
+          : `${STEP_INFO[next.step].label} · ${next.courseName}, chapter ${next.chapter}`,
       href: next.href,
       where: nextWhere(next),
       minutes: next.minutes,

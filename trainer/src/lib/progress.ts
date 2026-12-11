@@ -7,14 +7,13 @@ import { query, queryOne, transaction } from './db';
 import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
 import { lineCards, ROUND_SIZE, type RoundSize } from './recall';
 import type { SoundSet } from './sound';
-import type { LessonDays } from './units';
+import { dayIn } from './dueDays';
+import { lessonDays } from './units';
 import type { SPEECH_RATES, Voice } from './speech';
 
 export type Mode = StepKind | 'free' | 'review' | 'rush' | 'spar';
 
 /* ---------- the learner's calendar ---------- */
-
-const DAY = new Map<string, Intl.DateTimeFormat>();
 
 /** The learner's timezone, from the cookie the layout sets; UTC until it has. */
 export async function learnerTimezone() {
@@ -27,25 +26,10 @@ export async function learnerTimezone() {
   }
 }
 
-export function dayIn(tz: string, at = new Date()) {
-  let fmt = DAY.get(tz);
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-    DAY.set(tz, fmt);
-  }
-  return fmt.format(at);
-}
+export { dayIn };
 
 /** The learner's calendar for the course path's "best tomorrow", read once per request. */
-export const learnerDays = cache(async (): Promise<LessonDays> => {
-  const tz = await learnerTimezone();
-  return { today: dayIn(tz), dayOf: (at) => dayIn(tz, new Date(at)) };
-});
+export const learnerDays = cache(async () => lessonDays(await learnerTimezone()));
 
 function shiftDay(day: string, by: number) {
   const d = new Date(`${day}T12:00:00Z`);
@@ -76,10 +60,12 @@ export async function getProgress(userId: string, openingId?: string) {
 export const learnedIn = (progress: Awaited<ReturnType<typeof getProgress>>) => (openingId: string, slug: string) =>
   !!progress.get(openingId)?.get(slug)?.learned_at;
 
-/** The opening the learner practised most recently, so Home can pick up where they left off. */
+/** The course of the learner's last lesson, checkpoint or chapter step, so Home picks up where they left off. A Recall round mixes courses, so it doesn't count. */
 export async function lastOpening(userId: string) {
   const row = await queryOne<{ opening_id: string }>(
-    `select opening_id from practice_sessions where user_id = $1 order by created_at desc limit 1`,
+    `select opening_id from practice_sessions
+      where user_id = $1 and mode in ('learn', 'drill', 'recall', 'quiz')
+      order by created_at desc limit 1`,
     [userId],
   );
   return row?.opening_id ?? null;
@@ -196,6 +182,9 @@ export interface SessionResult {
  */
 export async function recordSession(userId: string, r: SessionResult, { clientId, day, at }: { clientId: string; day: string; at: Date }) {
   const passed = stepPassed(r);
+  // A clean run from memory means the lesson is known: testing out of a checkpoint counts its
+  // Learn and Drill, stamped with the Test's own time so the path can tell it from a lesson taken.
+  const testedOut = passed && r.mode === 'recall' && !!r.lineSlug;
   await transaction(async (client) => {
     const { rowCount } = await client.query(
       `insert into practice_sessions (user_id, opening_id, line_slug, mode, correct, wrong, hints, day, client_id)
@@ -211,19 +200,18 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
       // `column` comes from a fixed map in course.ts, never from input.
       await client.query(
         `insert into line_progress (user_id, opening_id, line_slug, ${column}, quiz_best, runs, clean_runs)
-         values ($1, $2, $3, case when $4 then now() end, $5, $6, $7)
+         values ($1, $2, $3, case when $4 then $8::timestamptz end, $5, $6, $7)
          on conflict (user_id, opening_id, line_slug) do update set
            ${column} = coalesce(line_progress.${column}, excluded.${column}),
            quiz_best = greatest(line_progress.quiz_best, excluded.quiz_best),
            runs = line_progress.runs + excluded.runs,
            clean_runs = line_progress.clean_runs + excluded.clean_runs,
            last_practiced_at = now()`,
-        [userId, r.openingId, r.lineSlug, passed, r.score, isRun ? 1 : 0, isClean ? 1 : 0],
+        [userId, r.openingId, r.lineSlug, passed, r.score, isRun ? 1 : 0, isClean ? 1 : 0, at],
       );
-      // A clean run from memory means the lesson is known: testing out of a checkpoint counts it.
-      if (passed && r.mode === 'recall') {
+      if (testedOut) {
         await client.query(
-          `update line_progress set learned_at = coalesce(learned_at, now()), drilled_at = coalesce(drilled_at, now())
+          `update line_progress set learned_at = coalesce(learned_at, recalled_at), drilled_at = coalesce(drilled_at, recalled_at)
             where user_id = $1 and opening_id = $2 and line_slug = $3`,
           [userId, r.openingId, r.lineSlug],
         );
@@ -246,9 +234,7 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
       await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug), at);
     } else {
       await gradeCards(client, userId, r.openingId, r.positions, day, at);
-      if (passed && r.mode === 'recall' && r.lineSlug) {
-        await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug), at);
-      }
+      if (testedOut) await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug!), at);
     }
   });
   return { passed };

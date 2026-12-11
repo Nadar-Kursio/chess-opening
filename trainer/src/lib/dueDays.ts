@@ -3,6 +3,23 @@
 
 const DAY_MS = 86_400_000;
 
+const DAY = new Map<string, Intl.DateTimeFormat>();
+
+/** The learner's date at `at`, YYYY-MM-DD in their timezone. */
+export function dayIn(tz: string, at = new Date()) {
+  let fmt = DAY.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    DAY.set(tz, fmt);
+  }
+  return fmt.format(at);
+}
+
 export interface DueCard {
   openingId: string;
   due: Date;

@@ -1,15 +1,15 @@
 import RecallSession from '@/components/session/RecallSession';
-import { dueCards, endOfDay } from '@/lib/cards';
 import { getOpening, hasOpening } from '@/lib/content';
 import { mapAtParam } from '@/lib/courseMap';
-import { getToday } from '@/lib/daily';
+import { getDueToday, getToday } from '@/lib/daily';
 import { gameCards } from '@/lib/gameImport';
 import { withGames } from '@/lib/gamePrep';
-import { getProgress, getSettings, learnedIn, learnerTimezone } from '@/lib/progress';
+import { chapterNumber } from '@/lib/course';
+import { getProgress, getSettings, learnedIn } from '@/lib/progress';
 import { buildRuns, byLearned, chapterDue } from '@/lib/recall';
 import { withWrongMoves } from '@/lib/recallMoves';
 import { requirePageUser } from '@/lib/session';
-import { afterRound } from '@/lib/today';
+import { afterRound, anotherRound, planAction, roundLimit } from '@/lib/today';
 import ToRecall from './ToRecall';
 
 export const dynamic = 'force-dynamic';
@@ -29,20 +29,18 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   const user = await requirePageUser(here);
   // A chapter that isn't there (renamed by a rebuild, or a stale tab) goes back to its course, not into another round.
   if (typeof chapter === 'string' && !line) return <ToRecall href={op ? `/openings/${op.id}` : '/recall'} />;
-  const [tz, settings, progress, fromGames, today] = await Promise.all([
-    learnerTimezone(),
+  const [settings, progress, fromGames, today, all] = await Promise.all([
     getSettings(user.id),
     getProgress(user.id),
     gameCards(user.id),
     getToday(user.id),
+    getDueToday(user.id),
   ]);
-  const all = await dueCards(user.id, endOfDay(tz), courseId);
+  const ofCourse = courseId ? all.filter((d) => d.openingId === courseId) : all;
   // A chapter's round asks every move of it that is due: a chapter is short enough for one round.
-  const due = op && line ? chapterDue(all, op, line.slug) : all;
+  const due = op && line ? chapterDue(ofCourse, op, line.slug) : ofCourse;
   const { round, size } = today.day;
-  const roundSize = size ?? Infinity;
-  // The day's round asks what is left of it, then a backlog's second round, then a round of the learner's size.
-  const limit = line ? Infinity : op ? roundSize : round.left || round.second || roundSize;
+  const limit = line ? Infinity : op ? (size ?? Infinity) : roundLimit(round, size);
   const built = buildRuns(due, getOpening, limit, line?.slug);
   const runs = withGames(withWrongMoves(byLearned(built, getOpening, learnedIn(progress)), getOpening), fromGames);
   const asked = runs.reduce((n, run) => n + run.asks.length, 0);
@@ -62,12 +60,13 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
         op
           ? undefined
           : {
-              next: then ? { label: then.kind === 'round' ? then.title : `Next: ${then.where}`, href: then.href, isRound: then.kind === 'round' } : null,
-              another: Math.min(roundSize, remaining),
+              next: then ? { ...planAction(then), isRound: then.kind === 'round' } : null,
+              another: anotherRound(round.another),
             }
       }
       caughtUp={line ? 'Nothing else in this chapter is due.' : undefined}
-      title={line ? `Recall · Chapter ${index + 1}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'}
+      title={line ? `Recall · Chapter ${chapterNumber(op!, index)}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'}
+      isRound
       closeHref={chapterHref ?? '/recall'}
       againHref={here}
       sound={settings.sound}

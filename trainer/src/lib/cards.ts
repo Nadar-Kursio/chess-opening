@@ -5,17 +5,13 @@ import { crownOf, type CrownLevel, type MoveHistory } from './crowns';
 import { getOpening, hasOpening } from './content';
 import { query, transaction } from './db';
 import type { DueCard } from './dueDays';
-import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type CardState, type Strength } from './memory';
-import { courseCards, isCard, lineCards, type Due } from './recall';
+import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type Strength } from './memory';
+import { courseCards, isCard, lineCards, roundCards, type DeckCard, type Due } from './recall';
 
 /* The learner's deck: reading and writing review_cards. What a card is and how it's scheduled live
    in recall.ts and memory.ts; this file only stores them. */
 
-interface CardRow extends CardState {
-  opening_id: string;
-  position_key: string;
-  last_day: string | null;
-}
+type CardRow = DeckCard;
 
 const COLUMNS = `opening_id, position_key, state, due, stability, difficulty, reps, lapses, last_review, last_day`;
 
@@ -198,27 +194,9 @@ async function cardsOf(userId: string, openingId?: string) {
   );
 }
 
-/**
- * The cards due before `before`, most urgent first: reviews by how likely they are to be
- * forgotten by now, then cards never yet answered, in the order they were learned.
- */
-export async function dueCards(userId: string, before: Date, openingId?: string, now = new Date()): Promise<Due[]> {
-  const rows = (await cardsOf(userId, openingId)).filter((c) => c.due < before && hasOpening(c.opening_id));
-  const odds = new Map(rows.map((c) => [c, recallOdds(c, now)]));
-  return rows
-    .sort((a, b) => {
-      if ((a.reps === 0) !== (b.reps === 0)) return a.reps === 0 ? 1 : -1;
-      return a.reps === 0 ? a.due.getTime() - b.due.getTime() : odds.get(a)! - odds.get(b)!;
-    })
-    .map((c) => ({ openingId: c.opening_id, key: c.position_key }));
-}
-
-export async function countDue(userId: string, before: Date) {
-  const rows = await query<{ n: number }>(
-    `select count(*)::int as n from review_cards where user_id = $1 and due < $2`,
-    [userId, before],
-  );
-  return rows[0]?.n ?? 0;
+/** The cards today's Recall round can ask (roundCards in recall.ts). */
+export async function dueCards(userId: string, before: Date, today: string, now = new Date()): Promise<Due[]> {
+  return roundCards(await cardsOf(userId), { before, today, now, opening: (id) => (hasOpening(id) ? getOpening(id) : null) });
 }
 
 export interface CourseMemory {

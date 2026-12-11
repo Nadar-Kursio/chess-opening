@@ -347,6 +347,9 @@
   justify-content: center;
 }
 .rh-forecast__bar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: 70%;
   max-width: var(--chart-bar);
   min-height: var(--space-1);
@@ -354,6 +357,12 @@
   background: var(--purple);
   transform-origin: bottom;
   animation: rh-grow var(--slow) var(--ease) backwards;
+}
+/* What waits beyond the day's round sits on top of it, in grey. */
+.rh-forecast__wait {
+  display: block;
+  width: 100%;
+  background: var(--line-strong);
 }
 @keyframes rh-grow {
   from {

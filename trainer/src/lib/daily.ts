@@ -1,16 +1,15 @@
 import 'server-only';
 import { cache } from 'react';
-import { countDue, dueCards, endOfDay, syncDeck } from './cards';
+import { dueCards, endOfDay, syncDeck } from './cards';
 import { courseCard, courses } from './catalog';
 import { getOpening } from './content';
 import type { LineProgress } from './course';
 import { query } from './db';
 import { getFun } from './fun';
-import { dayIn, getProgress, getSettings, lastOpening, learnerDays, learnerTimezone } from './progress';
+import { dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
 import { questDoor, type Door, type LearnedChapter, type QuestContext } from './quests';
-import { chapterHref, checkpointMinutes, nextWhere, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
-import type { NextLink } from './steps';
-import { checkpointHref, coursePath } from './units';
+import { afterLesson, checkpointMinutes, nextWhere, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
+import { chapterHref, checkpointAsks, forToday, lessonDays, type NextLink } from './units';
 
 /* The learner's day, read once per request: what is left of today's Recall round, the Today plan
    and where each open quest goes. Home, the Recall page, the Recall session's end screen and the
@@ -18,81 +17,79 @@ import { checkpointHref, coursePath } from './units';
 
 type Card = ReturnType<typeof courseCard>;
 
-/** Today's Recall round: the size the learner chose, what is due and what they have answered. */
+/** The due cards today's Recall can ask, most likely forgotten first: the round's count and its session read the same list. */
+export const getDueToday = cache(async (userId: string) => {
+  const tz = await learnerTimezone();
+  return dueCards(userId, endOfDay(tz), dayIn(tz));
+});
+
+/** Today's Recall round: the size the learner chose, what is due and what they have answered since their day began. */
 export const getRecallDay = cache(async (userId: string) => {
   const tz = await learnerTimezone();
-  const end = endOfDay(tz);
   const [settings, due, answered] = await Promise.all([
     getSettings(userId),
-    countDue(userId, end),
-    query<{ n: number }>(`select count(*)::int as n from review_log where user_id = $1 and from_recall and reviewed_at >= $2`, [
-      userId,
-      new Date(end.getTime() - 86_400_000),
-    ]),
+    getDueToday(userId),
+    query<{ n: number }>(
+      `select count(*)::int as n from review_log
+        where user_id = $1 and from_recall and reviewed_at > now() - interval '2 days'
+          and (reviewed_at at time zone $2)::date = $3::date`,
+      [userId, tz, dayIn(tz)],
+    ),
   ]);
-  const day = { due, answered: answered[0]?.n ?? 0, size: settings.recall_round };
+  const day = { due: due.length, answered: answered[0]?.n ?? 0, size: settings.recall_round };
   return { ...day, round: todayRound(day) };
 });
 
 const isTrap = (c: Card) => c.summary.section === 'traps';
 
 function nextStep(card: Card, byLine: Map<string, LineProgress> = new Map()): NextStep | null {
-  const next = card.progress.next;
+  const next = forToday(card.progress.next);
   if (!next) return null;
   const op = getOpening(card.summary.id);
-  const chapter = card.chapters.findIndex((ch) => ch.slug === next.slug);
-  const step = {
+  const ch = card.chapters.find((c) => c.slug === next.slug)!;
+  const base = {
     courseId: op.id,
     courseName: card.summary.name,
     kind: next.kind,
-    chapter,
+    chapter: ch.number,
     chapterName: next.name,
     step: next.step,
     href: next.href,
     label: next.label,
   };
-  if (next.kind === 'checkpoint') {
-    const unit = coursePath(op.progression.stages, card.chapters).units.find((u) => checkpointHref(op.id, u) === next.href)!;
-    const lines = unit.chapters.filter((ch) => !byLine.get(ch.slug)?.recalled_at).map((ch) => ch.yourMoves);
-    const quizzes = unit.chapters.filter((ch) => !byLine.get(ch.slug)?.quizzed_at).length;
-    return { ...step, minutes: checkpointMinutes(lines, quizzes) };
-  }
-  const line = op.lines[chapter];
-  return { ...step, minutes: stepMinutes(next.step, { plies: line.plies.length - 1 - (line.start ?? 0), yourMoves: card.chapters[chapter].yourMoves }) };
+  if (next.kind === 'checkpoint') return { ...base, minutes: checkpointMinutes(checkpointAsks(next.unit, byLine)) };
+  const line = op.lines[ch.index];
+  return { ...base, minutes: stepMinutes(next.step, { plies: line.plies.length - 1 - (line.start ?? 0), yourMoves: ch.yourMoves }) };
 }
 
 /** Home's Today: the course to pick up, the plan, and the numbers behind it. */
 export const getToday = cache(async (userId: string) => {
   await syncDeck(userId);
-  const [progress, recent, tz, day, days] = await Promise.all([
-    getProgress(userId),
-    lastOpening(userId),
-    learnerTimezone(),
-    getRecallDay(userId),
-    learnerDays(),
-  ]);
-  const due = await dueCards(userId, endOfDay(tz));
+  const tz = await learnerTimezone();
+  const [progress, recent, day, due] = await Promise.all([getProgress(userId), lastOpening(userId), getRecallDay(userId), getDueToday(userId)]);
+  const days = lessonDays(tz);
   const cards = courses().map((o) => courseCard(o, progress.get(o.id), days));
   const repertoire = cards.filter((c) => !isTrap(c));
-  // Pick up where the learner left off, else the first repertoire course with a step to do.
-  const resume = cards.find((c) => c.summary.id === recent && c.progress.next) ?? repertoire.find((c) => c.progress.next) ?? null;
+  // Pick up the course of the last lesson or step, else the first repertoire course with something for today.
+  const hasToday = (c: Card) => !!forToday(c.progress.next);
+  const resume = cards.find((c) => c.summary.id === recent && hasToday(c)) ?? repertoire.find(hasToday) ?? null;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
+  const isToday = (at: string | Date | null) => !!at && days.dayOf(at) === days.today;
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
     next: resume ? nextStep(resume, progress.get(resume.summary.id)) : null,
+    hasFinished: [...progress.values()].some((rows) => [...rows.values()].some((p) => isToday(p.drilled_at) || isToday(p.recalled_at) || isToday(p.quizzed_at))),
   };
   return { cards, repertoire, progress, recent, resume, day, input, plan: todayPlan(input) };
 });
 
 /**
- * An end screen's way on: the path's next thing, or once the course has nothing more for today,
- * today's next Recall round, else "Done for today".
+ * Where the end of a lesson, a quiz or a checkpoint goes: the day's lesson is done, so on to what is
+ * left of today's Recall, else "Done for today", with the course's next thing (`path`) beside it.
  */
-export async function wayOn(userId: string, link: NextLink) {
-  if (link.isToday) return { href: link.href, label: link.label };
-  const round = (await getToday(userId)).plan.find((p) => p.kind === 'round');
-  return round ? { href: round.href, label: round.title } : { href: '/', label: 'Done for today' };
+export async function onward(userId: string, path: NextLink | null) {
+  return afterLesson((await getToday(userId)).input, path);
 }
 
 /** Where each of today's open quests goes, by quest id. */
@@ -119,7 +116,7 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
         {
           courseId: c.summary.id,
           courseName: c.summary.name,
-          chapter: ch.index,
+          chapter: ch.number,
           slug: ch.slug,
           isDrilledClean: drilledClean.has(`${c.summary.id}/${ch.slug}`),
           isAced: p.quiz_best === 100,
@@ -132,14 +129,8 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
 
   /** A course's first chapter not yet learned, in path order: a new lesson, whatever comes next on the course. */
   const lessonOf = (c: Card): Door | null => {
-    const next = c.progress.next;
-    if (next?.kind === 'lesson' && next.step === 'learn') {
-      return { href: next.href, where: stepWhere(c.summary.name, c.chapters.findIndex((ch) => ch.slug === next.slug), 'learn') };
-    }
-    const ch = coursePath(getOpening(c.summary.id).progression.stages, c.chapters)
-      .units.flatMap((u) => u.chapters)
-      .find((x) => !progress.get(c.summary.id)?.get(x.slug)?.learned_at);
-    return ch ? { href: chapterHref(c.summary.id, ch.slug, 'learn'), where: stepWhere(c.summary.name, ch.index, 'learn') } : null;
+    const ch = c.progress.path.units.flatMap((u) => u.chapters).find((x) => !progress.get(c.summary.id)?.get(x.slug)?.learned_at);
+    return ch ? { href: chapterHref(c.summary.id, ch.slug, 'learn'), where: stepWhere(c.summary.name, ch.number, 'learn') } : null;
   };
   const stepOf = (c: Card): Door | null => {
     const next = nextStep(c, progress.get(c.summary.id));
