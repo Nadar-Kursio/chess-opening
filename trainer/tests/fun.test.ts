@@ -6,6 +6,7 @@ import { BADGES, badgeStates, longestRun, newlyMet, tierCounts, tierName, type T
 import { positionKey, toMove } from '../src/lib/course.ts';
 import { QUEST_DEFS, questById, questDoor, questStates, questsFor, type QuestContext, type Today } from '../src/lib/quests.ts';
 import { lineCards } from '../src/lib/recall.ts';
+import { todayRound } from '../src/lib/today.ts';
 import { POOL_SIZE, multiplier, rushOrder, rushPool } from '../src/lib/rush.ts';
 import type { Opening } from '../src/lib/types.ts';
 import { GAME_MOVES_CAP, RANKS, XP, gameXp, levelFor, levelStart, rankName, totalXp, xpParts, type XpSource } from '../src/lib/xp.ts';
@@ -255,10 +256,10 @@ const CTX: QuestContext = {
   first: { href: '/recall/session', where: 'your Recall round' },
   lesson: { href: '/openings/vienna/bc5/learn', where: 'Vienna Game, chapter 4' },
   learned: [
-    { ...vienna, chapter: 2, slug: 'nf6', isDrilledClean: true, isAced: false },
-    { ...vienna, chapter: 1, slug: 'nc6', isDrilledClean: false, isAced: true },
+    { ...vienna, chapter: 3, slug: 'nf6', isDrilledClean: true, isAced: false },
+    { ...vienna, chapter: 2, slug: 'nc6', isDrilledClean: false, isAced: true },
   ],
-  recall: { left: 20, another: 20 },
+  recall: todayRound({ due: 40, answered: 0, size: 20 }),
   untouched: [{ href: '/openings/carokann/advance/drill', where: 'Caro-Kann Defence, chapter 5 · Drill' }],
 };
 
@@ -281,10 +282,16 @@ test('a done quest goes nowhere', () => {
 test('with nothing to point at, a quest still goes somewhere sensible', () => {
   const allDone = { ...CTX, learned: CTX.learned.map((c) => ({ ...c, isDrilledClean: true, isAced: true })) };
   assert.equal(questDoor(quest('clean-drill'), allDone)!.href, '/openings/vienna/nf6/drill', 'every chapter drilled clean: the latest again');
-  const bare: QuestContext = { first: null, lesson: null, learned: [], recall: { left: 0, another: 0 }, untouched: [] };
+  const bare: QuestContext = { first: null, lesson: null, learned: [], recall: todayRound({ due: 0, answered: 0, size: 20 }), untouched: [] };
   assert.deepEqual(questDoor(quest('clean-drill'), { ...bare, lesson: CTX.lesson }), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
   assert.deepEqual(questDoor(quest('moves-20'), bare), { href: '/play', where: 'Opens Play' });
-  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: { left: 0, another: 20 } }), { href: '/recall/session', where: 'Another round of 20' });
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 30, answered: 20, size: 20 }) }), { href: '/recall/session', where: 'Another round of 20' });
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 1, answered: 0, size: 20 }) }), { href: '/recall/session', where: '1 move, about 1 min' }, 'one move, said as one');
+  assert.deepEqual(
+    questDoor(quest('recall'), { ...bare, recall: todayRound({ due: 77, answered: 20, size: 20 }) }),
+    { href: '/recall/session', where: '20 moves, about 4 min' },
+    'a backlog’s second round is the round to play',
+  );
   assert.equal(questDoor(quest('recall'), bare)!.href, '/stats/practice');
   for (const q of QUEST_DEFS) assert.ok(questDoor(quest(q.id), bare)!.href.startsWith('/'), q.id);
 });

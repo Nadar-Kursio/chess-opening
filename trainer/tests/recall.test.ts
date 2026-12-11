@@ -3,9 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
-import { alternativesAt, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
+import { alternativesAt, chapterNumber, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, review, strengthOf, SLOW_MS } from '../src/lib/memory.ts';
-import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
+import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, roundCards, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type DeckCard, type Due } from '../src/lib/recall.ts';
 import { withWrongMoves } from '../src/lib/recallMoves.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
@@ -106,7 +106,7 @@ test('a chapter round asks every due move of the chapter, named by it, in its ow
         const runs = buildRuns(chapterDue(due.filter((d) => keys.includes(d.key)), op, line.slug), opening, Infinity, line.slug);
         const asks = runs.flatMap((r) => r.asks);
         assert.deepEqual(new Set(asks.map((a) => a.key)), new Set(keys), `${op.id}/${line.slug}: not every due move asked`);
-        for (const a of asks) assert.equal(a.where?.chapter, index + 1, `${op.id}/${line.slug}: a move named by another chapter`);
+        for (const a of asks) assert.equal(a.where?.chapter, chapterNumber(op, index), `${op.id}/${line.slug}: a move named by another chapter`);
         // The round goes on with the chapter's move from each question, not the course's commonest.
         const next = new Map(line.plies.slice(0, -1).map((p, i) => [positionKey(p), positionKey(line.plies[i + 1])]));
         for (const run of runs) {
@@ -188,7 +188,7 @@ test('every card names its chapter, and Rewind opens that chapter just before th
         const own = positionKey(line.plies[where.ply + 1]) === ask.key || (where.ply === 0 && positionKey(line.plies[0]) === ask.key);
         const deviation = alternativesAt(op, line, where.ply).some((b) => b.plies.some((q) => positionKey(q) === ask.key));
         assert.ok(own || deviation, `${op.id}/${where.slug}: Learn opens away from the move`);
-        assert.equal(where.chapter, op.lines.includes(line) ? op.lines.indexOf(line) + 1 : null);
+        assert.equal(where.chapter, op.lines.includes(line) ? chapterNumber(op, op.lines.indexOf(line)) : null);
         assert.equal(learnHref(op.id, where), `/openings/${op.id}/${where.slug}/learn?ply=${where.ply}`);
       }
     }
@@ -342,4 +342,42 @@ test('3...Bf5 and 3...c5 are both right at 3.e5 in the Caro-Kann, whichever chap
     assert.ok(ask.also.some((a) => a.num === other), `${slug}: ${other} is named as the other repertoire move`);
     assert.ok(!ask.alternatives.some((a) => a.san === '3...c5' || a.san === '3...Bf5'), `${slug}: a repertoire move shown as a mistake`);
   }
+});
+
+test('today’s round holds only what an answer can clear: each position once, still in its course, not graded today', () => {
+  const now = new Date('2026-12-10T12:00:00Z');
+  const before = new Date('2026-12-11T00:00:00Z');
+  const card = (opening_id: string, position_key: string, extra: Partial<DeckCard> = {}): DeckCard => ({
+    opening_id,
+    position_key,
+    state: 0,
+    due: new Date('2026-12-09T12:00:00Z'),
+    stability: 0,
+    difficulty: 0,
+    reps: 0,
+    lapses: 0,
+    last_review: null,
+    last_day: null,
+    ...extra,
+  });
+  const [first, second, third] = lineCards(opening('london'), opening('london').lines[0].slug);
+  const reviewed = { reps: 3, state: 2, stability: 4, difficulty: 5, last_review: new Date('2026-12-05T12:00:00Z'), last_day: '2026-12-05' };
+  const cards = [
+    card('london', first),
+    card('jobava', first),
+    card('london', second, reviewed),
+    card('london', '.'.repeat(64) + 'w'),
+    card('retired', third),
+    card('london', third, { last_day: '2026-12-10' }),
+    card('london', third, { due: new Date('2026-12-12T12:00:00Z') }),
+  ];
+  const due = roundCards(cards, { before, today: '2026-12-10', now, opening: (id) => (openings.has(id) ? opening(id) : null) });
+  assert.deepEqual(
+    due,
+    [
+      { openingId: 'london', key: second },
+      { openingId: 'london', key: first },
+    ],
+    'reviews first; a shared position once; no orphan, retired course, card graded today or card not yet due',
+  );
 });

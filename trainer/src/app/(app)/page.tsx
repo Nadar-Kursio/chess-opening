@@ -3,7 +3,7 @@ import MascotWelcome from '@/components/mascot/MascotWelcome';
 import CourseCard from '@/components/ui/CourseCard';
 import MiniBoard from '@/components/ui/MiniBoard';
 import WeekStrip from '@/components/ui/WeekStrip';
-import { Book, Brain, Check, ChevronRight, Flame, Swords, Target, Trap } from '@/components/ui/icons';
+import { Book, Brain, Check, ChevronRight, Flag, Flame, Play, Swords, Target, Trap } from '@/components/ui/icons';
 import { courseCard, isFeatured, sideLabel, trapCourses } from '@/lib/catalog';
 import { getClub, getOpening } from '@/lib/content';
 import { coverIndex } from '@/lib/cover';
@@ -14,7 +14,7 @@ import { getMascot } from '@/lib/mascotChoice';
 import { getPlayRecord } from '@/lib/playRecord';
 import { getPulse, learnerTimezone } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { backlogNote, headline, movedPiece, stepWhere, type PlanItem } from '@/lib/today';
+import { anotherRound, backlogNote, headline, later, movedPiece, nextWhere, type PlanItem } from '@/lib/today';
 import { trapEntries } from '@/lib/trapAlbum';
 import { XP } from '@/lib/xp';
 import '../home.css';
@@ -184,7 +184,7 @@ function Today({
       : null;
   const minutes = plan.reduce((n, p) => n + p.minutes, 0);
   const backlog = backlogNote(input);
-  const heldBack = next && !plan.some((p) => p.href === next.href) ? next : null;
+  const keepGoing = later(input);
   const left = pulse.goal - pulse.today;
 
   return (
@@ -224,17 +224,17 @@ function Today({
             </Link>
           ) : (
             <Link href={input.round.another ? '/recall/session' : '/play'} className="btn btn--gold btn--lg">
-              {input.round.another ? `Another round of ${input.round.another}` : 'Find something to play'}
+              {input.round.another ? anotherRound(input.round.another) : 'Find something to play'}
             </Link>
           )}
           {plan.length > 1 ? <span className="today__hint">Each end screen hands you the next item.</span> : null}
         </div>
-        {heldBack || spar ? (
+        {keepGoing || spar ? (
           <ul className="today__more" aria-label="Keep going">
-            {heldBack ? (
+            {keepGoing ? (
               <li>
-                <Link href={heldBack.href} className="today__more-link">
-                  <Book size={18} /> Learn anyway: {stepWhere(heldBack.courseName, heldBack.chapter, heldBack.step)}
+                <Link href={keepGoing.next.href} className="today__more-link">
+                  <Book size={18} /> {keepGoing.why === 'backlog' ? 'Learn anyway' : 'Keep going'}: {nextWhere(keepGoing.next)}
                 </Link>
               </li>
             ) : null}
@@ -256,7 +256,7 @@ function Today({
           </Link>
           <figcaption>
             <span>
-              {resume.summary.name}, {next.kind === 'checkpoint' ? next.chapterName : `chapter ${next.chapter + 1}`}
+              {resume.summary.name}, {next.kind === 'checkpoint' ? next.chapterName : `chapter ${next.chapter}`}
             </span>
             <span>
               After {ply.num}. {colourName(toMove(ply))} to play
@@ -271,11 +271,14 @@ function Today({
 function PlanIcon({ kind }: { kind: PlanItem['kind'] }) {
   if (kind === 'round') return <Brain size={22} />;
   if (kind === 'learn') return <Book size={22} />;
+  if (kind === 'checkpoint') return <Flag size={22} />;
   return <Target size={22} />;
 }
 
-/** A newcomer's Today: the featured courses, each starting at its first lesson. */
+/** A newcomer's Today: one recommended first lesson, the first featured course for White, and the other featured courses beside it. */
 function FirstRun({ name, featured }: { name: string; featured: Card[] }) {
+  const first = featured.find((c) => c.summary.orientation === 'white' && c.progress.next) ?? featured.find((c) => c.progress.next);
+  const others = featured.filter((c) => c !== first && c.progress.next);
   return (
     <div className="today__text">
       <div className="today__head">
@@ -288,16 +291,26 @@ function FirstRun({ name, featured }: { name: string; featured: Card[] }) {
           moves back before you forget them.
         </p>
       </div>
+      {first ? (
+        <div className="today__go">
+          <Link href={first.progress.next!.href} className="btn btn--gold btn--lg">
+            <Play size={18} /> Start your first lesson
+          </Link>
+          <span className="today__hint">
+            {first.summary.name}, chapter 1: {first.progress.next!.name}
+          </span>
+        </div>
+      ) : null}
       <div className="picks">
         {(['white', 'black'] as const).map((side) => {
-          const group = featured.filter((c) => c.summary.orientation === side);
+          const group = others.filter((c) => c.summary.orientation === side);
           return group.length ? (
             <div key={side} className="picks__group">
               <h2 className="picks__side">{side === 'white' ? 'As White' : 'As Black'}</h2>
               <ul className="picks__list">
-                {group.map(({ summary: o, chapters, hero }) => (
+                {group.map(({ summary: o, progress, hero }) => (
                   <li key={o.id}>
-                    <Link href={`/openings/${o.id}/${chapters[0].slug}/learn`} className="pick" data-cover={coverIndex(o.id)}>
+                    <Link href={progress.next!.href} className="pick" data-cover={coverIndex(o.id)}>
                       <span className={`pick__swatch glyph--${movedPiece(hero.san)}`} aria-hidden="true" />
                       <span className="pick__text">
                         <b>{o.name}</b>
@@ -314,7 +327,7 @@ function FirstRun({ name, featured }: { name: string; featured: Card[] }) {
           ) : null;
         })}
       </div>
-      <span className="today__hint">Or look through every course below. You can study as many as you like.</span>
+      <span className="today__hint">Or pick another opening above, or look through every course below. You can study as many as you like.</span>
     </div>
   );
 }

@@ -5,12 +5,14 @@ import HeaderMascot from '@/components/mascot/HeaderMascot';
 import { Flame } from '@/components/ui/icons';
 import { getRecallDay } from '@/lib/daily';
 import { getPulse } from '@/lib/progress';
+import { roundNow } from '@/lib/today';
 import NavLinks, { TabBar } from './NavLinks';
 
 /** The signed-in chrome around a page: the header, the phone's tab bar and the outbox. The 404 page
     wears it too, so a wrong address still leaves the learner inside the app. */
 export default async function AppFrame({ user, children }: { user: { id: string; name: string; email: string }; children: React.ReactNode }) {
-  const [pulse, { round }] = await Promise.all([getPulse(user.id), getRecallDay(user.id)]);
+  const [pulse, { round: today }] = await Promise.all([getPulse(user.id), getRecallDay(user.id)]);
+  const round = { left: roundNow(today), isDone: today.isDone };
   return (
     <div className="app">
       <a href="#main" className="skip-link">

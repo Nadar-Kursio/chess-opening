@@ -12,10 +12,10 @@ import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
 import { getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { recallMinutes } from '@/lib/today';
+import { anotherRound, courseList, later, nextWhere, planAction, recallMinutes, roundNow } from '@/lib/today';
 import type { Level as XpLevel } from '@/lib/xp';
 import Forecast, { type ForecastDay } from './Forecast';
-import RoundSize from './RoundSize';
+import RoundPicker from './RoundPicker';
 import '../../repertoire.css';
 import '../../recall-home.css';
 import '../../daily.css';
@@ -28,10 +28,7 @@ const STRONGEST_FIRST = ['mastered', 'familiar', 'learning', 'new'] as const;
 /** The order a move climbs in, for the key. */
 const CLIMB = ['new', 'learning', 'familiar', 'mastered'] as const;
 
-const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-/** Course names for one sentence: the first three, then how many more. */
-const courseNames = (names: string[]) => (names.length > 3 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 
 export default async function RecallPage() {
   const user = await requirePageUser('/recall');
@@ -93,27 +90,33 @@ export default async function RecallPage() {
     );
   }
 
-  const dueCourses = decks.filter((d) => d.due).sort((a, b) => b.due - a.due);
   const mastered = decks.reduce((n, d) => n + d.counts.mastered, 0);
   const answered = decks.some((d) => d.odds !== null);
   const then = today.plan[0];
-  const picker = <RoundSize initial={size} />;
+  const keepGoing = later(today.input);
+  const picker = <RoundPicker initial={size} />;
+  const now = roundNow(round);
+  const waiting = round.left ? round.rest : round.rest - round.second;
 
   return (
     <main className="pg">
-      {round.left ? (
+      {now ? (
         <PageHead
-          title={`${plural(round.left, 'move')}, about ${plural(recallMinutes(round.left), 'minute')}`}
-          lead={`${list.format(courseNames(dueCourses.map((d) => d.name)))}: the moves you are likeliest to forget come first.`}
+          title={`${round.left ? '' : 'A second round: '}${plural(now, 'move')}, about ${plural(recallMinutes(now), 'minute')}`}
+          lead={
+            round.left
+              ? `${courseList(today.input.dueCourses)}: the moves you are likeliest to forget come first.`
+              : `${plural(round.rest, 'move')} are due. Recall comes first today, before anything new.`
+          }
           aside={<PulseTiles pulse={pulse} level={fun.level} />}
           actions={
             <>
-              <Link href="/recall/session" className="btn btn--primary btn--lg">
+              <Link href="/recall/session" className="btn btn--gold btn--lg">
                 <Play size={18} /> Start round
               </Link>
               <span className="band__meta rh-due-note">
-                {round.rest
-                  ? `${plural(round.rest, 'more move')} ${round.rest === 1 ? 'is' : 'are'} due. They wait their turn for the next rounds.`
+                {waiting > 0
+                  ? `${plural(waiting, 'more move')} ${waiting === 1 ? 'is' : 'are'} due. They wait their turn for the next rounds.`
                   : 'That is everything due today.'}
               </span>
               {picker}
@@ -133,24 +136,22 @@ export default async function RecallPage() {
           lead={`That was today’s round. ${plural(due, 'more move')} ${due === 1 ? 'is' : 'are'} due and can wait.`}
           aside={<PulseTiles pulse={pulse} level={fun.level} />}
           actions={
-            then && then.kind !== 'round' ? (
-              <>
-                <Link href={then.href} className="btn btn--primary btn--lg">
-                  <Play size={18} /> Next: {then.where}
+            <>
+              {then ? (
+                <Link href={then.href} className="btn btn--gold btn--lg">
+                  <Play size={18} /> {planAction(then).label}
                 </Link>
-                <Link href="/recall/session" className="btn btn--ghost btn--lg">
-                  Another round of {round.another}
+              ) : null}
+              <Link href="/recall/session" className={`btn ${then ? 'btn--ghost' : 'btn--secondary'} btn--lg`}>
+                {anotherRound(round.another)}
+              </Link>
+              {keepGoing ? (
+                <Link href={keepGoing.next.href} className="btn btn--ghost btn--lg">
+                  Keep going: {nextWhere(keepGoing.next)}
                 </Link>
-                {picker}
-              </>
-            ) : (
-              <>
-                <Link href="/recall/session" className="btn btn--primary btn--lg">
-                  <Play size={18} /> {then ? `A second round of ${round.second}` : `Another round of ${round.another}`}
-                </Link>
-                {picker}
-              </>
-            )
+              ) : null}
+              {picker}
+            </>
           }
         />
       ) : (
@@ -176,6 +177,7 @@ export default async function RecallPage() {
             </>
           }
           aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          actions={picker}
         >
           <p className="band__meta">
             <b>{mastered}</b> of your <b>{cards}</b> learned moves are in long-term memory.
@@ -215,9 +217,9 @@ export default async function RecallPage() {
             <section className="section">
               <div>
                 <h2 className="section__title">Coming up</h2>
-                <p className="muted small">Moves due each day. Today also holds any you didn’t get to. Tap a day for its courses.</p>
+                <p className="muted small">Moves due each day: the day’s round in colour, what waits beyond it in grey. Today also holds any you didn’t get to.</p>
               </div>
-              <Forecast days={days} />
+              <Forecast days={days} size={size} />
             </section>
             <section className="section">
               <h2 className="section__title">How a move sticks</h2>

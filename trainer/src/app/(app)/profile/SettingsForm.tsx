@@ -6,11 +6,12 @@ import { useAppearance } from '@/components/Appearance';
 import Board from '@/components/Board';
 import { BOARDS, THEMES, type BoardTheme, type Theme } from '@/lib/appearance';
 import { PIECE_SETS, pieceUrl, type PieceSet } from '@/lib/pieces';
-import { ROUND_SIZES, type RoundSize } from '@/lib/recall';
 import { play, SOUND_SET_INFO, SOUND_SETS, type SoundSet } from '@/lib/sound';
 import { SPEECH_RATES, VOICES, brianOnlyNote, type Voice } from '@/lib/speech';
-import { roundChoice } from '@/lib/today';
+import type { RoundSize } from '@/lib/recall';
+import RoundPicker from '../recall/RoundPicker';
 import '../../appearance.css';
+import '../../daily.css';
 
 const GOALS = [
   { value: 10, label: 'Casual', note: '10 moves' },
@@ -114,23 +115,7 @@ export default function SettingsForm({
       </fieldset>
       <fieldset>
         <legend>Daily Recall round</legend>
-        <div className="goal-options">
-          {ROUND_SIZES.map((n) => {
-            const choice = roundChoice(n);
-            return (
-              <button
-                key={String(n)}
-                type="button"
-                className={`goal-option${s.recall_round === n ? ' goal-option--on' : ''}`}
-                aria-pressed={s.recall_round === n}
-                onClick={() => save({ ...s, recall_round: n })}
-              >
-                <b>{choice.label}</b>
-                <span>{choice.note}</span>
-              </button>
-            );
-          })}
-        </div>
+        <RoundPicker initial={s.recall_round} onPick={(n) => save({ ...s, recall_round: n })} />
       </fieldset>
       <fieldset>
         <legend>Move sounds</legend>

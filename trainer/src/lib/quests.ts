@@ -1,4 +1,5 @@
-import { chapterHref, recallMinutes, stepWhere, type Round } from './today.ts';
+import { anotherRound, movesWord, recallMinutes, roundNow, stepWhere, type Round } from './today.ts';
+import { chapterHref } from './units.ts';
 
 /* Daily quests: three a day, one from each slot, chosen from the learner and the date alone, so
    every page agrees on today's quests without storing them. Progress is read from today's saved
@@ -109,7 +110,7 @@ export interface Door {
 export interface LearnedChapter {
   courseId: string;
   courseName: string;
-  /** Zero-based, as `Chapter.index`. */
+  /** Its number on the path. */
   chapter: number;
   slug: string;
   /** A Drill of it has been played with no mistake and no hint. */
@@ -125,8 +126,8 @@ export interface QuestContext {
   lesson: Door | null;
   /** Learned chapters, the most recently learned first. */
   learned: LearnedChapter[];
-  /** What is left of today's Recall round, and the size of another. */
-  recall: Pick<Round, 'left' | 'another'>;
+  /** Today's Recall round. */
+  recall: Round;
   /** The next step of each course the learner hasn't practised today, the ones they've started first. */
   untouched: Door[];
 }
@@ -156,8 +157,8 @@ export function questDoor(q: QuestState, ctx: QuestContext): Door | null {
     case 'perfectQuizzes':
       return chapterStep(ctx.learned.find((c) => !c.isAced) ?? ctx.learned[0], 'quiz') ?? opens(ctx.lesson) ?? fallback;
     case 'recallRounds':
-      if (ctx.recall.left) return { href: '/recall/session', where: `${ctx.recall.left} moves, about ${recallMinutes(ctx.recall.left)} min` };
-      if (ctx.recall.another) return { href: '/recall/session', where: `Another round of ${ctx.recall.another}` };
+      if (roundNow(ctx.recall)) return { href: '/recall/session', where: `${movesWord(roundNow(ctx.recall))}, about ${recallMinutes(roundNow(ctx.recall))} min` };
+      if (ctx.recall.another) return { href: '/recall/session', where: anotherRound(ctx.recall.another) };
       return { href: '/stats/practice', where: 'Nothing due, so your shakiest moves' };
     case 'courses':
       return opens(ctx.untouched[0]) ?? fallback;
