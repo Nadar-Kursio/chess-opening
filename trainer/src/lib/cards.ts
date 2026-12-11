@@ -6,7 +6,8 @@ import { getOpening, hasOpening } from './content';
 import { query, transaction } from './db';
 import type { DueCard } from './dueDays';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type Strength } from './memory';
-import { courseCards, isCard, lineCards, roundCards, type DeckCard, type Due } from './recall';
+import { chapterDue, courseCards, isCard, lineCards, type Due } from './recall';
+import { dueByCourse, roundCards, type DeckCard } from './round';
 
 /* The learner's deck: reading and writing review_cards. What a card is and how it's scheduled live
    in recall.ts and memory.ts; this file only stores them. */
@@ -212,7 +213,9 @@ export interface CourseMemory {
 }
 
 /** Per course: how much of it is in the deck, how strong, and what's due. */
-export async function deckByCourse(userId: string, before: Date, now = new Date()) {
+/** `due` is today's round (getDueToday), the one count of what is due. */
+export async function deckByCourse(userId: string, due: Due[], now = new Date()) {
+  const dueIn = dueByCourse(due);
   const rows = await cardsOf(userId);
   const byCourse = new Map<string, CardRow[]>();
   for (const c of rows) {
@@ -240,7 +243,7 @@ export async function deckByCourse(userId: string, before: Date, now = new Date(
       name: summary.name,
       orientation: summary.orientation,
       total: courseCards(getOpening(summary.id)).size,
-      due: cards.filter((c) => c.due < before).length,
+      due: dueIn.get(summary.id) ?? 0,
       counts,
       odds: answered ? Math.round((oddsSum / answered) * 100) : null,
     });
@@ -306,13 +309,15 @@ async function moveHistories(userId: string, openingId?: string) {
  * A course's cards due before the end of the learner's day, and each chapter's crown.
  * `learned` is the chapters done Learn for.
  */
-export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, now = new Date()) {
+/** A course's crowns, and what is due of it and of each chapter, counted from today's round (`due`). */
+export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, due: Due[], now = new Date()) {
   const op = getOpening(openingId);
   const moves = (await moveHistories(userId, openingId)).get(openingId) ?? new Map<string, MoveHistory>();
-  const before = endOfDay(tz, now);
-  const due = [...moves.values()].filter((m) => m.due < before).length;
-  const chapters = new Map(op.lines.map((l) => [l.slug, crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now)]));
-  return { due, chapters };
+  const ofCourse = due.filter((d) => d.openingId === openingId);
+  const chapters = new Map(
+    op.lines.map((l) => [l.slug, { ...crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now), due: chapterDue(ofCourse, op, l.slug).length }]),
+  );
+  return { due: ofCourse.length, chapters };
 }
 
 /** The crown level of every learned chapter with one, across every course, by `course/chapter`. */
