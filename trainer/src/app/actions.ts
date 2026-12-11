@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { hasOpening } from '@/lib/content';
+import { resizeToday } from '@/lib/daily';
 import { getSettings, resetOpening, saveNarration, saveSettings } from '@/lib/progress';
 import { ROUND_SIZES } from '@/lib/recall';
 import { requireUser } from '@/lib/session';
@@ -20,7 +21,10 @@ const SettingsInput = z.object({
 
 export async function updateSettings(input: z.input<typeof SettingsInput>) {
   const user = await requireUser();
-  await saveSettings(user.id, SettingsInput.parse(input));
+  const settings = SettingsInput.parse(input);
+  const { recall_round: before } = await getSettings(user.id);
+  await saveSettings(user.id, settings);
+  if (settings.recall_round !== before) await resizeToday(user.id, settings.recall_round);
   revalidatePath('/', 'layout');
 }
 
@@ -33,7 +37,9 @@ export async function setNarration(on: boolean) {
 export async function setRecallRound(size: z.input<typeof SettingsInput>['recall_round']) {
   const user = await requireUser();
   const recall_round = SettingsInput.shape.recall_round.parse(size);
-  await saveSettings(user.id, { ...(await getSettings(user.id)), recall_round });
+  const settings = await getSettings(user.id);
+  await saveSettings(user.id, { ...settings, recall_round });
+  if (recall_round !== settings.recall_round) await resizeToday(user.id, recall_round);
   revalidatePath('/', 'layout');
 }
 

@@ -150,8 +150,8 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
   return last;
 }
 
-/** A lesson or a checkpoint finished today: `at` is when, `chapter` the lesson's number on the path, `isNew` when its Learn was today too. */
-export type PathFinish = { kind: 'lesson'; name: string; chapter: number; at: Date; isNew: boolean } | { kind: 'checkpoint'; name: string; at: Date };
+/** A lesson or a checkpoint finished today: `key` is the chapter's slug or the unit's key, `at` when, `chapter` the lesson's number on the path. */
+export type PathFinish = { kind: 'lesson'; key: string; name: string; chapter: number; at: Date } | { kind: 'checkpoint'; key: string; name: string; at: Date };
 
 /**
  * What the course finished today, the day's one lesson and any more: a chapter's lesson finished
@@ -164,14 +164,64 @@ export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress
     const lessons = u.chapters.flatMap((ch): PathFinish[] => {
       const p = byLine.get(ch.slug);
       return p && isLessonStamp(p, p.drilled_at) && isToday(p.drilled_at)
-        ? [{ kind: 'lesson', name: ch.name, chapter: ch.number, at: new Date(p.drilled_at), isNew: isToday(p.learned_at) }]
+        ? [{ kind: 'lesson', key: ch.slug, name: ch.name, chapter: ch.number, at: new Date(p.drilled_at) }]
         : [];
     });
     const rows = u.chapters.map((ch) => byLine.get(ch.slug));
     if (!rows.every(checkpointDone) || !rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at))) return lessons;
     const at = Math.max(...rows.flatMap((p) => [p!.recalled_at, p!.quizzed_at]).map((t) => new Date(t!).getTime()));
-    return [...lessons, { kind: 'checkpoint', name: `${unitName(u)} checkpoint`, at: new Date(at) }];
+    return [...lessons, { kind: 'checkpoint', key: u.key, name: `${unitName(u)} checkpoint`, at: new Date(at) }];
   });
+}
+
+/** A lesson as the path's next thing: its Learn, or its Drill once learned. */
+function lessonNext(courseId: string, ch: Pick<Chapter, 'slug' | 'name'>, byLine: Map<string, LineProgress>): PathNext {
+  const isLearned = !!byLine.get(ch.slug)?.learned_at;
+  const step = isLearned ? 'drill' : 'learn';
+  return { kind: 'lesson', slug: ch.slug, step, name: ch.name, href: chapterHref(courseId, ch.slug, step), label: isLearned ? 'Continue the lesson' : 'Start the lesson' };
+}
+
+/** A unit's checkpoint as the path's next thing, from its first chapter still to pass. */
+function checkpointNext(courseId: string, unit: Unit, byLine: Map<string, LineProgress>, isTomorrow = false): PathNext {
+  const rows = unit.chapters.map((c) => byLine.get(c.slug));
+  const ch = unit.chapters.find((c) => !checkpointDone(byLine.get(c.slug)))!;
+  const isStarted = rows.some((p) => p?.recalled_at || p?.quizzed_at);
+  return {
+    kind: 'checkpoint',
+    unit,
+    isTomorrow,
+    slug: ch.slug,
+    step: byLine.get(ch.slug)?.recalled_at ? 'quiz' : 'recall',
+    name: `${unitName(unit)} checkpoint`,
+    href: checkpointHref(courseId, unit),
+    label: isStarted ? 'Finish the checkpoint' : 'Take the checkpoint',
+  };
+}
+
+/**
+ * Where the day's recorded lesson or checkpoint stands now: still to do, as the step it is at, or
+ * done, as its finish. Null if the course no longer has it.
+ */
+export function pathItem(
+  courseId: string,
+  path: CoursePath,
+  byLine: Map<string, LineProgress>,
+  item: { kind: 'lesson' | 'checkpoint'; key: string },
+): { next: PathNext } | { finish: PathFinish } | null {
+  if (item.kind === 'lesson') {
+    const ch = path.units.flatMap((u) => u.chapters).find((c) => c.slug === item.key);
+    if (!ch) return null;
+    const p = byLine.get(ch.slug);
+    if (lessonDone(p)) return { finish: { kind: 'lesson', key: ch.slug, name: ch.name, chapter: ch.number, at: new Date(p!.drilled_at!) } };
+    return { next: lessonNext(courseId, ch, byLine) };
+  }
+  const unit = unitByKey(path, item.key);
+  if (!unit) return null;
+  if (unit.chapters.every((ch) => checkpointDone(byLine.get(ch.slug)))) {
+    const at = Math.max(...unit.chapters.flatMap((ch) => [byLine.get(ch.slug)!.recalled_at, byLine.get(ch.slug)!.quizzed_at]).map((t) => new Date(t!).getTime()));
+    return { finish: { kind: 'checkpoint', key: unit.key, name: `${unitName(unit)} checkpoint`, at: new Date(at) } };
+  }
+  return { next: checkpointNext(courseId, unit, byLine) };
 }
 
 /**
@@ -182,43 +232,21 @@ export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress
  */
 export function walkPath(courseId: string, path: CoursePath, byLine: Map<string, LineProgress>, days?: LessonDays) {
   const units = path.units.map((u) => unitProgress(u, byLine, days));
-  const checkpointNext = (s: UnitProgress): PathNext => {
-    const ch = s.unit.chapters.find((c) => !checkpointDone(byLine.get(c.slug)))!;
-    return {
-      kind: 'checkpoint',
-      unit: s.unit,
-      isTomorrow: s.checkpoint === 'tomorrow',
-      slug: ch.slug,
-      step: byLine.get(ch.slug)?.recalled_at ? 'quiz' : 'recall',
-      name: `${unitName(s.unit)} checkpoint`,
-      href: checkpointHref(courseId, s.unit),
-      label: s.isStarted ? 'Finish the checkpoint' : 'Take the checkpoint',
-    };
-  };
   let next: PathNext | null = null;
   let later: UnitProgress | null = null;
   for (const s of units) {
     const lesson = s.unit.chapters.find((ch) => !lessonDone(byLine.get(ch.slug)));
     if (lesson) {
-      const isLearned = !!byLine.get(lesson.slug)?.learned_at;
-      const step = isLearned ? 'drill' : 'learn';
-      next = {
-        kind: 'lesson',
-        slug: lesson.slug,
-        step,
-        name: lesson.name,
-        href: chapterHref(courseId, lesson.slug, step),
-        label: isLearned ? 'Continue the lesson' : 'Start the lesson',
-      };
+      next = lessonNext(courseId, lesson, byLine);
       break;
     }
     if (s.checkpoint === 'open') {
-      next = checkpointNext(s);
+      next = checkpointNext(courseId, s.unit, byLine);
       break;
     }
     if (s.checkpoint === 'tomorrow') later ??= s;
   }
-  return { units, next: next ?? (later ? checkpointNext(later) : null) };
+  return { units, next: next ?? (later ? checkpointNext(courseId, later.unit, byLine, true) : null) };
 }
 
 /* ---------- end screens ---------- */

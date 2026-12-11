@@ -25,6 +25,7 @@ import {
   dayAction,
   dayProgress,
   dayStatus,
+  finishDrill,
   headline,
   later,
   movedPiece,
@@ -215,7 +216,7 @@ function keepGoing(input: TodayInput, spar: Awaited<ReturnType<typeof getToday>>
   const next = later(input);
   const another = input.round.another;
   const links: MoreLink[] = [
-    ...(next ? [{ href: next.next.href, icon: <Book size={18} />, label: `${next.why === 'drill' ? 'Finish your drill' : 'Up next'}: ${nextWhere(next.next)}` }] : []),
+    ...(next ? [{ href: next.next.href, icon: <Book size={18} />, label: next.why === 'drill' ? finishDrill(next.next) : `Up next: ${nextWhere(next.next)}` }] : []),
     ...(another ? [{ href: '/recall/session', icon: <Brain size={18} />, label: anotherRound(another) }] : []),
     ...(spar ? [{ href: spar.href, icon: <Swords size={18} />, label: `Spar a club opponent with your ${spar.courseName}` }] : []),
   ];
@@ -240,15 +241,15 @@ function KeepGoing({ links, isTitled }: { links: MoreLink[]; isTitled: boolean }
   );
 }
 
-/** The board Home shows beside the card: the position the course's next thing starts from, and what to say about it. */
-function boardOf({ resume, input }: Awaited<ReturnType<typeof getToday>>) {
-  const op = resume ? getOpening(resume.summary.id) : null;
-  const line = op && resume?.progress.next ? lineBySlug(op, resume.progress.next.slug) : null;
-  const ply = line ? line.plies[Math.min(line.plies.length - 1, 8)] : null;
+/** The board Home shows beside the card: the position of the step its caption names, and the caption. */
+function boardOf({ input }: Awaited<ReturnType<typeof getToday>>) {
+  const step = input.lesson ?? input.next;
   const caption = boardCaption(input);
-  return resume && ply && input.next && caption
-    ? { href: caption.isLink ? input.next.href : null, isFlipped: resume.summary.orientation === 'black', ply, lead: caption.lead }
-    : null;
+  if (!step || !caption) return null;
+  const op = getOpening(step.courseId);
+  const line = lineBySlug(op, step.slug);
+  const ply = line ? line.plies[Math.min(line.plies.length - 1, 8)] : null;
+  return ply ? { href: caption.isLink ? step.href : null, isFlipped: op.orientation === 'black', ply, lead: caption.lead } : null;
 }
 
 /** Where the learner is in their course, as a board captioned with today's lesson, the one a backlog holds back, or tomorrow's. */
