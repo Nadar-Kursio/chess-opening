@@ -150,8 +150,8 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
   return last;
 }
 
-/** A lesson or a checkpoint finished today: `at` is when, `chapter` the lesson's number on the path. */
-export type PathFinish = { kind: 'lesson'; name: string; chapter: number; at: Date } | { kind: 'checkpoint'; name: string; at: Date };
+/** A lesson or a checkpoint finished today: `at` is when, `chapter` the lesson's number on the path, `isNew` when its Learn was today too. */
+export type PathFinish = { kind: 'lesson'; name: string; chapter: number; at: Date; isNew: boolean } | { kind: 'checkpoint'; name: string; at: Date };
 
 /**
  * What the course finished today, the day's one lesson and any more: a chapter's lesson finished
@@ -163,7 +163,9 @@ export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress
   return path.units.flatMap((u): PathFinish[] => {
     const lessons = u.chapters.flatMap((ch): PathFinish[] => {
       const p = byLine.get(ch.slug);
-      return p && isLessonStamp(p, p.drilled_at) && isToday(p.drilled_at) ? [{ kind: 'lesson', name: ch.name, chapter: ch.number, at: new Date(p.drilled_at) }] : [];
+      return p && isLessonStamp(p, p.drilled_at) && isToday(p.drilled_at)
+        ? [{ kind: 'lesson', name: ch.name, chapter: ch.number, at: new Date(p.drilled_at), isNew: isToday(p.learned_at) }]
+        : [];
     });
     const rows = u.chapters.map((ch) => byLine.get(ch.slug));
     if (!rows.every(checkpointDone) || !rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at))) return lessons;

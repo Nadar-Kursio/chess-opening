@@ -11,6 +11,7 @@ import {
   clubShare,
   countWord,
   dayAction,
+  dayCounts,
   dayDone,
   dayProgress,
   dayStatus,
@@ -34,6 +35,7 @@ import {
   type RecallDay,
   type TodayInput,
 } from '../src/lib/today.ts';
+import type { RoundSize } from '../src/lib/recall.ts';
 
 const drill = {
   courseId: 'london',
@@ -58,8 +60,18 @@ const checkpoint = {
   label: 'Take the checkpoint',
   minutes: 4,
 };
-const day = (due: number, answered = 0, size: number | null = 20, graded = 0): RecallDay => ({ due, answered, graded, size });
-const lessonToday = pathDone('London System', { kind: 'lesson', name: 'The Jobava', chapter: 2, at: new Date('2026-12-11T09:00:00Z') });
+const MORNING = Date.parse('2026-12-11T08:00:00Z');
+/** `n` Recall answers ten seconds apart from `from`. */
+const answers = (n: number, from = MORNING) => Array.from({ length: n }, (_, i) => from + i * 10_000);
+/**
+ * A day whose due moves were all due this morning: `due` still to answer, `answered` in Recall and
+ * `graded` by a lesson since, so the morning load is the three together.
+ */
+const day = (due: number, answered: number | number[] = 0, size: RoundSize = 20, graded = 0): RecallDay => {
+  const answeredAt = typeof answered === 'number' ? answers(answered) : answered;
+  return { load: due + answeredAt.length + graded, loadLeft: due, due, answeredAt, size, resizedAfter: null };
+};
+const lessonToday = pathDone('London System', { kind: 'lesson', name: 'The Jobava', chapter: 2, at: new Date('2026-12-11T09:00:00Z'), isNew: true }, false);
 const input = (d: RecallDay, next: TodayInput['next'] = lesson, done: Tick[] = []): TodayInput => ({
   round: todayRound(d),
   dueCourses: ['London System', 'Scandinavian Defence', 'Sicilian Defence'],
@@ -156,11 +168,8 @@ test('a backlog moves the new lesson out of the plan and says why', () => {
   assert.equal(backlogNote(input(day(97))), '97 moves are due, so Recall comes before anything new today.');
   assert.equal(backlogNote(input(day(40))), null);
   assert.ok(backlogNote(input(day(97), drill)), 'a second round says why, whatever comes after it');
-  // A lesson half done comes first, backlog or not: its Drill adds no moves, and the line is fresh.
-  assert.deepEqual(
-    todayPlan(input(day(97), drill)).map((p) => p.kind),
-    ['drill', 'round', 'round'],
-  );
+  // A lesson learned anyway on a backlog day stays out of the plan, its Drill too.
+  assert.deepEqual(todayPlan(input(day(97), drill)).map((p) => p.kind), ['round', 'round']);
   assert.deepEqual(later(input(day(97))), { next: lesson, why: 'backlog' });
   assert.equal(todayPlan(input(day(65, 40))).length, 0, 'two rounds done, lesson still held: done for today');
   assert.equal(headline(input(day(65, 40))), 'Done for today.');
@@ -248,9 +257,6 @@ test('the button an end screen shows lands on the plan as it is when tapped', ()
   assert.equal(todayNextHref('lesson'), '/today/next?after=lesson');
 });
 
-const MORNING = Date.parse('2026-12-11T08:00:00Z');
-/** `n` Recall answers ten seconds apart from `from`. */
-const answers = (n: number, from = MORNING) => Array.from({ length: n }, (_, i) => from + i * 10_000);
 const vienna = (chapter: number, isLearnedToday = false) => ({
   courseId: 'vienna',
   courseName: 'Vienna Game',
@@ -263,11 +269,12 @@ const vienna = (chapter: number, isLearnedToday = false) => ({
   label: 'Continue the lesson',
   minutes: 1,
 });
-const viennaLesson = (chapter: number, at: number) => pathDone('Vienna Game', { kind: 'lesson', name: `Vienna chapter ${chapter}`, chapter, at: new Date(at) });
+const viennaLesson = (chapter: number, at: number, isNew = false, isBacklog = false) =>
+  pathDone('Vienna Game', { kind: 'lesson', name: `Vienna chapter ${chapter}`, chapter, at: new Date(at), isNew }, isBacklog);
 /** The learner's day as daily.ts reads it: 65 due this morning, a round of 20, and what they have done since. A Drill grades its due moves (`graded`). */
 const viennaDay = (answeredAt: number[], next: TodayInput['next'], lessons: Tick[] = [], graded = lessons.length ? 9 : 0): TodayInput => {
-  const d = day(65 - answeredAt.length - graded, answeredAt.length, 20, graded);
-  return { round: todayRound(d), dueCourses: ['Vienna Game'], next, done: dayDone(roundsDone(d, answeredAt), lessons) };
+  const d = day(65 - answeredAt.length - graded, answeredAt, 20, graded);
+  return { round: todayRound(d), dueCourses: ['Vienna Game'], next, done: dayDone(roundsDone(d), lessons) };
 };
 const items = (t: TodayInput) => [...t.done.map((d) => `✓ ${d.title}`), ...todayPlan(t).map((p) => p.title)];
 
@@ -315,16 +322,17 @@ test('the same day in order: the rounds tick, then the Drill, and the list stays
   assert.equal(headline(done), 'Done for today.');
 });
 
-test('a Learn finished today puts its Drill first, even under a backlog; an earlier day’s Drill waits for the rounds', () => {
-  const fresh = viennaDay([], vienna(1, true));
-  assert.deepEqual(items(fresh), ['Vienna chapter 1', 'Recall 20 moves', 'A second round of 20 moves']);
-  assert.equal(backlogNote(fresh), '65 moves are due, so Recall comes before anything new today.', 'a half-done lesson is not new');
-  assert.equal(headline(fresh), 'Finish your Vienna Game drill, then 20 moves to recall.');
-  assert.equal(liveNext(fresh, null), '/openings/vienna/ch1/drill');
-  assert.deepEqual(todayPlan(input(day(97), { ...drill, isLearnedToday: false })).map((p) => p.kind), ['round', 'round', 'drill']);
-  // After the day's lesson, a lesson stopped mid-way today still comes first: the learner chose to keep going.
-  assert.deepEqual(todayPlan(input(day(25), drill, [lessonToday])).map((p) => p.kind), ['drill', 'round']);
-  assert.deepEqual(todayPlan(input(day(25), { ...drill, isLearnedToday: false }, [lessonToday])).map((p) => p.kind), ['round']);
+test('a Learn finished today puts its Drill first; under a backlog or after the day’s lesson it is only a way to keep going', () => {
+  assert.deepEqual(todayPlan(input(day(25), drill)).map((p) => p.kind), ['drill', 'round']);
+  assert.equal(headline(input(day(25), drill)), 'Finish your London System drill, then 20 moves to recall.');
+  // A backlog holds a new lesson back, and one learned anyway too.
+  const anyway = viennaDay([], vienna(1, true));
+  assert.deepEqual(items(anyway), ['Recall 20 moves', 'A second round of 20 moves']);
+  assert.deepEqual(later(anyway), { next: vienna(1, true), why: 'drill' });
+  assert.deepEqual(todayPlan(input(day(97), { ...drill, isLearnedToday: false })).map((p) => p.kind), ['round', 'round', 'drill'], 'an earlier day’s Drill is not new');
+  // After the day's lesson, a Drill left from an extra Learn is never planned.
+  assert.deepEqual(todayPlan(input(day(25), drill, [lessonToday])).map((p) => p.kind), ['round']);
+  assert.deepEqual(later(input(day(25), drill, [lessonToday])), { next: drill, why: 'drill' });
 });
 
 test('no backlog and nothing done: the round, then the lesson, nothing ticked', () => {
@@ -334,26 +342,26 @@ test('no backlog and nothing done: the round, then the lesson, nothing ticked', 
 });
 
 test('rounds played today: each full round, a short last one only when it emptied what was due', () => {
-  assert.deepEqual(roundsDone(day(30, 12), answers(12)), [], 'a round cut short is not done');
+  assert.deepEqual(roundsDone(day(30, 12)), [], 'a round cut short is not done');
   assert.deepEqual(
-    roundsDone(day(10, 40), answers(40)).map((r) => r.title),
+    roundsDone(day(10, 40)).map((r) => r.title),
     ['Recall 20 moves', 'Another round of 20'],
     'no backlog: the second is an extra round',
   );
-  assert.deepEqual(roundsDone(day(0, 7), answers(7)).map((r) => r.title), ['Recall 7 moves'], 'all that was due');
-  assert.deepEqual(roundsDone(day(0, 27), answers(27)).map((r) => r.title), ['Recall 20 moves', 'Another round of 7']);
-  assert.equal(roundsDone(day(30, 20), answers(20))[0].at, answers(20)[19], 'done at its last answer');
-  assert.deepEqual(roundsDone(day(0, 30, null), answers(30)).map((r) => r.title), ['Recall 30 moves']);
-  assert.deepEqual(roundsDone(day(4, 30, null), answers(30)), [], 'a round of everything with more due is not done');
-  assert.deepEqual(pathDone('Vienna Game', { kind: 'checkpoint', name: 'Foundation checkpoint', at: new Date(MORNING) }), {
+  assert.deepEqual(roundsDone(day(0, 7)).map((r) => r.title), ['Recall 7 moves'], 'all that was due');
+  assert.deepEqual(roundsDone(day(0, 27)).map((r) => r.title), ['Recall 20 moves', 'Another round of 7']);
+  assert.equal(roundsDone(day(30, 20))[0].at, answers(20)[19], 'done at its last answer');
+  assert.deepEqual(roundsDone(day(0, 30, null)).map((r) => r.title), ['Recall 30 moves']);
+  assert.deepEqual(roundsDone(day(4, 30, null)), [], 'a round of everything with more due is not done');
+  assert.deepEqual(pathDone('Vienna Game', { kind: 'checkpoint', name: 'Foundation checkpoint', at: new Date(MORNING) }, false), {
     kind: 'checkpoint',
     title: 'Foundation checkpoint',
     sub: 'Passed · Vienna Game',
     at: MORNING,
     isExtra: false,
   });
-  assert.deepEqual(roundsDone(day(10, 40), answers(40)).map((r) => r.isExtra), [false, true]);
-  assert.deepEqual(roundsDone(day(57, 40), answers(40)).map((r) => r.isExtra), [false, false], 'a backlog’s second round is in the plan');
+  assert.deepEqual(roundsDone(day(10, 40)).map((r) => r.isExtra), [false, true]);
+  assert.deepEqual(roundsDone(day(57, 40)).map((r) => r.isExtra), [false, false], 'a backlog’s second round is in the plan');
 });
 
 test('the plan is the day’s goal: a ring of what it ticked against that and what is left, extras left out', () => {
@@ -378,7 +386,7 @@ test('the plan is the day’s goal: a ring of what it ticked against that and wh
   const keen: TodayInput = {
     ...viennaDay([], vienna(3)),
     round: todayRound(d),
-    done: dayDone(roundsDone(d, answers(60)), [viennaLesson(2, MORNING + 9_500_000), viennaLesson(1, MORNING + 9_000_000)]),
+    done: dayDone(roundsDone(d), [viennaLesson(2, MORNING + 9_500_000), viennaLesson(1, MORNING + 9_000_000)]),
   };
   assert.deepEqual(keen.done.filter((x) => x.isExtra).map((x) => x.title), ['Another round of 20', 'Vienna chapter 2']);
   assert.deepEqual(dayProgress(keen), { ticked: 3, total: 3, isClear: true });
@@ -386,12 +394,85 @@ test('the plan is the day’s goal: a ring of what it ticked against that and wh
   assert.equal(dayStatus(dayProgress(input(day(0), null))), null, 'nothing to do and nothing done: no ring');
 });
 
-test('the board picture names the plan’s next item, and once the day is clear, tomorrow’s', () => {
-  assert.deepEqual(boardCaption(input(day(25))), { lead: 'Next: Recall 20 moves', isTomorrow: false });
-  assert.deepEqual(boardCaption(input(day(0, 20))), { lead: 'Next: The Jobava', isTomorrow: false });
+test('the board picture is today’s lesson, opening it only when the gold button would; a held-back lesson or tomorrow’s never opens', () => {
+  assert.deepEqual(boardCaption(input(day(25))), { lead: 'Today’s lesson: London System, chapter 3', isLink: false }, 'the round comes first');
+  assert.deepEqual(boardCaption(input(day(0, 20))), { lead: 'Today’s lesson: London System, chapter 3', isLink: true });
+  assert.deepEqual(boardCaption(viennaDay([], vienna(1, true))), { lead: 'Vienna Game, chapter 1 · after Recall catches up', isLink: false });
+  assert.deepEqual(boardCaption(viennaDay(answers(40), { ...vienna(1), step: 'learn' })), { lead: 'Up next tomorrow: Vienna Game, chapter 1', isLink: false }, 'the backlog’s rounds done');
   const clear = viennaDay(answers(40), vienna(2), [viennaLesson(1, MORNING + 9_000_000)]);
-  assert.deepEqual(boardCaption(clear), { lead: 'Up next tomorrow: Vienna Game, chapter 2 · Drill', isTomorrow: true });
+  assert.deepEqual(boardCaption(clear), { lead: 'Up next tomorrow: Vienna Game, chapter 2 · Drill', isLink: false });
   assert.equal(boardCaption(input(day(0), null)), null);
+});
+
+test('a clear day stays clear: a lesson after the day’s one, or one learned anyway on a backlog day, is an extra', () => {
+  const nextLearn = { ...drill, chapter: 4, chapterName: 'The Barry', isLearnedToday: true, href: '/openings/london/barry/drill' };
+  const clear = input(day(0, 20), { ...lesson, chapter: 4 }, dayDone(roundsDone(day(0, 20)), [lessonToday]));
+  assert.deepEqual(dayProgress(clear), { ticked: 2, total: 2, isClear: true });
+  // "Up next", then Learn: its Drill is left, and the day doesn't reopen.
+  const learned = { ...clear, next: nextLearn };
+  assert.deepEqual(dayProgress(learned), { ticked: 2, total: 2, isClear: true });
+  assert.equal(dayAction(learned), null);
+  assert.equal(headline(learned), 'Done for today.');
+  assert.deepEqual(later(learned), { next: nextLearn, why: 'drill' });
+  const extraAt = Date.parse('2026-12-11T18:00:00Z');
+  const drilled = { ...clear, next: null, done: dayDone(roundsDone(day(0, 20)), [lessonToday, pathDone('London System', { kind: 'lesson', name: 'The Barry', chapter: 4, at: new Date(extraAt), isNew: true }, false)]) };
+  assert.deepEqual(drilled.done.map((t) => t.isExtra), [false, false, true]);
+  assert.deepEqual(dayProgress(drilled), { ticked: 2, total: 2, isClear: true });
+
+  // A backlog day done, then "Learn anyway" and its Drill: an extra, the total as it was.
+  const backlogDone = viennaDay(answers(40), { ...vienna(5), step: 'learn' });
+  assert.deepEqual(dayProgress(backlogDone), { ticked: 2, total: 2, isClear: true });
+  assert.deepEqual(dayProgress(viennaDay(answers(40), vienna(5, true))), { ticked: 2, total: 2, isClear: true }, 'mid-lesson');
+  const anyway = viennaDay(answers(40), { ...vienna(6), step: 'learn' }, [viennaLesson(5, MORNING + 9_000_000, true, true)]);
+  assert.deepEqual(items(anyway), ['✓ Recall 20 moves', '✓ A second round of 20 moves', '✓ Vienna chapter 5']);
+  assert.deepEqual(anyway.done.map((t) => t.isExtra), [false, false, true]);
+  assert.deepEqual(dayProgress(anyway), { ticked: 2, total: 2, isClear: true });
+  assert.equal(backlogNote(anyway), null, 'the note goes once the rounds are done');
+});
+
+test('today’s rounds are the morning’s: moves due later never grow or reopen them, and a tick never reverts', () => {
+  const recall = (d: Partial<RecallDay>): RecallDay => ({ load: 0, loadLeft: 0, due: 0, answeredAt: [], size: 20, resizedAfter: null, ...d });
+  // A short round of the seven due this morning, then a Learn makes nine new moves due.
+  const short = recall({ load: 7, answeredAt: answers(7) });
+  assert.deepEqual(roundsDone(short).map((t) => t.title), ['Recall 7 moves']);
+  const learned = { ...short, due: 9 };
+  assert.deepEqual(roundsDone(learned).map((t) => t.title), ['Recall 7 moves'], 'still ticked');
+  assert.deepEqual(todayRound(learned), { left: 0, rest: 9, isDone: true, isBacklog: false, second: 0, another: 9 }, 'the new moves are another round');
+  assert.deepEqual(todayPlan(input(learned, null)), []);
+  // Cards learned today don't count toward the morning load, so they never make a backlog.
+  assert.ok(!todayRound(recall({ load: 45, loadLeft: 25, due: 41, answeredAt: answers(20) })).isBacklog);
+  // A lesson's Drill answers some of the morning's moves: the round shrinks to what is left, and ticks when they are all answered.
+  const drilled = recall({ load: 12, loadLeft: 3, due: 3 });
+  assert.equal(todayRound(drilled).left, 3);
+  assert.deepEqual(roundsDone({ ...drilled, loadLeft: 0, due: 0, answeredAt: answers(3) }).map((t) => t.title), ['Recall 12 moves']);
+
+  // The size goes from 10 to 20 after a round of 10: the round stays ticked.
+  const resized = recall({ load: 30, loadLeft: 20, due: 20, answeredAt: answers(10), resizedAfter: 10 });
+  assert.deepEqual(roundsDone(resized).map((t) => t.title), ['Recall 10 moves']);
+  assert.ok(todayRound(resized).isDone);
+  assert.deepEqual(roundsDone({ ...resized, resizedAfter: null }), [], 'without a change today, ten of twenty is a round cut short');
+  assert.deepEqual(roundsDone({ ...resized, answeredAt: answers(15), loadLeft: 15, due: 15 }).map((t) => [t.title, t.isExtra]), [
+    ['Recall 10 moves', false],
+    ['Another round of 5', true],
+  ]);
+  assert.deepEqual(roundsDone(recall({ load: 50, loadLeft: 30, due: 30, answeredAt: answers(20), size: 40, resizedAfter: 20 })).map((t) => t.title), ['Recall 20 moves'], '20 to 40');
+  assert.deepEqual(roundsDone(recall({ load: 30, loadLeft: 10, due: 10, answeredAt: answers(20), size: 10, resizedAfter: 20 })).map((t) => [t.title, t.isExtra]), [
+    ['Recall 10 moves', false],
+    ['Another round of 10', true],
+  ], 'a smaller size keeps the round ticked');
+});
+
+test('the quests count what the plan ticked: a round, a lesson, the plan, and whether the day has a lesson', () => {
+  const ticked = (d: RecallDay, next: TodayInput['next'] = lesson, lessons: Tick[] = []) => dayCounts(input(d, next, dayDone(roundsDone(d), lessons)));
+  assert.equal(ticked(day(29, 1)).recallRounds, 0, 'one Recall answer is not the round');
+  assert.equal(ticked(day(10, 20)).recallRounds, 1);
+  assert.equal(ticked(day(5, 60, 20, 9)).recallRounds, 2, 'a backlog’s two rounds, not the extra one');
+  assert.equal(ticked(day(97)).hasLesson, false, 'a backlog holds the lesson back');
+  assert.equal(ticked(day(25)).hasLesson, true);
+  assert.equal(ticked(day(0, 20), lesson, [lessonToday]).hasLesson, true, 'the day’s lesson, ticked');
+  assert.equal(ticked(day(0), null).hasLesson, false, 'nothing left to learn');
+  assert.equal(ticked(day(25)).planDone, 0);
+  assert.equal(ticked(day(0, 20), lesson, [lessonToday]).planDone, 1);
 });
 
 test('the headline says what today is', () => {

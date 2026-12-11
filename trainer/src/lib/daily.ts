@@ -2,11 +2,12 @@ import 'server-only';
 import { cache } from 'react';
 import { dueCards, endOfDay, syncDeck } from './cards';
 import { courseCard, courses } from './catalog';
-import { getClub, getOpening } from './content';
+import { getClub, getOpening, hasOpening } from './content';
 import { sparHref, type LineProgress } from './course';
-import { query } from './db';
+import { query, queryOne } from './db';
 import { dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
-import { afterLesson, checkpointMinutes, dayDone, pathDone, roundsDone, stepMinutes, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
+import { isCard } from './recall';
+import { afterLesson, checkpointMinutes, dayDone, pathDone, roundsDone, stepMinutes, todayPlan, todayRound, type NextStep, type RecallDay, type TodayInput } from './today';
 import { checkpointAsks, finishedToday, forToday, lessonDays, type LessonDays, type NextLink } from './units';
 
 /* The learner's day, read once per request: what is left of today's Recall round and the Today
@@ -21,34 +22,52 @@ export const getDueToday = cache(async (userId: string) => {
   return dueCards(userId, endOfDay(tz), dayIn(tz));
 });
 
-/** Today's Recall round: the size the learner chose, what is due and what they have answered since their day began, and when. */
+const DAY_MS = 86_400_000;
+
+/**
+ * Today's Recall: the round size the learner chose, the morning load (what was due by tonight as
+ * the day began) and how much of it is left, everything due now, and when each Recall answer of
+ * today was given.
+ */
 export const getRecallDay = cache(async (userId: string) => {
   const tz = await learnerTimezone();
-  const [settings, due, answers, graded] = await Promise.all([
+  const end = endOfDay(tz);
+  const dayStart = new Date(end.getTime() - DAY_MS);
+  const [settings, due, answers, morning, saved] = await Promise.all([
     getSettings(userId),
     getDueToday(userId),
-    query<{ reviewed_at: Date }>(
-      `select reviewed_at from review_log
-        where user_id = $1 and from_recall and reviewed_at > now() - interval '2 days'
-          and (reviewed_at at time zone $2)::date = $3::date
-        order by reviewed_at`,
-      [userId, tz, dayIn(tz)],
-    ),
-    // A card was due today when the review before this one set it due by tonight, or it had none.
-    query<{ n: number }>(
-      `select count(*)::int as n from review_log r
-        where r.user_id = $1 and not r.from_recall and r.reviewed_at > now() - interval '2 days'
-          and (r.reviewed_at at time zone $2)::date = $3::date
+    query<{ reviewed_at: Date }>(`select reviewed_at from review_log where user_id = $1 and from_recall and reviewed_at >= $2 order by reviewed_at`, [
+      userId,
+      dayStart,
+    ]),
+    // Due as the day began: as the last review before today left it. A card with none was due from
+    // its Learn if it was answered today, and is as it was made if it never was.
+    query<{ opening_id: string; position_key: string }>(
+      `select c.opening_id, c.position_key from review_cards c
+        where c.user_id = $1 and c.created_at < $2
           and coalesce(
-                (select p.due from review_log p
-                  where p.user_id = r.user_id and p.opening_id = r.opening_id and p.position_key = r.position_key and p.reviewed_at < r.reviewed_at
-                  order by p.reviewed_at desc limit 1),
-                '-infinity') <= $4`,
-      [userId, tz, dayIn(tz), endOfDay(tz)],
+                (select l.due from review_log l
+                  where l.user_id = c.user_id and l.opening_id = c.opening_id and l.position_key = c.position_key and l.reviewed_at < $2
+                  order by l.reviewed_at desc limit 1),
+                case when exists (select 1 from review_log t
+                                   where t.user_id = c.user_id and t.opening_id = c.opening_id and t.position_key = c.position_key)
+                     then c.created_at else c.due end) < $3`,
+      [userId, dayStart, end],
     ),
+    queryOne<{ updated_at: Date }>(`select updated_at from user_settings where user_id = $1`, [userId]),
   ]);
-  const day = { due: due.length, answered: answers.length, graded: graded[0]?.n ?? 0, size: settings.recall_round };
-  return { ...day, round: todayRound(day), answeredAt: answers.map((a) => new Date(a.reviewed_at).getTime()) };
+  const morningKeys = new Set(morning.filter((c) => hasOpening(c.opening_id) && isCard(getOpening(c.opening_id), c.position_key)).map((c) => c.position_key));
+  const answeredAt = answers.map((a) => new Date(a.reviewed_at).getTime());
+  const resizedAt = saved && saved.updated_at >= dayStart ? new Date(saved.updated_at).getTime() : null;
+  const day: RecallDay = {
+    load: morningKeys.size,
+    loadLeft: due.filter((d) => morningKeys.has(d.key)).length,
+    due: due.length,
+    answeredAt,
+    size: settings.recall_round,
+    resizedAfter: resizedAt === null ? null : answeredAt.filter((at) => at < resizedAt).length,
+  };
+  return { ...day, morningKeys, round: todayRound(day) };
 });
 
 const isTrap = (c: Card) => c.summary.section === 'traps';
@@ -93,12 +112,12 @@ export const getToday = cache(async (userId: string) => {
     null;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
   const linesOf = (c: Card): Map<string, LineProgress> => progress.get(c.summary.id) ?? new Map();
-  const lessonsDone = cards.flatMap((c) => finishedToday(c.progress.path, linesOf(c), days).map((f) => pathDone(c.summary.name, f)));
+  const lessonsDone = cards.flatMap((c) => finishedToday(c.progress.path, linesOf(c), days).map((f) => pathDone(c.summary.name, f, day.round.isBacklog)));
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
     next: resume ? nextStep(resume, linesOf(resume), days) : null,
-    done: dayDone(roundsDone(day, day.answeredAt), lessonsDone),
+    done: dayDone(roundsDone(day), lessonsDone),
   };
   const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;
   const spar =
@@ -116,7 +135,7 @@ export const getToday = cache(async (userId: string) => {
 export async function onward(userId: string, path: NextLink | null, asked: Iterable<string>) {
   const [today, day, due] = await Promise.all([getToday(userId), getRecallDay(userId), getDueToday(userId)]);
   const graded = new Set(asked);
-  const left = due.filter((d) => !graded.has(d.key)).length;
-  const round = todayRound({ due: left, answered: day.answered, graded: day.graded + due.length - left, size: day.size });
+  const ungraded = due.filter((d) => !graded.has(d.key));
+  const round = todayRound({ ...day, due: ungraded.length, loadLeft: ungraded.filter((d) => day.morningKeys.has(d.key)).length });
   return afterLesson({ ...today.input, round }, path);
 }

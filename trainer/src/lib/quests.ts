@@ -1,16 +1,20 @@
 import { anotherRound, movesWord, recallMinutes, roundNow, stepWhere, type Round } from './today.ts';
 import { chapterHref } from './units.ts';
 
-/* Daily quests: three a day, chosen from the learner and the date alone, so every page agrees on
-   today's quests without storing them. Two are done by doing today's plan, one for each half of it
-   (the Recall round and the lesson), and the third is a stretch beyond it. Progress is read from
-   today's saved sessions (fun.ts). Pure, so tests/fun.test.ts can pin the choice down. */
+/* Daily quests: three a day, chosen from the learner, the date and the shape of the day's plan
+   alone, so every page agrees on today's quests without storing them. Two are done by doing today's
+   plan, one for each half of it (the Recall round and the lesson), and the third is a stretch beyond
+   it. Progress is read from today's plan and saved sessions (fun.ts). Pure, so tests/fun.test.ts can
+   pin the choice down. */
 
 /** What the learner has done today, from the learner's own calendar day. */
 export interface Today {
   /** Lessons and checkpoints the course path finished today, as the plan ticks them. */
   lessons: number;
+  /** Today's Recall rounds the plan has ticked. */
   recallRounds: number;
+  /** 1 once today's plan is clear. */
+  planDone: number;
   cleanDrills: number;
   /** Quizzes answered without a mistake, and checkpoints passed. */
   quizWins: number;
@@ -35,6 +39,8 @@ export interface QuestDef {
 const RECALL: QuestDef = { id: 'recall', title: 'Finish your Recall round', metric: 'recallRounds', goal: 1, href: '/recall', needsDeck: true };
 const LESSON: QuestDef = { id: 'lesson', title: 'Finish today’s lesson', metric: 'lessons', goal: 1, href: '/play' };
 const CLEAN_DRILL: QuestDef = { id: 'clean-drill', title: 'Drill a chapter without a slip', metric: 'cleanDrills', goal: 1, href: '/play' };
+/** The lesson's quest on a day whose plan has no lesson: a backlog holds new ones back, or none is left to learn. */
+const PLAN: QuestDef = { id: 'plan', title: 'Finish today’s plan', metric: 'planDone', goal: 1, href: '/' };
 /** The third quest, beyond the plan. A quiz joins them: the plan asks one only on a checkpoint day. */
 const STRETCH: QuestDef[] = [
   { id: 'perfect-quiz', title: 'Ace a quiz or pass a checkpoint', metric: 'quizWins', goal: 1, href: '/play' },
@@ -45,11 +51,26 @@ const STRETCH: QuestDef[] = [
   { id: 'rush-runs', title: 'Play 3 Opening Rush runs', metric: 'rushRuns', goal: 3, href: '/play/rush' },
 ];
 
-/** One quest for the plan's Recall round, one for its lesson, then a stretch. A newcomer's plan is a lesson alone, so it fills both plan slots. */
-const SLOTS: QuestDef[][] = [[RECALL], [LESSON, CLEAN_DRILL], STRETCH];
-const FIRST_DAY_SLOTS: QuestDef[][] = [[LESSON], [CLEAN_DRILL], STRETCH];
+export const QUEST_DEFS = [RECALL, LESSON, CLEAN_DRILL, PLAN, ...STRETCH];
 
-export const QUEST_DEFS = SLOTS.flat();
+/**
+ * What decides the day's quests, fixed for the day: `hasDeck`, the learner had Recall cards before
+ * today began; `hasLesson`, today's plan holds a lesson or checkpoint.
+ */
+export interface DayShape {
+  hasDeck: boolean;
+  hasLesson: boolean;
+}
+
+/**
+ * One quest for the plan's Recall round, one for its lesson, then a stretch. A newcomer's plan is a
+ * lesson alone, so it fills both plan slots; a plan with no lesson has "Finish today's plan" instead.
+ */
+function slotsFor({ hasDeck, hasLesson }: DayShape): QuestDef[][] {
+  const lesson = hasLesson ? [LESSON, CLEAN_DRILL] : [PLAN];
+  if (hasDeck) return [[RECALL], lesson, STRETCH];
+  return hasLesson ? [[LESSON], [CLEAN_DRILL], STRETCH] : [[PLAN], STRETCH, STRETCH];
+}
 
 /** FNV-1a: a small, stable string hash, the same on every server. */
 export function hash(text: string) {
@@ -67,16 +88,18 @@ function dayBefore(day: string) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Today's three quests for this learner. `hasDeck`: they had Recall cards before today began. */
-export function questsFor(userId: string, day: string, { hasDeck }: { hasDeck: boolean }): QuestDef[] {
-  return (hasDeck ? SLOTS : FIRST_DAY_SLOTS).map((slot, s) => {
-    const pool = slot.filter((q) => hasDeck || !q.needsDeck);
+/** Today's three quests for this learner. */
+export function questsFor(userId: string, day: string, shape: DayShape): QuestDef[] {
+  const picked: QuestDef[] = [];
+  for (const [s, slot] of slotsFor(shape).entries()) {
+    const pool = slot.filter((q) => (shape.hasDeck || !q.needsDeck) && !picked.includes(q));
     const pick = (d: string) => hash(`${userId}:${d}:${s}`) % pool.length;
     let i = pick(day);
     // Yesterday's pick in this slot steps aside, so the same quest doesn't come up two days running.
     if (pool.length > 1 && i === pick(dayBefore(day))) i = (i + 1) % pool.length;
-    return pool[i];
-  });
+    picked.push(pool[i]);
+  }
+  return picked;
 }
 
 export interface QuestState extends QuestDef {
@@ -90,6 +113,16 @@ export function questStates(quests: QuestDef[], today: Today): QuestState[] {
     const value = Math.min(q.goal, today[q.metric]);
     return { ...q, value, done: value >= q.goal, share: value / q.goal };
   });
+}
+
+/**
+ * Days all three quests were cleared, from every clear stored. Today counts only today's quests:
+ * a clear of one the day no longer has (its quests changed) doesn't make three.
+ */
+export function clearedDays(clears: { day: string; quest: string }[], today: string, quests: Pick<QuestDef, 'id'>[]) {
+  const perDay = new Map<string, number>();
+  for (const c of clears) if (c.day !== today || quests.some((q) => q.id === c.quest)) perDay.set(c.day, (perDay.get(c.day) ?? 0) + 1);
+  return [...perDay.values()].filter((n) => n >= 3).length;
 }
 
 export function questById(id: string) {
@@ -118,6 +151,8 @@ export interface LearnedChapter {
 }
 
 export interface QuestContext {
+  /** The plan's first item still to do. */
+  first: Door | null;
   /** The plan's lesson or checkpoint while it is still to do, named the way the plan names it. */
   planned: (Door & { kind: 'lesson' | 'checkpoint' }) | null;
   /** The next lesson of the course played last (or the first course with one). */
@@ -149,6 +184,8 @@ export function questDoor(q: QuestState, ctx: QuestContext): Door | null {
   switch (q.metric) {
     case 'lessons':
       return opens(ctx.planned) ?? opens(ctx.lesson) ?? opens(ctx.untouched[0]) ?? fallback;
+    case 'planDone':
+      return opens(ctx.first) ?? { href: q.href, where: 'Opens your day' };
     case 'cleanDrills':
       return planned('lesson') ?? chapterStep(ctx.learned.find((c) => !c.isDrilledClean) ?? ctx.learned[0], 'drill') ?? opens(ctx.lesson) ?? fallback;
     case 'quizWins':

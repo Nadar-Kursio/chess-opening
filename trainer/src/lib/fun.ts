@@ -7,11 +7,12 @@ import { GOLD, type CrownLevel } from './crowns';
 import { getOpening } from './content';
 import { courseProgress } from './course';
 import { getToday } from './daily';
+import { dayCounts } from './today';
 import { query, queryOne, transaction } from './db';
 import { MASTERED_DAYS } from './memory';
 import { getPlayRecord } from './playRecord';
 import { dayIn, getProgress, learnerTimezone } from './progress';
-import { questById, questStates, questsFor, type Today } from './quests';
+import { clearedDays, questById, questStates, questsFor, type DayShape, type Today } from './quests';
 import type { SessionSave } from './saves';
 import { levelFor, totalXp, xpParts, type Tier, type XpSource } from './xp';
 
@@ -87,16 +88,18 @@ async function readTotals(userId: string, tz: string) {
   };
 }
 
-/** Today's counts for the quests. Lessons and checkpoints are the plan's own ticks, so a quest and the plan agree on them. */
-async function readToday(userId: string, tz: string, day: string): Promise<{ today: Today; hasDeck: boolean }> {
+/**
+ * Today's counts for the quests and the shape of the day that chooses them. Rounds, lessons,
+ * checkpoints and the plan's end are the plan's own ticks, so a quest and the plan agree on them.
+ */
+async function readToday(userId: string, tz: string, day: string): Promise<{ today: Today; shape: DayShape }> {
   const dayStart = new Date(endOfDay(tz).getTime() - 86_400_000);
   const [row, { input }] = await Promise.all([
-    queryOne<Omit<Today, 'lessons' | 'quizWins'> & { perfectQuizzes: number; hasDeck: boolean }>(
-      `select ps.recall_rounds as "recallRounds", ps.clean_drills as "cleanDrills", ps.perfect_quizzes as "perfectQuizzes",
+    queryOne<Omit<Today, 'lessons' | 'quizWins' | 'recallRounds' | 'planDone'> & { perfectQuizzes: number; hasDeck: boolean }>(
+      `select ps.clean_drills as "cleanDrills", ps.perfect_quizzes as "perfectQuizzes",
             ps.courses, ps.spars, rr.best as "rushBest", rr.combo as "rushCombo", rr.runs as "rushRuns",
             exists (select 1 from review_cards where user_id = $1 and created_at < $3) as "hasDeck"
-       from (select count(*) filter (where mode = 'review')::int as recall_rounds,
-                    count(*) filter (where mode = 'drill' and wrong = 0 and hints = 0)::int as clean_drills,
+       from (select count(*) filter (where mode = 'drill' and wrong = 0 and hints = 0)::int as clean_drills,
                     count(*) filter (where mode = 'quiz' and wrong = 0)::int as perfect_quizzes,
                     count(distinct opening_id)::int as courses,
                     count(*) filter (where mode = 'spar')::int as spars
@@ -109,16 +112,15 @@ async function readToday(userId: string, tz: string, day: string): Promise<{ tod
     getToday(userId),
   ]);
   const { hasDeck, perfectQuizzes, ...counts } = row!;
-  const lessons = input.done.filter((t) => t.kind !== 'round');
-  const checkpoints = lessons.filter((t) => t.kind === 'checkpoint').length;
-  return { today: { ...counts, lessons: lessons.length, quizWins: perfectQuizzes + checkpoints }, hasDeck };
+  const { lessons, checkpoints, recallRounds, planDone, hasLesson } = dayCounts(input);
+  return { today: { ...counts, lessons, recallRounds, planDone, quizWins: perfectQuizzes + checkpoints }, shape: { hasDeck, hasLesson } };
 }
 
 /** Everything the header, Home and the badges page show: one read per request. */
 export const getFun = cache(async (userId: string) => {
   const tz = await learnerTimezone();
   const day = dayIn(tz);
-  const [{ r, totals, crowns }, { today, hasDeck }, unlockRows, clears] = await Promise.all([
+  const [{ r, totals, crowns }, { today, shape }, unlockRows, clears] = await Promise.all([
     readTotals(userId, tz),
     readToday(userId, tz, day),
     query<{ badge: string; tier: number; at: string }>(
@@ -128,7 +130,7 @@ export const getFun = cache(async (userId: string) => {
     ),
     query<Clear>(`select day, quest from quest_clears where user_id = $1`, [userId]),
   ]);
-  return build({ userId, day, r, totals, crowns, today, hasDeck, unlocks: unlockRows, clears });
+  return build({ userId, day, r, totals, crowns, today, shape, unlocks: unlockRows, clears });
 });
 
 function build(s: {
@@ -139,15 +141,13 @@ function build(s: {
   /** Each crowned chapter's level, by `course/chapter`. */
   crowns: Record<string, CrownLevel>;
   today: Today;
-  hasDeck: boolean;
+  shape: DayShape;
   unlocks: Unlock[];
   clears: Clear[];
 }) {
-  const perDay = new Map<string, number>();
-  for (const c of s.clears) perDay.set(c.day, (perDay.get(c.day) ?? 0) + 1);
-  const questDays = [...perDay.values()].filter((n) => n >= 3).length;
+  const quests = questStates(questsFor(s.userId, s.day, s.shape), s.today);
+  const questDays = clearedDays(s.clears, s.day, quests);
   const totals: Totals = { ...s.totals, questDays };
-  const quests = questStates(questsFor(s.userId, s.day, { hasDeck: s.hasDeck }), s.today);
   const tiers: Record<Tier, number> = tierCounts(s.unlocks);
   const source: XpSource = {
     moves: s.r.moves,
@@ -251,7 +251,7 @@ export async function takeNews(userId: string): Promise<{ news: News[]; fun: Fun
       const def = questById(q.quest);
       if (def && q.day === fun.day) out.push({ kind: 'quest', title: def.title });
     }
-    if (quests.rows.some((q) => q.day === fun.day) && fun.questsDone) out.push({ kind: 'quests' });
+    if (quests.rows.some((q) => q.day === fun.day && fun.quests.some((c) => c.id === q.quest)) && fun.questsDone) out.push({ kind: 'quests' });
     const badges = await client.query<{ badge: string; tier: number }>(
       `update achievement_unlocks set announced_at = now()
         where user_id = $1 and announced_at is null returning badge, tier`,

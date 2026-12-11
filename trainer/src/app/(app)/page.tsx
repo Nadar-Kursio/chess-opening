@@ -31,6 +31,7 @@ import {
   nextWhere,
   type PlanItem,
   type Tick,
+  type TodayInput,
 } from '@/lib/today';
 import { trapEntries } from '@/lib/trapAlbum';
 import type { Ply } from '@/lib/types';
@@ -116,14 +117,7 @@ function YourDay({
   const status = dayStatus(progress);
   const action = dayAction(input);
   const backlog = backlogNote(input);
-  const keepGoing = later(input);
-  const another = !action && input.round.another ? input.round.another : 0;
-  const links: MoreLink[] = [
-    ...(keepGoing ? [{ href: keepGoing.next.href, icon: <Book size={18} />, label: `${keepGoing.why === 'backlog' ? 'Learn anyway' : 'Up next'}: ${nextWhere(keepGoing.next)}` }] : []),
-    ...(another ? [{ href: '/recall/session', icon: <Brain size={18} />, label: anotherRound(another) }] : []),
-    ...(spar ? [{ href: spar.href, icon: <Swords size={18} />, label: `Spar a club opponent with your ${spar.courseName}` }] : []),
-  ];
-  if (!action && !links.length) links.push({ href: '/play', icon: <Play size={18} />, label: 'Find something to play' });
+  const links = action ? learnAnyway(input) : keepGoing(input, spar);
   const board = boardOf(today);
 
   return (
@@ -210,6 +204,24 @@ interface MoreLink {
   label: string;
 }
 
+/** Before the day is done the only way past the plan is a lesson a backlog holds back, offered beside the note that says why. */
+function learnAnyway(input: TodayInput): MoreLink[] {
+  const held = later(input);
+  return held?.why === 'backlog' ? [{ href: held.next.href, icon: <Book size={18} />, label: `Learn anyway: ${nextWhere(held.next)}` }] : [];
+}
+
+/** Once the day is done: the course's next thing, another round, a sparring game, or anything to play. */
+function keepGoing(input: TodayInput, spar: Awaited<ReturnType<typeof getToday>>['spar']): MoreLink[] {
+  const next = later(input);
+  const another = input.round.another;
+  const links: MoreLink[] = [
+    ...(next ? [{ href: next.next.href, icon: <Book size={18} />, label: `${next.why === 'drill' ? 'Finish your drill' : 'Up next'}: ${nextWhere(next.next)}` }] : []),
+    ...(another ? [{ href: '/recall/session', icon: <Brain size={18} />, label: anotherRound(another) }] : []),
+    ...(spar ? [{ href: spar.href, icon: <Swords size={18} />, label: `Spar a club opponent with your ${spar.courseName}` }] : []),
+  ];
+  return links.length ? links : [{ href: '/play', icon: <Play size={18} />, label: 'Find something to play' }];
+}
+
 /** Quiet ways on past the plan, titled once the day is done. */
 function KeepGoing({ links, isTitled }: { links: MoreLink[]; isTitled: boolean }) {
   return (
@@ -235,21 +247,26 @@ function boardOf({ resume, input }: Awaited<ReturnType<typeof getToday>>) {
   const ply = line ? line.plies[Math.min(line.plies.length - 1, 8)] : null;
   const caption = boardCaption(input);
   return resume && ply && input.next && caption
-    ? { href: input.next.href, courseName: resume.summary.name, isFlipped: resume.summary.orientation === 'black', ply, caption }
+    ? { href: caption.isLink ? input.next.href : null, isFlipped: resume.summary.orientation === 'black', ply, lead: caption.lead }
     : null;
 }
 
-/** Where the learner is in their course, as a board, captioned with the plan's next item or tomorrow's. */
-function DayBoard({ href, courseName, isFlipped, ply, caption }: NonNullable<ReturnType<typeof boardOf>>) {
+/** Where the learner is in their course, as a board captioned with today's lesson, the one a backlog holds back, or tomorrow's. */
+function DayBoard({ href, isFlipped, ply, lead }: NonNullable<ReturnType<typeof boardOf>>) {
+  const board = <MiniBoard fen={ply.fen} flipped={isFlipped} last={ply} />;
   return (
     <figure className="today__board">
-      {/* The same place as the plan's chapter step, for a tap on the picture; the plan's link is the one in the tab order. */}
-      <Link href={href} className="today__board-link" tabIndex={-1} aria-hidden="true">
-        <MiniBoard fen={ply.fen} flipped={isFlipped} last={ply} />
-      </Link>
+      {href ? (
+        // The gold button's own next item, for a tap on the picture; the plan's link is the one in the tab order.
+        <Link href={href} className="today__board-link" tabIndex={-1} aria-hidden="true">
+          {board}
+        </Link>
+      ) : (
+        board
+      )}
       <figcaption>
-        <span>{caption.lead}</span>
-        <span>{caption.isTomorrow ? `After ${position(ply)}` : `${courseName}, after ${position(ply)}`}</span>
+        <span>{lead}</span>
+        <span>After {position(ply)}</span>
       </figcaption>
     </figure>
   );

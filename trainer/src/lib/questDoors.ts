@@ -63,6 +63,7 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
 
   const plannedItem = plan.find((p) => p.kind !== 'round');
   const ctx: QuestContext = {
+    first: plan[0] ? { href: plan[0].href, where: plan[0].where } : null,
     planned: plannedItem ? { href: plannedItem.href, where: plannedItem.where, kind: plannedItem.kind === 'checkpoint' ? 'checkpoint' : 'lesson' } : null,
     lesson: [resume, ...repertoire].flatMap((c) => (c ? (lessonOf(c) ?? []) : []))[0] ?? null,
     learned,
