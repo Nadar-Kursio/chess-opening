@@ -59,16 +59,18 @@ test('a trap to set leads to its own course, at the next step', () => {
 });
 
 test('a trap to watch for leads with the course sideline that dodges it', () => {
-  const hunt = opening('londonh5hunt');
-  const view = trapView(london, trap('londonh5hunt'), hunt, new Map(), new Map());
-  assert.equal(view.primary.href, '/openings/london/leaves-2-h5/learn');
+  const caro = opening('carokann');
+  const h4 = caro.traps!.find((t) => t.id === 'carokannh4')!;
+  const raid = opening('carokannh4');
+  const view = trapView(caro, h4, raid, new Map(), new Map());
+  assert.equal(view.primary.href, '/openings/carokann/leaves-4-h4/learn');
   assert.equal(view.primary.label, 'Learn your answer');
-  assert.equal(view.secondary.href, '/openings/londonh5hunt');
-  assert.equal(view.defence?.name, 'Your answer to 2...h5');
+  assert.equal(view.secondary.href, '/openings/carokannh4');
+  assert.equal(view.defence?.name, 'Your answer to 4.h4');
   assert.equal(view.defence?.studied, false);
 
-  const studied = trapView(london, trap('londonh5hunt'), hunt, new Map(), new Map([done('leaves-2-h5', { learned_at: 'x' })]));
-  assert.equal(studied.primary.href, '/openings/london/leaves-2-h5/drill');
+  const studied = trapView(caro, h4, raid, new Map(), new Map([done('leaves-4-h4', { learned_at: 'x' })]));
+  assert.equal(studied.primary.href, '/openings/carokann/leaves-4-h4/drill');
   assert.equal(studied.defence?.studied, true);
 });
 

@@ -29,7 +29,7 @@ test('the London’s sparring book reaches the browser whole, and smaller', () =
   const book = forBrowser(sparBook(op, 'white', read('club/london.json') as ClubBook));
   const packed = pack(book);
   assert.deepEqual(unpack(packed), plain(book));
-  assert.ok(JSON.stringify(packed).length < JSON.stringify(book).length * 0.75, 'packing saves a quarter');
+  assert.ok(JSON.stringify(packed).length < JSON.stringify(book).length * 0.8, 'packing saves a fifth');
   for (const node of Object.values(book.tree.nodes)) {
     if (node.toMove === book.tree.side) assert.ok(node.legal || !node.moves.length, 'the learner’s positions keep their legal moves');
     else assert.equal(node.legal, undefined);

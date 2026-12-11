@@ -441,17 +441,17 @@ test('a whole chapter is in book to its last move; the summary counts held prep 
 });
 
 test('a move the engine rates as good as the course’s is an alternative: held, no leak, no Recall card', () => {
-  // A real game: the course plays 5.Bd3 here, and the engine rates 5.c4 good.
+  // A real game: the course plays 3.c4 here, and the engine rates 3.e3 good.
   const moves = ['d4', 'd5', 'Bf4', 'Bf5', 'e3', 'e6', 'Nf3', 'Nf6', 'c4', 'c5', 'Nc3', 'Nc6'];
   const positions = replay(moves);
   const w = walkCourse(london, 'white', moves, positions);
-  assert.equal(w.played, 'c4');
+  assert.equal(w.played, 'e3');
   const d = deviationOf(london, w)!;
   assert.equal(d.verdict?.sev, 'good');
   assert.ok(isAlternative(d));
   const r = prepReport(london, w, { moves, positions }, d, londonClub);
   assert.equal(r.prep.kind, 'alternative');
-  assert.equal(prepBadge(r.prep), 'Good alternative: 5.c4');
+  assert.equal(prepBadge(r.prep), 'Good alternative: 3.e3');
   assert.ok(r.yours, 'the report scores both moves');
 
   const learnedAt = new Date('2026-01-01');
