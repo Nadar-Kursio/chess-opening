@@ -223,7 +223,8 @@ function Today({
               Start today · about {minutes} min
             </Link>
           ) : (
-            <Link href={input.round.another ? '/recall/session' : '/play'} className="btn btn--gold btn--lg">
+            // The day is done: no gold, only quiet ways to keep going.
+            <Link href={input.round.another ? '/recall/session' : '/play'} className="btn btn--secondary btn--lg">
               {input.round.another ? anotherRound(input.round.another) : 'Find something to play'}
             </Link>
           )}

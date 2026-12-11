@@ -10,6 +10,7 @@ import {
   checkpointAsks,
   checkpointFrom,
   coursePath,
+  finishedToday,
   forToday,
   nextAfter,
   noProgress,
@@ -252,4 +253,19 @@ test('after a step: Learn hands to Drill, a Test to its Quiz, a Drill to the pat
   // A sideline's Drill goes back to the sidelines.
   const sideline = london.sidelines?.items.find((s) => s.line);
   if (sideline) assert.deepEqual(nextAfter(london, lch, sideline.slug, 'drill', new Map(), days), { href: '/openings/london#sidelines', label: 'Back to sidelines' });
+});
+
+test('today’s one lesson is a chapter’s lesson or a whole checkpoint, nothing smaller', () => {
+  const op = opening('legalsmate');
+  const path = pathOf(op);
+  const chs = path.units[0].chapters;
+  const done = (rows: [string, LineProgress][]) => finishedToday(path, new Map(rows), days);
+  assert.ok(done([[chs[0].slug, lesson(chs[0].slug, TODAY)]]), 'a Drill passed today');
+  assert.ok(!done([[chs[0].slug, lesson(chs[0].slug, YESTERDAY)]]), 'yesterday’s');
+  assert.ok(!done([[chs[0].slug, row(chs[0].slug, { learned_at: TODAY })]]), 'Learn alone');
+  assert.ok(!done([[chs[0].slug, row(chs[0].slug, { learned_at: YESTERDAY, drilled_at: YESTERDAY, quizzed_at: TODAY })]]), 'a lone quiz');
+  // One checkpoint item tested out today: its lesson stamps are the Test's, not a lesson.
+  assert.ok(!done([[chs[0].slug, row(chs[0].slug, { learned_at: TODAY, drilled_at: TODAY, recalled_at: TODAY })]]), 'one checkpoint item');
+  assert.ok(done(chs.map((ch) => [ch.slug, all(ch.slug, TODAY)])), 'the whole checkpoint passed today');
+  assert.ok(!done([['some-sideline', lesson('some-sideline', TODAY)]]), 'a sideline’s Drill');
 });

@@ -9,7 +9,7 @@ import { getFun } from './fun';
 import { dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
 import { questDoor, type Door, type LearnedChapter, type QuestContext } from './quests';
 import { afterLesson, checkpointMinutes, nextWhere, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
-import { chapterHref, checkpointAsks, forToday, lessonDays, type NextLink } from './units';
+import { chapterHref, checkpointAsks, finishedToday, forToday, lessonDays, type NextLink } from './units';
 
 /* The learner's day, read once per request: what is left of today's Recall round, the Today plan
    and where each open quest goes. Home, the Recall page, the Recall session's end screen and the
@@ -78,22 +78,25 @@ export const getToday = cache(async (userId: string) => {
     repertoire.find(hasToday) ??
     null;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
-  const isToday = (at: string | Date | null) => !!at && days.dayOf(at) === days.today;
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
     next: resume ? nextStep(resume, progress.get(resume.summary.id)) : null,
-    hasFinished: [...progress.values()].some((rows) => [...rows.values()].some((p) => isToday(p.drilled_at) || isToday(p.recalled_at) || isToday(p.quizzed_at))),
+    hasFinished: cards.some((c) => finishedToday(c.progress.path, progress.get(c.summary.id) ?? new Map(), days)),
   };
   return { cards, repertoire, progress, recent, resume, day, input, plan: todayPlan(input) };
 });
 
 /**
- * Where the end of a lesson, a quiz or a checkpoint goes: the day's lesson is done, so on to what is
- * left of today's Recall, else "Done for today", with the course's next thing (`path`) beside it.
+ * Where the end of a lesson or a checkpoint goes: the day's lesson is done, so on to what is left of
+ * today's Recall, else "Done for today", with the course's next thing (`path`) beside it. `asked`
+ * are the positions the session grades, which leave today's round once it is saved.
  */
-export async function onward(userId: string, path: NextLink | null) {
-  return afterLesson((await getToday(userId)).input, path);
+export async function onward(userId: string, path: NextLink | null, asked: Iterable<string>) {
+  const [today, day, due] = await Promise.all([getToday(userId), getRecallDay(userId), getDueToday(userId)]);
+  const graded = new Set(asked);
+  const round = todayRound({ due: due.filter((d) => !graded.has(d.key)).length, answered: day.answered, size: day.size });
+  return afterLesson({ ...today.input, round }, path);
 }
 
 /** Where each of today's open quests goes, by quest id. */

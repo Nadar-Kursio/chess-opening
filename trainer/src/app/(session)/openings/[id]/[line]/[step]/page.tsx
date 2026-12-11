@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import LineSession from '@/components/session/LineSession';
 import QuizSession from '@/components/session/QuizSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, quizFor, sharedStart, sidelineLine, turnOf, type StepKind } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, positionKey, quizFor, sharedStart, sidelineLine, turnOf, type StepKind } from '@/lib/course';
+import { lineCards } from '@/lib/recall';
 import { narrationFor } from '@/lib/narration';
 import { getProgress, getSettings, learnedIn, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
@@ -45,10 +46,14 @@ export default async function StepPage({ params, searchParams }: Params) {
   // A chapter sent back from a checkpoint returns there once its Drill is done.
   const from = isSideline ? null : checkpointFrom(coursePath(op.progression.stages, chs), checkpoint);
   const back = from ? { href: checkpointHref(id, from), label: 'Back to the checkpoint' } : null;
-  // A chapter's Drill or Quiz is the day's lesson done: it hands on to the day, the path beside it.
+  const questions = found.step === 'quiz' ? shuffled(quizFor(op, line)) : [];
+  // A chapter's Drill is the day's lesson done: it hands on to the day, the path beside it. A Quiz
+  // goes on along the path, and to the day only when the course has nothing more today.
   const wayOn = async (kind: StepKind) => {
     const path = nextAfter(op, chs, slug, kind, byLine, days);
-    return isSideline || kind === 'learn' || kind === 'recall' ? path : onward(user.id, path);
+    if (isSideline || kind === 'learn' || kind === 'recall') return path;
+    if (kind === 'drill') return onward(user.id, path, lineCards(op, slug));
+    return path ?? onward(user.id, null, questions.map((q) => positionKey(q.position)));
   };
   const common = {
     openingId: id,
@@ -62,7 +67,7 @@ export default async function StepPage({ params, searchParams }: Params) {
   };
 
   if (found.step === 'quiz') {
-    return <QuizSession {...common} mode="quiz" lineSlug={slug} questions={shuffled(quizFor(op, line))} />;
+    return <QuizSession {...common} mode="quiz" lineSlug={slug} questions={questions} />;
   }
 
   const { alternatives, repertoire } = lineHelp(op, line);

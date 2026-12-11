@@ -424,7 +424,7 @@ function Run({
     : mode === 'learn' && next
       ? { label: 'Play it back from memory', href: next.href }
       : passes && next
-        ? { label: next.label, href: next.href }
+        ? { label: next.label, href: next.href, reload: next.reload }
         : mode !== 'learn' && !startAt
           ? redo
           : back;

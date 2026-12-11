@@ -49,7 +49,7 @@ export interface Round {
   rest: number;
   /** Today's Recall is done: the round was played, and a backlog's second round with it. */
   isDone: boolean;
-  /** So much is due that a second round comes before any new lesson. */
+  /** So much was due today that a second round comes before any new lesson. */
   isBacklog: boolean;
   /** The second round a backlog asks for today, beyond what is left of the first. */
   second: number;
@@ -61,7 +61,8 @@ export function todayRound({ due, answered, size }: RecallDay): Round {
   if (size === null) return { left: due, rest: 0, isDone: answered > 0 && !due, isBacklog: false, second: 0, another: 0 };
   const left = Math.min(due, Math.max(0, size - answered));
   const rest = due - left;
-  const isBacklog = due > BACKLOG_ROUNDS * size;
+  // Decided on the day's load, what was due this morning, so answering doesn't talk the second round away.
+  const isBacklog = due + answered > BACKLOG_ROUNDS * size;
   const second = isBacklog ? Math.min(rest, Math.max(0, 2 * size - answered - left)) : 0;
   return { left, rest, isDone: answered > 0 && !left && !second, isBacklog, second, another: Math.min(rest, size) };
 }
@@ -191,13 +192,34 @@ export function planAction(item: PlanItem) {
 
 export const DONE_FOR_TODAY = { href: '/', label: 'Done for today' };
 
+/** What a session just finished, for the plan's next item: a lesson or checkpoint, or a Recall round. */
+export type Finished = 'lesson' | 'round';
+
+/**
+ * The plan's first item now, by `liveNext`, which /today/next redirects to: an end screen's
+ * label is worked out when its page loads, and its button lands on what is really next when tapped.
+ */
+export const todayNextHref = (after: Finished) => `/today/next?after=${after}`;
+
+/**
+ * The live plan's next item once a session of the kind `after` is over, its own save perhaps not
+ * landed yet: after a lesson no lesson (that was today's), after a round no round. Home when the
+ * day is done.
+ */
+export function liveNext(input: TodayInput, after: Finished | null) {
+  const plan = after === 'lesson' ? todayPlan({ ...input, next: null }) : todayPlan(input);
+  return plan.find((p) => after !== 'round' || p.kind !== 'round')?.href ?? '/';
+}
+
 /**
  * Where a finished lesson or checkpoint hands on: the day's lesson is done, so to what is left of
  * today's Recall, else "Done for today"; the course's next thing (`path`) stays one tap away.
+ * `input` holds the round as it will be once the session's own moves are graded.
  */
 export function afterLesson(input: TodayInput, path: { href: string; label: string } | null) {
   const item = todayPlan({ ...input, next: null })[0];
-  return { ...(item ? planAction(item) : DONE_FOR_TODAY), ...(path ? { also: path } : {}) };
+  const primary = item ? { href: todayNextHref('lesson'), label: planAction(item).label, reload: true } : DONE_FOR_TODAY;
+  return { ...primary, ...(path ? { also: path } : {}) };
 }
 
 /** What is left to do today, in order: the Recall round, then the day's lesson, or a second round instead. A half-done lesson comes first. */
