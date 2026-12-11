@@ -74,21 +74,33 @@ export function planDay({ morning, size, next, finished }: { morning: string[]; 
 }
 
 /**
- * The rounds after a change of round size: a round already begun keeps its size, and the ones not
- * yet begun are sized again, the second only if the morning is still past three rounds of the new size.
+ * The day after a change of round size. Before any round is begun (no Recall answer yet, and the
+ * morning still due), the day is planned again at the new size, its lesson too: a backlog may
+ * start or stop holding it back. Once a round is begun the record stays as it is, so a clear day
+ * never reopens. The quests stay the day's.
  */
-export function resizeRounds(rounds: number[], load: number, size: RoundSize, answered: number) {
-  const kept: number[] = [];
-  let start = 0;
-  for (const moves of rounds) {
-    if (answered <= start) break;
-    kept.push(moves);
-    start += moves;
-  }
-  if (!kept.length) return roundsFor(load, size);
-  const left = load - start;
-  return kept.length === 1 && size !== null && load > BACKLOG_ROUNDS * size && left > 0 ? [...kept, Math.min(size, left)] : kept;
+export function replanDay(record: DayRecord, { size, next, finished, isBegun }: { size: RoundSize; next: NextStep | null; finished: PlanKey | null; isBegun: boolean }): DayRecord {
+  return isBegun ? record : { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests };
 }
+
+/** A stored record as this code reads it; a row in another shape is made again. */
+export function isDayRecord(x: unknown): x is DayRecord {
+  const r = x as DayRecord | null;
+  const strings = (a: unknown) => Array.isArray(a) && a.every((v) => typeof v === 'string');
+  const lesson = r?.lesson;
+  return (
+    !!r &&
+    strings(r.morning) &&
+    Array.isArray(r.rounds) &&
+    r.rounds.every((n) => Number.isInteger(n) && n > 0) &&
+    typeof r.isHeldBack === 'boolean' &&
+    strings(r.quests) &&
+    (lesson === null || (typeof lesson?.courseId === 'string' && (lesson.kind === 'lesson' || lesson.kind === 'checkpoint') && typeof lesson.key === 'string'))
+  );
+}
+
+/** Whether a finished lesson or checkpoint is this one: the day's recorded one, say. */
+export const isSameItem = (a: PlanKey | null, b: PlanKey | null) => !!a && !!b && a.courseId === b.courseId && a.kind === b.kind && a.key === b.key;
 
 /** Rounds for a morning of `load` due moves: one of the learner's size and, past three rounds' worth, a second. */
 function roundsFor(load: number, size: RoundSize) {
@@ -101,6 +113,8 @@ export interface RecallDay {
   rounds: number[];
   /** Of the morning's positions, those still due: neither Recall nor a lesson has answered them today. */
   loadLeft: number;
+  /** When the last of the morning's positions was answered, once none is left: the time a round ticked that way. */
+  clearedAt: number | null;
   /** Everything Recall can ask now, moves learned today included. */
   due: number;
   /** When each of today's Recall answers was given, in order. */
@@ -129,7 +143,7 @@ export interface Round {
  * once nothing of the morning is left for it to ask (a lesson's Drill may answer it all). Answers
  * only grow and the morning's positions only get answered, so a tick never reverts.
  */
-function dayRounds({ rounds, loadLeft, answeredAt }: RecallDay) {
+function dayRounds({ rounds, loadLeft, clearedAt, answeredAt }: RecallDay) {
   const answered = answeredAt.length;
   let start = 0;
   let budget = loadLeft;
@@ -138,7 +152,7 @@ function dayRounds({ rounds, loadLeft, answeredAt }: RecallDay) {
     const isTicked = answered >= end || !loadLeft;
     const left = isTicked ? 0 : Math.min(end - Math.max(start, answered), budget);
     budget -= left;
-    const round = { moves, isSecond: k === 1, at: isTicked ? (answeredAt[Math.min(end, answered) - 1] ?? 0) : null, left };
+    const round = { moves, isSecond: k === 1, at: isTicked ? (answered >= end ? answeredAt[end - 1] : (clearedAt ?? answeredAt.at(-1) ?? 0)) : null, left };
     start = end;
     return round;
   });
@@ -313,33 +327,47 @@ export function planAction(item: PlanItem) {
 
 export const DONE_FOR_TODAY = { href: '/', label: 'Done for today' };
 
-/** What a session just finished, for the plan's next item: a lesson or checkpoint, or a Recall round. */
-export type Finished = 'lesson' | 'round';
+/** What a session just finished, for the plan's next item: a Recall round, or a lesson or checkpoint by its key. */
+export type Finished = 'round' | PlanKey;
 
 /**
  * The plan's first item now, by `liveNext`, which /today/next redirects to: an end screen's
  * label is worked out when its page loads, and its button lands on what is really next when tapped.
  */
-export const todayNextHref = (after: Finished) => `/today/next?after=${after}`;
+export function todayNextHref(after: Finished | null) {
+  if (!after) return '/today/next';
+  if (after === 'round') return '/today/next?after=round';
+  return `/today/next?${new URLSearchParams({ after: 'lesson', course: after.courseId, kind: after.kind, key: after.key })}`;
+}
+
+/** What `todayNextHref` put in the address, read back. */
+export function finishedFrom(params: URLSearchParams): Finished | null {
+  if (params.get('after') === 'round') return 'round';
+  const [courseId, kind, key] = ['course', 'kind', 'key'].map((k) => params.get(k));
+  return params.get('after') === 'lesson' && courseId && key && (kind === 'lesson' || kind === 'checkpoint') ? { courseId, kind, key } : null;
+}
+
+/** The plan once a session is over, its own save perhaps not landed yet: without the day's lesson if that is what it finished. */
+const planAfter = (input: TodayInput, finished: PlanKey | null) => todayPlan(isSameItem(input.lesson, finished) ? { ...input, lesson: null } : input);
 
 /**
- * The live plan's next item once a session of the kind `after` is over, its own save perhaps not
- * landed yet: after a lesson no lesson (that was today's), after a round no round. Home when the
- * day is done.
+ * The live plan's next item once a session is over: after the day's lesson no lesson, after a
+ * round no round; any other lesson or checkpoint leaves the day as it was. Home when the day is done.
  */
 export function liveNext(input: TodayInput, after: Finished | null) {
-  const plan = after === 'lesson' ? todayPlan({ ...input, lesson: null }) : todayPlan(input);
+  const plan = after === 'round' ? todayPlan(input) : planAfter(input, after);
   return plan.find((p) => after !== 'round' || p.kind !== 'round')?.href ?? '/';
 }
 
 /**
- * Where a finished lesson or checkpoint hands on: the day's lesson is done, so to what is left of
- * today's Recall, else "Done for today"; the course's next thing (`path`) stays one tap away.
- * `input` holds the round as it will be once the session's own moves are graded.
+ * Where a finished lesson, quiz or checkpoint hands on: to what is left of today's plan (the day's
+ * lesson too, unless that is what was just finished), else "Done for today"; the course's next
+ * thing (`path`) stays one tap away. `input` holds the round as it will be once the session's own
+ * moves are graded.
  */
-export function afterLesson(input: TodayInput, path: { href: string; label: string } | null) {
-  const item = todayPlan({ ...input, lesson: null })[0];
-  const primary = item ? { href: todayNextHref('lesson'), label: planAction(item).label, reload: true } : DONE_FOR_TODAY;
+export function afterLesson(input: TodayInput, path: { href: string; label: string } | null, finished: PlanKey | null) {
+  const item = planAfter(input, finished)[0];
+  const primary = item ? { href: todayNextHref(finished), label: planAction(item).label, reload: true } : DONE_FOR_TODAY;
   return { ...primary, ...(path ? { also: path } : {}) };
 }
 
@@ -413,7 +441,7 @@ export function roundsDone(day: RecallDay): Tick[] {
 /** A lesson or checkpoint the learner's path finished today, as its ticked item: the day's recorded lesson, or an extra. */
 export function pathDone(courseId: string, courseName: string, finish: PathFinish, lesson: PlanKey | null): Tick {
   const at = finish.at.getTime();
-  const isExtra = lesson?.courseId !== courseId || lesson.kind !== finish.kind || lesson.key !== finish.key;
+  const isExtra = !isSameItem(lesson, { courseId, kind: finish.kind, key: finish.key });
   if (finish.kind === 'checkpoint') return { kind: 'checkpoint', title: finish.name, sub: `Passed · ${courseName}`, at, isExtra };
   return { kind: 'lesson', title: finish.name, sub: `Lesson · ${courseName}, chapter ${finish.chapter}`, at, isExtra };
 }

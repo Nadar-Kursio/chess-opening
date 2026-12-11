@@ -17,12 +17,18 @@ export type Mode = StepKind | 'free' | 'review' | 'rush' | 'spar';
 
 /** The learner's timezone, from the cookie the layout sets; UTC until it has. */
 export async function learnerTimezone() {
-  const tz = (await cookies()).get('tz')?.value ?? 'UTC';
+  return (await cookieTimezone()) ?? 'UTC';
+}
+
+/** The timezone the learner's browser sent, if it has sent a real one: until then their day isn't known, only guessed. */
+export async function cookieTimezone() {
+  const tz = (await cookies()).get('tz')?.value;
+  if (!tz) return null;
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: tz });
     return tz;
   } catch {
-    return 'UTC';
+    return null;
   }
 }
 

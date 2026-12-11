@@ -163,8 +163,8 @@ function DayPlan({ done, plan }: { done: Tick[]; plan: PlanItem[] }) {
   if (!done.length && !plan.length) return null;
   return (
     <ol className="plan">
-      {done.map((d) => (
-        <li key={`${d.kind}-${d.at}`}>
+      {done.map((d, i) => (
+        <li key={`done-${i}`}>
           <PlanRow icon={<Check size={22} />} title={d.title} sub={d.sub} aside={d.isExtra ? 'Extra' : 'Done'} />
         </li>
       ))}

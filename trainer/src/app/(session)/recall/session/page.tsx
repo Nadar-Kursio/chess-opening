@@ -71,7 +71,7 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
       }
       caughtUp={line ? 'Nothing else in this chapter is due.' : undefined}
       title={line ? `Recall · Chapter ${chapterNumber(op!, index)}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'}
-      isRound
+      isRound={!op}
       closeHref={chapterHref ?? '/recall'}
       againHref={here}
       sound={settings.sound}
