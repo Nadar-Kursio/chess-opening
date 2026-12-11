@@ -18,7 +18,7 @@ export default function Traps({
 }: {
   traps: TrapView[];
   orientation: Colour;
-  chapterOf: (slug: string) => { index: number; name: string } | undefined;
+  chapterOf: (slug: string) => { number: number; name: string } | undefined;
 }) {
   return (
     <section className="course-traps" id="traps" aria-labelledby="course-traps-title">
@@ -63,7 +63,7 @@ function TrapRow({
 }: {
   v: TrapView;
   orientation: Colour;
-  chapter: { index: number; name: string } | undefined;
+  chapter: { number: number; name: string } | undefined;
 }) {
   const { trap, progress } = v;
   const started = progress.done > 0;
@@ -77,7 +77,7 @@ function TrapRow({
       <div className="trap-row__body">
         <div className="trap-row__title">
           <h4>{v.title}</h4>
-          {chapter ? <span className="muted small">Chapter {chapter.index + 1}: {chapter.name}</span> : null}
+          {chapter ? <span className="muted small">Chapter {chapter.number}: {chapter.name}</span> : null}
         </div>
         {v.defence ? (
           <div className="trap-row__defence">

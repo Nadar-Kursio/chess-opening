@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import { positionKey, type Question } from '@/lib/course';
-import { saveSession } from '@/lib/outbox';
+import { saveSession, type SaveState } from '@/lib/outbox';
 import { play, type SoundSet } from '@/lib/sound';
 import type { Severity, Turn } from '@/lib/types';
 import { useFlip } from './useFlip';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { useCombo } from './Combo';
-import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
-import { useMoment, type EndAction, type Ending } from './Moment';
+import { Coach, HandoffFoot, SessionFrame, useMessages, usePrimaryKey, type Handoff, type Msg, type Tone } from './Frame';
+import { useMoment, type EndAction, type Ending, type Onward } from './Moment';
 import { squareIndex } from './LineSession';
 import { SessionBoard, useMoveReview } from './SessionBoard';
 
@@ -27,10 +27,15 @@ interface Props {
   side: Turn;
   questions: (Question & { accept?: string[] })[];
   closeHref: string;
-  next: { href: string; label: string } | null;
+  next: Onward | null;
   sound: SoundSet;
   coordinates: boolean;
   engineView?: boolean;
+  /** Part of a longer session: given whether the quiz passed, how it hands on. */
+  handoff?: (passed: boolean) => Handoff;
+  onSaved?: (state: SaveState<{ passed: boolean }>) => void;
+  /** The longer session this quiz is part of, named on every screen size. */
+  part?: string;
 }
 
 const SEV_LABEL: Record<Severity, string> = {
@@ -56,6 +61,9 @@ function Run({
   sound,
   coordinates,
   engineView = false,
+  handoff,
+  onSaved,
+  part,
   restart,
 }: Props & { restart: () => void }) {
   // Saving a result revalidates the page, and the server shuffles again: hold the order this run
@@ -199,6 +207,7 @@ function Run({
         positions: [...positions.current].map(([key, hit]) => ({ key, hit })),
       },
       (state) => {
+        onSaved?.(state);
         if (state.status === 'saved') {
           setDone({ passed: mode === 'quiz' ? state.result.passed : true, pct });
           moment.settle();
@@ -238,8 +247,10 @@ function Run({
   const passes = mode === 'quiz' ? !!done && done.pct >= 80 : true;
   const back: EndAction = { label: 'Back to course', href: closeHref };
   const redo: EndAction = { label: mode === 'quiz' ? 'Try the quiz again' : 'Go again', onClick: restart };
-  const primary = done?.rejected ? back : passes && next && mode === 'quiz' ? next : mode === 'quiz' ? redo : back;
-  const ending: Ending | undefined = done
+  const onward = passes && next && mode === 'quiz' ? next : null;
+  const primary: EndAction = done?.rejected ? back : onward ? { href: onward.href, label: onward.label, reload: onward.reload } : mode === 'quiz' ? redo : back;
+  const handedOn = done && handoff ? handoff(passes) : null;
+  const ending: Ending | undefined = done && !handedOn
     ? {
         eyebrow: title,
         title: mode !== 'quiz' ? 'Round done' : passes ? 'Quiz passed' : 'Not passed yet',
@@ -249,11 +260,13 @@ function Run({
         cheer: done.pct >= 80 ? 'good' : 'mixed',
         moment: moment.state,
         primary,
-        secondary: done.rejected ? undefined : primary === back ? redo : back,
+        secondary: done.rejected ? undefined : primary === back ? redo : (onward?.also ?? back),
       }
     : undefined;
 
-  const footer = done ? null : (
+  const footer = handedOn ? (
+    <HandoffFoot handoff={handedOn} />
+  ) : done ? null : (
     <>
       <div className="foot__text">
         <strong>{solved ? (attempts === 0 ? 'Correct!' : 'Got there') : grade ? GRADE_LABEL[grade] : 'Your move'}</strong>
@@ -285,11 +298,14 @@ function Run({
     <SessionFrame
       onFlip={flip}
       closeHref={closeHref}
-      title={title}
+      title={part ?? title}
+      keepTitle={!!part}
+      reading={!!handedOn}
       progress={(index + (solved ? 1 : 0)) / total}
       counter={`${index + 1}/${total}`}
       combo={combo.count}
-      tone={tone}
+      // A run that hands on isn't the end of the session: the news it earned waits for the real end.
+      tone={handedOn ? (passes ? 'good' : 'bad') : tone}
       grade={done ? null : grade}
       end={ending}
       board={

@@ -8,8 +8,9 @@ import { DueColumns, PracticeCharts, StabilityBars, YearCalendar } from '@/compo
 import { DayCard, DayProvider } from '@/components/stats/DayPick';
 import { endOfDay, syncDeck } from '@/lib/cards';
 import { courseCard, courses, sideLabel } from '@/lib/catalog';
+import { getDueToday } from '@/lib/daily';
 import { LEVEL_LABEL, tallyTotal } from '@/lib/mastery';
-import { dayIn, getProgress, getPulse, getSettings, learnerTimezone } from '@/lib/progress';
+import { dayIn, getProgress, getPulse, learnerTimezone } from '@/lib/progress';
 import { courseTallies, deckFacts } from '@/lib/repertoireData';
 import { requirePageUser } from '@/lib/session';
 import { calendar, dayActivity, dayRows, fillDays, longestStreak, shiftDay, weakest } from '@/lib/stats';
@@ -33,21 +34,23 @@ export default async function StatsPage() {
   const today = dayIn(tz);
   const end = endOfDay(tz);
   await syncDeck(user.id);
-  const [modes, pulse, settings, buckets, due, kept, facts, progress] = await Promise.all([
+  const [modes, pulse, buckets, forecast, kept, facts, progress, dueToday] = await Promise.all([
     practiceByMode(user.id, today, DAYS_SHOWN),
     getPulse(user.id),
-    getSettings(user.id),
     deckStability(user.id),
     dueForecast(user.id, tz, today, new Date(end.getTime() + 6 * DAY_MS)),
     retention(user.id),
     deckFacts(user.id, end),
     getProgress(user.id),
+    getDueToday(user.id),
   ]);
+  // Today's column is today's round as Home and Recall count it; the days after it, the deck's own dates.
+  const due = [dueToday.length, ...forecast.slice(1)];
 
   const rows = dayRows(modes);
   const activity = dayActivity(modes);
   const practised = rows.filter((r) => r.moves > 0).map((r) => r.day);
-  const weeks = calendar(rows, today, settings.daily_goal);
+  const weeks = calendar(rows, today);
   const weak = weakest(facts, 10)
     .map((w) => ({ ...w, place: placeWeak(w) }))
     .filter((w) => w.place);
@@ -98,7 +101,6 @@ export default async function StatsPage() {
           <PracticeCharts
             days={fillDays(rows, today, 96)}
             activity={activity}
-            goal={settings.daily_goal}
             streak={pulse.streak}
             longest={Math.max(pulse.streak, longestStreak(practised))}
           />

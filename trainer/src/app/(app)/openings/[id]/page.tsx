@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Book, Check, Play, Retry, Shuffle, Swords, Target, Trap } from '@/components/ui/icons';
+import { Book, Check, Shuffle, Swords, Target, Trap } from '@/components/ui/icons';
 import { courseCard, sideLabel } from '@/lib/catalog';
 import { getCatalog, getClub, getOpening, hasOpening } from '@/lib/content';
 import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variationOf } from '@/lib/course';
-import { courseMap, mapLines } from '@/lib/courseMap';
+import { chapterOnMap, chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
+import { getDueToday, getRecallDay } from '@/lib/daily';
 import { getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
@@ -17,8 +18,10 @@ import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
 import { crownSummary, crownView, memoryLine, type CrownLevel } from '@/lib/crowns';
 import { dayName } from '@/lib/dueDays';
+import { checkpointAsks, checkpointDone, checkpointHref, lessonDays, lessonDone, unitName } from '@/lib/units';
 import '@/app/crowns.css';
 import CourseMap, { type ChapterView } from './CourseMap';
+import Path, { type KeepGoing, type PathUnit, type UpNext } from './Path';
 import ResetCourse from './ResetCourse';
 import { SectionNav, SectionPanels, type SectionTab } from './Sections';
 import Sidelines from './Sidelines';
@@ -42,12 +45,15 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const user = await requirePageUser(`/openings/${id}`);
   const op = getOpening(id);
   const summary = getCatalog().openings.find((o) => o.id === id)!;
-  const [progress, tz] = await Promise.all([getProgress(user.id), learnerTimezone(), syncDeck(user.id)]);
+  const tz = await learnerTimezone();
+  await syncDeck(user.id);
+  const [progress, { round }, dueToday] = await Promise.all([getProgress(user.id), getRecallDay(user.id), getDueToday(user.id)]);
+  const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
-  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, now);
-  const { progress: p, chapters: chs, hero } = courseCard(summary, byLine);
+  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, dueToday, now);
+  const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
   const punish = punishQuestions(op, op.orientation).length;
@@ -69,6 +75,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     const href = (k: string) => `/openings/${id}/${ch.slug}/${k}`;
     return {
       index: ch.index,
+      number: ch.number,
       name: ch.name,
       note: ch.note,
       meta: [ch.side !== op.orientation ? `Taught as ${chair(ch.side)}` : null, ch.tier, `${ch.yourMoves} moves`]
@@ -86,7 +93,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         : { label: 'Drill it again', href: href('drill') },
       crown,
       crownAbout: {
-        subject: `Chapter ${ch.index + 1}: ${ch.name}`,
+        subject: `Chapter ${ch.number}: ${ch.name}`,
         marks: crown.level ? { [crown.level]: 'This chapter' } : { 0: 'No crown yet.' },
         lines: [crown.goal, crown.when, crown.progress].filter((s): s is string => !!s),
       },
@@ -110,28 +117,136 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     ].filter((s): s is string => !!s),
   };
   const bestCrown = Math.max(...crowns.map((c) => c.level)) as CrownLevel;
-  const nextIndex = p.next ? chs.findIndex((ch) => ch.slug === p.next!.slug) : 0;
+  const next = p.next;
+  const nextIndex = next ? chs.findIndex((ch) => ch.slug === next.slug) : 0;
 
-  const primary = p.next
-    ? {
-        href: `/openings/${id}/${p.next.slug}/${p.next.step}`,
-        label: `${p.done ? 'Continue' : 'Start'}: ${STEP_INFO[p.next.step].label}`,
-        sub: `Chapter ${nextIndex + 1}, ${p.next.name}`,
-      }
-    : due
-      ? { href: recallHref, label: `Recall ${due} due`, sub: 'Moves from this course that are fading' }
-      : club
-        ? { href: `/play/spar/${id}?side=${sides[0]}`, label: 'Spar a club opponent', sub: 'Stay in your prep as long as you can' }
-        : { href: `/openings/${id}/practice?side=${sides[0]}`, label: 'Free practice', sub: 'The opponent picks any line the course covers' };
+  const afterCourse = due
+    ? { href: recallHref, label: `Recall ${due} due`, sub: 'Moves from this course that are fading, before you forget them.' }
+    : club
+      ? { href: `/play/spar/${id}?side=${sides[0]}`, label: 'Spar a club opponent', sub: 'They play what club players play. Stay in your prep as long as you can.' }
+      : { href: `/openings/${id}/practice?side=${sides[0]}`, label: 'Free practice', sub: 'The opponent picks any line the course covers.' };
 
-  const tabs: SectionTab[] = [
-    { id: 'map', label: 'Map' },
-    { id: 'idea', label: 'The idea' },
-    ...(traps.length ? [{ id: 'traps', label: 'Traps', count: traps.length }] : []),
-    ...(sidelines ? [{ id: 'leave', label: 'When they leave' }] : []),
-    ...(games.length ? [{ id: 'games', label: 'Model games', count: games.length }] : []),
-    { id: 'practice', label: 'Practice' },
-  ];
+  const map = courseMap(op, club ? clubIndex(club) : null);
+  const starts = chapterStarts(map);
+  const share = (n: number) => (n > 0 && n < 1 ? 'under 1%' : `${Math.round(n)}%`);
+  const startOf = (index: number) => {
+    const s = starts.get(index);
+    return s ? `After ${s.label}${s.club !== null ? `, ${share(s.club)}` : ''}` : null;
+  };
+  const boardOf = (index: number) => {
+    const line = op.lines[index];
+    const at = line.plies[starts.get(index)?.ply ?? line.plies.length - 1];
+    return { fen: at.fen, flipped: chs[index].side === 'black', last: { from: at.from, to: at.to } };
+  };
+  const unitWith = (slug: string) => p.units.find((w) => w.unit.chapters.some((ch) => ch.slug === slug))!;
+
+  const pathUnits: PathUnit[] = p.units.map((w) => {
+    const u = w.unit;
+    const href = checkpointHref(id, u);
+    const total = u.chapters.length;
+    return {
+      key: u.key,
+      label: `Unit ${u.number} · ${u.stage.when}`,
+      name: unitName(u),
+      goal: u.stage.goal,
+      rows: u.chapters.map((ch) => {
+        const view = chapterViews[ch.index];
+        const lp = byLine.get(ch.slug);
+        const isNext = next?.kind === 'lesson' && next.slug === ch.slug;
+        const learned = lessonDone(lp);
+        const passed = checkpointDone(lp);
+        return {
+          number: ch.number,
+          name: ch.name,
+          // A learned chapter opens on the Full map, with its steps and its crown; the checkpoint row is the way to its unit's checkpoint.
+          href: isNext ? next.href : learned ? chapterOnMap(id, op.lines[ch.index]) : view.go.href,
+          meta: [startOf(ch.index), view.meta].filter(Boolean).join(' · '),
+          state: learned ? 'done' : isNext ? 'current' : 'later',
+          status: learned ? (passed ? 'Passed' : 'Learned') : lp?.learned_at ? 'Play it back' : isNext ? 'Up next' : 'Not started',
+          crown: learned && view.crown.level ? { level: view.crown.level, label: view.crown.label } : null,
+          steps: [
+            ...view.steps.map(({ label, href, done, score }) => ({ label, href, done, score })),
+            ...(lp?.learned_at ? [{ label: 'Recall', href: view.recallHref, done: false }] : []),
+          ],
+        };
+      }),
+      checkpoint: {
+        state: w.checkpoint,
+        href,
+        meta: `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions`,
+        status:
+          w.checkpoint === 'passed'
+            ? 'Passed'
+            : w.isStarted
+              ? `${w.passed} of ${total} passed`
+              : w.checkpoint === 'tomorrow'
+                ? 'Best tomorrow'
+                : w.checkpoint === 'open'
+                  ? 'Ready'
+                  : `After chapter ${u.chapters.at(-1)!.number}`,
+        isNext: next?.kind === 'checkpoint' && next.unit === u,
+      },
+      canTestOut: w.checkpoint === 'waiting',
+    };
+  });
+
+  const waiting = p.units.find((w) => w.checkpoint === 'tomorrow');
+  const backlog =
+    round.isBacklog && next?.kind === 'lesson'
+      ? { text: `${round.left + round.rest} moves are due. Recall first keeps them.`, href: '/recall/session', label: 'Recall now' }
+      : null;
+  let upNext: UpNext;
+  if (next?.kind === 'lesson') {
+    const ch = chs[nextIndex];
+    const lp = byLine.get(ch.slug);
+    const unit = unitWith(ch.slug).unit;
+    upNext = {
+      eyebrow: `Up next · Unit ${unit.number}, chapter ${ch.number}`,
+      title: ch.name,
+      text: lp?.learned_at
+        ? `You have learned this line. Play it back from memory to finish the lesson: ${ch.yourMoves} of your moves.`
+        : `${ch.yourMoves} of your moves. The coach explains each one, then you play the line back from memory.`,
+      board: boardOf(ch.index),
+      chips: [
+        { label: 'Learn', done: !!lp?.learned_at },
+        { label: 'Play it back', done: false },
+      ],
+      href: next.href,
+      label: next.label,
+      aside: waiting && waiting.unit !== unit ? `The ${unitName(waiting.unit)} checkpoint is best tomorrow, after a night’s sleep.` : null,
+      backlog,
+    };
+  } else if (next) {
+    const asks = checkpointAsks(next.unit, byLine);
+    upNext = {
+      eyebrow: `Up next · Unit ${next.unit.number}`,
+      title: next.name,
+      text: next.isTomorrow
+        ? 'Every lesson in this unit is done. The checkpoint goes best after a night’s sleep, but it is ready now.'
+        : 'Each line in this unit from memory, and the positions where the opponent leaves the book. What passes stays passed.',
+      board: boardOf(next.unit.chapters[0].index),
+      chips: [
+        { label: `${asks.lines.length} ${asks.lines.length === 1 ? 'line' : 'lines'} from memory`, done: !asks.lines.length },
+        { label: `${asks.quizzes.length} ${asks.quizzes.length === 1 ? 'quiz' : 'quizzes'}`, done: !asks.quizzes.length },
+      ],
+      href: next.href,
+      label: next.label,
+      aside: null,
+      backlog: null,
+    };
+  } else {
+    upNext = {
+      eyebrow: 'Course complete',
+      title: 'Every chapter learned, every checkpoint passed',
+      text: afterCourse.sub,
+      board: { fen: hero.fen, flipped: op.orientation === 'black', last: { from: hero.from, to: hero.to } },
+      chips: [],
+      href: afterCourse.href,
+      label: afterCourse.label,
+      aside: null,
+      backlog: null,
+    };
+  }
 
   const ways = [
     ...sides.map((s) => ({
@@ -153,12 +268,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ? [{ href: `/openings/${id}/punish`, icon: <Trap size={20} />, title: `Punish the blunder (${punish})`, text: 'Your opponent errs. Find the refutation.' }]
       : []),
     {
-      href: due ? recallHref : '/recall',
-      icon: <Retry size={20} />,
-      title: `Recall${due ? ` (${due} due)` : ''}`,
-      text: due ? 'This course’s moves that are fading, before you forget them.' : 'Nothing due. Learned moves come back here.',
-    },
-    {
       href: `/repertoire/${id}`,
       icon: <Book size={20} />,
       title: 'Explore the tree',
@@ -166,7 +275,67 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     },
   ];
 
+  const keepGoing: KeepGoing[] = p.path.after.map((stage) => ({
+    name: stage.tier,
+    when: stage.when,
+    goal: stage.goal,
+    ready: stage.ready,
+    links: [
+      ...(punish ? [{ href: `/openings/${id}/punish`, label: 'Punish the blunder' }] : []),
+      ...(traps.length ? [{ href: `/openings/${id}?tab=traps`, label: 'The traps' }] : []),
+      ...(club ? [{ href: `/play/spar/${id}?side=${sides[0]}`, label: 'Spar a club opponent' }] : []),
+      ...(games.length ? [{ href: `/openings/${id}?tab=games`, label: 'Model games' }] : []),
+    ],
+  }));
+
+  const tabs: SectionTab[] = [
+    { id: 'path', label: 'Path' },
+    { id: 'idea', label: 'The idea' },
+    ...(traps.length ? [{ id: 'traps', label: 'Traps', count: traps.length }] : []),
+    ...(sidelines ? [{ id: 'leave', label: 'When they leave' }] : []),
+    ...(games.length ? [{ id: 'games', label: 'Model games', count: games.length }] : []),
+    { id: 'map', label: 'Full map' },
+  ];
+
   const panels: Record<string, React.ReactNode> = {
+    path: (
+      <Path
+        upNext={upNext}
+        units={pathUnits}
+        after={keepGoing}
+        side={
+          <>
+            {due ? (
+              <section className="pside">
+                <h2 className="pside__title">Keep it remembered</h2>
+                <p className="muted">
+                  {due} {op.name} move{due === 1 ? ' is' : 's are'} due.
+                </p>
+                <Link href={recallHref} className="btn btn--secondary">
+                  Recall this course
+                </Link>
+              </section>
+            ) : null}
+            <section className="pside">
+              <h2 className="pside__title">Practise freely</h2>
+              <ul className="course-ways">
+                {ways.map((w) => (
+                  <li key={w.href}>
+                    <Link href={w.href} className="course-way">
+                      <span className="course-way__icon">{w.icon}</span>
+                      <span className="course-way__text">
+                        <b>{w.title}</b>
+                        <span className="muted">{w.text}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
+        }
+      />
+    ),
     map: (
       <section className="course-section" aria-labelledby="course-map-title">
         <div className="course-section__head">
@@ -174,7 +343,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
           <p className="muted">Where the chapters part. Pick any move to see it on the board, or a chapter to see where it goes.</p>
         </div>
         <CourseMap
-          map={courseMap(op, club ? clubIndex(club) : null)}
+          map={map}
           lines={mapLines(op)}
           chapters={chapterViews}
           initial={Math.max(0, nextIndex)}
@@ -206,7 +375,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         coverage={sidelines.coverage}
         // The lessons stay on the server: the page only needs what the rows show.
         items={sidelines.items.map(({ line, ...row }) => ({ ...row, variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null }))}
-        chapters={chs.map((ch) => ({ slug: ch.slug, name: ch.name, index: ch.index }))}
+        chapters={[...chs].sort((a, b) => a.number - b.number).map((ch) => ({ slug: ch.slug, name: ch.name, number: ch.number }))}
         learned={[...learned]}
         drilled={[...byLine.values()].filter((l) => l.drilled_at).map((l) => l.line_slug)}
         traps={Object.fromEntries((op.traps ?? []).map((t) => [t.id, { name: t.name, group: t.group }]))}
@@ -235,27 +404,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         </ul>
       </section>
     ) : null,
-    practice: (
-      <section className="course-section" aria-labelledby="course-practice-title">
-        <div className="course-section__head">
-          <h2 id="course-practice-title">Ways to practise</h2>
-          <p className="muted">Play the whole course, keep it remembered, or walk through every move it teaches.</p>
-        </div>
-        <ul className="course-ways">
-          {ways.map((w) => (
-            <li key={w.href}>
-              <Link href={w.href} className="course-way">
-                <span className="course-way__icon">{w.icon}</span>
-                <span className="course-way__text">
-                  <b>{w.title}</b>
-                  <span className="muted">{w.text}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ),
   };
 
   return (
@@ -286,9 +434,11 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
           <div className="course-band__side-col">
             <div className="course-band__progress">
               <div className="course-band__nums">
-                <b>{p.pct}%</b>
+                <b>
+                  {p.learned} of {chs.length}
+                </b>
                 <span>
-                  {p.done} of {p.total} steps done
+                  chapters learned · {p.checkpoints.passed} of {p.checkpoints.total} checkpoint{p.checkpoints.total === 1 ? '' : 's'}
                 </span>
               </div>
               <div className="course-band__bar" role="progressbar" aria-label="Course progress" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100}>
@@ -313,12 +463,6 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                 <Check size={18} /> Course complete
               </span>
             ) : null}
-            <Link href={primary.href} className="course-band__go">
-              <span className="course-band__go-label">
-                <Play size={18} /> {primary.label}
-              </span>
-              <span className="course-band__go-sub">{primary.sub}</span>
-            </Link>
           </div>
         </div>
         <div className="course-band__inner course-band__inner--nav">

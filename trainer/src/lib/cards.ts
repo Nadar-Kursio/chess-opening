@@ -4,31 +4,20 @@ import { courses } from './catalog';
 import { crownOf, type CrownLevel, type MoveHistory } from './crowns';
 import { getOpening, hasOpening } from './content';
 import { query, transaction } from './db';
-import type { DueCard } from './dueDays';
-import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type CardState, type Strength } from './memory';
-import { courseCards, isCard, lineCards, type Due } from './recall';
+import { dayBounds, type DueCard } from './dueDays';
+import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type Strength } from './memory';
+import { chapterDue, courseCards, isCard, lineCards, type Due } from './recall';
+import { dueByCourse, roundCards, type DeckCard } from './round';
 
 /* The learner's deck: reading and writing review_cards. What a card is and how it's scheduled live
    in recall.ts and memory.ts; this file only stores them. */
 
-interface CardRow extends CardState {
-  opening_id: string;
-  position_key: string;
-  last_day: string | null;
-}
+type CardRow = DeckCard;
 
 const COLUMNS = `opening_id, position_key, state, due, stability, difficulty, reps, lapses, last_review, last_day`;
 
 /** The instant the learner's day ends: a card due any time today is due now. */
-export function endOfDay(tz: string, now = new Date()) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
-      .formatToParts(now)
-      .map((p) => [p.type, Number(p.value)]),
-  );
-  const elapsed = ((parts.hour * 60 + parts.minute) * 60 + parts.second) * 1000;
-  return new Date(now.getTime() - elapsed + 86_400_000);
-}
+export const endOfDay = (tz: string, now = new Date()) => dayBounds(tz, now).end;
 
 /**
  * New cards for positions a chapter's Learn just taught, dated when the Learn was played (`at`); cards
@@ -80,7 +69,7 @@ export async function gradeCards(
   client: PoolClient,
   userId: string,
   openingId: string,
-  answers: { key: string; hit: boolean; ms?: number | null }[],
+  answers: { key: string; hit: boolean; ms?: number | null; recall?: boolean }[],
   day: string,
   now = new Date(),
 ) {
@@ -112,9 +101,9 @@ export async function gradeCards(
       [userId, openingId, a.key, next.state, next.due, next.stability, next.difficulty, next.reps, next.lapses, next.last_review, day, now],
     );
     await client.query(
-      `insert into review_log (user_id, opening_id, position_key, rating, think_ms, state, stability, difficulty, due, reviewed_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [userId, openingId, a.key, rating, a.ms ?? null, next.state, next.stability, next.difficulty, next.due, now],
+      `insert into review_log (user_id, opening_id, position_key, rating, think_ms, state, stability, difficulty, due, reviewed_at, from_recall)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [userId, openingId, a.key, rating, a.ms ?? null, next.state, next.stability, next.difficulty, next.due, now, !!a.recall],
     );
     out.push({
       key: a.key,
@@ -198,27 +187,9 @@ async function cardsOf(userId: string, openingId?: string) {
   );
 }
 
-/**
- * The cards due before `before`, most urgent first: reviews by how likely they are to be
- * forgotten by now, then cards never yet answered, in the order they were learned.
- */
-export async function dueCards(userId: string, before: Date, openingId?: string, now = new Date()): Promise<Due[]> {
-  const rows = (await cardsOf(userId, openingId)).filter((c) => c.due < before && hasOpening(c.opening_id));
-  const odds = new Map(rows.map((c) => [c, recallOdds(c, now)]));
-  return rows
-    .sort((a, b) => {
-      if ((a.reps === 0) !== (b.reps === 0)) return a.reps === 0 ? 1 : -1;
-      return a.reps === 0 ? a.due.getTime() - b.due.getTime() : odds.get(a)! - odds.get(b)!;
-    })
-    .map((c) => ({ openingId: c.opening_id, key: c.position_key }));
-}
-
-export async function countDue(userId: string, before: Date) {
-  const rows = await query<{ n: number }>(
-    `select count(*)::int as n from review_cards where user_id = $1 and due < $2`,
-    [userId, before],
-  );
-  return rows[0]?.n ?? 0;
+/** The cards today's Recall round can ask (roundCards in recall.ts). */
+export async function dueCards(userId: string, before: Date, today: string, now = new Date()): Promise<Due[]> {
+  return roundCards(await cardsOf(userId), { before, today, now, opening: (id) => (hasOpening(id) ? getOpening(id) : null) });
 }
 
 export interface CourseMemory {
@@ -234,7 +205,9 @@ export interface CourseMemory {
 }
 
 /** Per course: how much of it is in the deck, how strong, and what's due. */
-export async function deckByCourse(userId: string, before: Date, now = new Date()) {
+/** `due` is today's round (getDueToday), the one count of what is due. */
+export async function deckByCourse(userId: string, due: Due[], now = new Date()) {
+  const dueIn = dueByCourse(due);
   const rows = await cardsOf(userId);
   const byCourse = new Map<string, CardRow[]>();
   for (const c of rows) {
@@ -262,7 +235,7 @@ export async function deckByCourse(userId: string, before: Date, now = new Date(
       name: summary.name,
       orientation: summary.orientation,
       total: courseCards(getOpening(summary.id)).size,
-      due: cards.filter((c) => c.due < before).length,
+      due: dueIn.get(summary.id) ?? 0,
       counts,
       odds: answered ? Math.round((oddsSum / answered) * 100) : null,
     });
@@ -328,13 +301,15 @@ async function moveHistories(userId: string, openingId?: string) {
  * A course's cards due before the end of the learner's day, and each chapter's crown.
  * `learned` is the chapters done Learn for.
  */
-export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, now = new Date()) {
+/** A course's crowns, and what is due of it and of each chapter, counted from today's round (`due`). */
+export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, due: Due[], now = new Date()) {
   const op = getOpening(openingId);
   const moves = (await moveHistories(userId, openingId)).get(openingId) ?? new Map<string, MoveHistory>();
-  const before = endOfDay(tz, now);
-  const due = [...moves.values()].filter((m) => m.due < before).length;
-  const chapters = new Map(op.lines.map((l) => [l.slug, crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now)]));
-  return { due, chapters };
+  const ofCourse = due.filter((d) => d.openingId === openingId);
+  const chapters = new Map(
+    op.lines.map((l) => [l.slug, { ...crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now), due: chapterDue(ofCourse, op, l.slug).length }]),
+  );
+  return { due: ofCourse.length, chapters };
 }
 
 /** The crown level of every learned chapter with one, across every course, by `course/chapter`. */

@@ -1,16 +1,24 @@
-/* Daily quests: three a day, one from each slot, chosen from the learner and the date alone, so
-   every page agrees on today's quests without storing them. Progress is read from today's saved
-   sessions (fun.ts). Pure, so tests/fun.test.ts can pin the choice down. */
+import { anotherRound, movesWord, recallMinutes, roundNow, stepWhere, type Round } from './today.ts';
+import { chapterHref } from './units.ts';
+
+/* Daily quests: three a day, chosen from the learner, the date and the shape of the day's plan, and
+   recorded with the plan (daily.ts), so they can't change during the day. Two are done by doing
+   today's plan, one for each half of it (the Recall round and the lesson), and the third is a
+   stretch beyond it. Progress is read from today's plan and saved sessions (fun.ts). Pure, so
+   tests/fun.test.ts can pin the choice down. */
 
 /** What the learner has done today, from the learner's own calendar day. */
 export interface Today {
-  moves: number;
-  sessions: number;
-  courses: number;
-  learned: number;
-  cleanDrills: number;
-  perfectQuizzes: number;
+  /** Lessons and checkpoints the course path finished today, as the plan ticks them. */
+  lessons: number;
+  /** Today's Recall rounds the plan has ticked. */
   recallRounds: number;
+  /** 1 once today's plan is clear. */
+  planDone: number;
+  cleanDrills: number;
+  /** Quizzes answered without a mistake, and checkpoints passed. */
+  quizWins: number;
+  courses: number;
   rushBest: number;
   rushCombo: number;
   rushRuns: number;
@@ -21,34 +29,41 @@ export interface QuestDef {
   title: string;
   metric: keyof Today;
   goal: number;
-  /** Where to go to work on it. */
+  /** Where to go when nothing more specific fits (questDoor). */
   href: string;
-  /** Only offered to a learner who already has Recall cards from before today. */
-  needsDeck?: boolean;
 }
 
-const SLOTS: QuestDef[][] = [
-  [
-    { id: 'moves-20', title: 'Find 20 moves', metric: 'moves', goal: 20, href: '/' },
-    { id: 'moves-40', title: 'Find 40 moves', metric: 'moves', goal: 40, href: '/' },
-    { id: 'moves-60', title: 'Find 60 moves', metric: 'moves', goal: 60, href: '/' },
-  ],
-  [
-    { id: 'learn', title: 'Learn a new chapter', metric: 'learned', goal: 1, href: '/' },
-    { id: 'recall', title: 'Finish a Recall round', metric: 'recallRounds', goal: 1, href: '/recall', needsDeck: true },
-    { id: 'clean-drill', title: 'Drill a chapter without a slip', metric: 'cleanDrills', goal: 1, href: '/' },
-    { id: 'perfect-quiz', title: 'Ace a quiz with no mistakes', metric: 'perfectQuizzes', goal: 1, href: '/' },
-    { id: 'two-courses', title: 'Practise two different courses', metric: 'courses', goal: 2, href: '/' },
-  ],
-  [
-    { id: 'rush-15', title: 'Score 15 in Opening Rush', metric: 'rushBest', goal: 15, href: '/play/rush' },
-    { id: 'rush-combo', title: 'Hit a combo of 8 in Opening Rush', metric: 'rushCombo', goal: 8, href: '/play/rush' },
-    { id: 'rush-runs', title: 'Play 3 Opening Rush runs', metric: 'rushRuns', goal: 3, href: '/play/rush' },
-    { id: 'sessions-3', title: 'Finish 3 sessions', metric: 'sessions', goal: 3, href: '/' },
-  ],
+const RECALL: QuestDef = { id: 'recall', title: 'Finish your Recall round', metric: 'recallRounds', goal: 1, href: '/recall' };
+const LESSON: QuestDef = { id: 'lesson', title: 'Finish today’s lesson', metric: 'lessons', goal: 1, href: '/play' };
+const CLEAN_DRILL: QuestDef = { id: 'clean-drill', title: 'Drill a chapter without a slip', metric: 'cleanDrills', goal: 1, href: '/play' };
+/** The lesson's quest on a day whose plan has no lesson: a backlog holds new ones back, or none is left to learn. */
+const PLAN: QuestDef = { id: 'plan', title: 'Finish today’s plan', metric: 'planDone', goal: 1, href: '/' };
+/** The third quest, beyond the plan. A quiz joins them: the plan asks one only on a checkpoint day. */
+const STRETCH: QuestDef[] = [
+  { id: 'perfect-quiz', title: 'Ace a quiz or pass a checkpoint', metric: 'quizWins', goal: 1, href: '/play' },
+  { id: 'two-courses', title: 'Practise two different courses', metric: 'courses', goal: 2, href: '/play' },
+  { id: 'rush-15', title: 'Score 15 in Opening Rush', metric: 'rushBest', goal: 15, href: '/play/rush' },
+  { id: 'rush-combo', title: 'Hit a combo of 8 in Opening Rush', metric: 'rushCombo', goal: 8, href: '/play/rush' },
+  { id: 'rush-runs', title: 'Play 3 Opening Rush runs', metric: 'rushRuns', goal: 3, href: '/play/rush' },
 ];
 
-export const QUEST_DEFS = SLOTS.flat();
+export const QUEST_DEFS = [RECALL, LESSON, CLEAN_DRILL, PLAN, ...STRETCH];
+
+/** What decides the day's quests, as the day's plan was recorded: it has a Recall round, a lesson or checkpoint. */
+export interface DayShape {
+  hasRound: boolean;
+  hasLesson: boolean;
+}
+
+/**
+ * One quest for the plan's Recall round, one for its lesson, then a stretch. A plan with no round
+ * (nothing due this morning) is a lesson alone, so the lesson fills both plan slots; a plan with no
+ * lesson has "Finish today's plan" instead; a day with nothing planned has stretches alone.
+ */
+function slotsFor({ hasRound, hasLesson }: DayShape): QuestDef[][] {
+  if (hasRound) return [[RECALL], hasLesson ? [LESSON, CLEAN_DRILL] : [PLAN], STRETCH];
+  return hasLesson ? [[LESSON], [CLEAN_DRILL], STRETCH] : [STRETCH, STRETCH, STRETCH];
+}
 
 /** FNV-1a: a small, stable string hash, the same on every server. */
 export function hash(text: string) {
@@ -66,16 +81,18 @@ function dayBefore(day: string) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Today's three quests for this learner. `hasDeck`: they had Recall cards before today began. */
-export function questsFor(userId: string, day: string, { hasDeck }: { hasDeck: boolean }): QuestDef[] {
-  return SLOTS.map((slot, s) => {
-    const pool = slot.filter((q) => hasDeck || !q.needsDeck);
+/** Today's three quests for this learner. */
+export function questsFor(userId: string, day: string, shape: DayShape): QuestDef[] {
+  const picked: QuestDef[] = [];
+  for (const [s, slot] of slotsFor(shape).entries()) {
+    const pool = slot.filter((q) => !picked.includes(q));
     const pick = (d: string) => hash(`${userId}:${d}:${s}`) % pool.length;
     let i = pick(day);
     // Yesterday's pick in this slot steps aside, so the same quest doesn't come up two days running.
     if (pool.length > 1 && i === pick(dayBefore(day))) i = (i + 1) % pool.length;
-    return pool[i];
-  });
+    picked.push(pool[i]);
+  }
+  return picked;
 }
 
 export interface QuestState extends QuestDef {
@@ -91,6 +108,90 @@ export function questStates(quests: QuestDef[], today: Today): QuestState[] {
   });
 }
 
+/**
+ * Days all three quests were cleared, from every clear stored. Today counts only today's quests:
+ * a clear of one recorded before the day's quests were (the day the record first ships) doesn't make three.
+ */
+export function clearedDays(clears: { day: string; quest: string }[], today: string, quests: Pick<QuestDef, 'id'>[]) {
+  const perDay = new Map<string, number>();
+  for (const c of clears) if (c.day !== today || quests.some((q) => q.id === c.quest)) perDay.set(c.day, (perDay.get(c.day) ?? 0) + 1);
+  return [...perDay.values()].filter((n) => n >= 3).length;
+}
+
 export function questById(id: string) {
   return QUEST_DEFS.find((q) => q.id === id) ?? null;
+}
+
+/* ---------- where each quest goes ---------- */
+
+/** A quest's way in: the session it opens, and how its chip names it. */
+export interface Door {
+  href: string;
+  where: string;
+}
+
+/** A learned chapter, as the drill and quiz quests choose between them. */
+export interface LearnedChapter {
+  courseId: string;
+  courseName: string;
+  /** Its number on the path. */
+  chapter: number;
+  slug: string;
+  /** A Drill of it has been played with no mistake and no hint. */
+  isDrilledClean: boolean;
+  /** Its quiz has been answered without a mistake. */
+  isAced: boolean;
+}
+
+export interface QuestContext {
+  /** The plan's first item still to do. */
+  first: Door | null;
+  /** The plan's lesson or checkpoint while it is still to do, named the way the plan names it. */
+  planned: (Door & { kind: 'lesson' | 'checkpoint' }) | null;
+  /** The next lesson of the course played last (or the first course with one). */
+  lesson: Door | null;
+  /** Learned chapters, the most recently learned first. */
+  learned: LearnedChapter[];
+  /** Today's Recall round. */
+  recall: Round;
+  /** The next step of each course the learner hasn't practised today, the ones they've started first. */
+  untouched: Door[];
+}
+
+/** Rush quests skip the lobby: a run over every course started. */
+const RUSH_RUN = '/play/rush/run?course=all';
+
+/**
+ * Where an open quest goes: the session that moves it on, worked out from the same data as the
+ * Today plan, so a quest and the plan never disagree. A done quest goes nowhere.
+ */
+export function questDoor(q: QuestState, ctx: QuestContext): Door | null {
+  if (q.done) return null;
+  const fallback = { href: q.href, where: 'Opens Play' };
+  const opens = (d: Door | null | undefined) => (d ? { href: d.href, where: `Opens ${d.where}` } : null);
+  const chapterStep = (c: LearnedChapter | undefined, step: 'drill' | 'quiz') =>
+    c ? { href: chapterHref(c.courseId, c.slug, step), where: `Opens ${stepWhere(c.courseName, c.chapter, step)}` } : null;
+  const planned = (kind: 'lesson' | 'checkpoint') => (ctx.planned?.kind === kind ? opens(ctx.planned) : null);
+  switch (q.metric) {
+    case 'lessons':
+      return opens(ctx.planned) ?? opens(ctx.lesson) ?? opens(ctx.untouched[0]) ?? fallback;
+    case 'planDone':
+      return opens(ctx.first) ?? { href: q.href, where: 'Opens your day' };
+    case 'cleanDrills':
+      return planned('lesson') ?? chapterStep(ctx.learned.find((c) => !c.isDrilledClean) ?? ctx.learned[0], 'drill') ?? opens(ctx.lesson) ?? fallback;
+    case 'quizWins':
+      return planned('checkpoint') ?? chapterStep(ctx.learned.find((c) => !c.isAced) ?? ctx.learned[0], 'quiz') ?? opens(ctx.lesson) ?? fallback;
+    case 'recallRounds':
+      if (roundNow(ctx.recall)) return { href: '/recall/session', where: `${movesWord(roundNow(ctx.recall))}, about ${recallMinutes(roundNow(ctx.recall))} min` };
+      if (ctx.recall.another) return { href: '/recall/session', where: anotherRound(ctx.recall.another) };
+      return { href: '/stats/practice', where: 'Nothing due, so your shakiest moves' };
+    case 'courses':
+      return opens(ctx.untouched[0]) ?? fallback;
+    case 'rushBest':
+      return { href: RUSH_RUN, where: q.value ? `Best today ${q.value} of ${q.goal}` : 'Straight into a run' };
+    case 'rushCombo':
+      return { href: RUSH_RUN, where: q.value ? `Best combo today ${q.value} of ${q.goal}` : 'Straight into a run' };
+    case 'rushRuns':
+      return { href: RUSH_RUN, where: q.value ? `${q.value} of ${q.goal} runs today` : 'Straight into a run' };
+  }
 }

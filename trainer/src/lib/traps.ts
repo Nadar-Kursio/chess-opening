@@ -1,4 +1,4 @@
-import { STEP_INFO, chapters, courseProgress, lineBySlug, type CourseProgress, type LineProgress } from './course.ts';
+import { courseProgress, lineBySlug, type CourseProgress, type LineProgress } from './course.ts';
 import type { CourseTrap, Opening } from './types.ts';
 
 /* A trap course as a repertoire course shows it. Which traps belong where is the build's job
@@ -43,7 +43,7 @@ export function trapView(
   trapProgress: Map<string, LineProgress>,
   courseByLine: Map<string, LineProgress>,
 ): TrapView {
-  const progress = courseProgress(chapters(trapOp), trapProgress);
+  const progress = courseProgress(trapOp, trapProgress);
   const page = `/openings/${trap.id}`;
   const base = { trap, title: trapTitle(trap.name), progress };
 
@@ -53,8 +53,8 @@ export function trapView(
       ...base,
       primary: next
         ? {
-            href: `${page}/${next.slug}/${next.step}`,
-            label: progress.done ? `Continue: ${STEP_INFO[next.step].label}` : 'Learn to set it',
+            href: next.href,
+            label: progress.done ? next.label : 'Learn to set it',
           }
         : { href: page, label: 'Practise it again' },
       secondary: { href: page, label: 'Open the trap course' },

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { courseMap, mapAt, mapAtParam, mapLines, scoresheet, type MapBranch } from '../src/lib/courseMap.ts';
+import { chapterStarts, courseMap, mapAt, mapAtParam, mapLines, scoresheet, type MapBranch } from '../src/lib/courseMap.ts';
 import { clubIndex } from '../src/lib/repertoire.ts';
 import type { Catalog, Opening } from '../src/lib/types.ts';
 
@@ -117,4 +117,17 @@ test('a position on the map survives the URL, and a stale one is dropped', () =>
   assert.equal(mapAt(`${last.slug}.x`, lines), null);
   assert.equal(mapAt(`${last.slug}.-1`, lines), null);
   assert.equal(mapAt(null, lines), null);
+});
+
+test('a chapter starts from the last move the opponent picks on its way down the map', () => {
+  const op = opening('vienna');
+  const starts = chapterStarts(courseMap(op, club('vienna')));
+  const exf4 = op.lines.findIndex((l) => l.slug === 'exf4');
+  const start = starts.get(exf4)!;
+  assert.equal(start.label, '3...exf4');
+  assert.equal(op.lines[exf4].plies[start.ply].num, '3...exf4');
+  for (const [i, s] of starts) {
+    const ply = op.lines[i].plies[s.ply];
+    assert.notEqual(ply.turn, op.orientation === 'white' ? 'w' : 'b', `${op.id}/${op.lines[i].slug}`);
+  }
 });

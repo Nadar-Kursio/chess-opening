@@ -4,8 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { BADGES, badgeStates, longestRun, newlyMet, tierCounts, tierName, type Totals } from '../src/lib/achievements.ts';
 import { positionKey, toMove } from '../src/lib/course.ts';
-import { QUEST_DEFS, questStates, questsFor, type Today } from '../src/lib/quests.ts';
+import { QUEST_DEFS, clearedDays, questById, questDoor, questStates, questsFor, type DayShape, type QuestContext, type Today } from '../src/lib/quests.ts';
 import { lineCards } from '../src/lib/recall.ts';
+import { planDay, todayRound, type RecallDay } from '../src/lib/today.ts';
 import { POOL_SIZE, multiplier, rushOrder, rushPool } from '../src/lib/rush.ts';
 import type { Opening } from '../src/lib/types.ts';
 import { GAME_MOVES_CAP, RANKS, XP, gameXp, levelFor, levelStart, rankName, totalXp, xpParts, type XpSource } from '../src/lib/xp.ts';
@@ -196,55 +197,177 @@ test('the longest streak counts consecutive days only', () => {
 
 /* ---------- daily quests ---------- */
 
+const DECK: DayShape = { hasRound: true, hasLesson: true };
+const NOTHING_DUE: DayShape = { hasRound: false, hasLesson: true };
+/** Recall's day for a morning of `due + answered` moves, `answered` of them in Recall so far. */
+const recallDay = (due: number, answered = 0): RecallDay => ({
+  rounds: planDay({ morning: Array.from({ length: due + answered }, (_, i) => `p${i}`), size: 20, next: null, finished: null }).rounds,
+  loadLeft: due,
+  clearedAt: null,
+  due,
+  answeredAt: Array.from({ length: answered }, (_, i) => i),
+  size: 20,
+});
+
 const QUIET: Today = {
-  moves: 0,
-  sessions: 0,
-  courses: 0,
-  learned: 0,
-  cleanDrills: 0,
-  perfectQuizzes: 0,
+  lessons: 0,
   recallRounds: 0,
+  planDone: 0,
+  cleanDrills: 0,
+  quizWins: 0,
+  courses: 0,
   rushBest: 0,
   rushCombo: 0,
   rushRuns: 0,
 };
 
 test('three quests a day, the same every time for the same learner and day', () => {
-  const a = questsFor('user-1', '2026-11-24', { hasDeck: true });
+  const a = questsFor('user-1', '2026-11-24', DECK);
   assert.equal(a.length, 3);
   assert.equal(new Set(a.map((q) => q.id)).size, 3);
-  assert.deepEqual(questsFor('user-1', '2026-11-24', { hasDeck: true }), a);
+  assert.deepEqual(questsFor('user-1', '2026-11-24', DECK), a);
   const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
-  const seen = new Set(days.flatMap((d) => questsFor('user-1', d, { hasDeck: true }).map((q) => q.id)));
+  const seen = new Set(days.flatMap((d) => [DECK, { hasRound: true, hasLesson: false }].flatMap((shape) => questsFor('user-1', d, shape).map((q) => q.id))));
   assert.equal(seen.size, QUEST_DEFS.length, 'every quest comes up over two months');
-  const others = days.filter((d) => questsFor('user-2', d, { hasDeck: true }).map((q) => q.id).join() !== questsFor('user-1', d, { hasDeck: true }).map((q) => q.id).join());
+  const others = days.filter((d) => questsFor('user-2', d, DECK).map((q) => q.id).join() !== questsFor('user-1', d, DECK).map((q) => q.id).join());
   assert.ok(others.length > 30, 'learners get different quests');
 });
 
-test('the Recall quest only goes to a learner with a deck', () => {
+test('the Recall quest comes only on a day with a round; a day with nothing planned has no plan quests, so none is free', () => {
   for (let i = 0; i < 200; i++) {
     const day = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
-    assert.ok(!questsFor('newcomer', day, { hasDeck: false }).some((q) => q.needsDeck));
+    assert.ok(!questsFor('user-1', day, NOTHING_DUE).some((q) => q.id === 'recall'), day);
+    const empty = questsFor('user-1', day, { hasRound: false, hasLesson: false });
+    assert.equal(new Set(empty.map((q) => q.id)).size, 3, day);
+    assert.ok(!empty.some((q) => ['recall', 'lesson', 'clean-drill', 'plan'].includes(q.id)), day);
   }
 });
 
+test('the day’s quests are chosen from its recorded shape, so they stay the same all day', () => {
+  // The shape comes from the record (rounds, lesson), not from what the learner does after it.
+  const record = planDay({ morning: [], size: 20, next: null, finished: null });
+  const shape = { hasRound: record.rounds.length > 0, hasLesson: !!record.lesson };
+  assert.deepEqual(shape, { hasRound: false, hasLesson: false });
+  const ids = questsFor('user-1', '2026-12-11', shape).map((q) => q.id);
+  assert.deepEqual(questsFor('user-1', '2026-12-11', shape).map((q) => q.id), ids);
+});
+
+test('doing the plan clears two of the day’s quests: one for its round, one for its lesson, and the third is the only stretch', () => {
+  const days = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
+  // A plan done without a slip: the Recall round, then the lesson's Learn and a clean Drill.
+  const planDone: Today = { ...QUIET, recallRounds: 1, lessons: 1, cleanDrills: 1 };
+  for (const user of ['user-1', 'user-2', 'user-3']) {
+    for (const day of days) {
+      const quests = questsFor(user, day, DECK);
+      assert.equal(quests[0].id, 'recall');
+      assert.ok(['lesson', 'clean-drill'].includes(quests[1].id), quests[1].id);
+      assert.deepEqual(questStates(quests, planDone).map((q) => q.done), [true, true, false], `${user} ${day}`);
+    }
+  }
+  // Nothing due this morning (a newcomer's first day too): the plan is a lesson alone, and it clears both plan quests.
+  for (const day of days) {
+    const quests = questsFor('newcomer', day, NOTHING_DUE);
+    assert.deepEqual(quests.slice(0, 2).map((q) => q.id), ['lesson', 'clean-drill']);
+    assert.deepEqual(questStates(quests, { ...QUIET, lessons: 1, cleanDrills: 1 }).map((q) => q.done), [true, true, false]);
+  }
+});
+
+test('a plan with no lesson has "Finish today’s plan" in the lesson’s slot, opening the plan’s first item', () => {
+  const days = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
+  for (const day of days) {
+    const quests = questsFor('user-1', day, { hasRound: true, hasLesson: false });
+    assert.deepEqual(quests.slice(0, 2).map((q) => q.id), ['recall', 'plan'], day);
+    assert.ok(!quests.some((q) => q.id === 'lesson' || q.id === 'clean-drill'), day);
+    assert.deepEqual(questStates(quests, { ...QUIET, recallRounds: 1, planDone: 1 }).map((q) => q.done), [true, true, false]);
+  }
+  // A backlog day: the plan is two rounds, and the quest opens the first, never the lesson held back.
+  const backlog = { ...CTX, planned: null, first: { href: '/recall/session', where: 'your Recall round' } };
+  assert.deepEqual(questDoor(quest('plan'), backlog), { href: '/recall/session', where: 'Opens your Recall round' });
+});
+
+test('the all-three bonus counts only today’s quests, so a clear of one the day no longer has makes no third', () => {
+  const today = [{ id: 'recall' }, { id: 'plan' }, { id: 'two-courses' }];
+  const clears = (day: string, ...quests: string[]) => quests.map((quest) => ({ day, quest }));
+  assert.equal(clearedDays([...clears('2026-12-11', 'moves-20', 'learn', 'recall')], '2026-12-11', today), 0);
+  assert.equal(clearedDays([...clears('2026-12-11', 'recall', 'plan', 'two-courses')], '2026-12-11', today), 1);
+  assert.equal(clearedDays([...clears('2026-12-10', 'moves-20', 'learn', 'recall')], '2026-12-11', today), 1, 'an earlier day keeps what it cleared');
+});
+
 test('quest progress is capped at the goal and done when it is reached', () => {
-  const quests = questsFor('user-1', '2026-11-24', { hasDeck: true });
+  const quests = questsFor('user-1', '2026-11-24', DECK);
   const quiet = questStates(quests, QUIET);
   assert.ok(quiet.every((q) => !q.done && q.value === 0 && q.share === 0));
   const busy = questStates(quests, {
-    moves: 500,
-    sessions: 9,
-    courses: 3,
-    learned: 2,
-    cleanDrills: 1,
-    perfectQuizzes: 1,
+    lessons: 2,
     recallRounds: 2,
+    planDone: 1,
+    cleanDrills: 1,
+    quizWins: 1,
+    courses: 3,
     rushBest: 31,
     rushCombo: 12,
     rushRuns: 4,
   });
   assert.ok(busy.every((q) => q.done && q.value === q.goal && q.share === 1));
+});
+
+/* ---------- where each quest goes ---------- */
+
+const quest = (id: string, value = 0) => questStates([questById(id)!], { ...QUIET, [questById(id)!.metric]: value })[0];
+const vienna = { courseId: 'vienna', courseName: 'Vienna Game' };
+const CTX: QuestContext = {
+  first: { href: '/recall/session', where: 'your Recall round' },
+  planned: null,
+  lesson: { href: '/openings/vienna/bc5/learn', where: 'Vienna Game, chapter 4' },
+  learned: [
+    { ...vienna, chapter: 3, slug: 'nf6', isDrilledClean: true, isAced: false },
+    { ...vienna, chapter: 2, slug: 'nc6', isDrilledClean: false, isAced: true },
+  ],
+  recall: todayRound(recallDay(40)),
+  untouched: [{ href: '/openings/carokann/advance/drill', where: 'Caro-Kann Defence, chapter 5 · Drill' }],
+};
+
+test('an open quest opens the session that moves it on', () => {
+  assert.deepEqual(questDoor(quest('lesson'), CTX), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
+  assert.deepEqual(questDoor(quest('clean-drill'), CTX), { href: '/openings/vienna/nc6/drill', where: 'Opens Vienna Game, chapter 2 · Drill' });
+  assert.deepEqual(questDoor(quest('perfect-quiz'), CTX), { href: '/openings/vienna/nf6/quiz', where: 'Opens Vienna Game, chapter 3 · Quiz' });
+  assert.deepEqual(questDoor(quest('recall'), CTX), { href: '/recall/session', where: '20 moves, about 4 min' });
+  assert.deepEqual(questDoor(quest('two-courses', 1), CTX), { href: '/openings/carokann/advance/drill', where: 'Opens Caro-Kann Defence, chapter 5 · Drill' });
+  assert.deepEqual(questDoor(quest('rush-15', 9), CTX), { href: '/play/rush/run?course=all', where: 'Best today 9 of 15' });
+  assert.deepEqual(questDoor(quest('rush-runs'), CTX), { href: '/play/rush/run?course=all', where: 'Straight into a run' });
+});
+
+test('a plan quest opens the plan’s own lesson or checkpoint while it is still to do', () => {
+  const lessonDay = { ...CTX, planned: { href: '/openings/vienna/d6/learn', where: 'Vienna Game, chapter 3', kind: 'lesson' as const } };
+  assert.deepEqual(questDoor(quest('lesson'), lessonDay), { href: '/openings/vienna/d6/learn', where: 'Opens Vienna Game, chapter 3' });
+  assert.deepEqual(questDoor(quest('clean-drill'), lessonDay), { href: '/openings/vienna/d6/learn', where: 'Opens Vienna Game, chapter 3' }, 'its Drill follows the Learn');
+  assert.equal(questDoor(quest('perfect-quiz'), lessonDay)!.href, '/openings/vienna/nf6/quiz', 'no checkpoint today: a learned chapter’s quiz');
+  const checkpointDay = { ...CTX, planned: { href: '/openings/vienna/checkpoint/foundation', where: 'Vienna Game, Foundation checkpoint', kind: 'checkpoint' as const } };
+  assert.deepEqual(questDoor(quest('perfect-quiz'), checkpointDay), { href: '/openings/vienna/checkpoint/foundation', where: 'Opens Vienna Game, Foundation checkpoint' });
+  assert.deepEqual(questDoor(quest('lesson'), checkpointDay), { href: '/openings/vienna/checkpoint/foundation', where: 'Opens Vienna Game, Foundation checkpoint' });
+  assert.equal(questDoor(quest('clean-drill'), checkpointDay)!.href, '/openings/vienna/nc6/drill', 'a checkpoint has no Drill: a chapter not yet drilled clean');
+});
+
+test('a done quest goes nowhere', () => {
+  for (const q of QUEST_DEFS) assert.equal(questDoor(quest(q.id, q.goal), CTX), null, q.id);
+});
+
+test('with nothing to point at, a quest still goes somewhere sensible', () => {
+  const allDone = { ...CTX, learned: CTX.learned.map((c) => ({ ...c, isDrilledClean: true, isAced: true })) };
+  assert.equal(questDoor(quest('clean-drill'), allDone)!.href, '/openings/vienna/nf6/drill', 'every chapter drilled clean: the latest again');
+  const bare: QuestContext = { first: null, planned: null, lesson: null, learned: [], recall: todayRound(recallDay(0)), untouched: [] };
+  assert.deepEqual(questDoor(quest('clean-drill'), { ...bare, lesson: CTX.lesson }), { href: '/openings/vienna/bc5/learn', where: 'Opens Vienna Game, chapter 4' });
+  assert.deepEqual(questDoor(quest('lesson'), bare), { href: '/play', where: 'Opens Play' });
+  assert.deepEqual(questDoor(quest('plan'), bare), { href: '/', where: 'Opens your day' });
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound(recallDay(30, 20)) }), { href: '/recall/session', where: 'Another round of 20' });
+  assert.deepEqual(questDoor(quest('recall'), { ...bare, recall: todayRound(recallDay(1)) }), { href: '/recall/session', where: '1 move, about 1 min' }, 'one move, said as one');
+  assert.deepEqual(
+    questDoor(quest('recall'), { ...bare, recall: todayRound(recallDay(77, 20)) }),
+    { href: '/recall/session', where: '20 moves, about 4 min' },
+    'a backlog’s second round is the round to play',
+  );
+  assert.equal(questDoor(quest('recall'), bare)!.href, '/stats/practice');
+  for (const q of QUEST_DEFS) assert.ok(questDoor(quest(q.id), bare)!.href.startsWith('/'), q.id);
 });
 
 /* ---------- Opening Rush ---------- */

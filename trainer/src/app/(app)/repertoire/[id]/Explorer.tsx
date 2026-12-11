@@ -390,7 +390,7 @@ function MoveRow({
 function TeachLinks({ t, more, data }: { t: Teach; more: number; data: ExplorerData }) {
   const base = `/openings/${data.id}/${t.slug}`;
   const learned = data.learned.includes(t.slug);
-  const label = t.kind === 'chapter' ? `Chapter ${(t.index ?? 0) + 1}: ${t.name}` : `Sideline: ${t.name}`;
+  const label = t.kind === 'chapter' ? `Chapter ${t.number}: ${t.name}` : `Sideline: ${t.name}`;
   return (
     <div className="rep-move__teach">
       <span className="rep-move__chapter">
@@ -472,7 +472,7 @@ function BranchMap({
               <button type="button" className="bmap__toggle" aria-expanded={isOpen} onClick={() => toggle(g.id)}>
                 <ChevronRight size={16} className="bmap__chev" />
                 <span className="bmap__title">
-                  {g.index !== null ? <span className="bmap__num">{g.index + 1}</span> : null}
+                  {g.number !== null ? <span className="bmap__num">{g.number}</span> : null}
                   <span className="bmap__name">{g.title}</span>
                 </span>
                 <span className="bmap__summary">

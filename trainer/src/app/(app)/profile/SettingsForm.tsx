@@ -8,14 +8,10 @@ import { BOARDS, THEMES, type BoardTheme, type Theme } from '@/lib/appearance';
 import { PIECE_SETS, pieceUrl, type PieceSet } from '@/lib/pieces';
 import { play, SOUND_SET_INFO, SOUND_SETS, type SoundSet } from '@/lib/sound';
 import { SPEECH_RATES, VOICES, brianOnlyNote, type Voice } from '@/lib/speech';
+import type { RoundSize } from '@/lib/recall';
+import RoundPicker from '../recall/RoundPicker';
 import '../../appearance.css';
-
-const GOALS = [
-  { value: 10, label: 'Casual', note: '10 moves' },
-  { value: 30, label: 'Regular', note: '30 moves' },
-  { value: 60, label: 'Serious', note: '60 moves' },
-  { value: 120, label: 'Intense', note: '120 moves' },
-];
+import '../../daily.css';
 
 const THEME_INFO: Record<Theme, { label: string; note: string }> = {
   system: { label: 'System', note: 'Follows your device' },
@@ -49,12 +45,12 @@ const RATE_NOTE: Record<(typeof SPEECH_RATES)[number], string> = {
 };
 
 interface FormSettings {
-  daily_goal: number;
   sound: SoundSet;
   coordinates: boolean;
   narration: boolean;
   voice: Voice;
   speech_rate: (typeof SPEECH_RATES)[number];
+  recall_round: RoundSize;
 }
 
 export default function SettingsForm({
@@ -93,21 +89,9 @@ export default function SettingsForm({
   return (
     <div className="settings">
       <fieldset>
-        <legend>Daily goal</legend>
-        <div className="goal-options">
-          {GOALS.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              className={`goal-option${s.daily_goal === g.value ? ' goal-option--on' : ''}`}
-              aria-pressed={s.daily_goal === g.value}
-              onClick={() => save({ ...s, daily_goal: g.value })}
-            >
-              <b>{g.label}</b>
-              <span>{g.note}</span>
-            </button>
-          ))}
-        </div>
+        <legend>How big is your day</legend>
+        <p className="muted small">Your Recall round each day. With one lesson, that is your day. When a lot is due, a second round comes first.</p>
+        <RoundPicker initial={s.recall_round} onPick={(n) => save({ ...s, recall_round: n })} />
       </fieldset>
       <fieldset>
         <legend>Move sounds</legend>

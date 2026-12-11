@@ -1,0 +1,435 @@
+/* The daily loop: Home's Your day card (the plan as the day's goal, its ring, the quests as bonus
+   lines and the streak), and Recall's daily round (its size picker and its done state). */
+
+/* ---------- Home: the Your day card ---------- */
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: var(--hairline) solid var(--brand-line);
+  background: var(--brand-deep);
+}
+.day__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.day__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.day__eyebrow,
+.day__lead {
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.day__eyebrow {
+  font-weight: 600;
+}
+.day--clear .day__eyebrow {
+  color: var(--gold);
+}
+.day__title {
+  font-size: var(--home-day-title);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.day__go {
+  align-self: flex-start;
+}
+.day__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.day__more-title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* the ring: today's plan as the daily goal, a share for each item ticked */
+.day-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--home-day-ring);
+  height: var(--home-day-ring);
+  border-radius: 50%;
+  color: var(--brand-ink);
+}
+.day-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.day-ring__track,
+.day-ring__fill {
+  fill: none;
+  stroke-width: 5;
+}
+.day-ring__track {
+  stroke: var(--brand-line);
+}
+.day-ring__fill {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--slow) var(--ease);
+}
+.day-ring b {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.day-ring--clear {
+  background: var(--gold);
+  color: var(--brand-deep);
+}
+
+/* the quests, as bonus lines under the plan */
+.bonus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--brand-line);
+}
+.bonus__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.bonus__title {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--gold);
+}
+.bonus__note {
+  font-size: var(--text-xs);
+  color: var(--brand-muted);
+}
+.bonus__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bonus__item {
+  display: grid;
+  grid-template-columns: var(--home-quest-check) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--tap);
+  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+a.bonus__item:hover {
+  background: var(--brand-wash);
+}
+.bonus__check {
+  display: grid;
+  place-items: center;
+  width: var(--home-quest-check);
+  height: var(--home-quest-check);
+  border-radius: 50%;
+  border: var(--border) solid var(--brand-muted);
+}
+.bonus__item--done .bonus__check {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-accent);
+}
+.bonus__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bonus__text b {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.bonus__text span {
+  font-size: var(--text-xs);
+  color: var(--brand-muted);
+  overflow-wrap: anywhere;
+}
+.bonus__item--done b {
+  color: var(--brand-muted);
+}
+.bonus__go {
+  color: var(--brand-muted);
+}
+.bonus__xp {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--gold);
+}
+
+/* the streak and the week, at the foot of the card */
+.day__streak {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--brand-line);
+  font-size: var(--text-sm);
+}
+.day__flame {
+  display: grid;
+  color: var(--gold);
+}
+.day__flame--cold {
+  color: var(--brand-muted);
+}
+.day .day__week {
+  margin: 0 0 0 auto;
+  gap: var(--space-1);
+}
+
+/* ---------- Home: the plan ---------- */
+
+.plan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.plan__item {
+  display: grid;
+  grid-template-columns: var(--home-plan-icon) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+  text-decoration: none;
+  transition:
+    background var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.plan__item--first {
+  background: var(--brand-line);
+}
+.plan__item:hover {
+  background: var(--brand-2);
+  transform: translateX(var(--space-1));
+}
+.plan__icon {
+  width: var(--home-plan-icon);
+  height: var(--home-plan-icon);
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--brand-pill);
+  color: var(--brand-pill-ink);
+}
+.plan__item--first .plan__icon {
+  background: var(--gold);
+  color: var(--brand-deep);
+}
+.plan__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.plan__text b {
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.plan__text span {
+  font-size: var(--text-sm);
+  color: var(--brand-muted);
+}
+.plan__item--timed {
+  grid-template-columns: var(--home-plan-icon) minmax(0, 1fr) auto;
+}
+.plan__minutes {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--brand-muted);
+  white-space: nowrap;
+}
+.plan__item--first .plan__minutes {
+  color: var(--gold);
+}
+
+.plan__item--done {
+  background: transparent;
+  color: var(--brand-muted);
+}
+.plan__item--done:hover {
+  background: transparent;
+  transform: none;
+}
+.plan__item--done .plan__icon {
+  background: var(--green);
+  color: var(--on-accent);
+}
+.plan__item--done b {
+  font-weight: 600;
+}
+
+.today__more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.today__more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  color: var(--brand-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.today__more-link:hover {
+  color: var(--brand-ink);
+  text-decoration: underline;
+}
+
+/* the quest card on the badges page */
+.quest__where {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.quest--done:hover {
+  background: none;
+}
+
+/* ---------- Recall: the daily round ---------- */
+
+.round-size {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.round-size__title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.round-size__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.round-size__option {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  border: var(--hairline) solid var(--brand-line);
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.round-size__option span {
+  color: var(--brand-muted);
+  font-size: var(--text-xs);
+}
+.round-size__option[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--brand-deep);
+}
+.round-size__option[aria-pressed='true'] span {
+  color: inherit;
+}
+.round-size__option:disabled {
+  cursor: progress;
+}
+/* in Settings, off the felt: how big the learner's day is */
+.settings .round-size {
+  margin-top: var(--space-3);
+}
+.settings .round-size__option {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.settings .round-size__option span {
+  color: var(--muted);
+}
+.settings .round-size__option[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--brand-deep);
+}
+.settings .round-size__option[aria-pressed='true'] span {
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .plan__item {
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  .day {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-3);
+  }
+  .day-ring {
+    width: var(--home-day-ring-sm);
+    height: var(--home-day-ring-sm);
+  }
+  .day__head {
+    gap: var(--space-3);
+  }
+  /* what is done shrinks to a line, so what is left and the gold button stay in sight */
+  .plan__item--done {
+    grid-template-columns: var(--home-plan-icon-sm) minmax(0, 1fr) auto;
+    min-height: 0;
+    padding-block: var(--space-1);
+  }
+  .plan__item--done .plan__icon {
+    width: var(--home-plan-icon-sm);
+    height: var(--home-plan-icon-sm);
+  }
+  .plan__item--done .plan__icon svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+  .plan__item--done .plan__text span {
+    display: none;
+  }
+  .plan__text span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .day__go {
+    align-self: stretch;
+  }
+  .day .day__week {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+}
