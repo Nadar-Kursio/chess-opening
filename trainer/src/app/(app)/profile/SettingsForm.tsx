@@ -90,7 +90,7 @@ export default function SettingsForm({
     <div className="settings">
       <fieldset>
         <legend>How big is your day</legend>
-        <p className="muted small">Each day is one lesson and a Recall round of this size. Finish both and your daily goal is done.</p>
+        <p className="muted small">Your Recall round each day. With one lesson, that is your day. When a lot is due, a second round comes first.</p>
         <RoundPicker initial={s.recall_round} onPick={(n) => save({ ...s, recall_round: n })} />
       </fieldset>
       <fieldset>

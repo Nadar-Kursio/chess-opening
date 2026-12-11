@@ -66,6 +66,7 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
                   ? { ...planAction(then), isRound: true }
                   : { label: planAction(then).label, href: todayNextHref('round'), reload: true, isRound: false },
               another: anotherRound(Math.min(remaining, size ?? remaining)),
+              was: round.left ? 'That was today’s round.' : round.second ? 'That was today’s second round.' : 'That was an extra round.',
             }
       }
       caughtUp={line ? 'Nothing else in this chapter is due.' : undefined}

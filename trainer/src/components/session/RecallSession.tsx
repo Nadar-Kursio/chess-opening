@@ -45,7 +45,7 @@ interface Props {
    * The day's round hands on to the next item of today's plan (null once the day is done: a backlog's
    * second round is a round, `isRound`), and offers another round, labelled `another`.
    */
-  daily?: { next: { label: string; href: string; reload?: boolean; isRound: boolean } | null; another: string };
+  daily?: { next: { label: string; href: string; reload?: boolean; isRound: boolean } | null; another: string; was: string };
   /** A Recall round from /recall/session: its answers count toward today's round. Practice of weak or game moves doesn't. */
   isRound?: boolean;
 }
@@ -467,7 +467,7 @@ export default function RecallSession({
           title: hits === answers.length ? 'Every move remembered' : 'Round done',
           note:
             remaining > 0
-              ? `${daily ? 'That was today’s round. ' : ''}${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due${daily && !daily.next?.isRound ? ' and can wait' : ''}.`
+              ? `${daily ? `${daily.was} ` : ''}${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due${daily && !daily.next?.isRound ? ' and can wait' : ''}.`
               : caughtUp,
           status: saved,
           stats: [
