@@ -2,5 +2,7 @@
   "source": "Lichess masters explorer (over-the-board games, both players 2200+)",
   "games": 200,
   "share": 10.0,
-  "positions": {}
+  "positions": {
+    "r1bqkbnr/pppp2pp/2n5/1B2pp2/4P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq -": {"Nf6":[250,11.1]}
+  }
 }

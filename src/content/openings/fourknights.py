@@ -426,6 +426,20 @@ OPENING = {
     # fourth moves as deviations, which is exactly what a learner needs to see.
     "branches": {
 
+        # ── your own sixth move in the Graz and the seventh in the Taimanov: where the Ruy Lopez course's sidelines castle or play a4 instead
+        "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 b5 Bb3 Bc5": [
+            {"san": "O-O", "severity": "playable", "tier": "Structure",
+             "why": "Castling first is a good move too, and the Ruy Lopez course plays it here. This line plays 6.c3 at once because it builds the d4 centre with a hit on the bishop.",
+             "line": "d6 a4",
+             "see": "ruylopez"},
+        ],
+        "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 b5 Bb3 Na5 O-O d6": [
+            {"san": "a4", "severity": "playable", "tier": "Structure",
+             "why": "Asking about b5 at once is a good move too, and the Ruy Lopez course plays it here. This line plays 7.d4 because it takes the centre while the knight on a5 is out of play.",
+             "line": "Nxb3 cxb3",
+             "see": "ruylopez"},
+        ],
+
         # ── ply 3 · after 1...e5 ─────────────────────────────────────────────────
         "e4 e5": [
             {"san": "Nc3", "severity": "playable", "tier": "Plans",
@@ -819,8 +833,8 @@ OPENING = {
             {"san": "d6", "severity": "inaccuracy", "tier": "Foundation",
              "name": "Old Steinitz",
              "why": "Passive. 4.d4! is the answer here, not Nc3 — with the c8-bishop locked in, opening the centre is worth more than symmetry.",
-             "line": "d4 Bd7 Nc3 Nf6 O-O",
-             "see": "ruylopez"},
+             "line": "d4 Bd7 Nc3",
+             "see": "ruylopez#steinitz"},
         ],
 
         # ── ply 8 · after 3...a6 ────────────────────────────────────────────────
