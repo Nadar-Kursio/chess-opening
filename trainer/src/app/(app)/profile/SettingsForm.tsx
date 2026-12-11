@@ -13,13 +13,6 @@ import RoundPicker from '../recall/RoundPicker';
 import '../../appearance.css';
 import '../../daily.css';
 
-const GOALS = [
-  { value: 10, label: 'Casual', note: '10 moves' },
-  { value: 30, label: 'Regular', note: '30 moves' },
-  { value: 60, label: 'Serious', note: '60 moves' },
-  { value: 120, label: 'Intense', note: '120 moves' },
-];
-
 const THEME_INFO: Record<Theme, { label: string; note: string }> = {
   system: { label: 'System', note: 'Follows your device' },
   light: { label: 'Light', note: 'Warm white' },
@@ -52,7 +45,6 @@ const RATE_NOTE: Record<(typeof SPEECH_RATES)[number], string> = {
 };
 
 interface FormSettings {
-  daily_goal: number;
   sound: SoundSet;
   coordinates: boolean;
   narration: boolean;
@@ -97,24 +89,8 @@ export default function SettingsForm({
   return (
     <div className="settings">
       <fieldset>
-        <legend>Daily goal</legend>
-        <div className="goal-options">
-          {GOALS.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              className={`goal-option${s.daily_goal === g.value ? ' goal-option--on' : ''}`}
-              aria-pressed={s.daily_goal === g.value}
-              onClick={() => save({ ...s, daily_goal: g.value })}
-            >
-              <b>{g.label}</b>
-              <span>{g.note}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Daily Recall round</legend>
+        <legend>How big is your day</legend>
+        <p className="muted small">Each day is one lesson and a Recall round of this size. Finish both and your daily goal is done.</p>
         <RoundPicker initial={s.recall_round} onPick={(n) => save({ ...s, recall_round: n })} />
       </fieldset>
       <fieldset>

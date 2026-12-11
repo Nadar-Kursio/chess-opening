@@ -14,7 +14,7 @@ import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } 
 
 /* Free practice: the opponent picks any reply the course knows — main lines more often, the
    authored deviations sometimes — and the learner answers from the whole repertoire. Nothing is
-   gated on it; each finished game is logged so the daily goal and "review mistakes" see it. */
+   gated on it; each finished game is logged so the stats, the streak and "review mistakes" see it. */
 
 interface Props {
   openingId: string;

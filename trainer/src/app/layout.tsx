@@ -28,7 +28,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// The learner's timezone, for streaks and the daily goal: read server-side from this cookie.
+// The learner's timezone, for streaks and the day's plan: read server-side from this cookie.
 const TZ_COOKIE = `try{document.cookie='tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)+';path=/;max-age=31536000;samesite=lax'}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
