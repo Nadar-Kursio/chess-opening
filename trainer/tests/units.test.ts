@@ -15,6 +15,7 @@ import {
   nextAfter,
   noProgress,
   pathNext,
+  unitName,
   walkPath,
   type LessonDays,
 } from '../src/lib/units.ts';
@@ -259,7 +260,7 @@ test('today’s one lesson is a chapter’s lesson or a whole checkpoint, nothin
   const op = opening('legalsmate');
   const path = pathOf(op);
   const chs = path.units[0].chapters;
-  const done = (rows: [string, LineProgress][]) => finishedToday(path, new Map(rows), days);
+  const done = (rows: [string, LineProgress][]) => finishedToday(path, new Map(rows), days).length > 0;
   assert.ok(done([[chs[0].slug, lesson(chs[0].slug, TODAY)]]), 'a Drill passed today');
   assert.ok(!done([[chs[0].slug, lesson(chs[0].slug, YESTERDAY)]]), 'yesterday’s');
   assert.ok(!done([[chs[0].slug, row(chs[0].slug, { learned_at: TODAY })]]), 'Learn alone');
@@ -268,4 +269,10 @@ test('today’s one lesson is a chapter’s lesson or a whole checkpoint, nothin
   assert.ok(!done([[chs[0].slug, row(chs[0].slug, { learned_at: TODAY, drilled_at: TODAY, recalled_at: TODAY })]]), 'one checkpoint item');
   assert.ok(done(chs.map((ch) => [ch.slug, all(ch.slug, TODAY)])), 'the whole checkpoint passed today');
   assert.ok(!done([['some-sideline', lesson('some-sideline', TODAY)]]), 'a sideline’s Drill');
+  assert.deepEqual(
+    finishedToday(path, new Map(chs.map((ch) => [ch.slug, all(ch.slug, TODAY)])), days).map((f) => [f.kind, f.name]),
+    [['checkpoint', `${unitName(path.units[0])} checkpoint`]],
+    'the checkpoint, named, and no lessons from its test-out',
+  );
+  assert.deepEqual(finishedToday(path, new Map([[chs[0].slug, lesson(chs[0].slug, TODAY)]]), days).map((f) => f.kind === 'lesson' && [f.chapter, f.name]), [[chs[0].number, chs[0].name]]);
 });

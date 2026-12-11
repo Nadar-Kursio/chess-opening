@@ -8,8 +8,8 @@ import { query } from './db';
 import { getFun } from './fun';
 import { dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
 import { questDoor, type Door, type LearnedChapter, type QuestContext } from './quests';
-import { afterLesson, checkpointMinutes, nextWhere, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
-import { chapterHref, checkpointAsks, finishedToday, forToday, lessonDays, type NextLink } from './units';
+import { afterLesson, checkpointMinutes, nextWhere, pathDone, roundsDone, stepMinutes, stepWhere, todayPlan, todayRound, type NextStep, type TodayInput } from './today';
+import { chapterHref, checkpointAsks, finishedToday, forToday, lessonDays, type LessonDays, type NextLink } from './units';
 
 /* The learner's day, read once per request: what is left of today's Recall round, the Today plan
    and where each open quest goes. Home, the Recall page, the Recall session's end screen and the
@@ -23,30 +23,44 @@ export const getDueToday = cache(async (userId: string) => {
   return dueCards(userId, endOfDay(tz), dayIn(tz));
 });
 
-/** Today's Recall round: the size the learner chose, what is due and what they have answered since their day began. */
+/** Today's Recall round: the size the learner chose, what is due and what they have answered since their day began, and when. */
 export const getRecallDay = cache(async (userId: string) => {
   const tz = await learnerTimezone();
-  const [settings, due, answered] = await Promise.all([
+  const [settings, due, answers, graded] = await Promise.all([
     getSettings(userId),
     getDueToday(userId),
-    query<{ n: number }>(
-      `select count(*)::int as n from review_log
+    query<{ reviewed_at: Date }>(
+      `select reviewed_at from review_log
         where user_id = $1 and from_recall and reviewed_at > now() - interval '2 days'
-          and (reviewed_at at time zone $2)::date = $3::date`,
+          and (reviewed_at at time zone $2)::date = $3::date
+        order by reviewed_at`,
       [userId, tz, dayIn(tz)],
     ),
+    // A card was due today when the review before this one set it due by tonight, or it had none.
+    query<{ n: number }>(
+      `select count(*)::int as n from review_log r
+        where r.user_id = $1 and not r.from_recall and r.reviewed_at > now() - interval '2 days'
+          and (r.reviewed_at at time zone $2)::date = $3::date
+          and coalesce(
+                (select p.due from review_log p
+                  where p.user_id = r.user_id and p.opening_id = r.opening_id and p.position_key = r.position_key and p.reviewed_at < r.reviewed_at
+                  order by p.reviewed_at desc limit 1),
+                '-infinity') <= $4`,
+      [userId, tz, dayIn(tz), endOfDay(tz)],
+    ),
   ]);
-  const day = { due: due.length, answered: answered[0]?.n ?? 0, size: settings.recall_round };
-  return { ...day, round: todayRound(day) };
+  const day = { due: due.length, answered: answers.length, graded: graded[0]?.n ?? 0, size: settings.recall_round };
+  return { ...day, round: todayRound(day), answeredAt: answers.map((a) => new Date(a.reviewed_at).getTime()) };
 });
 
 const isTrap = (c: Card) => c.summary.section === 'traps';
 
-function nextStep(card: Card, byLine: Map<string, LineProgress> = new Map()): NextStep | null {
+function nextStep(card: Card, byLine: Map<string, LineProgress>, days: LessonDays): NextStep | null {
   const next = forToday(card.progress.next);
   if (!next) return null;
   const op = getOpening(card.summary.id);
   const ch = card.chapters.find((c) => c.slug === next.slug)!;
+  const learnedAt = byLine.get(next.slug)?.learned_at;
   const base = {
     courseId: op.id,
     courseName: card.summary.name,
@@ -54,6 +68,7 @@ function nextStep(card: Card, byLine: Map<string, LineProgress> = new Map()): Ne
     chapter: ch.number,
     chapterName: next.name,
     step: next.step,
+    isLearnedToday: next.kind === 'lesson' && next.step === 'drill' && !!learnedAt && days.dayOf(learnedAt) === days.today,
     href: next.href,
     label: next.label,
   };
@@ -78,11 +93,12 @@ export const getToday = cache(async (userId: string) => {
     repertoire.find(hasToday) ??
     null;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
+  const onPath = cards.flatMap((c) => finishedToday(c.progress.path, progress.get(c.summary.id) ?? new Map(), days).map((f) => pathDone(c.summary.name, f)));
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
-    next: resume ? nextStep(resume, progress.get(resume.summary.id)) : null,
-    hasFinished: cards.some((c) => finishedToday(c.progress.path, progress.get(c.summary.id) ?? new Map(), days)),
+    next: resume ? nextStep(resume, progress.get(resume.summary.id) ?? new Map(), days) : null,
+    done: [...roundsDone(day, day.answeredAt), ...onPath].sort((a, b) => a.at - b.at),
   };
   return { cards, repertoire, progress, recent, resume, day, input, plan: todayPlan(input) };
 });
@@ -95,7 +111,8 @@ export const getToday = cache(async (userId: string) => {
 export async function onward(userId: string, path: NextLink | null, asked: Iterable<string>) {
   const [today, day, due] = await Promise.all([getToday(userId), getRecallDay(userId), getDueToday(userId)]);
   const graded = new Set(asked);
-  const round = todayRound({ due: due.filter((d) => !graded.has(d.key)).length, answered: day.answered, size: day.size });
+  const left = due.filter((d) => !graded.has(d.key)).length;
+  const round = todayRound({ due: left, answered: day.answered, graded: day.graded + due.length - left, size: day.size });
   return afterLesson({ ...today.input, round }, path);
 }
 
@@ -140,7 +157,7 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
     return ch ? { href: chapterHref(c.summary.id, ch.slug, 'learn'), where: stepWhere(c.summary.name, ch.number, 'learn') } : null;
   };
   const stepOf = (c: Card): Door | null => {
-    const next = nextStep(c, progress.get(c.summary.id));
+    const next = nextStep(c, progress.get(c.summary.id) ?? new Map(), lessonDays(tz));
     return next ? { href: next.href, where: nextWhere(next) } : null;
   };
 
