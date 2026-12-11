@@ -51,18 +51,18 @@ test('accuracy rolls over a week and stays empty until something is graded', () 
   assert.equal(t.active, 2);
 });
 
-test('the calendar is whole Monday weeks ending this week, levelled against the goal', () => {
+test('the calendar is whole Monday weeks ending this week, levelled against the busiest day', () => {
   // 2026-11-24 is a Tuesday.
-  const weeks = calendar([{ day: '2026-11-24', moves: 30 }, { day: '2026-11-23', moves: 70 }], '2026-11-24', 30, 53);
+  const weeks = calendar([{ day: '2026-11-24', moves: 30 }, { day: '2026-11-23', moves: 70 }], '2026-11-24', 53);
   assert.equal(weeks.length, 53);
   assert.ok(weeks.every((w) => w.length === 7));
   const last = weeks.at(-1)!;
   assert.equal(last[0].day, '2026-11-23');
   assert.equal(new Date(`${weeks[0][0].day}T12:00:00Z`).getUTCDay(), 1);
   assert.equal(last[0].level, 4);
-  assert.equal(last[1].level, 3);
+  assert.equal(last[1].level, 2);
   assert.equal(last[2].future, true);
-  assert.deepEqual([0, 5, 20, 30, 59, 60].map((n) => dayLevel(n, 30)), [0, 1, 2, 3, 3, 4]);
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 31, 40].map((n) => dayLevel(n, 40)), [0, 1, 1, 2, 2, 3, 3, 4, 4]);
 });
 
 test('the longest streak counts consecutive days, whatever the order given', () => {

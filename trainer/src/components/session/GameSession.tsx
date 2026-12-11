@@ -68,7 +68,7 @@ export default function GameSession({ openingId, game, side, closeHref, sound, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ply, mode, guessSide]);
 
-  // The finished game counts the moves found toward the daily goal.
+  // The finished game counts the moves found toward the day's stats and the streak.
   useEffect(() => {
     if (ply !== last || mode !== 'guess' || saved.current || !score.asked) return;
     saved.current = true;

@@ -10,7 +10,6 @@ import { SOUND_SETS } from '@/lib/sound';
 import { SPEECH_RATES, VOICES, type Voice } from '@/lib/speech';
 
 const SettingsInput = z.object({
-  daily_goal: z.number().int().min(5).max(500),
   sound: z.enum(SOUND_SETS),
   coordinates: z.boolean(),
   narration: z.boolean(),

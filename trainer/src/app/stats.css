@@ -110,8 +110,7 @@
   inset: 0;
   pointer-events: none;
 }
-.viz__gridline,
-.viz__goal {
+.viz__gridline {
   position: absolute;
   left: var(--chart-axis);
   right: 0;
@@ -120,8 +119,7 @@
 .viz__gridline:first-child {
   border-top-color: var(--viz-axis);
 }
-.viz__gridline i,
-.viz__goal i {
+.viz__gridline i {
   position: absolute;
   right: calc(100% + var(--space-1));
   transform: translateY(-50%);
@@ -129,21 +127,6 @@
   font-size: var(--text-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-.viz__goal {
-  border-top-color: var(--ink-soft);
-  z-index: 1;
-}
-.viz__goal i {
-  right: auto;
-  left: 0;
-  transform: translateY(-100%);
-  padding-bottom: var(--hairline);
-  font-weight: 700;
-  color: var(--ink-soft);
-  background: var(--surface);
-  border-radius: var(--radius-sm);
-  padding-inline: var(--space-1);
 }
 .viz__cols {
   position: relative;

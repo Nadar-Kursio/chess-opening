@@ -327,6 +327,24 @@ a.bonus__item:hover {
 .round-size__option:disabled {
   cursor: progress;
 }
+/* in Settings, off the felt: how big the learner's day is */
+.settings .round-size {
+  margin-top: var(--space-3);
+}
+.settings .round-size__option {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.settings .round-size__option span {
+  color: var(--muted);
+}
+.settings .round-size__option[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--brand-deep);
+}
+.settings .round-size__option[aria-pressed='true'] span {
+  color: inherit;
+}
 
 @media (max-width: 640px) {
   .day {
