@@ -8,6 +8,7 @@ import { DueColumns, PracticeCharts, StabilityBars, YearCalendar } from '@/compo
 import { DayCard, DayProvider } from '@/components/stats/DayPick';
 import { endOfDay, syncDeck } from '@/lib/cards';
 import { courseCard, courses, sideLabel } from '@/lib/catalog';
+import { getDueToday } from '@/lib/daily';
 import { LEVEL_LABEL, tallyTotal } from '@/lib/mastery';
 import { dayIn, getProgress, getPulse, learnerTimezone } from '@/lib/progress';
 import { courseTallies, deckFacts } from '@/lib/repertoireData';
@@ -33,7 +34,7 @@ export default async function StatsPage() {
   const today = dayIn(tz);
   const end = endOfDay(tz);
   await syncDeck(user.id);
-  const [modes, pulse, buckets, due, kept, facts, progress] = await Promise.all([
+  const [modes, pulse, buckets, forecast, kept, facts, progress, dueToday] = await Promise.all([
     practiceByMode(user.id, today, DAYS_SHOWN),
     getPulse(user.id),
     deckStability(user.id),
@@ -41,7 +42,10 @@ export default async function StatsPage() {
     retention(user.id),
     deckFacts(user.id, end),
     getProgress(user.id),
+    getDueToday(user.id),
   ]);
+  // Today's column is today's round as Home and Recall count it; the days after it, the deck's own dates.
+  const due = [dueToday.length, ...forecast.slice(1)];
 
   const rows = dayRows(modes);
   const activity = dayActivity(modes);

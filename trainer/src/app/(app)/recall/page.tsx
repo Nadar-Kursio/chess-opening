@@ -138,7 +138,7 @@ export default async function RecallPage() {
               Done for today
             </span>
           }
-          lead={`That was today’s round. ${plural(due, 'more move')} ${due === 1 ? 'is' : 'are'} due and can wait.`}
+          lead={`${round.isBacklog ? 'That was today’s Recall, both rounds.' : 'That was today’s round.'} ${plural(due, 'more move')} ${due === 1 ? 'is' : 'are'} due and can wait.`}
           aside={tiles}
           actions={
             <>

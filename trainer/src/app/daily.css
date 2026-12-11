@@ -420,9 +420,10 @@ a.bonus__item:hover {
     display: none;
   }
   .plan__text span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
   .day__go {
     align-self: stretch;
