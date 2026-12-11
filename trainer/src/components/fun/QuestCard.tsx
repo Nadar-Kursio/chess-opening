@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { questDoors } from '@/lib/daily';
+import { questDoors } from '@/lib/questDoors';
 import { getFun } from '@/lib/fun';
 import type { QuestState } from '@/lib/quests';
 import { XP } from '@/lib/xp';

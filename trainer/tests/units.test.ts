@@ -12,6 +12,7 @@ import {
   coursePath,
   finishedToday,
   forToday,
+  lessonDays,
   nextAfter,
   noProgress,
   pathNext,
@@ -31,7 +32,7 @@ const pathOf = (op: Opening) => coursePath(op.progression.stages, chapters(op));
 
 const YESTERDAY = '2026-12-09T10:00:00Z';
 const TODAY = '2026-12-10T10:00:00Z';
-const days: LessonDays = { today: '2026-12-10', dayOf: (at) => new Date(at).toISOString().slice(0, 10) };
+const days: LessonDays = lessonDays('UTC', new Date(TODAY));
 
 const row = (slug: string, steps: Partial<Record<'learned_at' | 'drilled_at' | 'recalled_at' | 'quizzed_at', string>>): LineProgress => ({
   ...noProgress(slug),

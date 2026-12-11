@@ -4,7 +4,7 @@ import PageHead from '@/components/ui/PageHead';
 import { Play } from '@/components/ui/icons';
 import { courses } from '@/lib/catalog';
 import { getClub, getOpening } from '@/lib/content';
-import { sidesTaught } from '@/lib/course';
+import { sidesTaught, sparHref } from '@/lib/course';
 import { requirePageUser } from '@/lib/session';
 import { OPPONENTS } from '@/lib/spar';
 import { getSparRecords } from '@/lib/sparBests';
@@ -25,7 +25,7 @@ export default async function SparHub() {
     const sides = sidesTaught(op);
     return sides.map((side) => ({
         key: `${o.id}|${side}`,
-        href: sides.length > 1 ? `/play/spar/${o.id}?side=${side}` : `/play/spar/${o.id}`,
+        href: sparHref(op, side),
         id: o.id,
         name: o.name,
         side,
