@@ -4,7 +4,7 @@ import { courses } from './catalog';
 import { crownOf, type CrownLevel, type MoveHistory } from './crowns';
 import { getOpening, hasOpening } from './content';
 import { query, transaction } from './db';
-import type { DueCard } from './dueDays';
+import { dayBounds, type DueCard } from './dueDays';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type Strength } from './memory';
 import { chapterDue, courseCards, isCard, lineCards, type Due } from './recall';
 import { dueByCourse, roundCards, type DeckCard } from './round';
@@ -17,15 +17,7 @@ type CardRow = DeckCard;
 const COLUMNS = `opening_id, position_key, state, due, stability, difficulty, reps, lapses, last_review, last_day`;
 
 /** The instant the learner's day ends: a card due any time today is due now. */
-export function endOfDay(tz: string, now = new Date()) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
-      .formatToParts(now)
-      .map((p) => [p.type, Number(p.value)]),
-  );
-  const elapsed = ((parts.hour * 60 + parts.minute) * 60 + parts.second) * 1000;
-  return new Date(now.getTime() - elapsed + 86_400_000);
-}
+export const endOfDay = (tz: string, now = new Date()) => dayBounds(tz, now).end;
 
 /**
  * New cards for positions a chapter's Learn just taught, dated when the Learn was played (`at`); cards
