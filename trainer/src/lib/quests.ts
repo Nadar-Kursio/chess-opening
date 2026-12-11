@@ -19,7 +19,6 @@ export interface Today {
   /** Quizzes answered without a mistake, and checkpoints passed. */
   quizWins: number;
   courses: number;
-  spars: number;
   rushBest: number;
   rushCombo: number;
   rushRuns: number;
@@ -45,7 +44,6 @@ const PLAN: QuestDef = { id: 'plan', title: 'Finish today’s plan', metric: 'pl
 const STRETCH: QuestDef[] = [
   { id: 'perfect-quiz', title: 'Ace a quiz or pass a checkpoint', metric: 'quizWins', goal: 1, href: '/play' },
   { id: 'two-courses', title: 'Practise two different courses', metric: 'courses', goal: 2, href: '/play' },
-  { id: 'spar', title: 'Finish a sparring game', metric: 'spars', goal: 1, href: '/play/spar', needsDeck: true },
   { id: 'rush-15', title: 'Score 15 in Opening Rush', metric: 'rushBest', goal: 15, href: '/play/rush' },
   { id: 'rush-combo', title: 'Hit a combo of 8 in Opening Rush', metric: 'rushCombo', goal: 8, href: '/play/rush' },
   { id: 'rush-runs', title: 'Play 3 Opening Rush runs', metric: 'rushRuns', goal: 3, href: '/play/rush' },
@@ -163,8 +161,6 @@ export interface QuestContext {
   recall: Round;
   /** The next step of each course the learner hasn't practised today, the ones they've started first. */
   untouched: Door[];
-  /** A sparring game with a course the learner has learned chapters of. */
-  spar: Door | null;
 }
 
 /** Rush quests skip the lobby: a run over every course started. */
@@ -196,8 +192,6 @@ export function questDoor(q: QuestState, ctx: QuestContext): Door | null {
       return { href: '/stats/practice', where: 'Nothing due, so your shakiest moves' };
     case 'courses':
       return opens(ctx.untouched[0]) ?? fallback;
-    case 'spars':
-      return ctx.spar ?? { href: q.href, where: 'Opens sparring' };
     case 'rushBest':
       return { href: RUSH_RUN, where: q.value ? `Best today ${q.value} of ${q.goal}` : 'Straight into a run' };
     case 'rushCombo':

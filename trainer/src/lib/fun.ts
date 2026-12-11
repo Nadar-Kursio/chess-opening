@@ -97,12 +97,11 @@ async function readToday(userId: string, tz: string, day: string): Promise<{ tod
   const [row, { input }] = await Promise.all([
     queryOne<Omit<Today, 'lessons' | 'quizWins' | 'recallRounds' | 'planDone'> & { perfectQuizzes: number; hasDeck: boolean }>(
       `select ps.clean_drills as "cleanDrills", ps.perfect_quizzes as "perfectQuizzes",
-            ps.courses, ps.spars, rr.best as "rushBest", rr.combo as "rushCombo", rr.runs as "rushRuns",
+            ps.courses, rr.best as "rushBest", rr.combo as "rushCombo", rr.runs as "rushRuns",
             exists (select 1 from review_cards where user_id = $1 and created_at < $3) as "hasDeck"
        from (select count(*) filter (where mode = 'drill' and wrong = 0 and hints = 0)::int as clean_drills,
                     count(*) filter (where mode = 'quiz' and wrong = 0)::int as perfect_quizzes,
-                    count(distinct opening_id)::int as courses,
-                    count(*) filter (where mode = 'spar')::int as spars
+                    count(distinct opening_id)::int as courses
                from practice_sessions where user_id = $1 and day = $2) ps,
             (select coalesce(max(score), 0)::int as best, coalesce(max(best_combo), 0)::int as combo,
                     count(*)::int as runs
