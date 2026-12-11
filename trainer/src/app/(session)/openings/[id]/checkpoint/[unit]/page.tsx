@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import CheckpointSession, { type CheckpointItem } from '@/components/session/CheckpointSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, chapters, lineSide, quizFor, sharedStart, turnOf, type Chapter } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, chapters, lineSide, positionKey, quizFor, sharedStart, turnOf, type Chapter } from '@/lib/course';
+import { lineCards } from '@/lib/recall';
 import { onward } from '@/lib/daily';
 import { getProgress, getSettings, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
@@ -68,7 +69,11 @@ export default async function CheckpointPage({ params }: Params) {
       items={shuffled(items)}
       rest={first.plies.at(-1)!}
       closeHref={`/openings/${id}`}
-      next={await onward(user.id, pathNext(op, chs, passed, days))}
+      next={await onward(
+        user.id,
+        pathNext(op, chs, passed, days),
+        items.flatMap((it) => (it.kind === 'line' ? lineCards(op, it.slug) : it.questions.map((q) => positionKey(q.position)))),
+      )}
       sound={settings.sound}
       coordinates={settings.coordinates}
       engineView={!!op.engineView}

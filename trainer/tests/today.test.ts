@@ -11,6 +11,7 @@ import {
   countWord,
   headline,
   later,
+  liveNext,
   movedPiece,
   planAction,
   recallMinutes,
@@ -19,6 +20,7 @@ import {
   roundNow,
   shortName,
   stepMinutes,
+  todayNextHref,
   todayPlan,
   todayRound,
   type RecallDay,
@@ -78,6 +80,27 @@ test('a backlog past three rounds asks a second round, and only until two are do
   assert.equal(todayRound(day(77, 20)).second, 20, 'after the first round, the second');
   assert.equal(todayRound(day(72, 25)).second, 15, 'what is left of the second');
   assert.equal(todayRound(day(65, 40)).second, 0, 'two rounds done: that is the day');
+});
+
+test('a backlog is the day’s load, so playing the first round doesn’t take the second away', () => {
+  for (let due = 61; due <= 80; due++) {
+    const morning = todayRound(day(due));
+    assert.ok(morning.isBacklog, `${due} due`);
+    assert.equal(morning.second, 20, `${due} due: a second round promised`);
+    const afterFirst = todayRound(day(due - 20, 20));
+    assert.ok(afterFirst.isBacklog, `${due} due, round one played`);
+    assert.equal(afterFirst.left, 0);
+    assert.equal(afterFirst.second, 20, `${due} due: the second round is still there`);
+    assert.ok(!afterFirst.isDone);
+    const midSecond = todayRound(day(due - 25, 25));
+    assert.equal(roundNow(midSecond), 15, `${due} due: what is left of the second round`);
+    const afterSecond = todayRound(day(due - 40, 40));
+    assert.equal(roundNow(afterSecond), 0);
+    assert.ok(afterSecond.isDone, `${due} due: done after two rounds`);
+    // Quitting after five keeps the lesson held back.
+    assert.ok(todayRound(day(due - 5, 5)).isBacklog);
+  }
+  assert.ok(!todayRound(day(40, 20)).isBacklog, '60 in the morning is no backlog');
 });
 
 test('under a backlog, today’s Recall is done only after the second round', () => {
@@ -189,10 +212,22 @@ test('the day ends: once a lesson or checkpoint is finished and the round is don
 
 test('a lesson’s end hands on to today’s Recall, else Done for today, with the path beside it', () => {
   const path = { href: '/openings/london/jobava/learn', label: 'Next: chapter 3, The Jobava' };
-  assert.deepEqual(afterLesson(input(day(25)), path), { href: '/recall/session', label: 'Recall 20 moves', also: path });
+  const live = { href: '/today/next?after=lesson', reload: true };
+  assert.deepEqual(afterLesson(input(day(25)), path), { ...live, label: 'Recall 20 moves', also: path });
   assert.deepEqual(afterLesson(input(day(5, 20)), path), { href: '/', label: 'Done for today', also: path });
-  assert.deepEqual(afterLesson(input(day(77, 20)), path), { href: '/recall/session', label: 'A second round of 20 moves', also: path }, 'a backlog’s second round');
+  assert.deepEqual(afterLesson(input(day(57, 20)), path), { ...live, label: 'A second round of 20 moves', also: path }, 'a backlog’s second round');
   assert.deepEqual(afterLesson(input(day(0)), null), { href: '/', label: 'Done for today' }, 'nothing more on the course today');
+});
+
+test('the button an end screen shows lands on the plan as it is when tapped', () => {
+  // A lesson just finished, its save perhaps not landed: never the lesson again, the round if any is left.
+  assert.equal(liveNext(input(day(25), drill), 'lesson'), '/recall/session');
+  assert.equal(liveNext(input(day(5, 20), drill), 'lesson'), '/', 'the round done too: Home');
+  // A round just finished: the lesson, or Home.
+  assert.equal(liveNext(input(day(25)), 'round'), '/openings/london/jobava/learn');
+  assert.equal(liveNext(input(day(25), null), 'round'), '/');
+  assert.equal(liveNext(input(day(25)), null), '/recall/session');
+  assert.equal(todayNextHref('lesson'), '/today/next?after=lesson');
 });
 
 test('the headline says what today is', () => {

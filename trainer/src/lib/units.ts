@@ -129,22 +129,36 @@ function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: Less
   return { unit, learned, passed, checkpoint, isStarted };
 }
 
-/**
- * The day of the latest lesson among the chapters the checkpoint still has to ask. A lesson stamped
- * no earlier than the chapter's passed Test was a test-out, not a lesson, so it doesn't count.
- */
+/** A lesson stamped no earlier than the chapter's passed Test was a test-out, not a lesson taken. */
+const isLessonStamp = (p: LineProgress, at: string | Date | null): at is string | Date =>
+  !!at && (!p.recalled_at || new Date(at).getTime() < new Date(p.recalled_at).getTime());
+
+/** The day of the latest lesson among the chapters the checkpoint still has to ask. */
 function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
   let last = '';
   for (const p of rows) {
     if (!p || checkpointDone(p)) continue;
-    const tested = p.recalled_at ? new Date(p.recalled_at).getTime() : Infinity;
     for (const at of [p.learned_at, p.drilled_at]) {
-      if (!at || new Date(at).getTime() >= tested) continue;
+      if (!isLessonStamp(p, at)) continue;
       const day = days.dayOf(at);
       if (day > last) last = day;
     }
   }
   return last;
+}
+
+/**
+ * Whether the course had today's one lesson: a chapter's lesson finished today (its Drill passed)
+ * or a unit's checkpoint passed today. A sideline's Drill, one checkpoint item, a lone Quiz or the
+ * lessons a test-out counts are not it.
+ */
+export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress>, days: LessonDays) {
+  const isToday = (at: string | Date | null) => !!at && days.dayOf(at) === days.today;
+  return path.units.some((u) => {
+    const rows = u.chapters.map((ch) => byLine.get(ch.slug));
+    if (rows.some((p) => p && isLessonStamp(p, p.drilled_at) && isToday(p.drilled_at))) return true;
+    return rows.every(checkpointDone) && rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at));
+  });
 }
 
 /**

@@ -68,6 +68,8 @@ export function useMoment(openingId: string | null, learn = false) {
 export interface Onward {
   href: string;
   label: string;
+  /** A route that redirects (/today/next): a full page load. */
+  reload?: boolean;
   also?: { href: string; label: string };
 }
 

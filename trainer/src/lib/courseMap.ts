@@ -197,6 +197,11 @@ export function mapAtParam(line: Pick<MapLine, 'slug'>, ply: number) {
   return `${line.slug}.${ply}`;
 }
 
+/** A chapter opened in the course page's Full map, at its last position. */
+export function chapterOnMap(courseId: string, line: { slug: string; plies: unknown[] }) {
+  return `/openings/${courseId}?tab=map&at=${mapAtParam(line, line.plies.length - 1)}&open=1`;
+}
+
 /** The position an ?at= names, or null when it names none of these chapters' plies. */
 export function mapAt(at: string | null, lines: MapLine[]) {
   const dot = at?.lastIndexOf('.') ?? -1;

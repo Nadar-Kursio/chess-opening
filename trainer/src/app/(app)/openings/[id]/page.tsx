@@ -4,10 +4,10 @@ import { Book, Check, Shuffle, Swords, Target, Trap } from '@/components/ui/icon
 import { courseCard, sideLabel } from '@/lib/catalog';
 import { getCatalog, getClub, getOpening, hasOpening } from '@/lib/content';
 import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variationOf } from '@/lib/course';
-import { chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
+import { chapterOnMap, chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
-import { getRecallDay } from '@/lib/daily';
+import { getDueToday, getRecallDay } from '@/lib/daily';
 import { getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
@@ -46,12 +46,13 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const op = getOpening(id);
   const summary = getCatalog().openings.find((o) => o.id === id)!;
   const tz = await learnerTimezone();
-  const [progress, { round }] = await Promise.all([getProgress(user.id), getRecallDay(user.id), syncDeck(user.id)]);
+  await syncDeck(user.id);
+  const [progress, { round }, dueToday] = await Promise.all([getProgress(user.id), getRecallDay(user.id), getDueToday(user.id)]);
   const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
-  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, now);
+  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, dueToday, now);
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
@@ -157,8 +158,8 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         return {
           number: ch.number,
           name: ch.name,
-          // A learned chapter's Test and Quiz are its unit's checkpoint's to ask.
-          href: isNext ? next.href : learned && !passed ? href : view.go.href,
+          // A learned chapter opens on the Full map, with its steps and its crown; the checkpoint row is the way to its unit's checkpoint.
+          href: isNext ? next.href : learned ? chapterOnMap(id, op.lines[ch.index]) : view.go.href,
           meta: [startOf(ch.index), view.meta].filter(Boolean).join(' · '),
           state: learned ? 'done' : isNext ? 'current' : 'later',
           status: learned ? (passed ? 'Passed' : 'Learned') : lp?.learned_at ? 'Play it back' : isNext ? 'Up next' : 'Not started',
@@ -374,7 +375,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         coverage={sidelines.coverage}
         // The lessons stay on the server: the page only needs what the rows show.
         items={sidelines.items.map(({ line, ...row }) => ({ ...row, variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null }))}
-        chapters={chs.map((ch) => ({ slug: ch.slug, name: ch.name, number: ch.number }))}
+        chapters={[...chs].sort((a, b) => a.number - b.number).map((ch) => ({ slug: ch.slug, name: ch.name, number: ch.number }))}
         learned={[...learned]}
         drilled={[...byLine.values()].filter((l) => l.drilled_at).map((l) => l.line_slug)}
         traps={Object.fromEntries((op.traps ?? []).map((t) => [t.id, { name: t.name, group: t.group }]))}

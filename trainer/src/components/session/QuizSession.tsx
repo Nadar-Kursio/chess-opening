@@ -248,7 +248,7 @@ function Run({
   const back: EndAction = { label: 'Back to course', href: closeHref };
   const redo: EndAction = { label: mode === 'quiz' ? 'Try the quiz again' : 'Go again', onClick: restart };
   const onward = passes && next && mode === 'quiz' ? next : null;
-  const primary: EndAction = done?.rejected ? back : onward ? { href: onward.href, label: onward.label } : mode === 'quiz' ? redo : back;
+  const primary: EndAction = done?.rejected ? back : onward ? { href: onward.href, label: onward.label, reload: onward.reload } : mode === 'quiz' ? redo : back;
   const handedOn = done && handoff ? handoff(passes) : null;
   const ending: Ending | undefined = done && !handedOn
     ? {
