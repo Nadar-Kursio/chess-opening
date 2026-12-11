@@ -1,7 +1,7 @@
 {
   "engine": "Stockfish dev-20260726-23cf5d82",
   "depth": 20,
-  "generated": "2026-12-10",
+  "generated": "2026-12-11",
   "skipped": [],
   "scores": {
     "r1b1k2r/pp1p1ppp/1qn1p3/1Nb5/2B1P1n1/5N2/PP2QPPP/R1BR2K1 w kq -": {"v":0},
@@ -38,6 +38,11 @@
     "r1b1kbnr/ppqp1ppp/2n1p3/8/2B1P3/2N2N2/PP3PPP/R1BQK2R w KQkq -": {"v":23},
     "r1b2rk1/ppqpbppp/4p3/4n3/4P3/1BN1B2P/PP2QPP1/R2R2K1 b - -": {"v":16},
     "r1b2rk1/ppqpbppp/4p3/4n3/4P3/1BN4P/PP2QPP1/R1BR2K1 w - -": {"v":13},
+    "r1bqkb1r/3pnppp/p1n1p3/1p6/4P3/2NB1N2/PP3PPP/R1BQ1RK1 w kq -": {"v":-4},
+    "r1bqkbnr/1p1p1ppp/p1n1p3/8/2B1P3/2N2N2/PP3PPP/R1BQ1RK1 b kq -": {"v":-23},
+    "r1bqkbnr/1p1p1ppp/p1n1p3/8/2B1P3/2N2N2/PP3PPP/R1BQK2R w KQkq -": {"v":-25},
+    "r1bqkbnr/3p1ppp/p1n1p3/1p6/2B1P3/2N2N2/PP3PPP/R1BQ1RK1 w kq -": {"v":-26},
+    "r1bqkbnr/3p1ppp/p1n1p3/1p6/4P3/2NB1N2/PP3PPP/R1BQ1RK1 b kq -": {"v":-20},
     "r1bqkbnr/pp1p1ppp/2n1p3/8/2B1P3/2N2N2/PP3PPP/R1BQK2R b KQkq -": {"v":-22},
     "r1bqkbnr/pp1p1ppp/2n1p3/8/4P3/2N2N2/PP3PPP/R1BQKB1R w KQkq -": {"v":-15},
     "r1bqkbnr/pp1ppppp/2n5/8/4P3/2N2N2/PP3PPP/R1BQKB1R b KQkq -": {"v":-16},

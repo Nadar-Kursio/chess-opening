@@ -135,6 +135,12 @@ OPENING = {
         },
     },
     "branches": {
+        # Black's 6th: the engine's move, and why this course plays another
+        "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4": [
+            {"san": "a6", "severity": "playable", "tier": "Foundation",
+             "why": "The engine's choice, and the move the Sicilian course plays here: about half a pawn better for you than 6...Qc7 at depth twenty. This course plays 6...Qc7 because the queen on the b8–h2 diagonal is the piece the trap needs, the one that lands on h2.",
+             "line": "O-O b5 Bd3 Nge7"},
+        ],
         # White's 9th
         "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4": [
             {"san": "Rd1", "severity": "playable", "tier": "Foundation",
