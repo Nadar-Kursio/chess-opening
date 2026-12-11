@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Crown from '@/components/ui/Crown';
 import MiniBoard from '@/components/ui/MiniBoard';
-import { Check, Play } from '@/components/ui/icons';
+import { Check, Flag, Play } from '@/components/ui/icons';
 import type { CrownLevel } from '@/lib/crowns';
 import type { CheckpointState } from '@/lib/units';
 import '@/app/path.css';
@@ -44,7 +44,7 @@ export interface PathUnit {
     isNext: boolean;
   };
   /** Lessons still to do, so the checkpoint can be taken to test out of them. */
-  testOut: boolean;
+  canTestOut: boolean;
 }
 
 export interface UpNext {
@@ -57,6 +57,8 @@ export interface UpNext {
   label: string;
   /** A checkpoint waiting for tomorrow, said beside the lesson the path moved on to. */
   aside: string | null;
+  /** So much is due that Recall comes first today: said quietly, with the way to it. */
+  backlog: { text: string; href: string; label: string } | null;
 }
 
 export interface KeepGoing {
@@ -94,7 +96,7 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                   >
                     {c.done ? <Check size={14} /> : null}
                     {c.label}
-                    {c.done ? <span className="path__sr">, done</span> : null}
+                    {c.done ? <span className="sr-only">, done</span> : null}
                   </li>
                 ))}
               </ol>
@@ -103,6 +105,11 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
               <Play size={18} /> {upNext.label}
             </Link>
             {upNext.aside ? <p className="upnext__aside">{upNext.aside}</p> : null}
+            {upNext.backlog ? (
+              <p className="upnext__aside">
+                {upNext.backlog.text} <Link href={upNext.backlog.href}>{upNext.backlog.label}</Link>
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -125,7 +132,7 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                   <div className="prow__card">
                     <div className="prow__top">
                       <Link href={r.href} className="prow__name">
-                        <span className="path__sr">Chapter {r.number}: </span>
+                        <span className="sr-only">Chapter {r.number}: </span>
                         {r.name}
                       </Link>
                       <span className="prow__status">
@@ -141,7 +148,7 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                             {s.done ? <Check size={12} /> : null}
                             {s.label}
                             {s.score ? ` ${s.score}` : null}
-                            {s.done ? <span className="path__sr">, done</span> : null}
+                            {s.done ? <span className="sr-only">, done</span> : null}
                           </Link>
                         </li>
                       ))}
@@ -155,9 +162,7 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                     {u.checkpoint.state === 'passed' ? (
                       <Check size={18} />
                     ) : (
-                      <svg viewBox="0 0 24 24" width="18" height="18">
-                        <path d="M5 21V4h11l-2 4 2 4H5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                      <Flag size={18} />
                     )}
                   </span>
                   <span className="prow__rail" />
@@ -171,11 +176,11 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                   </div>
                   <span className="prow__meta">{u.checkpoint.meta}</span>
                   {u.checkpoint.state === 'tomorrow' ? (
-                    <Link href={u.checkpoint.href} className="prow__extra">
+                    <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
                       Take it now anyway
                     </Link>
-                  ) : u.testOut ? (
-                    <Link href={u.checkpoint.href} className="prow__extra">
+                  ) : u.canTestOut ? (
+                    <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
                       Already know these? Test out
                     </Link>
                   ) : null}

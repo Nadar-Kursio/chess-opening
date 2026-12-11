@@ -5,13 +5,13 @@ import { movedPiece } from '@/lib/today';
 
 /**
  * A course as a cover: its colour, name and side, the piece its opening move sends out, then how
- * far the learner is and what comes next. One measure of progress, the course's steps: the ring
- * and the line under it count the same thing.
+ * far the learner is and what comes next: the ring counts the course's steps, the line under it the
+ * chapters learned.
  */
 export default function CourseCard({ card }: { card: ReturnType<typeof courseCard> }) {
   const { summary: o, progress, chapters: chs, hero } = card;
   const next = progress.next;
-  const chapter = next ? chs.findIndex((ch) => ch.slug === next.slug) + 1 : 0;
+  const chapter = next ? chs.find((ch) => ch.slug === next.slug)!.number : 0;
   return (
     <Link href={`/openings/${o.id}`} className="cover" data-cover={coverIndex(o.id)}>
       <span className="cover__field">
@@ -26,10 +26,12 @@ export default function CourseCard({ card }: { card: ReturnType<typeof courseCar
             {!next
               ? 'Every chapter done'
               : progress.done
-                ? `Next: ${next.kind === 'checkpoint' ? next.name : `chapter ${chapter}`}`
+                ? next.kind === 'checkpoint'
+                  ? `Next: ${next.name}${next.isTomorrow ? ', tomorrow' : ''}`
+                  : `Next: chapter ${chapter}`
                 : `${chs.length} ${chs.length === 1 ? 'chapter' : 'chapters'} to learn`}
           </span>
-          <span className="cover__meta">{progress.done ? `${progress.done} of ${progress.total} steps done` : o.level}</span>
+          <span className="cover__meta">{progress.done ? `${progress.learned} of ${chs.length} chapters learned` : o.level}</span>
         </span>
       </span>
     </Link>

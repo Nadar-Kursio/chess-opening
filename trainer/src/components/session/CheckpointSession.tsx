@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { ChapterMove, Question } from '@/lib/course';
+import type { Alternative, ChapterMove, Question } from '@/lib/course';
 import type { SaveState } from '@/lib/outbox';
 import type { SoundSet } from '@/lib/sound';
 import type { Line, Ply, Turn } from '@/lib/types';
-import { Coach, SessionFrame, useMessages } from './Frame';
-import LineSession, { type Alternative, type Handoff } from './LineSession';
-import { MomentList, useMoment, type EndAction, type Ending } from './Moment';
+import { Coach, SessionFrame, useMessages, type Handoff } from './Frame';
+import LineSession from './LineSession';
+import { MomentList, useMoment, type EndAction, type Ending, type Onward } from './Moment';
 import QuizSession from './QuizSession';
 import { SessionBoard, useMoveReview } from './SessionBoard';
 import { useFlip } from './useFlip';
@@ -23,8 +23,10 @@ interface About {
   slug: string;
   name: string;
   side: Turn;
-  /** The chapter's Learn is done: a miss sends it to Drill rather than to Learn. */
-  learnt: boolean;
+  /** Where a miss sends the chapter: its Drill once its Learn is done, else its Learn. */
+  retry: { href: string; label: string };
+  /** Where a miss sends it once its line passed in this checkpoint, which counts its Learn. */
+  afterLine: { href: string; label: string };
 }
 
 export type CheckpointItem = About &
@@ -41,16 +43,15 @@ export type CheckpointItem = About &
 
 interface Props {
   openingId: string;
-  unitKey: string;
   title: string;
   side: Turn;
   /** Some of the unit's lessons aren't done: passing a line counts its lesson. */
-  testOut: boolean;
+  canTestOut: boolean;
   items: CheckpointItem[];
   /** The board behind the result. */
   rest: Ply;
   closeHref: string;
-  next: { href: string; label: string };
+  next: Onward;
   sound: SoundSet;
   coordinates: boolean;
   engineView: boolean;
@@ -94,7 +95,8 @@ export default function CheckpointSession(props: Props) {
     : undefined;
   const common = {
     openingId: props.openingId,
-    title: `${props.title} · ${at + 1} of ${items.length}`,
+    title: props.title,
+    part: `${props.title} · ${at + 1} of ${items.length}`,
     side: item.side,
     closeHref: props.closeHref,
     next: null,
@@ -121,11 +123,9 @@ export default function CheckpointSession(props: Props) {
 }
 
 function Result({
-  openingId,
-  unitKey,
   title,
   side,
-  testOut,
+  canTestOut,
   items,
   results,
   status,
@@ -142,10 +142,7 @@ function Result({
 
   const passedLine = new Set(items.filter((it, i) => it.kind === 'line' && results[i]).map((it) => it.slug));
   const missed = items.filter((_, i) => !results[i]).filter((it, i, all) => all.findIndex((o) => o.slug === it.slug) === i);
-  const fix = (it: About) => {
-    const step = it.learnt || passedLine.has(it.slug) ? 'drill' : 'learn';
-    return { label: `${step === 'drill' ? 'Drill' : 'Learn'} chapter ${it.chapter}`, href: `/openings/${openingId}/${it.slug}/${step}?checkpoint=${unitKey}` };
-  };
+  const fix = (it: About) => (passedLine.has(it.slug) ? it.afterLine : it.retry);
   const back: EndAction = { label: 'Back to course', href: closeHref };
   const passedCount = results.filter(Boolean).length;
   const ending: Ending = {
@@ -156,7 +153,7 @@ function Result({
         ? `Chapter ${missed[0].chapter} needs another look`
         : `${missed.length} chapters need another look`,
     note: !missed.length
-      ? testOut
+      ? canTestOut
         ? 'Every chapter in this unit counts as learned, and its moves are in your Recall deck.'
         : 'Every line and position in this unit, from memory.'
       : `${passedCount} of ${items.length} passed, and they stay passed. The checkpoint asks only what is left next time.`,
@@ -164,8 +161,11 @@ function Result({
     stats: items.length ? [{ value: `${passedCount}/${items.length}`, label: 'passed' }] : [],
     cheer: missed.length ? 'mixed' : 'good',
     moment,
-    primary: missed.length ? fix(missed[0]) : next,
-    secondary: back,
+    // The checkpoint says what it finished itself; a chapter finished along the way isn't news here.
+    ignore: ['chapter'],
+    isMiss: missed.length > 0,
+    primary: missed.length ? fix(missed[0]) : { href: next.href, label: next.label },
+    secondary: missed.length ? back : (next.also ?? back),
     detail:
       missed.length > 1 ? (
         <MomentList title="Needs another look">

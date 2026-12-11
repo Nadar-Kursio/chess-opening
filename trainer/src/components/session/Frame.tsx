@@ -46,9 +46,34 @@ export interface Voice {
   resume: () => void;
 }
 
+/** A run that hands on instead of ending: one line and one button where the end screen would be. */
+export interface Handoff {
+  title: string;
+  text: string;
+  label: string;
+  onGo: () => void;
+}
+
+export function HandoffFoot({ handoff }: { handoff: Handoff }) {
+  usePrimaryKey(handoff.onGo);
+  return (
+    <>
+      <div className="foot__text">
+        <strong>{handoff.title}</strong>
+        <span>{handoff.text}</span>
+      </div>
+      <button type="button" className="btn btn--primary" onClick={handoff.onGo}>
+        {handoff.label}
+      </button>
+    </>
+  );
+}
+
 export function SessionFrame({
   closeHref,
   title,
+  keepTitle = false,
+  reading = false,
   progress,
   counter,
   combo,
@@ -65,6 +90,10 @@ export function SessionFrame({
   onFlip: () => void;
   closeHref: string;
   title: string;
+  /** The title names where the learner is in a longer session, so a phone shows it too. */
+  keepTitle?: boolean;
+  /** The run is over and hands on: on a phone the board makes room for the coach's last word. */
+  reading?: boolean;
   progress: number;
   counter?: string;
   /** A graded session's run of first-try moves: `now` in the header, `best` for the end screen. */
@@ -99,7 +128,7 @@ export function SessionFrame({
   const ended = !!end && !looking;
   return (
     <div
-      className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}${end && looking ? ' session--looking' : ''}`}
+      className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}${end && looking ? ' session--looking' : ''}${reading ? ' session--reading' : ''}`}
     >
       <header className="session__top">
         <Link href={closeHref} className="icon-btn" aria-label="Leave this session">
@@ -107,7 +136,7 @@ export function SessionFrame({
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
           </svg>
         </Link>
-        <div className="session__title">{title}</div>
+        <div className={`session__title${keepTitle ? ' session__title--kept' : ''}`}>{title}</div>
         <div
           className="bar bar--session"
           role="progressbar"

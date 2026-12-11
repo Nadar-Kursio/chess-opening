@@ -6,9 +6,9 @@ import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, quizFor, sharedS
 import { narrationFor } from '@/lib/narration';
 import { getProgress, getSettings, learnedIn, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { wayOn } from '@/lib/daily';
-import { lineHelp, nextAfter, shuffled } from '@/lib/steps';
-import { checkpointHref, coursePath, unitByKey } from '@/lib/units';
+import { onward } from '@/lib/daily';
+import { lineHelp, shuffled } from '@/lib/steps';
+import { checkpointFrom, checkpointHref, coursePath, nextAfter } from '@/lib/units';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,16 +41,22 @@ export default async function StepPage({ params, searchParams }: Params) {
   const side = turnOf(lineSide(op, line));
   const title = `${STEP_INFO[found.step].label} · ${line.name}`;
   const isSideline = !!sidelineLine(op, slug);
+  const chs = chapters(op);
   // A chapter sent back from a checkpoint returns there once its Drill is done.
-  const unit = typeof checkpoint === 'string' && !isSideline ? unitByKey(coursePath(op.progression.stages, chapters(op)), checkpoint) : null;
-  const back = unit ? { href: checkpointHref(id, unit), label: 'Back to the checkpoint' } : null;
+  const from = isSideline ? null : checkpointFrom(coursePath(op.progression.stages, chs), checkpoint);
+  const back = from ? { href: checkpointHref(id, from), label: 'Back to the checkpoint' } : null;
+  // A chapter's Drill or Quiz is the day's lesson done: it hands on to the day, the path beside it.
+  const wayOn = async (kind: StepKind) => {
+    const path = nextAfter(op, chs, slug, kind, byLine, days);
+    return isSideline || kind === 'learn' || kind === 'recall' ? path : onward(user.id, path);
+  };
   const common = {
     openingId: id,
     title,
     side,
     closeHref: isSideline ? `/openings/${id}#sidelines` : `/openings/${id}`,
     engineView: !!op.engineView,
-    next: back && found.step !== 'learn' ? back : await wayOn(user.id, nextAfter(op, slug, found.step, byLine, days)),
+    next: back && found.step !== 'learn' ? back : await wayOn(found.step),
     sound: settings.sound,
     coordinates: settings.coordinates,
   };
@@ -68,7 +74,7 @@ export default async function StepPage({ params, searchParams }: Params) {
   // A whole Learn hands straight on to the lesson's Drill, on the same page.
   const drill =
     found.step === 'learn' && startAt === null
-      ? { title: `${STEP_INFO.drill.label} · ${line.name}`, next: back ?? (await wayOn(user.id, nextAfter(op, slug, 'drill', byLine, days))), shared }
+      ? { title: `${STEP_INFO.drill.label} · ${line.name}`, next: back ?? (await wayOn('drill')), shared }
       : undefined;
   return (
     <LineSession
@@ -81,8 +87,8 @@ export default async function StepPage({ params, searchParams }: Params) {
       shared={found.step === 'learn' ? null : shared}
       narration={Object.keys(clips).length ? { clips, on: settings.narration, rate: settings.speech_rate } : null}
       drill={drill}
-      chapter={isSideline ? null : op.lines.indexOf(line) + 1}
-      learnt={learnedIn(progress)(id, slug)}
+      chapter={isSideline ? null : chs[op.lines.indexOf(line)].number}
+      isLearned={learnedIn(progress)(id, slug)}
     />
   );
 }

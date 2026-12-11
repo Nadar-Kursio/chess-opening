@@ -1,5 +1,6 @@
-import type { Chapter, LineProgress, StepKind } from './course.ts';
-import type { Stage, Tier } from './types.ts';
+import { STEP_INFO, courseProgress, sidelineLine, stepColumn, type Chapter, type LineProgress, type StepKind } from './course.ts';
+import { dayIn } from './dueDays.ts';
+import type { Opening, Stage, Tier } from './types.ts';
 
 /* A course's path: its chapters in units, one per authored stage (`progression.stages`), taken
    breadth first. A chapter belongs to the stage of its tier; a tier the course has no stage for
@@ -44,12 +45,28 @@ export function coursePath(stages: Stage[], chs: Chapter[]): CoursePath {
 
 export const unitByKey = (path: CoursePath, key: string) => path.units.find((u) => u.key === key) ?? null;
 
+export const unitName = (unit: Unit) => unit.stage.tier;
+
 export const checkpointHref = (courseId: string, unit: Pick<Unit, 'key'>) => `/openings/${courseId}/checkpoint/${unit.key}`;
 
-export const unitName = (unit: Unit) => unit.stage.tier;
+/** A chapter step's page. Sent from a checkpoint (`from`), the step hands back to it when done. */
+export function chapterHref(courseId: string, slug: string, step: StepKind, from?: Pick<Unit, 'key'>) {
+  return `/openings/${courseId}/${slug}/${step}${from ? `?checkpoint=${from.key}` : ''}`;
+}
+
+/** The checkpoint a step page was sent from, by the `?checkpoint=` chapterHref wrote. */
+export const checkpointFrom = (path: CoursePath, param: unknown) => (typeof param === 'string' ? unitByKey(path, param) : null);
 
 /** Quiz positions a checkpoint asks of each chapter: five keeps the quiz's 80% pass mark at one slip. */
 export const CHECKPOINT_QUIZ = 5;
+
+/** What a unit's checkpoint still asks: the chapters whose line from memory hasn't passed, and those whose quiz hasn't. */
+export function checkpointAsks(unit: Unit, byLine: Map<string, LineProgress>) {
+  return {
+    lines: unit.chapters.filter((ch) => !byLine.get(ch.slug)?.recalled_at),
+    quizzes: unit.chapters.filter((ch) => !byLine.get(ch.slug)?.quizzed_at),
+  };
+}
 
 /* ---------- where the learner is on it ---------- */
 
@@ -58,6 +75,10 @@ export interface LessonDays {
   /** Today in the learner's timezone, YYYY-MM-DD. */
   today: string;
   dayOf: (at: Date | string) => string;
+}
+
+export function lessonDays(tz: string, now = new Date()): LessonDays {
+  return { today: dayIn(tz, now), dayOf: (at) => dayIn(tz, new Date(at)) };
 }
 
 /** A chapter's lesson is done when its Learn and its Drill are. */
@@ -76,11 +97,10 @@ export interface UnitProgress {
   passed: number;
   checkpoint: CheckpointState;
   /** Some of the checkpoint has passed, but not all of it. */
-  started: boolean;
+  isStarted: boolean;
 }
 
-export interface PathNext {
-  kind: 'lesson' | 'checkpoint';
+interface NextBase {
   /** The chapter, and its first step not done: for a checkpoint, its first chapter still to pass. */
   slug: string;
   step: StepKind;
@@ -90,24 +110,37 @@ export interface PathNext {
   label: string;
 }
 
+export type PathNext =
+  | (NextBase & { kind: 'lesson' })
+  /** `isTomorrow`: every lesson is done but the last was today, so the checkpoint is best left for tomorrow. */
+  | (NextBase & { kind: 'checkpoint'; unit: Unit; isTomorrow: boolean });
+
+/** The path's next thing if it is something for today: a checkpoint best left for tomorrow isn't. */
+export const forToday = (next: PathNext | null) => (next && !(next.kind === 'checkpoint' && next.isTomorrow) ? next : null);
+
 function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: LessonDays): UnitProgress {
   const rows = unit.chapters.map((ch) => byLine.get(ch.slug));
   const learned = rows.filter(lessonDone).length;
   const passed = rows.filter(checkpointDone).length;
-  const started = passed < rows.length && rows.some((p) => p?.recalled_at || p?.quizzed_at);
+  const isStarted = passed < rows.length && rows.some((p) => p?.recalled_at || p?.quizzed_at);
   const all = unit.chapters.length;
   const checkpoint: CheckpointState =
     passed === all ? 'passed' : learned < all ? 'waiting' : days && lastLessonDay(rows, days) === days.today ? 'tomorrow' : 'open';
-  return { unit, learned, passed, checkpoint, started };
+  return { unit, learned, passed, checkpoint, isStarted };
 }
 
-/** The day of the latest lesson among the chapters the checkpoint still has to ask. */
+/**
+ * The day of the latest lesson among the chapters the checkpoint still has to ask. A lesson stamped
+ * no earlier than the chapter's passed Test was a test-out, not a lesson, so it doesn't count.
+ */
 function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
   let last = '';
   for (const p of rows) {
     if (!p || checkpointDone(p)) continue;
+    const tested = p.recalled_at ? new Date(p.recalled_at).getTime() : Infinity;
     for (const at of [p.learned_at, p.drilled_at]) {
-      const day = at ? days.dayOf(at) : '';
+      if (!at || new Date(at).getTime() >= tested) continue;
+      const day = days.dayOf(at);
       if (day > last) last = day;
     }
   }
@@ -117,7 +150,8 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
 /**
  * Every unit's state and the one next thing: the first lesson not done in path order, or an open
  * checkpoint before the lessons after it. A checkpoint best left until tomorrow lets the path go
- * on to the next lesson, and comes back as the next thing only when nothing else is left.
+ * on to the next lesson, and comes back as the next thing, marked `isTomorrow`, only when nothing
+ * else is left.
  */
 export function walkPath(courseId: string, path: CoursePath, byLine: Map<string, LineProgress>, days?: LessonDays) {
   const units = path.units.map((u) => unitProgress(u, byLine, days));
@@ -125,11 +159,13 @@ export function walkPath(courseId: string, path: CoursePath, byLine: Map<string,
     const ch = s.unit.chapters.find((c) => !checkpointDone(byLine.get(c.slug)))!;
     return {
       kind: 'checkpoint',
+      unit: s.unit,
+      isTomorrow: s.checkpoint === 'tomorrow',
       slug: ch.slug,
       step: byLine.get(ch.slug)?.recalled_at ? 'quiz' : 'recall',
       name: `${unitName(s.unit)} checkpoint`,
       href: checkpointHref(courseId, s.unit),
-      label: s.started ? 'Finish the checkpoint' : 'Take the checkpoint',
+      label: s.isStarted ? 'Finish the checkpoint' : 'Take the checkpoint',
     };
   };
   let next: PathNext | null = null;
@@ -137,15 +173,15 @@ export function walkPath(courseId: string, path: CoursePath, byLine: Map<string,
   for (const s of units) {
     const lesson = s.unit.chapters.find((ch) => !lessonDone(byLine.get(ch.slug)));
     if (lesson) {
-      const learnt = !!byLine.get(lesson.slug)?.learned_at;
-      const step = learnt ? 'drill' : 'learn';
+      const isLearned = !!byLine.get(lesson.slug)?.learned_at;
+      const step = isLearned ? 'drill' : 'learn';
       next = {
         kind: 'lesson',
         slug: lesson.slug,
         step,
         name: lesson.name,
-        href: `/openings/${courseId}/${lesson.slug}/${step}`,
-        label: learnt ? 'Continue the lesson' : 'Start the lesson',
+        href: chapterHref(courseId, lesson.slug, step),
+        label: isLearned ? 'Continue the lesson' : 'Start the lesson',
       };
       break;
     }
@@ -156,4 +192,74 @@ export function walkPath(courseId: string, path: CoursePath, byLine: Map<string,
     if (s.checkpoint === 'tomorrow') later ??= s;
   }
   return { units, next: next ?? (later ? checkpointNext(later) : null) };
+}
+
+/* ---------- end screens ---------- */
+
+/** An end screen's way on. */
+export interface NextLink {
+  href: string;
+  label: string;
+}
+
+export const noProgress = (slug: string): LineProgress => ({
+  line_slug: slug,
+  learned_at: null,
+  drilled_at: null,
+  recalled_at: null,
+  quizzed_at: null,
+  quiz_best: null,
+  clean_runs: 0,
+  runs: 0,
+});
+
+/** Progress as it will read once `steps` of these chapters are saved, at `at`: what an end screen points past. */
+export function assumeSaved(byLine: Map<string, LineProgress>, slugs: string[], steps: StepKind[], at: string) {
+  const out = new Map(byLine);
+  for (const slug of slugs) {
+    const row = { ...(out.get(slug) ?? noProgress(slug)) };
+    for (const step of steps) row[stepColumn(step)] ??= at;
+    out.set(slug, row);
+  }
+  return out;
+}
+
+/** How an end screen names a chapter to go on to: its number and name, or the name alone when that is long. */
+export function chapterLabel(ch: Pick<Chapter, 'number' | 'name'>) {
+  const full = `Next: chapter ${ch.number}, ${ch.name}`;
+  return full.length <= 56 ? full : `Next: ${ch.name}`;
+}
+
+/** The path's next thing as an end screen's button, or null when it has nothing more for today. `from` is the chapter the session was. */
+export function pathNext(op: Opening, chs: Chapter[], byLine: Map<string, LineProgress>, days?: LessonDays, from?: string): NextLink | null {
+  const next = forToday(courseProgress(op, byLine, days, chs).next);
+  if (!next) return null;
+  if (next.kind === 'checkpoint') return { href: next.href, label: `Next: ${next.name}` };
+  if (next.slug === from) return { href: next.href, label: `Next: ${STEP_INFO[next.step].label}` };
+  return { href: next.href, label: chapterLabel(chs.find((ch) => ch.slug === next.slug)!) };
+}
+
+/**
+ * Where the button at the end of a passed step goes. Learn hands on to the chapter's Drill and a
+ * Test to its Quiz; a Drill or a Quiz to the path's next thing, as if this step were already saved,
+ * so the button agrees with the course page once it is. Null: nothing more on this course today.
+ */
+export function nextAfter(
+  op: Opening,
+  chs: Chapter[],
+  slug: string,
+  step: StepKind,
+  byLine: Map<string, LineProgress>,
+  days?: LessonDays,
+  now = new Date(),
+): NextLink | null {
+  if (sidelineLine(op, slug)) {
+    return step === 'learn'
+      ? { href: chapterHref(op.id, slug, 'drill'), label: `Next: ${STEP_INFO.drill.label}` }
+      : { href: `/openings/${op.id}#sidelines`, label: 'Back to sidelines' };
+  }
+  if (step === 'learn') return { href: chapterHref(op.id, slug, 'drill'), label: 'Play it back from memory' };
+  if (step === 'recall') return { href: chapterHref(op.id, slug, 'quiz'), label: `Next: ${STEP_INFO.quiz.label}` };
+  const saved = assumeSaved(byLine, [slug], step === 'drill' ? ['learn', 'drill'] : ['quiz'], now.toISOString());
+  return pathNext(op, chs, saved, days, slug);
 }

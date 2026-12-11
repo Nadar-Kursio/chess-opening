@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 import CheckpointSession, { type CheckpointItem } from '@/components/session/CheckpointSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { chapters, lineSide, quizFor, sharedStart, turnOf } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, chapters, lineSide, quizFor, sharedStart, turnOf, type Chapter } from '@/lib/course';
+import { onward } from '@/lib/daily';
 import { getProgress, getSettings, learnerDays } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
-import { wayOn } from '@/lib/daily';
-import { lineHelp, noProgress, pathNext, shuffled } from '@/lib/steps';
-import { CHECKPOINT_QUIZ, coursePath, lessonDone, unitByKey, unitName } from '@/lib/units';
+import { lineHelp, shuffled } from '@/lib/steps';
+import { CHECKPOINT_QUIZ, assumeSaved, chapterHref, checkpointAsks, coursePath, lessonDone, pathNext, unitByKey, unitName } from '@/lib/units';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +15,9 @@ type Params = PageProps<'/openings/[id]/checkpoint/[unit]'>;
 function resolve(id: string, key: string) {
   if (!hasOpening(id)) return null;
   const op = getOpening(id);
-  const unit = unitByKey(coursePath(op.progression.stages, chapters(op)), key);
-  return unit ? { op, unit } : null;
+  const chs = chapters(op);
+  const unit = unitByKey(coursePath(op.progression.stages, chs), key);
+  return unit ? { op, chs, unit } : null;
 }
 
 export async function generateMetadata({ params }: Params) {
@@ -30,45 +31,44 @@ export default async function CheckpointPage({ params }: Params) {
   const found = resolve(id, key);
   if (!found) notFound();
   const user = await requirePageUser(`/openings/${id}/checkpoint/${key}`);
-  const { op, unit } = found;
+  const { op, chs, unit } = found;
   const [settings, progress, days] = await Promise.all([getSettings(user.id), getProgress(user.id, id), learnerDays()]);
   const byLine = progress.get(id) ?? new Map();
 
-  const items: CheckpointItem[] = [];
-  for (const ch of unit.chapters) {
-    const row = byLine.get(ch.slug);
-    const line = op.lines[ch.index];
-    const about = { chapter: ch.index + 1, slug: ch.slug, name: ch.name, side: turnOf(lineSide(op, line)), learnt: !!row?.learned_at };
-    if (!row?.recalled_at) items.push({ ...about, kind: 'line', line, ...lineHelp(op, line), shared: sharedStart(op, line) });
-    if (!row?.quizzed_at) items.push({ ...about, kind: 'quiz', questions: shuffled(quizFor(op, line, CHECKPOINT_QUIZ)) });
-  }
+  const asks = checkpointAsks(unit, byLine);
+  const about = (ch: Chapter) => {
+    const fix = (kind: 'learn' | 'drill') => ({ href: chapterHref(id, ch.slug, kind, unit), label: `${STEP_INFO[kind].label} chapter ${ch.number}` });
+    return {
+      chapter: ch.number,
+      slug: ch.slug,
+      name: ch.name,
+      side: turnOf(ch.side),
+      retry: fix(byLine.get(ch.slug)?.learned_at ? 'drill' : 'learn'),
+      afterLine: fix('drill'),
+    };
+  };
+  const items: CheckpointItem[] = [
+    ...asks.lines.map((ch) => {
+      const line = op.lines[ch.index];
+      return { ...about(ch), kind: 'line' as const, line, ...lineHelp(op, line), shared: sharedStart(op, line) };
+    }),
+    ...asks.quizzes.map((ch) => ({ ...about(ch), kind: 'quiz' as const, questions: shuffled(quizFor(op, op.lines[ch.index], CHECKPOINT_QUIZ)) })),
+  ];
 
-  // Where the gold button goes once every item has passed: the path as it will be then.
-  const now = new Date().toISOString();
-  const passed = new Map(byLine);
-  for (const ch of unit.chapters) {
-    const row = byLine.get(ch.slug) ?? noProgress(ch.slug);
-    passed.set(ch.slug, {
-      ...row,
-      learned_at: row.learned_at ?? now,
-      drilled_at: row.drilled_at ?? now,
-      recalled_at: row.recalled_at ?? now,
-      quizzed_at: row.quizzed_at ?? now,
-    });
-  }
+  // Where the gold button goes once every item has passed: the day, with the path as it will be then beside it.
+  const passed = assumeSaved(byLine, unit.chapters.map((ch) => ch.slug), STEP_KINDS, new Date().toISOString());
 
   const first = op.lines[unit.chapters[0].index];
   return (
     <CheckpointSession
       openingId={id}
-      unitKey={unit.key}
       title={`${unitName(unit)} checkpoint`}
       side={turnOf(lineSide(op, first))}
-      testOut={!unit.chapters.every((ch) => lessonDone(byLine.get(ch.slug)))}
+      canTestOut={!unit.chapters.every((ch) => lessonDone(byLine.get(ch.slug)))}
       items={shuffled(items)}
       rest={first.plies.at(-1)!}
       closeHref={`/openings/${id}`}
-      next={await wayOn(user.id, pathNext(op, passed, days))}
+      next={await onward(user.id, pathNext(op, chs, passed, days))}
       sound={settings.sound}
       coordinates={settings.coordinates}
       engineView={!!op.engineView}
