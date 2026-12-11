@@ -52,7 +52,7 @@ export default function Sidelines({
   openingId: string;
   orientation: Colour;
   items: Row[];
-  chapters: { slug: string; name: string; index: number }[];
+  chapters: { slug: string; name: string; number: number }[];
   learned: string[];
   drilled: string[];
   traps: TrapNames;
@@ -169,7 +169,7 @@ export default function Sidelines({
           const count = items.filter((s) => s.chapter === ch.slug).length;
           return count ? (
             <button key={ch.slug} type="button" className="sidelines__filter" aria-pressed={chapter === ch.slug} onClick={() => filter(ch.slug, null)}>
-              <b>Chapter {ch.index + 1}</b>
+              <b>Chapter {ch.number}</b>
               <small>{count} places</small>
             </button>
           ) : null;
@@ -246,7 +246,7 @@ function Detail({
   s: Row;
   openingId: string;
   orientation: Colour;
-  chapters: { slug: string; name: string; index: number }[];
+  chapters: { slug: string; name: string; number: number }[];
   learned: string[];
   drilled: string[];
   traps: TrapNames;
@@ -293,7 +293,7 @@ function Detail({
       <div className="sideline-detail__actions">
         {target ? (
           <Link className="btn btn--primary" href={`/openings/${openingId}/${target.slug}/learn`}>
-            Open chapter {target.index + 1}
+            Open chapter {target.number}
           </Link>
         ) : (
           <>

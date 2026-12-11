@@ -1,4 +1,4 @@
-import { lineBySlug, positionKey } from './course.ts';
+import { chapterNumber, lineBySlug, positionKey } from './course.ts';
 import { bareSan, depthOf, exitKey, isAlternative, moveNum, resolveSan, type Arrow, type Deviation, type ImportedGame, type Matched, type Walk } from './games.ts';
 import { treeFor, type Run } from './recall.ts';
 import type { ClubBook, EngineAnswer } from './spar.ts';
@@ -207,7 +207,7 @@ export function practiceAt(op: Opening, d: Pick<Deviation, 'teaches' | 'key'>): 
     sideline: t.sideline,
     // One move early, so the opponent's move that sets the question is played on the board first.
     ply: at < 0 ? null : Math.max(line.start ?? 0, at - 1),
-    chapter: index < 0 ? null : index + 1,
+    chapter: index < 0 ? null : chapterNumber(op, index),
   };
 }
 

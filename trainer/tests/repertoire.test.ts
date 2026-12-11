@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
-import { lineSide, positionKey, sidesTaught, turnOf } from '../src/lib/course.ts';
+import { chapters, positionKey, sidesTaught, turnOf } from '../src/lib/course.ts';
 import { tallyTotal, type PositionMemory } from '../src/lib/mastery.ts';
 import { newCard, review } from '../src/lib/memory.ts';
 import { courseCards } from '../src/lib/recall.ts';
@@ -103,8 +103,8 @@ test('the branch map shows every learner position once, in column order within a
           for (let i = 1; i < r.cells.length; i++) assert.ok(r.cells[i].col > r.cells[i - 1].col);
         }
       }
-      // The first chapter taught from this chair opens the map at move one.
-      const first = op.lines.find((l) => lineSide(op, l) === side)!;
+      // The path's first chapter taught from this chair opens the map at move one.
+      const first = chapters(op).filter((ch) => ch.side === side).sort((a, b) => a.number - b.number)[0];
       assert.equal(groups[0].id, first.slug);
       assert.equal(groups[0].rows[0].label, 'Start');
     }
