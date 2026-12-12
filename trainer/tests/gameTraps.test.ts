@@ -56,6 +56,7 @@ const BAITS: Record<string, [string, string]> = {
   carokannh4: ['4...e6', '5.g4'],
   viennaqg4: ['4...Qf6', '5.Nd5'],
   viennafork: ['6...Nc6', '7.Qxg7'],
+  slavqb3: ['6...b6', '7.e4'],
 };
 
 test('every trap course keeps the bait and the punishment it was pinned to', () => {
