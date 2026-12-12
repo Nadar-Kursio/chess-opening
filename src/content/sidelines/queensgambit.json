@@ -526,7 +526,7 @@
   "leaves-6-bc8": 0.03,
   "leaves-6-bd6": 0.08,
   "leaves-6-bd7": 0.03,
-  "leaves-6-bd7-3": 0.0,
+  "leaves-6-bd7-2": 0.0,
   "leaves-6-be6": 0.07,
   "leaves-6-be7": 0.01,
   "leaves-6-be7-2": 0.16,
@@ -631,7 +631,7 @@
    "bestEv": 349,
    "line": "e5 Nd5 Bxh7+ Kxh7 Ng5+",
    "authored": false,
-   "slug": "leaves-7-oo-2"
+   "slug": "leaves-7-oo"
   },
   {
    "moves": "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bg4 Ne5",
@@ -1498,7 +1498,7 @@
    "bestEv": 298,
    "line": "bxc3 O-O e5 Nd5 Bxh7+",
    "authored": false,
-   "slug": "leaves-7-bxc3-3"
+   "slug": "leaves-7-bxc3"
   },
   {
    "moves": "d4 d5 c4 dxc4 Nf3 Bf5 e3",
@@ -1770,7 +1770,7 @@
    "bestEv": 272,
    "line": "bxc3 O-O e5 Nd5 Bxh7+",
    "authored": false,
-   "slug": "leaves-7-bxc3-4"
+   "slug": "leaves-7-bxc3-2"
   },
   {
    "moves": "d4 d5 c4 c6 Nf3 Bf5 cxd5 cxd5 Qb3",
@@ -2229,7 +2229,7 @@
    "bestEv": 210,
    "line": "Bxf6 Bxf6 cxd5 exd5 Nxd5",
    "authored": false,
-   "slug": "leaves-6-bd7-3"
+   "slug": "leaves-6-bd7-2"
   },
   {
    "moves": "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bf5 cxd5 cxd5 Qb3",
@@ -2518,7 +2518,7 @@
    "bestEv": 663,
    "line": "Qa4+ Nc6 Qxc6+ Bd7 Qc4",
    "authored": false,
-   "slug": "leaves-7-b6-3"
+   "slug": "leaves-7-b6"
   },
   {
    "moves": "d4 d5 c4 dxc4 Nf3 b5 a4",
@@ -4938,27 +4938,27 @@
  ],
  "retired": [
   {
-   "slug": "leaves-6-bd7-2",
+   "slug": "leaves-6-bd7-3",
    "moves": "d4 d5 c4 Nc6 Nf3 e6 Nc3 Nf6 Bg5 Be7 e3",
    "reply": "Bd7"
   },
   {
-   "slug": "leaves-7-b6",
+   "slug": "leaves-7-b6-3",
    "moves": "d4 d5 c4 Nf6 cxd5 Nxd5 e4 Nf6 Nc3 e6 Nf3 Bb4 Bd3",
    "reply": "b6"
   },
   {
-   "slug": "leaves-7-bxc3",
+   "slug": "leaves-7-bxc3-3",
    "moves": "d4 d5 c4 Nf6 cxd5 Nxd5 e4 Nf6 Nc3 e6 Nf3 Bb4 Bd3",
    "reply": "Bxc3+"
   },
   {
-   "slug": "leaves-7-bxc3-2",
+   "slug": "leaves-7-bxc3-4",
    "moves": "d4 d5 c4 Nf6 cxd5 Nxd5 e4 Nb6 Nc3 e6 Nf3 Bb4 Bd3",
    "reply": "Bxc3+"
   },
   {
-   "slug": "leaves-7-oo",
+   "slug": "leaves-7-oo-2",
    "moves": "d4 d5 c4 Nf6 cxd5 Nxd5 e4 Nf6 Nc3 e6 Nf3 Bb4 Bd3",
    "reply": "O-O"
   }

@@ -7,12 +7,12 @@ OPENING = {
     "tagline": "4...Bf5 takes the guard off b7. Take on d5, put the queen on b3, and the club's two most natural answers lose material.",
     "level": "Beginner → Intermediate",
     "theory": {
-        "big_idea": "In the Slav, 1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 Bf5 is the club's most common fourth move, and it leaves b7 without the bishop that guarded it. 5.cxd5 cxd5 6.Qb3 hits b7 and d5 at once. Black has good answers, 6...Bc8 and the masters' 6...Qb6, but club players most often choose 6...b6, and many play 6...Qd7; both lose material. After 6...b6 the pawn on d5 is the only thing between your queen and f7; after 6...Qd7 the queen stands where a knight on e5 can hit it.",
+        "big_idea": "In the Slav, 1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 Bf5 is the club's most common fourth move, and it leaves b7 without the bishop that guarded it. 5.cxd5 cxd5 6.Qb3 hits b7 and d5 at once. Black has good answers, 6...Bc8 and the masters' 6...Qb6, but club players most often choose 6...b6, and many play 6...Qd7. Both leave White about three pawns better, and the natural follow-ups lose material. After 6...b6 the pawn on d5 is the only thing between your queen and f7; after 6...Qd7 the queen stands where a knight on e5 can hit it.",
         "structure": "No structure, only lines. The c-file is open after the exchange on d5, the queen on b3 looks down the diagonal to f7 past the pawn on d5, and the black king is still on e8. Every line here opens that diagonal or attacks something on it.",
         "white_plans": [
             "Against 6...b6, play 7.e4: when Black takes, the road from b3 to f7 is open and 8.Ne5 aims a second piece at f7.",
             "Against 6...Qd7, play 7.Ne5: the knight hits the queen, and after 7...Qc7 8.e4 the centre opens while Black's king is still in it.",
-            "Against 6...e6, take on b7: Black has given the pawn, and the knight on b8 has to defend the rook.",
+            "Against 6...e6, take on b7: Black has given the pawn, and the knight on b8 has to move so that the queen can guard the rook.",
         ],
         "black_plans": [
             "Meet 6.Qb3 with 6...Bc8 or 6...Qb6. The bishop goes home or the queen covers b7, and the position stays close to level.",
@@ -21,7 +21,7 @@ OPENING = {
         "traps": [
             "The f7 square: 6...b6? 7.e4 dxe4 8.Ne5 Nbd7?? 9.Qxf7#, and you mate. The knight on e5 guards the queen, and the knight on d7 blocks the king's only square.",
             "The trapped bishop: 8...e6 9.Bb5+ Nfd7 10.g4 Bg6 11.h4, and h4–h5 comes next with no square for the bishop.",
-            "The queen and the pin: 6...Qd7 7.Ne5 Qc7 8.e4 Bxe4 9.Bb5+ Nc6 10.Bf4, and the queen on c7 is attacked while the knight on c6 is pinned.",
+            "The queen and the pin: 6...Qd7 7.Ne5 Qc7 8.e4 Bxe4 9.Bb5+ Nc6 10.Bf4, and the bishop on f4 aims at the queen on c7 through your knight on e5, while the knight on c6 is pinned.",
         ],
         "who": "Players with White who meet the Slav with 3.Nf3 and 4.Nc3, as the Queen's Gambit course does. Black's 4...Bf5 is a quarter of club games there, and 6.Qb3 asks a question most club players answer wrongly. And players with Black who bring the bishop out early: the safe line is here too.",
     },
@@ -57,7 +57,7 @@ OPENING = {
                 13: "Hit d5 with a pawn. If it takes, the diagonal to f7 is open.",
                 14: "Most club players take, and the road from b3 to f7 is clear.",
                 15: "The knight joins the queen against f7, and Qxf7 would be mate: the knight also covers d7, the king's only way out.",
-                16: "Nearly half of club players cover f7 with ...e6, the best try.",
+                16: "Nearly half of club players cover f7 with ...e6. The engine's best defence is 8...Be6, and the deviation panel shows it.",
                 17: "Check, and whatever blocks on d7 is pinned to the king.",
                 18: "The engine's choice: the knight from f6 blocks.",
                 19: "Now the bishop on f5 is the target. The g-pawn drives it.",
@@ -80,7 +80,7 @@ OPENING = {
                 "tier": "Foundation",
                 "point": "Mate. The queen on f7 is guarded by the knight on e5, and the king on e8 has no square: d7 holds its own knight, d8 its queen, f8 its bishop, and the queen covers e7.",
                 "next": [
-                    "Against 8...e6, the best defence, follow the first chapter: 9.Bb5+ and the bishop hunt.",
+                    "Against 8...e6, the most common defence, follow the first chapter: 9.Bb5+ and the bishop hunt.",
                 ],
             },
             "notes": {
@@ -137,7 +137,7 @@ OPENING = {
                 16: "The bishop takes the pawn.",
                 17: "Check, and the knight that blocks on c6 is pinned.",
                 18: "Black blocks with the knight.",
-                19: "The bishop hits the queen on c7.",
+                19: "The bishop lines up with the queen on c7 behind your knight on e5. Move the knight and she is attacked.",
                 20: "Black counterattacks your knight on e5.",
                 21: "The pawn hits the knight on g4 and the bishop on e4 together.",
                 22: "Black takes on e5.",
@@ -237,12 +237,22 @@ OPENING = {
         },
     },
     "branches": {
+        "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bf5 cxd5 cxd5 Qb3 b6 e4 dxe4 Ne5": [
+            {"san": "Be6", "severity": "playable", "tier": "Foundation",
+             "why": "The engine's best defence, and a quarter of club players find it: the bishop covers f7 from e6. Keep the pressure on with 9.Bb5+ Nfd7 10.Qc2, which hits the pawn on e4 while Black's king is still in the middle.",
+             "line": "Bb5+ Nfd7 Qc2"},
+        ],
+        "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bf5 cxd5 cxd5 Qb3 b6 e4 dxe4 Ne5 e6 Bb5+": [
+            {"san": "Nbd7", "severity": "playable", "tier": "Foundation",
+             "why": "Most club players block with the other knight. Chase the bishop all the same, and then the knight: 10.g4 Bg6 11.g5 drives the knight from f6, and White stays well ahead.",
+             "line": "g4 Bg6 g5"},
+        ],
         "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bf5 cxd5 cxd5 Qb3 b6 e4": [
             {"san": "Bxe4", "severity": "blunder", "tier": "Foundation",
              "why": "Taking with the bishop does not help: 8.Nxe4 dxe4 9.Bb5+ Nfd7 10.Ng5, and the knight and queen gather round f7 again.",
              "line": "Nxe4 dxe4 Bb5+ Nfd7 Ng5"},
             {"san": "Nxe4", "severity": "blunder", "tier": "Foundation",
-             "why": "Taking with the knight opens the same diagonal: 8.Nxe4 dxe4 9.Ne5, and Qxf7 is mate unless Black blocks with ...e6, after which 10.Bb5+ drives the king to e7.",
+             "why": "Taking with the knight opens the same diagonal: 8.Nxe4 dxe4 9.Ne5, and Qxf7 is mate unless Black covers f7 or frees d8. After 9...e6, the club's answer, 10.Bb5+ drives the king to e7.",
              "line": "Nxe4 dxe4 Ne5 e6 Bb5+"},
         ],
         "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bf5 cxd5 cxd5 Qb3 b6 e4 dxe4 Ne5 e6 Bb5+ Nfd7 g4": [
@@ -252,10 +262,10 @@ OPENING = {
         ],
         "d4 d5 c4 c6 Nf3 Nf6 Nc3 Bf5 cxd5 cxd5 Qb3 Qd7 Ne5 Qc7 e4": [
             {"san": "dxe4", "severity": "blunder", "tier": "Foundation",
-             "why": "Taking with the pawn opens the diagonal to f7. 9.Bb5+ Nbd7 10.Bf4, and the queen on c7 and the pawn on f7 are both attacked.",
+             "why": "Taking with the pawn opens the diagonal to f7. 9.Bb5+ Nbd7 10.Bf4: the knight and queen both hit f7, and any knight move uncovers the bishop on the queen.",
              "line": "Bb5+ Nbd7 Bf4"},
             {"san": "Nxe4", "severity": "blunder", "tier": "Foundation",
-             "why": "The knight takes, and 9.Bb5+ Bd7 10.Nxe4 wins it, because the bishop on d7 is pinned and cannot take back on e4.",
+             "why": "The knight takes, and 9.Bb5+ Bd7 10.Nxe4 wins it: 10...dxe4 opens the road from b3 to f7, and 11.Qxf7+ Kd8 12.Bxd7 takes a second piece.",
              "line": "Bb5+ Bd7 Nxe4"},
         ],
     },

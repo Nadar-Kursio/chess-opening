@@ -172,7 +172,7 @@ OPENING = {
                 "point": "Count the material: you have given a bishop and a knight and taken the queen and the h7-pawn, about four pawns by the usual count. The engine has White more than six pawns ahead, because Black's king has lost its cover and your pieces are all coming.",
                 "next": [
                     "Castle and bring the rooks to the centre. With the queen on h5 and the bishop on g5, Black's king is still the target.",
-                    "Expect 12...f6, the engine's choice: 13.exf6 Nxf6 14.Bxf6 Rxf6 and trade down. Each trade makes the extra queen count for more.",
+                    "Expect 12...Nxc3, the engine's choice: 13.a3 hits the bishop, and after 13...Ba5 14.Bd2 the bishop blocks the diagonal to your king and attacks the knight on c3. Do not answer 12...Nxc3 with 13.bxc3: 13...Bxc3+ forks your king and the rook on a1. Against 12...f6, take with 13.exf6 and trade down: each trade makes the extra queen count for more.",
                     "Keep the queen near the black king. Black's pieces are on the queenside and in the centre, and every trade you make takes one more defender away.",
                 ],
                 "endgame": "A queen against two minor pieces wins most endgames, and it wins them faster with fewer pawns on the board. Trade pawns as well as pieces, and keep the queen near the black king.",
@@ -539,6 +539,16 @@ OPENING = {
              "line": "h4 f5 h5+ Kh6 Nxe6+"},
         ],
 
+        # ── ply 22 · after 11.Qh5: the check and the rook ───────────────
+        "d4 d5 c4 Nf6 cxd5 Nxd5 e4 Nf6 Nc3 e6 Nf3 Bb4 Bd3 O-O e5 Nd5 Bxh7+ Kxh7 Ng5+ Kg8 Qh5": [
+            {"san": "Bxc3+", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The club's most common answer, about one game in three: Black gives check before the queen falls. Take back with the pawn, 12.bxc3, and after 12...Qxg5 13.Bxg5 you are a queen for two pieces up again. Not 12.Kf1, which lets Black take on g5 and d4 and come out ahead.",
+             "line": "bxc3 Qxg5 Bxg5"},
+            {"san": "Re8", "severity": "blunder", "tier": "Plans",
+             "why": "The rook makes room on f8 for the king, and it comes too late: 12.Qxf7+ Kh8 13.Qh5+ Kg8 14.Qh7+ Kf8 15.Qh8+ Ke7 16.Qxg7 is mate.",
+             "line": "Qxf7+ Kh8 Qh5+ Kg8 Qh7+ Kf8 Qh8+ Ke7 Qxg7#"},
+        ],
+
         # ── ply 6 · after 3.Nc3: Black's third move ───────────────────────────
         "d4 d5 c4 e6 Nc3": [
             {"san": "Nf6", "severity": "playable", "tier": "Foundation",
@@ -814,7 +824,7 @@ OPENING = {
              "why": "The pin again, and again 5.Ne5 answers it. After 5...Bh5, the club's usual reply, 6.cxd5 cxd5 7.Qb3 hits b7 and d5, and the bishop on h5 is too far away to help with either.",
              "line": "Ne5 Bh5 cxd5 cxd5 Qb3"},
             {"san": "Bf5", "severity": "playable", "tier": "Plans",
-             "why": "The club's most common move here: the bishop comes out before ...dxc4 or ...e6, and b7 loses its guard. Take on d5 and hit b7 and d5 together: 5.cxd5 cxd5 6.Qb3. Club players then most often choose 6...b6? or 6...Qd7?, and both cost material: after 6...b6 7.e4! dxe4 8.Ne5 the queen and knight both aim at f7, and 6...Qd7 7.Ne5 Qc8 8.e4 hits the queen and then the bishop. The masters' 6...Qb6 7.Nxd5 Nxd5 8.Qxd5 e6 9.Qb3 leaves White a pawn up. The trap course plays out every line.",
+             "why": "The club's most common move here: the bishop comes out before ...dxc4 or ...e6, and b7 loses its guard. Take on d5 and hit b7 and d5 together: 5.cxd5 cxd5 6.Qb3. Club players most often choose 6...b6?, and many play 6...Qd7?. Both cost material in the lines club players follow: after 6...b6 7.e4! dxe4 8.Ne5 the queen and knight both aim at f7, and 6...Qd7 7.Ne5 Qc7 8.e4 opens the centre with Black's king still on e8. The masters' 6...Qb6 7.Nxd5 Nxd5 8.Qxd5 e6 9.Qb3 leaves White a pawn up. The trap course plays out every line.",
              "line": "cxd5 cxd5 Qb3",
              "see": "slavqb3"},
         ],
