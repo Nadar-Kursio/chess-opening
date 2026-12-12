@@ -172,7 +172,7 @@ class TestRealCatalogue(unittest.TestCase):
         self.assertEqual(self.files["openings/londonb2.json"]["partOf"], ["london"])
 
     def test_the_other_repertoire_courses(self):
-        self.assertEqual(set(self.traps("queensgambit")), {"elephanttrap"})
+        self.assertEqual(set(self.traps("queensgambit")), {"elephanttrap", "slavqb3"})
         self.assertEqual(set(self.traps("ruylopez")), {"noahsark", "fishingpole"},
                          "the Italian's traps stay off the Ruy, which only names 3.Bc4")
         self.assertEqual({k: t["group"] for k, t in self.traps("sicilian").items()},
