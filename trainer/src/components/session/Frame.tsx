@@ -53,17 +53,33 @@ export interface Handoff {
   text: string;
   label: string;
   onGo: () => void;
+  /** One item of a longer run, whose own end screen says how each went: the board keeps its room. */
+  isLight?: boolean;
+  /** Goes on by itself after a beat; the button only goes sooner. */
+  goesOn?: boolean;
 }
+
+/** How long a handoff that goes on by itself stays: long enough to read its title. Matches --handoff-beat. */
+const HANDOFF_BEAT_MS = 1400;
 
 export function HandoffFoot({ handoff }: { handoff: Handoff }) {
   usePrimaryKey(handoff.onGo);
+  const go = useRef(handoff.onGo);
+  useEffect(() => {
+    go.current = handoff.onGo;
+  });
+  useEffect(() => {
+    if (!handoff.goesOn) return;
+    const t = setTimeout(() => go.current(), HANDOFF_BEAT_MS);
+    return () => clearTimeout(t);
+  }, [handoff.goesOn]);
   return (
     <>
       <div className="foot__text">
         <strong>{handoff.title}</strong>
         <span>{handoff.text}</span>
       </div>
-      <button type="button" className="btn btn--primary" onClick={handoff.onGo}>
+      <button type="button" className={`btn btn--primary${handoff.goesOn ? ' handoff__go--beat' : ''}`} onClick={handoff.onGo}>
         {handoff.label}
       </button>
     </>

@@ -50,7 +50,7 @@ interface Props {
   chapter?: number | null;
   /** Drill only: the chapter's Learn is done, so this run finishes the lesson. */
   isLearned?: boolean;
-  /** The longer session this run is part of, named on every screen size: "Foundation checkpoint · 2 of 12". */
+  /** The longer session this run is part of, named on every screen size: "Part 2 of 3 · 3 of 4". */
   part?: string;
 }
 
@@ -534,7 +534,7 @@ function Run({
       closeHref={closeHref}
       title={part ?? title}
       keepTitle={!!part}
-      reading={!!handedOn}
+      reading={!!handedOn && !handedOn.isLight}
       progress={asked ? youDone / asked : 0}
       counter={`${youDone}/${asked}`}
       combo={mode === 'learn' ? undefined : combo.count}

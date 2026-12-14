@@ -536,6 +536,14 @@
   --path-side: 320px;
 }
 
+/* checkpoint parts: the numbered chapters before a part starts, and how long a passed item's short
+   result stays before the next item (HANDOFF_BEAT_MS in Frame.tsx says the same). */
+:root {
+  --cp-chapter-node: 28px;
+  --handoff-beat: 1400ms;
+  --handoff-beat-bar: 3px;
+}
+
 /* course map (stream: map): every move a button, the walked path tinted and underlined in the cover
    colour and lit along the rails, and the board that steps through it. The board beside the map
    leaves --map-aside-room of the window's height for the header, its arrows and the chapter's
