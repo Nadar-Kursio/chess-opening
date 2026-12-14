@@ -1,6 +1,7 @@
-import { STEP_INFO, type Chapter, type StepKind } from './course.ts';
+import { STEP_INFO, type Chapter, type LineProgress, type StepKind } from './course.ts';
 import type { RoundSize } from './recall.ts';
-import { CHECKPOINT_QUIZ, type PathFinish } from './units.ts';
+import type { Line } from './types.ts';
+import { CHECKPOINT_QUIZ, checkpointAsks, nextKey, partPhrase, type CheckpointPart, type LessonDays, type PathFinish, type PathNext } from './units.ts';
 
 /* Home's Today plan: a checklist of today's Recall round and one lesson (or checkpoint part), with the
    headline that says what is left in one sentence. The plan is recorded as the day begins
@@ -29,6 +30,9 @@ export function checkpointMinutes(asks: { lines: Pick<Chapter, 'yourMoves'>[]; q
   return minutesFor(asks.lines.reduce((n, ch) => n + ch.yourMoves, 0) * LESSON_SECONDS + asks.quizzes.length * CHECKPOINT_QUIZ * RECALL_SECONDS);
 }
 
+/** What a checkpoint part still asks, in minutes: the path, Home and the part's intro all say this. */
+export const partMinutes = (part: CheckpointPart, byLine: Map<string, LineProgress>) => checkpointMinutes(checkpointAsks(part, byLine));
+
 const ROUND_NAME: Record<number, string> = { 10: 'Quick', 20: 'Standard', 40: 'Long' };
 
 /** How a daily round size reads in a picker: its name and what it costs a day. */
@@ -56,8 +60,10 @@ export interface DayRecord {
 
 /**
  * A lesson or checkpoint part, by its course and its chapter's slug or the part's key ("foundation/2",
- * or the unit's key when its checkpoint is one part). Records written before checkpoints had parts
- * hold a unit's key for a checkpoint in parts: `pathItem` reads it as the part it stands for.
+ * or the unit's key when its checkpoint is one part). A part's key is also the tail of its address
+ * (`partKey`, `checkpointHref`): change one and stored plans stop finding their part. Records written
+ * before checkpoints had parts hold a unit's key for a checkpoint in parts: `pathItem` reads it as
+ * the part it stands for.
  */
 export interface PlanKey {
   courseId: string;
@@ -198,8 +204,8 @@ export interface NextStep {
   chapter: number;
   /** The chapter's name, or the checkpoint part's ("Foundation checkpoint · part 2 of 3"). */
   chapterName: string;
-  /** Where a checkpoint part sits, when its unit's checkpoint comes in parts: `checkpoint` is "Foundation checkpoint". */
-  part?: { number: number; of: number; checkpoint: string };
+  /** A checkpoint's, as a sentence names it: "part 2 of the Foundation checkpoint", or "the Foundation checkpoint" in one sitting. */
+  partPhrase?: string;
   step: StepKind;
   /** A lesson's Drill whose Learn was today: the learner stopped mid-lesson, and the line is fresh. */
   isLearnedToday: boolean;
@@ -207,6 +213,35 @@ export interface NextStep {
   /** The gold button's words for it. */
   label: string;
   minutes: number;
+}
+
+/**
+ * A course's next thing on its path as the Today plan names it. `ch` is the chapter it plays and
+ * `line` that chapter's line, for a lesson's minutes.
+ */
+export function nextStepOf(
+  course: { id: string; name: string },
+  ch: Pick<Chapter, 'number' | 'yourMoves'>,
+  line: Pick<Line, 'plies' | 'start'>,
+  next: PathNext,
+  byLine: Map<string, LineProgress>,
+  days: LessonDays,
+): NextStep {
+  const base = {
+    courseId: course.id,
+    key: nextKey(next),
+    slug: next.slug,
+    courseName: course.name,
+    kind: next.kind,
+    chapter: ch.number,
+    chapterName: next.name,
+    step: next.step,
+    isLearnedToday: next.kind === 'lesson' && next.step === 'drill' && days.isToday(byLine.get(next.slug)?.learned_at ?? null),
+    href: next.href,
+    label: next.label,
+  };
+  if (next.kind === 'checkpoint') return { ...base, partPhrase: partPhrase(next.part), minutes: partMinutes(next.part, byLine) };
+  return { ...base, minutes: stepMinutes(next.step, { plies: line.plies.length - 1 - (line.start ?? 0), yourMoves: ch.yourMoves }) };
 }
 
 /** Where a chapter step is, the way a chip or a button names it: "Vienna Game, chapter 3 · Drill". `chapter` is its number. */
@@ -229,6 +264,8 @@ export interface TodayInput {
   isHeldBack: boolean;
   /** The course's next thing now, planned or not: Home offers it once the day is done. */
   next: NextStep | null;
+  /** A checkpoint part best left for tomorrow that comes before `next` on the course's path: tomorrow's thing, not `next`. */
+  tomorrow: NextStep | null;
   /** What was finished today, in the order it was done: the record's items, and anything else as an extra. */
   done: Tick[];
 }
@@ -274,8 +311,7 @@ export function shortName(name: string) {
 const STEP_NOUN: Record<StepKind, string> = { learn: 'chapter', drill: 'drill', recall: 'test', quiz: 'quiz' };
 
 function stepPhrase(next: NextStep) {
-  if (next.part) return `part ${next.part.number} of the ${next.part.checkpoint} in ${shortName(next.courseName)}`;
-  if (next.kind === 'checkpoint') return `the ${next.chapterName} in ${shortName(next.courseName)}`;
+  if (next.kind === 'checkpoint') return `${next.partPhrase} in ${shortName(next.courseName)}`;
   if (next.step === 'learn') return `a new ${shortName(next.courseName)} chapter`;
   return `your ${shortName(next.courseName)} ${STEP_NOUN[next.step]}`;
 }
@@ -484,20 +520,21 @@ export function dayAction(input: TodayInput) {
 }
 
 /**
- * What Home's board picture of the course's next thing says: today's lesson or checkpoint while the
- * plan holds it, a Drill left after an extra Learn, the lesson a backlog holds back while Recall
- * catches up, else tomorrow's. It opens the lesson only when that is the gold button's next item too.
+ * What Home's board picture of the course's next thing says, and the step it pictures: today's
+ * lesson or checkpoint while the plan holds it, a Drill left after an extra Learn, the lesson a
+ * backlog holds back while Recall catches up, else tomorrow's (a part waiting for tomorrow before
+ * the path's next lesson). It opens the lesson only when that is the gold button's next item too.
  */
 export function boardCaption(input: TodayInput) {
-  const { next, lesson } = input;
+  const { next, lesson, tomorrow } = input;
   if (lesson) {
     const plan = todayPlan(input);
-    return { lead: `Today’s lesson: ${nextWhere(lesson)}`, isLink: plan[0].href === lesson.href };
+    return { lead: `Today’s lesson: ${nextWhere(lesson)}`, isLink: plan[0].href === lesson.href, step: lesson };
   }
-  if (!next) return null;
-  if (isHalfDone(next)) return { lead: finishDrill(next), isLink: false };
-  if (input.isHeldBack && roundNow(input.round)) return { lead: `${shortName(next.courseName)}, chapter ${next.chapter} · after Recall catches up`, isLink: false };
-  return { lead: `Up next tomorrow: ${nextWhere(next)}`, isLink: false };
+  if (next && isHalfDone(next)) return { lead: finishDrill(next), isLink: false, step: next };
+  if (next && input.isHeldBack && roundNow(input.round)) return { lead: `${shortName(next.courseName)}, chapter ${next.chapter} · after Recall catches up`, isLink: false, step: next };
+  const up = tomorrow ?? next;
+  return up ? { lead: `Up next tomorrow: ${nextWhere(up)}`, isLink: false, step: up } : null;
 }
 
 /** The plan once a Recall round of `asked` moves is over: what its end screen hands on to. The round asks the morning's moves first. */

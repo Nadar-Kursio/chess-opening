@@ -6,6 +6,7 @@ import {
   buildTree,
   chapters,
   courseProgress,
+  courseStart,
   lineSide,
   otherChapterMoves,
   positionKey,
@@ -18,7 +19,7 @@ import {
   type LineProgress,
 } from '../src/lib/course.ts';
 import { Save } from '../src/lib/saves.ts';
-import { coursePath } from '../src/lib/units.ts';
+import { checkpointHref, checkpointName, coursePath, partKey, partLabel } from '../src/lib/units.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
 // Runs against the real compiled course: CONTENT_DIR, else trainer/content (npm run content).
@@ -115,15 +116,15 @@ test('course progress counts four steps a chapter and points at the next lesson'
   const unitDone = courseProgress(op, new Map(foundation.map((ch) => [ch.slug, lesson(ch.slug)])));
   assert.equal(unitDone.next?.kind, 'checkpoint');
   const { part, ...next } = unitDone.next as Extract<typeof unitDone.next, { kind: 'checkpoint' }>;
-  assert.equal(part.key, 'foundation/1');
+  assert.equal(part.key, partKey('foundation', 1));
   assert.deepEqual(next, {
     kind: 'checkpoint',
     isTomorrow: false,
     slug: foundation[0].slug,
     step: 'recall',
-    name: 'Foundation checkpoint · part 1 of 2',
-    href: '/openings/london/checkpoint/foundation/1',
-    label: 'Take part 1 of 2',
+    name: checkpointName(part),
+    href: checkpointHref('london', part),
+    label: `Take ${partLabel(part)!.toLowerCase()}`,
   });
 });
 
@@ -175,5 +176,17 @@ test('the Caro-Kann chapters against the Advance name each other\'s third move, 
   for (const line of [bf5, c5]) {
     const q = quizFor(op, line, 100).find((x) => x.kind === 'recall' && positionKey(x.position) === key);
     if (q) assert.ok(q.also?.length, `${line.slug}: the quiz would mark the other third move wrong`);
+  }
+});
+
+test('a course starts from the position every chapter shares, before any chapter’s own move', () => {
+  for (const op of openings) {
+    const start = courseStart(op);
+    const k = op.lines[0].plies.indexOf(start);
+    assert.ok(k >= 0, op.id);
+    // Every line passes through it, and they part on the very next move (or one of them ends there).
+    for (const line of op.lines) assert.equal(line.plies[k]?.fen, start.fen, `${op.id}/${line.slug}`);
+    const nexts = new Set<string | undefined>(op.lines.map((l) => l.plies[k + 1]?.san));
+    assert.ok(nexts.size > 1 || op.lines.length === 1 || nexts.has(undefined), op.id);
   }
 });

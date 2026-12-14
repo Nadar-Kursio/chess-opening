@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { chapters } from '../src/lib/course.ts';
 import {
   afterLesson,
   afterRound,
@@ -22,8 +25,9 @@ import {
   later,
   liveNext,
   movedPiece,
-  nextWhere,
+  nextStepOf,
   pathDone,
+  partMinutes,
   planAction,
   planDay,
   recallMinutes,
@@ -42,6 +46,8 @@ import {
   type TodayInput,
 } from '../src/lib/today.ts';
 import type { RoundSize } from '../src/lib/recall.ts';
+import type { Opening } from '../src/lib/types.ts';
+import { coursePath, lessonDays, noProgress, walkPath } from '../src/lib/units.ts';
 
 const drill = {
   courseId: 'london',
@@ -63,6 +69,7 @@ const checkpoint = {
   key: 'foundation',
   kind: 'checkpoint' as const,
   chapterName: 'Foundation checkpoint',
+  partPhrase: 'the Foundation checkpoint',
   step: 'recall' as const,
   isLearnedToday: false,
   href: '/openings/london/checkpoint/foundation',
@@ -98,6 +105,7 @@ const input = (d: Day, next: TodayInput['next'] = lesson, done: Tick[] = [], mor
     lesson: record.lesson && !isTicked ? next : null,
     isHeldBack: record.isHeldBack,
     next,
+    tomorrow: null,
     done,
   };
 };
@@ -240,29 +248,37 @@ test('a checkpoint is planned and named as one, and a backlog never holds it bac
   assert.equal(backlogNote(input(day(97), checkpoint)), '97 moves are due, so Recall comes before anything new today.', 'the second round still says why');
 });
 
-const part2 = {
-  ...checkpoint,
-  courseId: 'carokann',
-  courseName: 'Caro-Kann Defence',
-  key: 'foundation/2',
-  chapterName: 'Foundation checkpoint · part 2 of 3',
-  part: { number: 2, of: 3, checkpoint: 'Foundation checkpoint' },
-  href: '/openings/carokann/checkpoint/foundation/2',
-  label: 'Take part 2 of 3',
-  minutes: 5,
-};
+// The Caro-Kann's Foundation in parts, its lessons and part 1 passed yesterday: the plan's step is part 2, built as daily.ts builds it.
+const ROOT = process.env.CONTENT_DIR ?? path.join(import.meta.dirname, '..', 'content');
+const caroKann = JSON.parse(readFileSync(path.join(ROOT, 'openings', 'carokann.json'), 'utf8')) as Opening;
+const caroPath = coursePath(caroKann.progression.stages, chapters(caroKann));
+const [caroP1, caroP2] = caroPath.units[0].parts;
+const caroDays = lessonDays('UTC', new Date(MORNING));
+const caroLines = new Map(
+  caroPath.units[0].chapters.map((ch) => {
+    const at = '2026-12-10T10:00:00Z';
+    return [ch.slug, { ...noProgress(ch.slug), learned_at: at, drilled_at: at, ...(caroP1.chapters.includes(ch) ? { recalled_at: at, quizzed_at: at } : {}) }];
+  }),
+);
+const caroNext = walkPath(caroKann.id, caroPath, caroLines, caroDays).next!;
+const caroChapter = chapters(caroKann).find((ch) => ch.slug === caroNext.slug)!;
+const part2 = nextStepOf({ id: caroKann.id, name: caroKann.name }, caroChapter, caroKann.lines[caroChapter.index], caroNext, caroLines, caroDays);
+const plain = (s: string | undefined) => s?.replace(/\u00a0/g, ' ');
+const of = caroPath.units[0].parts.length;
 
 test('a checkpoint part is the day’s lesson, named with its part, with its own minutes', () => {
+  assert.equal(part2.kind, 'checkpoint');
+  assert.equal(part2.key, 'foundation/2');
+  assert.equal(part2.minutes, partMinutes(caroP2, caroLines));
   const [, item] = todayPlan(input(day(25), part2));
   assert.equal(item.kind, 'checkpoint');
-  assert.equal(item.title, 'Foundation checkpoint · part 2 of 3');
+  assert.equal(plain(item.title), `Foundation checkpoint · part 2 of ${of}`);
   assert.equal(item.href, '/openings/carokann/checkpoint/foundation/2');
-  assert.equal(item.where, 'Caro-Kann Defence, Foundation checkpoint · part 2 of 3');
-  assert.equal(item.minutes, 5);
-  assert.equal(planAction(item).label, 'Next: Caro-Kann Defence, Foundation checkpoint · part 2 of 3');
-  assert.equal(headline(input(day(3), part2)), 'Three moves to recall, then part 2 of the Foundation checkpoint in Caro-Kann Defence.');
-  assert.equal(headline(input(day(0, 20), part2)), 'Up next: part 2 of the Foundation checkpoint in Caro-Kann Defence.');
-  assert.equal(nextWhere(part2), 'Caro-Kann Defence, Foundation checkpoint · part 2 of 3');
+  assert.equal(plain(item.where), `${caroKann.name}, Foundation checkpoint · part 2 of ${of}`);
+  assert.equal(item.minutes, part2.minutes);
+  assert.equal(plain(planAction(item).label), `Next: ${caroKann.name}, Foundation checkpoint · part 2 of ${of}`);
+  assert.equal(plain(headline(input(day(3), part2))), `Three moves to recall, then part 2 of the Foundation checkpoint in ${caroKann.name}.`);
+  assert.equal(plain(headline(input(day(0, 20), part2))), `Up next: part 2 of the Foundation checkpoint in ${caroKann.name}.`);
 });
 
 test('the day records a part by its own key, and still reads a record that names the whole unit', () => {
@@ -277,12 +293,12 @@ test('the day records a part by its own key, and still reads a record that names
   assert.equal(liveNext(input(day(0, 20), part2), finished), '/', 'the part was the day: Home');
   assert.equal(liveNext(input(day(25), part2), finished), '/recall/session');
   // Passed, it ticks as the day's lesson, and the quests count it as the lesson and a checkpoint.
-  const tick = pathDone('carokann', 'Caro-Kann Defence', { kind: 'checkpoint', key: 'foundation/2', name: part2.chapterName, at: new Date(MORNING) }, finished);
-  assert.deepEqual(tick, { kind: 'checkpoint', title: 'Foundation checkpoint · part 2 of 3', sub: 'Passed · Caro-Kann Defence', at: MORNING, isExtra: false });
+  const tick = pathDone('carokann', caroKann.name, { kind: 'checkpoint', key: 'foundation/2', name: part2.chapterName, at: new Date(MORNING) }, finished);
+  assert.deepEqual(tick, { kind: 'checkpoint', title: part2.chapterName, sub: `Passed · ${caroKann.name}`, at: MORNING, isExtra: false });
   const counts = dayCounts(input(day(0, 20), part2, dayDone(roundsDone(day(0, 20)), [tick])));
   assert.deepEqual([counts.lessons, counts.checkpoints, counts.planDone], [1, 1, 1]);
   // Another part of the same unit is not the day's.
-  assert.ok(pathDone('carokann', 'Caro-Kann Defence', { kind: 'checkpoint', key: 'foundation/3', name: 'x', at: new Date(MORNING) }, finished).isExtra);
+  assert.ok(pathDone('carokann', caroKann.name, { kind: 'checkpoint', key: 'foundation/3', name: 'x', at: new Date(MORNING) }, finished).isExtra);
 });
 
 test('a lesson half done comes before the Recall round', () => {
@@ -488,13 +504,22 @@ test('the plan is the day’s goal: a ring of what it ticked against that and wh
 });
 
 test('the board picture is today’s lesson, opening it only when the gold button would; a held-back lesson or tomorrow’s never opens', () => {
-  assert.deepEqual(boardCaption(input(day(25))), { lead: 'Today’s lesson: London System, chapter 3', isLink: false }, 'the round comes first');
-  assert.deepEqual(boardCaption(input(day(0, 20))), { lead: 'Today’s lesson: London System, chapter 3', isLink: true });
-  assert.deepEqual(boardCaption(viennaDay([], { ...vienna(1), step: 'learn' })), { lead: 'Vienna Game, chapter 1 · after Recall catches up', isLink: false });
-  assert.deepEqual(boardCaption(viennaDay(answers(40), { ...vienna(1), step: 'learn' })), { lead: 'Up next tomorrow: Vienna Game, chapter 1', isLink: false }, 'the backlog’s rounds done');
+  const caption = (t: TodayInput) => {
+    const c = boardCaption(t);
+    return c && { lead: plain(c.lead), isLink: c.isLink, step: c.step.href };
+  };
+  assert.deepEqual(caption(input(day(25))), { lead: 'Today’s lesson: London System, chapter 3', isLink: false, step: lesson.href }, 'the round comes first');
+  assert.deepEqual(caption(input(day(0, 20))), { lead: 'Today’s lesson: London System, chapter 3', isLink: true, step: lesson.href });
+  const learn = { ...vienna(1), step: 'learn' as const };
+  assert.deepEqual(caption(viennaDay([], learn)), { lead: 'Vienna Game, chapter 1 · after Recall catches up', isLink: false, step: learn.href });
+  assert.deepEqual(caption(viennaDay(answers(40), learn)), { lead: 'Up next tomorrow: Vienna Game, chapter 1', isLink: false, step: learn.href }, 'the backlog’s rounds done');
   const clear = viennaDay(answers(40), vienna(2), [viennaLesson(1, MORNING + 9_000_000)]);
-  assert.deepEqual(boardCaption(clear), { lead: 'Up next tomorrow: Vienna Game, chapter 2 · Drill', isLink: false });
+  assert.deepEqual(caption(clear), { lead: 'Up next tomorrow: Vienna Game, chapter 2 · Drill', isLink: false, step: vienna(2).href });
   assert.equal(boardCaption(input(day(0), null)), null);
+  // A part waiting for tomorrow before the path's next lesson is tomorrow's thing, pictured and named.
+  const waiting = { ...input(day(0, 20), null), next: vienna(3), tomorrow: part2 };
+  assert.deepEqual(caption(waiting), { lead: `Up next tomorrow: ${caroKann.name}, Foundation checkpoint · part 2 of ${of}`, isLink: false, step: part2.href });
+  assert.deepEqual(caption({ ...waiting, next: null }), caption(waiting), 'the part is all the course has left');
 });
 
 test('a Drill left after an extra Learn is named the same under the board and in Keep going', () => {

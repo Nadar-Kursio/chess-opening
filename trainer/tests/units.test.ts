@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { chapters, courseProgress, type LineProgress } from '../src/lib/course.ts';
+import { chapters, courseProgress, type Chapter, type LineProgress } from '../src/lib/course.ts';
 import {
   assumeSaved,
   chapterHref,
@@ -15,17 +15,27 @@ import {
   coursePath,
   finishedToday,
   forToday,
+  isInParts,
   itemKey,
   lessonDays,
   nextAfter,
+  nextPartWords,
   noProgress,
+  partAction,
   partByKey,
   partChapters,
+  partKey,
+  partLabel,
+  partPhrase,
+  partStatus,
   partToOpen,
   pathItem,
   pathNext,
+  unitCheckpointName,
+  unitCheckpointStatus,
   unitName,
   walkPath,
+  type CheckpointPart,
   type LessonDays,
   type Unit,
 } from '../src/lib/units.ts';
@@ -148,7 +158,7 @@ test('a checkpoint partly passed asks for the rest, and the course is complete o
   const p = courseProgress(op, part, days);
   assert.equal(p.next?.kind, 'checkpoint');
   assert.equal(p.next?.slug, chs[1].slug);
-  assert.equal(p.next?.label, 'Finish part 1 of 2');
+  assert.equal(p.next?.kind === 'checkpoint' && p.next.label, `Finish ${partLabel(p.next.part)!.toLowerCase()}`);
   const done = courseProgress(op, new Map(chs.map((ch) => [ch.slug, all(ch.slug)])), days);
   assert.equal(done.next, null);
   assert.equal(done.chaptersDone, chs.length);
@@ -285,11 +295,8 @@ test('today’s one lesson is a chapter’s lesson or a whole checkpoint part, n
   assert.ok(!done([['some-sideline', lesson('some-sideline', TODAY)]]), 'a sideline’s Drill');
   assert.deepEqual(
     finishedToday(path, new Map(chs.map((ch) => [ch.slug, all(ch.slug, TODAY)])), days).map((f) => [f.kind, f.name]),
-    [
-      ['checkpoint', `${unitName(path.units[0])} checkpoint · part 1 of 2`],
-      ['checkpoint', `${unitName(path.units[0])} checkpoint · part 2 of 2`],
-    ],
-    'each part, named, and no lessons from its test-out',
+    path.units[0].parts.map((p, i, parts) => ['checkpoint', i === parts.length - 1 ? `${unitName(path.units[0])} checkpoint` : checkpointName(p)]),
+    'each part, the last named for the whole checkpoint, and no lessons from its test-out',
   );
   assert.deepEqual(finishedToday(path, new Map([[chs[0].slug, lesson(chs[0].slug, TODAY)]]), days).map((f) => f.kind === 'lesson' && [f.chapter, f.name]), [[chs[0].number, chs[0].name]]);
 });
@@ -297,136 +304,207 @@ test('today’s one lesson is a chapter’s lesson or a whole checkpoint part, n
 /* ---------- checkpoint parts ---------- */
 
 const unitOf = (op: Opening, key = 'foundation') => pathOf(op).units.find((u) => u.key === key)!;
-const states = (op: Opening, byLine: Map<string, LineProgress>, calendar: LessonDays | null = days) =>
-  walkPath(op.id, pathOf(op), byLine, calendar ?? undefined).units.find((u) => u.unit.key === 'foundation')!.parts.map((p) => p.state);
+const walkUnit = (op: Opening, byLine: Map<string, LineProgress>, calendar?: LessonDays) =>
+  walkPath(op.id, pathOf(op), byLine, calendar).units.find((u) => u.unit.key === 'foundation')!;
+const states = (op: Opening, byLine: Map<string, LineProgress>) => walkUnit(op, byLine, days).parts.map((p) => p.state);
+/** UI text keeps "part 2 of 3" and "about 4 min" on one line: compare it as words. */
+const plain = (s: string | null | undefined) => s?.replace(/ /g, ' ');
+const fake = (n: number) => ({ key: 'foundation', number: 1, stage: {} as Stage, chapters: chapters(opening('vienna')).slice(0, n), parts: [] }) as Unit;
+const sizes = (n: number) => checkpointParts(fake(n)).map((p) => p.chapters.length);
+/** The Caro-Kann's Foundation: the unit in parts these tests walk. */
+const caroKann = opening('carokann');
+const lessonsOf = (unit: Unit, at = YESTERDAY) => new Map(unit.chapters.map((ch) => [ch.slug, lesson(ch.slug, at)]));
+const passing = (byLine: Map<string, LineProgress>, part: CheckpointPart, at = YESTERDAY) =>
+  new Map([...byLine, ...part.chapters.map((ch) => [ch.slug, all(ch.slug, at)] as const)]);
 
 test('a checkpoint comes in parts of two chapters, the last taking three when the count is odd', () => {
-  const sizes = (n: number) => {
-    const unit = { key: 'foundation', number: 1, stage: {} as Stage, chapters: chapters(opening('vienna')).slice(0, n), parts: [] } as Unit;
-    return checkpointParts(unit).map((p) => p.chapters.length);
-  };
   assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map(sizes), [[2], [3], [2, 2], [2, 3], [2, 2, 2], [2, 2, 3], [2, 2, 2, 2]]);
   assert.deepEqual(sizes(1), [1], 'a unit of one chapter is one part');
-  assert.deepEqual(unitOf(opening('carokann')).parts.map((p) => p.chapters.length), [2, 2, 2]);
-  assert.deepEqual(unitOf(opening('vienna')).parts.map((p) => p.chapters.length), [2, 2, 2, 2]);
-  assert.deepEqual(unitOf(opening('london')).parts.map((p) => p.chapters.length), [2, 2]);
-  assert.deepEqual(unitOf(opening('jobava')).parts.map((p) => p.chapters.length), [3]);
   for (const op of openings) {
     for (const u of pathOf(op).units) {
-      // Parts follow the path, cover every chapter once, and never leave one alone beside others.
+      assert.deepEqual(u.parts.map((p) => p.chapters.length), sizes(u.chapters.length), `${op.id}/${u.key}`);
+      // Parts follow the path and cover every chapter once.
       assert.deepEqual(u.parts.flatMap((p) => p.chapters), u.chapters, op.id);
-      assert.ok(u.parts.every((p) => p.chapters.length >= 2) || u.parts.length === 1, op.id);
       assert.deepEqual(u.parts.map((p) => p.number), u.parts.map((_, i) => i + 1), op.id);
       assert.ok(u.parts.every((p) => p.unit === u && p.of === u.parts.length), op.id);
     }
   }
+  assert.ok(unitOf(caroKann).parts.length >= 3, 'these tests need the Caro-Kann Foundation in three parts or more');
 });
 
-test('a part is addressed and named by its number only when its unit has more than one', () => {
-  const caro = unitOf(opening('carokann'));
-  assert.deepEqual(caro.parts.map((p) => p.key), ['foundation/1', 'foundation/2', 'foundation/3']);
+test('a part is addressed, keyed and named by its number only when its unit is in parts', () => {
+  const caro = unitOf(caroKann);
+  assert.ok(isInParts(caro));
+  assert.deepEqual(caro.parts.map((p) => p.key), caro.parts.map((p) => partKey('foundation', p.number)));
+  assert.equal(partKey('foundation', 2), 'foundation/2');
   assert.equal(checkpointHref('carokann', caro.parts[1]), '/openings/carokann/checkpoint/foundation/2');
   assert.equal(checkpointHref('carokann', caro), '/openings/carokann/checkpoint/foundation');
-  assert.equal(checkpointName(caro.parts[1]), 'Foundation checkpoint · part 2 of 3');
-  assert.equal(partChapters(caro.parts[1]), 'Chapters 3 and 4');
-  const jobava = unitOf(opening('jobava'));
-  assert.equal(jobava.parts[0].key, 'foundation');
-  assert.equal(checkpointHref('jobava', jobava.parts[0]), '/openings/jobava/checkpoint/foundation');
-  assert.equal(checkpointName(jobava.parts[0]), 'Foundation checkpoint');
-  assert.equal(partChapters(jobava.parts[0]), 'Chapters 1, 2 and 3');
-  assert.equal(partChapters({ chapters: jobava.chapters.slice(0, 1) }), 'Chapter 1');
-  const path = pathOf(opening('carokann'));
+  assert.equal(plain(checkpointName(caro.parts[1])), `Foundation checkpoint · part 2 of ${caro.parts.length}`);
+  assert.equal(plain(partLabel(caro.parts[1])), `Part 2 of ${caro.parts.length}`);
+  assert.equal(plain(partPhrase(caro.parts[1])), 'part 2 of the Foundation checkpoint');
+  assert.equal(unitCheckpointName(caro), 'Foundation checkpoint');
+  assert.equal(partChapters(caro.parts[1]), `Chapters ${caro.parts[1].chapters.map((ch) => ch.number).join(' and ')}`);
+  const numbered = (...n: number[]) => ({ chapters: n.map((number) => ({ number }) as Chapter) });
+  assert.equal(partChapters(numbered(5, 6, 7)), 'Chapters 5, 6 and 7');
+  assert.equal(partChapters(numbered(4)), 'Chapter 4');
+  // A checkpoint in one sitting: no part wording, the unit's own key and address.
+  const single = pathOf(caroKann).units.find((u) => !isInParts(u)) ?? pathOf(opening('jobava')).units[0];
+  const [only] = single.parts;
+  assert.ok(!isInParts(single));
+  assert.equal(only.key, single.key);
+  assert.equal(partLabel(only), null);
+  assert.equal(checkpointName(only), unitCheckpointName(single));
+  assert.equal(partPhrase(only), `the ${unitCheckpointName(single)}`);
+  const path = pathOf(caroKann);
   assert.equal(partByKey(path, 'foundation/2'), path.units[0].parts[1]);
   assert.equal(partByKey(path, 'foundation'), null, 'a unit in parts has no part by its own key');
-  assert.equal(partByKey(path, 'foundation/4'), null);
-  assert.equal(partByKey(pathOf(opening('jobava')), 'foundation')?.key, 'foundation');
+  assert.equal(partByKey(path, partKey('foundation', 99)), null);
+  assert.equal(partByKey(path, partKey('foundation', '02')), null);
 });
 
 test('parts open one after another once the unit’s lessons are done', () => {
-  const op = opening('carokann');
-  const parts = unitOf(op).parts;
-  const lessons = new Map(unitOf(op).chapters.map((ch) => [ch.slug, lesson(ch.slug)]));
-  assert.deepEqual(states(op, new Map()), ['waiting', 'waiting', 'waiting']);
-  assert.deepEqual(states(op, lessons), ['open', 'after', 'after']);
-  const first = (at: string) => new Map([...lessons, ...parts[0].chapters.map((ch) => [ch.slug, all(ch.slug, at)] as const)]);
-  assert.deepEqual(states(op, first(YESTERDAY)), ['passed', 'open', 'after']);
+  const unit = unitOf(caroKann);
+  const [p1, p2] = unit.parts;
+  const rest = (from: number) => unit.parts.slice(from).map(() => 'after');
+  const lessons = lessonsOf(unit);
+  assert.ok(states(caroKann, new Map()).every((s) => s === 'waiting'));
+  assert.deepEqual(states(caroKann, lessons), ['open', ...rest(1)]);
+  assert.deepEqual(states(caroKann, passing(lessons, p1)), ['passed', 'open', ...rest(2)]);
   // Part 2 is passed but part 1 isn't: part 1 is still the one to take.
-  const outOfOrder = new Map([...lessons, ...parts[1].chapters.map((ch) => [ch.slug, all(ch.slug)] as const)]);
-  assert.deepEqual(states(op, outOfOrder), ['open', 'passed', 'after']);
-  const walked = walkPath(op.id, pathOf(op), lessons, days);
-  assert.equal(walked.units[0].checkpoint, 'open');
-  assert.equal(walked.units[0].passed, 0);
-  const done = new Map(unitOf(op).chapters.map((ch) => [ch.slug, all(ch.slug)]));
-  assert.deepEqual(states(op, done), ['passed', 'passed', 'passed']);
-  assert.equal(walkPath(op.id, pathOf(op), done, days).units[0].checkpoint, 'passed');
+  assert.deepEqual(states(caroKann, passing(lessons, p2)), ['open', 'passed', ...rest(2)]);
+  const walked = walkUnit(caroKann, lessons, days);
+  assert.equal(walked.checkpoint, 'open');
+  assert.equal(walked.current?.part, walked.unit.parts[0]);
+  const done = new Map(unit.chapters.map((ch) => [ch.slug, all(ch.slug)]));
+  assert.ok(states(caroKann, done).every((s) => s === 'passed'));
+  assert.equal(walkUnit(caroKann, done, days).checkpoint, 'passed');
+  assert.equal(walkUnit(caroKann, done, days).current, null);
 });
 
-test('the first part waits a night after the unit’s last lesson, a later part a night after the part before it', () => {
-  const op = opening('carokann');
-  const [foundation, structure] = pathOf(op).units;
-  const [p1, p2] = foundation.parts;
-  const lessonsToday = new Map(foundation.chapters.map((ch, i) => [ch.slug, lesson(ch.slug, i === 5 ? TODAY : YESTERDAY)]));
-  assert.deepEqual(states(op, lessonsToday), ['tomorrow', 'after', 'after']);
-  const lessons = new Map(foundation.chapters.map((ch) => [ch.slug, lesson(ch.slug)]));
-  const firstToday = new Map([...lessons, ...p1.chapters.map((ch) => [ch.slug, all(ch.slug, TODAY)] as const)]);
-  assert.deepEqual(states(op, firstToday), ['passed', 'tomorrow', 'after']);
-  // Without the learner's calendar nothing waits.
-  assert.deepEqual(states(op, firstToday, null), ['passed', 'open', 'after']);
-  // While part 2 waits, the path goes on to the next unit's first lesson.
-  const walked = walkPath(op.id, pathOf(op), firstToday, days);
+test('a part waits a night after the unit’s last lesson, and after any earlier part passed today', () => {
+  const [foundation, structure] = pathOf(caroKann).units;
+  const [p1, p2, p3] = foundation.parts;
+  const lessonsToday = new Map(foundation.chapters.map((ch, i) => [ch.slug, lesson(ch.slug, i === foundation.chapters.length - 1 ? TODAY : YESTERDAY)]));
+  assert.equal(states(caroKann, lessonsToday)[0], 'tomorrow');
+  const lessons = lessonsOf(foundation);
+  const firstToday = passing(lessons, p1, TODAY);
+  assert.deepEqual(states(caroKann, firstToday).slice(0, 2), ['passed', 'tomorrow']);
+  assert.equal(walkUnit(caroKann, firstToday).parts[1].state, 'open', 'without the learner’s calendar nothing waits');
+  // Part 1 passed today, part 2 the day before: part 3 still waits, one part a day.
+  const twoDays = passing(passing(lessons, p2, YESTERDAY), p1, TODAY);
+  assert.deepEqual(states(caroKann, twoDays).slice(0, 3), ['passed', 'passed', 'tomorrow']);
+  assert.equal(walkUnit(caroKann, passing(passing(lessons, p1), p2), days).parts[2].state, 'open', 'both on earlier days');
+  // While part 2 waits, the path goes on to the next unit's first lesson, and tomorrow comes back to part 2.
+  const walked = walkPath(caroKann.id, pathOf(caroKann), firstToday, days);
   assert.equal(walked.units[0].checkpoint, 'tomorrow');
   assert.equal(walked.next?.kind, 'lesson');
   assert.equal(walked.next?.slug, structure.chapters[0].slug);
-  // Once nothing else is left, the waiting part comes back as the path's next thing, for tomorrow.
-  const rest = new Map([...firstToday, ...op.lines.filter((l) => !foundation.chapters.some((ch) => ch.slug === l.slug)).map((l) => [l.slug, all(l.slug)] as const)]);
-  const left = walkPath(op.id, pathOf(op), rest, days).next;
+  assert.ok(walked.tomorrow?.kind === 'checkpoint' && walked.tomorrow.isTomorrow && walked.tomorrow.part.key === p2.key);
+  assert.equal(walkPath(caroKann.id, pathOf(caroKann), lessons, days).tomorrow?.href, walkPath(caroKann.id, pathOf(caroKann), lessons, days).next?.href, 'nothing waiting: tomorrow is the next thing');
+  // Once nothing else is left, the waiting part is the path's next thing, for tomorrow.
+  const others = new Map([...firstToday, ...caroKann.lines.filter((l) => !foundation.chapters.some((ch) => ch.slug === l.slug)).map((l) => [l.slug, all(l.slug)] as const)]);
+  const left = walkPath(caroKann.id, pathOf(caroKann), others, days).next;
   assert.ok(left?.kind === 'checkpoint' && left.isTomorrow && left.part.key === p2.key);
   assert.equal(forToday(left), null);
+  assert.ok(p3);
 });
 
 test('after a part passes, the next part is the path’s next thing, by its own address and name', () => {
-  const op = opening('carokann');
-  const [p1, p2] = unitOf(op).parts;
-  const lessons = new Map(unitOf(op).chapters.map((ch) => [ch.slug, lesson(ch.slug)]));
-  const first = walkPath(op.id, pathOf(op), lessons, days).next;
+  const unit = unitOf(caroKann);
+  const [p1, p2] = unit.parts;
+  const lessons = lessonsOf(unit);
+  const first = walkPath(caroKann.id, pathOf(caroKann), lessons, days).next;
   assert.ok(first?.kind === 'checkpoint' && first.part.key === p1.key);
-  assert.equal(first.href, '/openings/carokann/checkpoint/foundation/1');
-  assert.equal(first.label, 'Take part 1 of 3');
+  assert.equal(first.href, checkpointHref('carokann', p1));
+  assert.equal(plain(first.label), `Take part 1 of ${unit.parts.length}`);
   assert.equal(first.slug, p1.chapters[0].slug);
-  const passed = new Map([...lessons, ...p1.chapters.map((ch) => [ch.slug, all(ch.slug)] as const)]);
-  const next = walkPath(op.id, pathOf(op), passed, days).next;
+  const next = walkPath(caroKann.id, pathOf(caroKann), passing(lessons, p1), days).next;
   assert.ok(next?.kind === 'checkpoint' && next.part.key === p2.key);
   assert.equal(next.href, '/openings/carokann/checkpoint/foundation/2');
-  assert.equal(next.name, 'Foundation checkpoint · part 2 of 3');
-  assert.equal(next.label, 'Take part 2 of 3');
+  assert.equal(next.name, checkpointName(p2));
   // Half of part 2 passed: it is finished, from the chapter still to pass.
-  const half = new Map(passed).set(p2.chapters[0].slug, all(p2.chapters[0].slug));
-  const finish = walkPath(op.id, pathOf(op), half, days).next;
-  assert.equal(finish?.label, 'Finish part 2 of 3');
+  const half = passing(lessons, p1).set(p2.chapters[0].slug, all(p2.chapters[0].slug));
+  const finish = walkPath(caroKann.id, pathOf(caroKann), half, days).next;
+  assert.equal(plain(finish?.label), `Finish part 2 of ${unit.parts.length}`);
   assert.equal(finish?.slug, p2.chapters[1].slug);
   // An end screen as part 1 will be once saved today: part 2 waits for tomorrow, the path goes on.
   const savedToday = assumeSaved(lessons, p1.chapters.map((ch) => ch.slug), ['recall', 'quiz'], TODAY);
-  assert.equal(pathNext(op, chapters(op), savedToday, days)?.href, `/openings/carokann/${pathOf(op).units[1].chapters[0].slug}/learn`);
-  // A checkpoint in one part reads as it always has.
+  assert.equal(pathNext(caroKann, chapters(caroKann), savedToday, days)?.href, `/openings/carokann/${pathOf(caroKann).units[1].chapters[0].slug}/learn`);
+  // A checkpoint in one sitting reads as it always has.
   const jobava = opening('jobava');
-  const jl = new Map(unitOf(jobava).chapters.map((ch) => [ch.slug, lesson(ch.slug)]));
-  const one = walkPath(jobava.id, pathOf(jobava), jl, days).next;
+  const one = walkPath(jobava.id, pathOf(jobava), lessonsOf(unitOf(jobava)), days).next;
+  assert.ok(!isInParts(unitOf(jobava)), 'needs the Jobava Foundation in one sitting');
   assert.equal(one?.name, 'Foundation checkpoint');
   assert.equal(one?.href, '/openings/jobava/checkpoint/foundation');
   assert.equal(one?.label, 'Take the checkpoint');
 });
 
+test('the path says where each part stands, and offers one button for it', () => {
+  const unit = unitOf(caroKann);
+  const [p1, p2, p3] = unit.parts;
+  const view = (byLine: Map<string, LineProgress>) => {
+    const walked = walkPath(caroKann.id, pathOf(caroKann), byLine, days);
+    const w = walked.units[0];
+    return {
+      unit: unitCheckpointStatus(w),
+      parts: w.parts.map((s) => [partStatus(s, walked.next?.kind === 'checkpoint' && walked.next.part === s.part), plain(partAction(w, s, walked.next))]),
+    };
+  };
+  const lessons = lessonsOf(unit);
+  const of = unit.parts.length;
+  const fresh = view(lessons);
+  assert.equal(fresh.unit, `${of} parts`, 'no part taken yet');
+  assert.deepEqual(fresh.parts[0], ['Up next', `Take part 1 of ${of}`]);
+  assert.deepEqual(fresh.parts[1], ['After part 1', undefined]);
+  // Part 1 passed today: part 2 waits, with a way to take it now anyway.
+  const waiting = view(passing(lessons, p1, TODAY));
+  assert.equal(waiting.unit, `${of - 1} of ${of} parts left`);
+  assert.deepEqual(waiting.parts.slice(0, 3), [['Passed', undefined], ['Best tomorrow', 'Take it now anyway'], ['After part 2', undefined]]);
+  // A started part that waits says it can be finished; still "now anyway" when it is all the path has left.
+  const started = passing(lessons, p1, TODAY).set(p2.chapters[0].slug, all(p2.chapters[0].slug, TODAY));
+  assert.deepEqual(view(started).parts[1], [`1 of ${p2.chapters.length} passed`, 'Finish it now anyway']);
+  const everythingElse = new Map([...passing(lessons, p1, TODAY), ...caroKann.lines.filter((l) => !unit.chapters.some((ch) => ch.slug === l.slug)).map((l) => [l.slug, all(l.slug)] as const)]);
+  assert.deepEqual(view(everythingElse).parts[1], ['Best tomorrow', 'Take it now anyway']);
+  // Lessons still to take: the test-out goes on the first part that has some.
+  const someLearned = new Map(unit.chapters.slice(0, 4).map((ch) => [ch.slug, lesson(ch.slug)]));
+  const testOut = view(someLearned);
+  assert.equal(testOut.unit, `After chapter ${unit.chapters.at(-1)!.number}`);
+  assert.deepEqual(testOut.parts.map(([, action]) => action), unit.parts.map((p) => (p === p3 ? 'Already know these? Test out' : undefined)));
+  assert.equal(view(new Map()).parts[0][1], 'Already know these? Test out', 'nothing learned: part 1');
+  // A checkpoint in one sitting: the words it always had, and no part's button while it is up next.
+  const jobava = opening('jobava');
+  const jw = walkPath(jobava.id, pathOf(jobava), lessonsOf(unitOf(jobava)), days);
+  assert.equal(unitCheckpointStatus(jw.units[0]), 'Ready');
+  assert.equal(partAction(jw.units[0], jw.units[0].parts[0], jw.next), null);
+  assert.equal(unitCheckpointStatus(walkPath(jobava.id, pathOf(jobava), new Map(), days).units[0]), `After chapter ${unitOf(jobava).chapters.at(-1)!.number}`);
+});
+
+test('a part’s end screen says when the next part is, as the path will have it', () => {
+  const unit = unitOf(caroKann);
+  const [p1, p2] = unit.parts;
+  const after = (byLine: Map<string, LineProgress>) => nextPartWords(walkUnit(caroKann, byLine, days).current);
+  const lessons = lessonsOf(unit);
+  assert.deepEqual(after(passing(lessons, p1, TODAY)), { note: 'Part 2 is on tomorrow’s plan.', label: 'Continue to part 2 now' });
+  assert.deepEqual(after(passing(lessons, p1)), { note: 'Part 2 is next.', label: 'Continue to part 2 now' });
+  // A test-out of part 1 with later lessons still to take: part 2 waits for them.
+  const testedOut = passing(new Map(), p1, TODAY);
+  assert.deepEqual(after(testedOut), { note: `Part 2 opens after chapter ${unit.chapters.at(-1)!.number}.`, label: 'Test out part 2 now' });
+  // Part 2's own lessons done, a later one not: nothing in part 2 to test out of.
+  const laterLeft = passing(new Map(unit.chapters.slice(0, -1).map((ch) => [ch.slug, lesson(ch.slug)])), p1, TODAY);
+  assert.deepEqual(after(laterLeft), { note: `Part 2 opens after chapter ${unit.chapters.at(-1)!.number}.`, label: null });
+  assert.equal(after(new Map(unit.chapters.map((ch) => [ch.slug, all(ch.slug)]))), null, 'every part passed');
+  assert.ok(p2);
+});
+
 test('a unit’s own address opens its first part not yet passed, or its first when all are', () => {
-  const op = opening('carokann');
-  const unit = unitOf(op);
-  const lessons = new Map(unit.chapters.map((ch) => [ch.slug, lesson(ch.slug)]));
+  const unit = unitOf(caroKann);
+  const lessons = lessonsOf(unit);
   assert.equal(partToOpen(unit, new Map()), unit.parts[0]);
   assert.equal(partToOpen(unit, lessons), unit.parts[0]);
-  const two = new Map([...lessons, ...unit.parts.slice(0, 2).flatMap((p) => p.chapters).map((ch) => [ch.slug, all(ch.slug)] as const)]);
-  assert.equal(partToOpen(unit, two), unit.parts[2]);
+  assert.equal(partToOpen(unit, passing(passing(lessons, unit.parts[0]), unit.parts[1])), unit.parts[2]);
   assert.equal(partToOpen(unit, new Map(unit.chapters.map((ch) => [ch.slug, all(ch.slug)]))), unit.parts[0]);
   // A step page sent from a part goes back to it; a link from before parts goes back to the unit.
-  const path = pathOf(op);
+  const path = pathOf(caroKann);
   const [own] = path.units;
   assert.equal(chapterHref('carokann', unit.chapters[2].slug, 'drill', unit.parts[1]), `/openings/carokann/${unit.chapters[2].slug}/drill?checkpoint=foundation/2`);
   assert.equal(checkpointFrom(path, 'foundation/2'), own.parts[1]);
@@ -434,28 +512,25 @@ test('a unit’s own address opens its first part not yet passed, or its first w
 });
 
 test('the day’s recorded checkpoint: a part by its key, and a unit’s key from before parts as the part it stands for', () => {
-  const op = opening('carokann');
-  const path = pathOf(op);
+  const path = pathOf(caroKann);
   const [unit] = path.units;
-  const lessons = new Map(unit.chapters.map((ch) => [ch.slug, lesson(ch.slug)]));
+  const lessons = lessonsOf(unit);
   const legacy = { kind: 'checkpoint' as const, key: 'foundation' };
-  const item = (byLine: Map<string, LineProgress>, it = legacy) => pathItem(op.id, path, byLine, it, days);
+  const item = (byLine: Map<string, LineProgress>, it = legacy) => pathItem(caroKann.id, path, byLine, it, days);
 
   const fresh = item(lessons)!;
   assert.ok('next' in fresh && fresh.next.kind === 'checkpoint' && fresh.next.part === unit.parts[0]);
   assert.equal(itemKey(fresh), 'foundation/1');
   // Part 1 passed today: the unit's record ticks, as that part.
-  const firstToday = new Map([...lessons, ...unit.parts[0].chapters.map((ch) => [ch.slug, all(ch.slug, TODAY)] as const)]);
-  const ticked = item(firstToday)!;
+  const ticked = item(passing(lessons, unit.parts[0], TODAY))!;
   assert.ok('finish' in ticked);
-  assert.deepEqual(ticked.finish, { kind: 'checkpoint', key: 'foundation/1', name: 'Foundation checkpoint · part 1 of 3', at: new Date(TODAY) });
+  assert.deepEqual(ticked.finish, { kind: 'checkpoint', key: 'foundation/1', name: checkpointName(unit.parts[0]), at: new Date(TODAY) });
   // Part 1 passed on an earlier day: the record stands for part 2.
-  const firstYesterday = new Map([...lessons, ...unit.parts[0].chapters.map((ch) => [ch.slug, all(ch.slug)] as const)]);
-  assert.equal(itemKey(item(firstYesterday)!), 'foundation/2');
+  assert.equal(itemKey(item(passing(lessons, unit.parts[0]))!), 'foundation/2');
   // A part's own key.
-  const second = item(firstToday, { kind: 'checkpoint', key: 'foundation/2' })!;
+  const second = item(passing(lessons, unit.parts[0], TODAY), { kind: 'checkpoint', key: 'foundation/2' })!;
   assert.ok('next' in second && second.next.href === '/openings/carokann/checkpoint/foundation/2');
-  assert.equal(item(lessons, { kind: 'checkpoint', key: 'foundation/7' }), null);
+  assert.equal(item(lessons, { kind: 'checkpoint', key: partKey('foundation', 99) }), null);
   assert.equal(item(lessons, { kind: 'checkpoint', key: 'nowhere' }), null);
   // A unit of one part goes by its own key, as it always has.
   const jobava = opening('jobava');
@@ -464,8 +539,18 @@ test('the day’s recorded checkpoint: a part by its key, and a unit’s key fro
   assert.ok('finish' in one && one.finish.key === 'foundation' && one.finish.name === 'Foundation checkpoint');
 });
 
+test('the part that passes the whole checkpoint is named for the checkpoint', () => {
+  const path = pathOf(caroKann);
+  const [unit] = path.units;
+  const allButLast = unit.parts.slice(0, -1).reduce((m, p) => passing(m, p, TODAY), lessonsOf(unit));
+  const named = (byLine: Map<string, LineProgress>) => finishedToday(path, byLine, days).filter((f) => f.kind === 'checkpoint').map((f) => f.name);
+  assert.deepEqual(named(allButLast), unit.parts.slice(0, -1).map(checkpointName));
+  const whole = passing(allButLast, unit.parts.at(-1)!, '2026-12-10T11:00:00Z');
+  assert.deepEqual(named(whole), [...unit.parts.slice(0, -1).map(checkpointName), 'Foundation checkpoint']);
+});
+
 test('a part asks only what it still has to: its own chapters’ lines and quizzes', () => {
-  const unit = unitOf(opening('carokann'));
+  const unit = unitOf(caroKann);
   const [a, b] = unit.parts[1].chapters;
   const asks = checkpointAsks(unit.parts[1], new Map([[a.slug, all(a.slug)], [b.slug, row(b.slug, { recalled_at: YESTERDAY })]]));
   assert.deepEqual(asks.lines, []);

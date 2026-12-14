@@ -33,7 +33,8 @@ export interface PathRow {
 /** A part of a unit's checkpoint, when it comes in parts. */
 export interface PathPart {
   number: number;
-  href: string;
+  /** Null once passed: there is nothing left to ask. */
+  href: string | null;
   /** "Chapters 1 and 2 · about 5 min". */
   meta: string;
   state: PartState;
@@ -57,9 +58,9 @@ export interface PathUnit {
     isNext: boolean;
     /** Empty when the checkpoint is one sitting. */
     parts: PathPart[];
+    /** A checkpoint in one sitting: its row's own button, as a part's would be. */
+    action: PathPart['action'];
   };
-  /** Lessons still to do, so the checkpoint can be taken to test out of them. */
-  canTestOut: boolean;
 }
 
 export interface UpNext {
@@ -199,9 +200,13 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                           </span>
                           <div className="ppart__body">
                             <div className="prow__top">
-                              <Link href={part.href} className="ppart__name">
-                                Part {part.number}
-                              </Link>
+                              {part.href ? (
+                                <Link href={part.href} className="ppart__name">
+                                  Part {part.number}
+                                </Link>
+                              ) : (
+                                <span className="ppart__name">Part {part.number}</span>
+                              )}
                               <span className="prow__status">{part.status}</span>
                             </div>
                             <span className="prow__meta">{part.meta}</span>
@@ -214,13 +219,9 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                         </li>
                       ))}
                     </ol>
-                  ) : u.checkpoint.state === 'tomorrow' ? (
-                    <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
-                      Take it now anyway
-                    </Link>
-                  ) : u.canTestOut ? (
-                    <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
-                      Already know these? Test out
+                  ) : u.checkpoint.action ? (
+                    <Link href={u.checkpoint.action.href} className="btn btn--secondary btn--sm prow__extra">
+                      {u.checkpoint.action.label}
                     </Link>
                   ) : null}
                 </div>
