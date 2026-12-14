@@ -223,3 +223,23 @@ class SidelineSlugs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SharedCache(unittest.TestCase):
+    """Course builds run side by side and keep the same engine caches: a write must not drop
+    the scores another build saved after this one read the file."""
+
+    def test_a_write_keeps_what_another_job_saved_since(self):
+        import json
+        import tempfile
+        from _engine import save_cache
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "cache.json")
+            mine, theirs = {}, {}
+            save_cache(path, mine)
+            theirs["b|20"] = {"v": 12}
+            save_cache(path, theirs)
+            mine["a|20"] = {"v": -30}
+            save_cache(path, mine)
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"a|20": {"v": -30}, "b|20": {"v": 12}})

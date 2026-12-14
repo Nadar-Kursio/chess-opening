@@ -46,7 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
 import chess.engine                                     # noqa: E402
 from _course import generated, move_label, opening      # noqa: E402
-from _engine import ROOT, engine_path                   # noqa: E402
+from _engine import ROOT, engine_path, save_cache       # noqa: E402
 from _lichess import Cloud                              # noqa: E402
 
 BLUNDER = 300
@@ -169,9 +169,7 @@ def main():
                 print(f"  [{i}/{len(searched)}] {d['where']}", flush=True)
         finally:
             eng.quit()
-            with open(f"{args.cache}.{os.getpid()}.tmp", "w", encoding="utf-8") as f:
-                json.dump(cache, f)
-            os.replace(f"{args.cache}.{os.getpid()}.tmp", args.cache)
+            save_cache(args.cache, cache)
     if lock:
         lock.close()
 
