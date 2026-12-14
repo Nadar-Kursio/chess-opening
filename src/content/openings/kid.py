@@ -89,11 +89,11 @@ OPENING = {
                 "tier": "Structure",
                 "point": "Material is level, but the pieces are not. Your knight on c5 hits the bishop on d3, your pawn on e5 takes d4 and f4 from White's pieces, and the rook on e8 stands behind the pawn. White's bishop on g5 has run out of good squares: it pins nothing, and after ...h6 it has to take on f6 or retreat. The engine rates the position about a pawn better for you.",
                 "next": [
-                    "If 11.Bc4, the club's most common move, push 11...e4. The pawn hits the knight on f3, and the bishop on g5 is left hanging after the knight moves.",
+                    "If 11.Bc4, the club's most common move, push 11...e4. The pawn hits the knight on f3, the only defender of the bishop on g5, so White has to give up the bishop with 12.Bxf6.",
                     "If 11.Be2, 11...Bf5 hits the queen on c2, and after 12.Bxf6 Bxc2 13.Bxd8 Raxd8 the queens are off and the engine rates you more than a pawn better.",
                     "Against anything slower, ...h6 and ...Qe7, then ...Nxd3 to take the bishop pair.",
                 ],
-                "endgame": "You keep the pawn on e5 and White has none in the centre, so your king and your bishop on g7 are both safe for the ending. Trade the light-squared bishops with ...Nxd3 and White has no piece that can attack e5.",
+                "endgame": "You keep the pawn on e5 while White's stand on c3 and e3, so you have more space for the ending. Take the bishop on d3 with the knight when you can, and the two bishops are yours for the ending.",
             },
             "notes": {
                 1: "The queen's pawn. The King's Indian setup answers it.",
@@ -442,10 +442,6 @@ OPENING = {
              "why": "The knight first. After 3...Bg7, 4.Nc3 d6 is the Classical chapter's position, and 4.g3 O-O 5.Bg2 d6 6.O-O is the Fianchetto chapter's.",
              "line": "Bg7 g3 O-O Bg2 d6",
              "see": "kid#fianchetto"},
-            {"san": "f3", "severity": "playable", "tier": "Structure",
-             "why": "The Sämisch move before the knight. Play 3...Bg7, and after 4.e4 d6 5.Nc3 O-O you are in the Sämisch chapter.",
-             "line": "Bg7 e4 d6 Nc3 O-O",
-             "see": "kid#samisch"},
         ],
 
         # ── White's fourth move after 3.Nc3 Bg7 ────────────────────────────
@@ -453,12 +449,6 @@ OPENING = {
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
              "why": "The bishop pins before White decides on e4. Ask it at once with 4...h6: after 5.Bd2 d6 6.e4 O-O you have the usual setup and the bishop on d2 is passive.",
              "line": "h6 Bd2 d6 e4 O-O"},
-            {"san": "Bf4", "severity": "playable", "tier": "Structure",
-             "why": "A London bishop in front of the c-pawn. Play 4...d6 and castle, and ...c5 or ...e5 comes once White commits the knight.",
-             "line": "d6 Nf3 O-O"},
-            {"san": "e3", "severity": "playable", "tier": "Structure",
-             "why": "Quiet. Castle and play ...d6 and ...e5, as in the Colle chapter: the pawn on e3 shuts in White's own dark-squared bishop.",
-             "line": "O-O Nf3 d6"},
         ],
 
         # ── White's fifth move after 4.e4 d6 ───────────────────────────────
@@ -471,26 +461,13 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "The bishop goes to d3 before the knight. Castle, and against 6.Nge2, half of club games, 6...Nc6 7.O-O e5 hits d4 twice.",
              "line": "O-O Nge2 Nc6 O-O e5"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "name": "Makogonov Variation",
-             "why": "White stops ...Ng4 and ...Bg4 before committing. Castle; after 6.Nf3 e5 7.d5 a5 the plan is the same as in the 6.Bd3 chapter: ...Na6 and a knight on c5.",
-             "line": "O-O Nf3 e5 d5 a5"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop first, often followed by f3 or Qd2. Castle, and after 6.h3 c5 7.d5 e6 you have the Benoni structure of the Sämisch chapter.",
-             "line": "O-O h3 c5 d5 e6"},
         ],
 
         # ── White's sixth move after 5.Nf3 O-O ─────────────────────────────
         "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O": [
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. The pawn keeps your knight and bishop off g4. Break with 6...e5 anyway, and after 7.d5 a5 you have the plan of the 6.Bd3 chapter.",
-             "line": "e5 d5 a5"},
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
              "why": "The bishop pins before White has castled. Ask it with 6...h6: after 7.Bh4 g5 8.Bg3 Nh5 the bishop on g3 is about to come off.",
              "line": "h6 Bh4 g5 Bg3 Nh5"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop eyes your queenside and supports d4. Break with 6...e5; after 7.d5 Ng4 the knight hits the bishop on e3, and 8.Bg5 f6 drives it back again.",
-             "line": "e5 d5 Ng4 Bg5 f6"},
             {"san": "e5", "severity": "inaccuracy", "tier": "Plans",
              "why": "Too early. 6...dxe5 7.Nxe5 c5 hits d4 at once, and White's centre is gone with the king still on e1.",
              "line": "dxe5 Nxe5 c5"},
@@ -518,9 +495,6 @@ OPENING = {
             {"san": "dxe5", "severity": "playable", "tier": "Structure",
              "why": "One club player in eleven trades. After 8...dxe5 9.Qxd8 the knight takes back, and the ending is level. Your knight comes to e6 and the bishop to g4.",
              "line": "dxe5 Qxd8 Nxd8"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop keeps the centre tense. Hit it with 8...Ng4: after 9.Bg5 f6 the bishop has to go back, and ...f5 follows.",
-             "line": "Ng4 Bg5 f6"},
         ],
 
         # ── White's ninth move after 8.d5 Ne7 ──────────────────────────────
@@ -532,15 +506,6 @@ OPENING = {
             {"san": "Nd2", "severity": "playable", "tier": "Structure",
              "why": "The knight heads for c4 or b3 to support c4–c5. 9...a5 slows the b-pawn, and after 10.a3 Nd7 11.Rb1 f5 your break comes first.",
              "line": "a5 a3 Nd7 Rb1 f5"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. It stops ...Ng4 but does nothing for the queenside. 9...Nd7 and ...f5 as always.",
-             "line": "Nd7 b4 a5"},
-            {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The pin does not hold. 9...h6 asks the bishop, and after 10.Be3 Ng4 11.Bd2 f5 you have the break with gain of time.",
-             "line": "h6 Be3 Ng4 Bd2 f5"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop eyes your queenside. 9...Ng4 hits it, and after 10.Bd2 f5 the break comes with gain of time.",
-             "line": "Ng4 Bd2 f5"},
         ],
 
         # ── White's tenth move after 9.Ne1 Nd7 ─────────────────────────────
@@ -562,12 +527,6 @@ OPENING = {
             {"san": "e3", "severity": "playable", "tier": "Structure",
              "why": "Quiet, and it shuts in White's own bishop. Castle, and after 6.Bd3 e5 7.d5 Nh5 the knight heads for f4 and the f-pawn is free.",
              "line": "O-O Bd3 e5 d5 Nh5"},
-            {"san": "Bf4", "severity": "playable", "tier": "Structure",
-             "why": "A London bishop with the c-pawn already on c4. Castle, then ...Nbd7 and ...e5 as in the London chapter.",
-             "line": "O-O e3 Nbd7"},
-            {"san": "g3", "severity": "playable", "tier": "Structure",
-             "why": "A fianchetto with the knight already on c3. Castle and hit the centre with ...c5.",
-             "line": "O-O Bg2 c5"},
         ],
 
         # ── the Sämisch: White's sixth move ────────────────────────────────
@@ -575,12 +534,6 @@ OPENING = {
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
              "why": "The bishop pins instead of going to e3. The same answer works: 6...c5 7.d5 e6 8.Qd2 exd5, and you have the Benoni structure of the chapter.",
              "line": "c5 d5 e6 Qd2 exd5"},
-            {"san": "Nge2", "severity": "playable", "tier": "Structure",
-             "why": "The knight first. 6...c5 again, and after 7.Be3 Nc6 8.d5 Ne5 the knight lands on a square no pawn can reach.",
-             "line": "c5 Be3 Nc6 d5 Ne5"},
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop blocks the d-file. 6...c5 7.d5 e6 gives you the chapter's Benoni structure.",
-             "line": "c5 d5 e6"},
         ],
 
         # ── the Sämisch: White's seventh move ──────────────────────────────
@@ -591,22 +544,16 @@ OPENING = {
             {"san": "dxc5", "severity": "playable", "tier": "Structure",
              "why": "One club player in six takes the pawn. Take back, trade queens and win it back: 7...dxc5 8.Qxd8 Rxd8 9.Bxc5 Nc6. You are ahead in development, and the pawn on c4 is loose.",
              "line": "dxc5 Qxd8 Rxd8 Bxc5 Nc6"},
-            {"san": "Qd2", "severity": "playable", "tier": "Structure",
-             "why": "The queen before the pawn decision. Take now: 7...cxd4 8.Bxd4 Nc6 gains a tempo on the bishop.",
-             "line": "cxd4 Bxd4 Nc6"},
         ],
 
         # ── the Sämisch: White's eighth move after 7.d5 e6 ─────────────────
         "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 c5 d5 e6": [
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
+            {"san": "Bd3", "severity": "inaccuracy", "tier": "Structure",
              "why": "Three club players in ten. 8...exd5 9.cxd5 Nbd7 heads for e5, where the knight hits the bishop on d3. If White takes back on d5 with the e-pawn instead, 9...Re8 takes the open e-file, and the engine rates you clearly better.",
              "line": "exd5 cxd5 Nbd7 Nge2 a6"},
             {"san": "Nge2", "severity": "playable", "tier": "Structure",
              "why": "The knight first. 8...exd5 9.cxd5 Nbd7, and the knight is bound for e5.",
              "line": "exd5 cxd5 Nbd7"},
-            {"san": "dxe6", "severity": "playable", "tier": "Structure",
-             "why": "White trades the d-pawn. 8...Bxe6 develops with gain of time against c4, and the pawn on d6 is easy to hold.",
-             "line": "Bxe6"},
         ],
 
         # ── the Sämisch: White's tenth move after 9...a6 ───────────────────
@@ -614,9 +561,6 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "White lets ...b5 happen. Play it at once: 10...b5 11.Nge2 Nbd7, and your queenside majority is moving.",
              "line": "b5 Nge2 Nbd7"},
-            {"san": "Nge2", "severity": "playable", "tier": "Structure",
-             "why": "The same idea. 10...b5 and the pawn heads for b4.",
-             "line": "b5 Ng3 h5"},
         ],
 
         # ── the Four Pawns: White's sixth move ─────────────────────────────
@@ -624,9 +568,6 @@ OPENING = {
             {"san": "e5", "severity": "inaccuracy", "tier": "Foundation",
              "why": "One club player in five pushes at once, and it overreaches. Take: 6...dxe5 7.fxe5 Nfd7, and the pawn on e5 is attacked by the knight and the bishop. After 8.Nf3 c5 9.d5 Nxe5 it falls.",
              "line": "dxe5 fxe5 Nfd7 Nf3 c5 d5 Nxe5"},
-            {"san": "Be2", "severity": "playable", "tier": "Structure",
-             "why": "The bishop before the knight. 6...c5 hits d4, and after 7.Nf3 cxd4 8.Nxd4 Nc6 the knight on d4 is attacked twice.",
-             "line": "c5 Nf3 cxd4 Nxd4 Nc6"},
         ],
 
         # ── the Four Pawns: White's seventh move ───────────────────────────
@@ -634,9 +575,6 @@ OPENING = {
             {"san": "e5", "severity": "playable", "tier": "Structure",
              "why": "One club player in eight pushes instead of 7.d5. 7...Nfd7 hits e5 at once, and after 8.d5 dxe5 White's centre is broken.",
              "line": "Nfd7 d5 dxe5"},
-            {"san": "dxc5", "severity": "playable", "tier": "Structure",
-             "why": "White takes the pawn. 7...Qa5 wins it back, and the queen lands on c5 with tempo.",
-             "line": "Qa5 Bd3 Qxc5 Qe2 Bg4"},
         ],
 
         # ── the Four Pawns: White's eighth move after 7.d5 e6 ──────────────
@@ -644,9 +582,6 @@ OPENING = {
             {"san": "Be2", "severity": "playable", "tier": "Structure",
              "why": "A third of club games. 8...exd5 9.cxd5 Re8, and the rook hits e4 as in the chapter. If White takes back with the e-pawn, 9...Bf5 develops and the e-file is yours.",
              "line": "exd5 cxd5 Re8"},
-            {"san": "dxe6", "severity": "playable", "tier": "Structure",
-             "why": "White trades on e6. Recapture with the f-pawn: 8...fxe6 opens the f-file against f4, and ...Nc6 and ...e5 follow.",
-             "line": "fxe6"},
         ],
 
         # ── the Four Pawns: White's tenth move after 9...Re8 ───────────────
@@ -684,12 +619,6 @@ OPENING = {
             {"san": "a4", "severity": "inaccuracy", "tier": "Plans",
              "why": "Nearly one club player in five. It fixes your a-pawn but gives up b4 for good: 8...Na6 and the knight reaches b4 or c5 whenever it likes.",
              "line": "Na6 Ra3 Nd7 O-O Ndc5"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "White keeps your knight off g4. 8...Na6 9.Bc2 Nb4, and the bishop has to step aside again.",
-             "line": "Na6 Bc2 Nb4"},
-            {"san": "a3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in nine. 8...Na6, and after 9.O-O you are back in the chapter by another move order.",
-             "line": "Na6 O-O Bd7"},
         ],
 
         # ── 6.Bd3 chapter: White's ninth move ──────────────────────────────
@@ -697,12 +626,6 @@ OPENING = {
             {"san": "Be3", "severity": "playable", "tier": "Structure",
              "why": "The bishop covers c5. 9...Ng4 hits it, and after 10.Bd2 f5 the kingside break comes with gain of time.",
              "line": "Ng4 Bd2 f5"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "9...Nc5 10.Bc2 Ne8 and ...f5, the usual plan.",
-             "line": "Nc5 Bc2 Ne8"},
-            {"san": "Re1", "severity": "playable", "tier": "Structure",
-             "why": "9...Nc5 10.Bc2 Nfd7, and the second knight heads for the kingside break.",
-             "line": "Nc5 Bc2 Nfd7"},
         ],
 
         # ── 6.Bd3 chapter: White's tenth move after 9...Nc5 ────────────────
@@ -713,7 +636,7 @@ OPENING = {
             {"san": "b4", "severity": "blunder", "tier": "Foundation",
              "why": "White forgets your a-pawn. 10...axb4 11.axb4 Rxa1, and after 12.bxc5 dxc5 you are the exchange up.",
              "line": "axb4 axb4 Rxa1 bxc5 dxc5"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
+            {"san": "Be3", "severity": "inaccuracy", "tier": "Structure",
              "why": "One club player in eight. Take the bishop: 10...Nxd3 11.Qxd3 Ng4 hits the bishop on e3 again.",
              "line": "Nxd3 Qxd3 Ng4"},
         ],
@@ -724,9 +647,6 @@ OPENING = {
              "why": "One club player in five. 3...Bg7 4.e3 d6 is the chapter by another move order.",
              "line": "Bg7 e3 d6",
              "see": "kid#london"},
-            {"san": "Nd2", "severity": "playable", "tier": "Structure",
-             "why": "White keeps c3 free for the pawn. 3...Bg7 4.e4 O-O 5.c3 d6, and ...Nc6 and ...e5 follow.",
-             "line": "Bg7 e4 O-O c3 d6"},
         ],
 
         # ── London: White's fourth move after 3.e3 Bg7 ─────────────────────
@@ -735,15 +655,6 @@ OPENING = {
              "why": "One club player in six. 4...d6 5.Nf3 O-O is the chapter's position by another order.",
              "line": "d6 Nf3 O-O",
              "see": "kid#london"},
-            {"san": "c3", "severity": "playable", "tier": "Structure",
-             "why": "The pawn first. 4...d6 and castle; ...Nbd7, ...Re8 and ...e5 come as in the chapter.",
-             "line": "d6 Nf3 O-O"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "A retreat square for the bishop. Castle and hit d4 with ...c5.",
-             "line": "O-O Nf3 c5"},
-            {"san": "c4", "severity": "playable", "tier": "Structure",
-             "why": "White grabs space. Castle and play 5...c5 against d4 before White finishes development.",
-             "line": "O-O Nc3 c5"},
         ],
 
         # ── London: White's fifth move after 4.Nf3 d6 ──────────────────────
@@ -756,15 +667,6 @@ OPENING = {
              "why": "The quieter bishop. Castle, and after 6.h3 c5 7.c3 Qb6 the queen hits b2 and d4 together. The London course reaches the same position from White's chair.",
              "line": "O-O h3 c5 c3 Qb6",
              "see": "london#kings-indian-setup"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in nine. Castle, and after 6.Be2 c5 7.c3 Qb6 the queen hits b2 and d4 together.",
-             "line": "O-O Be2 c5 c3 Qb6"},
-            {"san": "Nbd2", "severity": "playable", "tier": "Structure",
-             "why": "The knight first. Castle, then ...Re8 and ...e5 as in the chapter.",
-             "line": "O-O c3 Re8"},
-            {"san": "c4", "severity": "playable", "tier": "Structure",
-             "why": "A London with c4. Castle and hit d4 with ...c5.",
-             "line": "O-O Nc3 c5"},
         ],
 
         # ── London: White's sixth move after 5.Bd3 O-O ─────────────────────
@@ -775,9 +677,6 @@ OPENING = {
             {"san": "O-O", "severity": "playable", "tier": "Structure",
              "why": "Nearly a quarter of club games. 6...Nbd7 7.Nc3 Re8, and ...e5 comes next.",
              "line": "Nbd7 Nc3 Re8"},
-            {"san": "h4", "severity": "playable", "tier": "Plans",
-             "why": "One club player in twenty pushes the h-pawn at your king. Hit the centre at once: 6...c5 7.c3 Nc6, and White's attack has no time.",
-             "line": "c5 c3 Nc6"},
         ],
 
         # ── London: White's eighth move after 7...Re8 ──────────────────────
@@ -809,15 +708,12 @@ OPENING = {
 
         # ── Jobava: White's fourth move after 3.Nc3 Bg7 ────────────────────
         "d4 Nf6 Bf4 g6 Nc3 Bg7": [
-            {"san": "Qd2", "severity": "playable", "tier": "Structure",
+            {"san": "Qd2", "severity": "inaccuracy", "tier": "Structure",
              "why": "The queen before e4. Here the setup changes for one move: 4...d5 stops e4, and after 5.Bh6 O-O the bishop trade costs you nothing. Against 4...d6 5.e4, White gets the big centre and the attack together.",
              "line": "d5 Bh6 O-O"},
-            {"san": "Nb5", "severity": "playable", "tier": "Structure",
+            {"san": "Nb5", "severity": "inaccuracy", "tier": "Structure",
              "why": "One club player in ten jumps at c7. 4...d6 covers c7, and after 5.Nc3 O-O the knight has wasted two moves.",
              "line": "d6 Nc3 O-O"},
-            {"san": "e3", "severity": "playable", "tier": "Structure",
-             "why": "The quiet London setup with the knight on c3. Castle, and after 5.Nf3 c5 6.d5 d6 you have the Benoni-style ...c5 break.",
-             "line": "O-O Nf3 c5 d5 d6"},
         ],
 
         # ── Jobava: White's fifth move after 4.e4 d6 ───────────────────────
@@ -831,13 +727,10 @@ OPENING = {
             {"san": "f3", "severity": "playable", "tier": "Structure",
              "why": "White props up e4. 5...c6 and ...b5, the same plan as in the chapter: after 6.Qd2 Nbd7 7.Bh6 Bxh6 8.Qxh6 the queen is offside.",
              "line": "c6 Qd2 Nbd7 Bh6 Bxh6"},
-            {"san": "Bc4", "severity": "playable", "tier": "Structure",
+            {"san": "Bc4", "severity": "inaccuracy", "tier": "Structure",
              "why": "The bishop eyes f7. Castle, and after 6.Nf3 the fork trick works: 6...Nxe4 7.Nxe4 d5, as in the Pirc chapter.",
              "line": "O-O Nf3 Nxe4 Nxe4 d5",
              "see": "kid#pirc"},
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
-             "why": "Castle, and ...Bg4 pins the knight once it comes to f3.",
-             "line": "O-O Nf3 Bg4"},
         ],
 
         # ── Jobava: your own fifth move ────────────────────────────────────
@@ -853,12 +746,6 @@ OPENING = {
             {"san": "Bh6", "severity": "playable", "tier": "Structure",
              "why": "One club player in six trades bishops at once. Take, and with your king still on e8 the queen on h6 has nothing to hit: 6...Bxh6 7.Qxh6 e5 8.O-O-O Qe7, and the queen covers f8 and the dark squares.",
              "line": "Bxh6 Qxh6 e5 O-O-O Qe7"},
-            {"san": "f3", "severity": "playable", "tier": "Structure",
-             "why": "White props up e4 first. 6...b5 7.Bh6 Bxh6 8.Qxh6 Nbd7, and ...b4 comes next.",
-             "line": "b5 Bh6 Bxh6 Qxh6 Nbd7"},
-            {"san": "Nf3", "severity": "playable", "tier": "Structure",
-             "why": "6...Bg4 pins the knight, and after 7.h3 Bxf3 8.gxf3 Nbd7 White's kingside pawns are broken.",
-             "line": "Bg4 h3 Bxf3 gxf3 Nbd7"},
         ],
 
         # ── Jobava: White's seventh move after 6.O-O-O b5 ──────────────────
@@ -869,12 +756,6 @@ OPENING = {
             {"san": "e5", "severity": "playable", "tier": "Structure",
              "why": "7...dxe5 8.dxe5 Qxd2+ 9.Rxd2 Nh5, and the knight hits the bishop. The ending is fine for you.",
              "line": "dxe5 dxe5 Qxd2+ Rxd2 Nh5"},
-            {"san": "a3", "severity": "playable", "tier": "Structure",
-             "why": "White stops ...b4. 7...a5 prepares it anyway.",
-             "line": "a5"},
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
-             "why": "7...Be6 8.Nf3 Qa5, and the queen joins the attack on a2.",
-             "line": "Be6 Nf3 Qa5"},
         ],
 
         # ── Pirc: White's third move after 2.Nc3 g6 ────────────────────────
@@ -883,8 +764,8 @@ OPENING = {
              "why": "The Jobava London, nearly three club games in ten here. 3...Bg7 4.e4 d6 5.Qd2 c6 is the Jobava chapter.",
              "line": "Bg7 e4 d6 Qd2 c6",
              "see": "kid#jobava-150"},
-            {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The Veresov bishop. 3...Bg7, and against 4.e4 d6 the setup is a Pirc with the bishop on g5.",
+            {"san": "Bg5", "severity": "inaccuracy", "tier": "Structure",
+             "why": "The Veresov bishop. The engine says 3...d5 would now be level; the course keeps 3...Bg7 so the setup does not change, and against 4.e4 d6 you have a Pirc with White's bishop on g5.",
              "line": "Bg7 e4 d6"},
         ],
 
@@ -902,13 +783,7 @@ OPENING = {
              "why": "Be3, Qd2, Bh6 and castling long. 4...Bg7 5.Qd2 c6, the same plan as in the Jobava chapter: keep the king in the middle and play ...b5.",
              "line": "Bg7 Qd2 c6",
              "see": "kid#jobava-150"},
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
-             "why": "4...Bg7 5.Nf3 O-O and ...Bg4 or ...Nc6.",
-             "line": "Bg7 Nf3 O-O"},
-            {"san": "Bc4", "severity": "playable", "tier": "Structure",
-             "why": "4...Bg7 5.Nf3 O-O is the chapter's position by another order.",
-             "line": "Bg7 Nf3 O-O"},
-            {"san": "e5", "severity": "playable", "tier": "Structure",
+            {"san": "e5", "severity": "inaccuracy", "tier": "Structure",
              "why": "Too early. 4...dxe5 5.dxe5 Qxd1+ 6.Nxd1 Nd5, and the pawn on e5 is a target.",
              "line": "dxe5 dxe5 Qxd1+ Nxd1 Nd5"},
         ],
@@ -918,12 +793,6 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "Nearly one club player in five. Castle, and after 6.O-O Bg4 the pin on the knight hits d4.",
              "line": "O-O O-O Bg4"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in six. Castle, and against 6.Qd2 hit the centre with 6...c5.",
-             "line": "O-O Qd2 c5"},
-            {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "One club player in six. Castle, and against 6.Qd2 hit back in the centre with 6...d5.",
-             "line": "O-O Qd2 d5"},
             {"san": "e5", "severity": "playable", "tier": "Structure",
              "why": "More than one club player in ten. 5...dxe5 6.dxe5 Qxd1+ 7.Nxd1 Ng4, and the pawn on e5 is attacked twice.",
              "line": "dxe5 dxe5 Qxd1+ Nxd1 Ng4"},
@@ -938,15 +807,6 @@ OPENING = {
             {"san": "Qe2", "severity": "playable", "tier": "Structure",
              "why": "The queen covers e4, so the fork trick fails: 6...Nxe4 7.Qxe4 and the knight is lost. Play 6...c6 7.Bb3 Bg4 instead, and the pin on the knight hits d4.",
              "line": "c6 Bb3 Bg4"},
-            {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The fork trick works here too: 6...Nxe4 7.Nxe4 d5, and the piece comes back.",
-             "line": "Nxe4 Nxe4 d5"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The fork trick: 6...Nxe4 7.Nxe4 d5.",
-             "line": "Nxe4 Nxe4 d5"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "The fork trick still works: 6...Nxe4 7.Bxf7+ Rxf7 8.Nxe4 d5, and the knight on e4 is attacked.",
-             "line": "Nxe4 Bxf7+ Rxf7 Nxe4 d5"},
             {"san": "e5", "severity": "playable", "tier": "Structure",
              "why": "6...dxe5 7.Nxe5 Nfd7, and the knight on e5 is challenged at once.",
              "line": "dxe5 Nxe5 Nfd7"},
@@ -964,7 +824,7 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "The masters' move, more than a quarter of club games. 8...dxe4 9.Bxe4 Nd7, and ...c5 hits d4.",
              "line": "dxe4 Bxe4 Nd7"},
-            {"san": "Bb3", "severity": "playable", "tier": "Structure",
+            {"san": "Bb3", "severity": "inaccuracy", "tier": "Structure",
              "why": "8...dxe4 takes the knight, and you come out a pawn up.",
              "line": "dxe4"},
         ],
@@ -987,10 +847,6 @@ OPENING = {
              "why": "3...Bg7 4.Nc3 d6 is the Classical chapter.",
              "line": "Bg7 Nc3 d6",
              "see": "kid#classical"},
-            {"san": "Nc3", "severity": "playable", "tier": "Structure",
-             "why": "3...Bg7 4.e4 d6 is the Pirc chapter by another order.",
-             "line": "Bg7 e4 d6",
-             "see": "kid#pirc"},
         ],
 
         # ── Fianchetto: White's sixth move after 5...d6 ────────────────────
@@ -1001,9 +857,6 @@ OPENING = {
             {"san": "b3", "severity": "playable", "tier": "Structure",
              "why": "One club player in eight. Break at once with 6...e5 7.dxe5 dxe5, before the bishop reaches b2 to hit your e-pawn.",
              "line": "e5 dxe5 dxe5"},
-            {"san": "Re1", "severity": "playable", "tier": "Structure",
-             "why": "White prepares e4. 6...Nbd7 7.e4 e5, and the centre is balanced.",
-             "line": "Nbd7 e4 e5"},
         ],
 
         # ── Fianchetto: White's eighth move after 7...e5 ───────────────────
@@ -1014,9 +867,6 @@ OPENING = {
             {"san": "d5", "severity": "playable", "tier": "Structure",
              "why": "One club player in seven closes the centre. 8...a5 and ...Nc5: the knight lands on the square the pawn has made safe.",
              "line": "a5 Qc2 Nc5"},
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "8...Re8 9.e4 exd4 10.Nxd4 Nc5, and the knight hits e4.",
-             "line": "Re8 e4 exd4 Nxd4 Nc5"},
         ],
 
         # ── Fianchetto: White's ninth move after 8...dxe5 ──────────────────
@@ -1024,9 +874,6 @@ OPENING = {
             {"san": "e4", "severity": "playable", "tier": "Structure",
              "why": "Three club players in ten. 9...c6 takes d5 away from the knight, and ...Qe7 and ...Nc5 follow.",
              "line": "c6"},
-            {"san": "Qc2", "severity": "playable", "tier": "Structure",
-             "why": "9...c6 10.e4 Qe7, and ...Nc5 comes next.",
-             "line": "c6 e4 Qe7"},
         ],
 
         # ── Fianchetto: White's tenth move after 9...h6 ────────────────────
@@ -1034,9 +881,6 @@ OPENING = {
             {"san": "Be3", "severity": "playable", "tier": "Structure",
              "why": "Three club players in ten. 10...c6 11.Qc2 Qe7, and ...Ng4 hits the bishop when you want.",
              "line": "c6 Qc2 Qe7"},
-            {"san": "Bd2", "severity": "playable", "tier": "Structure",
-             "why": "10...e4 11.Ne1 Qe7, and the pawn on e4 takes d3 and f3 from White's knights.",
-             "line": "e4 Ne1 Qe7"},
         ],
 
         # ── Colle: White's third move after 2.e3 g6 ────────────────────────
@@ -1045,9 +889,6 @@ OPENING = {
              "why": "A quarter of club games. 3...Bg7 4.Nf3 O-O is the chapter by another order.",
              "line": "Bg7 Nf3 O-O",
              "see": "kid#colle"},
-            {"san": "c4", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. 3...Bg7 4.Nf3 O-O 5.Be2 c5, and the pawn hits d4.",
-             "line": "Bg7 Nf3 O-O Be2 c5"},
             {"san": "f4", "severity": "playable", "tier": "Structure",
              "name": "Stonewall setup",
              "why": "One club player in twelve. 3...Bg7 4.Nf3 O-O 5.Bd3 d6 6.O-O c5, and the pawn hits d4 before White can attack.",
@@ -1062,9 +903,6 @@ OPENING = {
             {"san": "c4", "severity": "playable", "tier": "Structure",
              "why": "Castle; after 5.Nc3 d6 6.Be2 e5 the break comes at once.",
              "line": "O-O Nc3 d6 Be2 e5"},
-            {"san": "b3", "severity": "playable", "tier": "Structure",
-             "why": "Castle, and ...d6 and ...e5 come against the bishop on b2.",
-             "line": "O-O Bb2 d6"},
         ],
 
         # ── Colle: White's sixth move after 5...d6 ─────────────────────────
@@ -1072,9 +910,6 @@ OPENING = {
             {"san": "b3", "severity": "playable", "tier": "Structure",
              "why": "One club player in six. Break at once: 6...e5 7.dxe5 dxe5, and the d-file opens with the bishop on d3 in front of your queen.",
              "line": "e5 dxe5 dxe5 e4 Qe7"},
-            {"san": "c4", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. 6...e5 7.Nc3 Re8, and the rook supports the pawn.",
-             "line": "e5 Nc3 Re8"},
             {"san": "c3", "severity": "playable", "tier": "Structure",
              "why": "One club player in eight. 6...Nc6 7.e4 e5, and the centre is balanced.",
              "line": "Nc6 e4 e5"},
@@ -1085,9 +920,6 @@ OPENING = {
             {"san": "e4", "severity": "playable", "tier": "Structure",
              "why": "A quarter of club games. Take: 8...exd4 9.cxd4 a5, and the knight can use b4.",
              "line": "exd4 cxd4 a5"},
-            {"san": "Re1", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. 8...Re8 9.e4 d5, and the centre opens with your pieces ready.",
-             "line": "Re8 e4 d5"},
         ],
     },
     "games": [
