@@ -58,7 +58,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
 import chess.engine                                     # noqa: E402
 import time                                             # noqa: E402
-from _engine import ROOT, engine_path                   # noqa: E402
+from _engine import ROOT, engine_path, save_cache       # noqa: E402
 
 MATE = 10000
 
@@ -190,10 +190,7 @@ def main():
             cache = json.load(f)
 
     def flush():
-        os.makedirs(os.path.dirname(args.cache), exist_ok=True)
-        with open(f"{args.cache}.{os.getpid()}.tmp", "w", encoding="utf-8") as f:
-            json.dump(cache, f)
-        os.replace(f"{args.cache}.{os.getpid()}.tmp", args.cache)
+        save_cache(args.cache, cache)
 
     eng = chess.engine.SimpleEngine.popen_uci(engine_path())
     eng.configure({"Threads": args.threads, "Hash": 1024})

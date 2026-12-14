@@ -3,6 +3,8 @@
 The verification scripts all need the same three things, and getting the engine
 path wrong is the one failure that looks like "the analysis is just slow".
 """
+import fcntl
+import json
 import os
 import subprocess
 import sys
@@ -43,6 +45,26 @@ def open_engine():
     eng = chess.engine.SimpleEngine.popen_uci(engine_path())
     eng.configure({"Threads": THREADS, "Hash": 512})
     return eng
+
+
+def save_cache(path, cache):
+    """Write a shared score cache without losing what other jobs wrote since it was read.
+
+    Several course builds run at once and all keep .engine/eval-cache.json. Each holds the file
+    in memory for an hour or more, so a plain rewrite drops every score another build added in
+    the meantime. Under a lock beside the file, re-read it, add those scores to ours, then swap.
+    """
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(f"{path}.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                for key, value in json.load(f).items():
+                    cache.setdefault(key, value)
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cache, f)
+        os.replace(tmp, path)
 
 
 def board_after(moves):

@@ -36,7 +36,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
 import chess.engine                                     # noqa: E402
-from _engine import ROOT, engine_path                   # noqa: E402
+from _engine import ROOT, engine_path, save_cache       # noqa: E402
 
 MATE = 10000
 BLUNDER = 300       # engine/marks.py's bands, as the build applies them to these scores
@@ -179,9 +179,7 @@ def main():
             for i, (epd, out) in enumerate(pool.imap_unordered(score_position, [(e, args.depth, args.screen) for e in todo]), 1):
                 cache[f"{epd}|{args.depth}"] = out
                 if i % 10 == 0 or i == len(todo):
-                    with open(f"{CACHE}.{os.getpid()}.tmp", "w", encoding="utf-8") as f:
-                        json.dump(cache, f)
-                    os.replace(f"{CACHE}.{os.getpid()}.tmp", CACHE)
+                    save_cache(CACHE, cache)
                     left = (len(todo) - i) * (time.time() - started) / i
                     print(f"  {i}/{len(todo)}, {int(left // 60)} min left", flush=True)
     if args.limit:

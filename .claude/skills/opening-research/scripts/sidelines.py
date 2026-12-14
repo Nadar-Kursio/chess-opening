@@ -56,7 +56,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
 import chess.engine                                     # noqa: E402
-from _engine import ROOT, engine_path                   # noqa: E402
+from _engine import ROOT, engine_path, save_cache       # noqa: E402
 from engine.marks import INACCURACY                     # noqa: E402
 from _course import THIN, Tree, club_counts, club_header, move_label  # noqa: E402
 from coverage import analyse                            # noqa: E402
@@ -134,11 +134,7 @@ class Search:
                 answer.append(info["depth"])
                 self.capped += 1
             self.cache[key] = answer
-            # Through a temporary file: a run stopped mid-write (by pid, as the skill says) must not
-            # leave half a cache that every later run fails to read.
-            with open(f"{self.path}.{os.getpid()}.tmp", "w", encoding="utf-8") as f:
-                json.dump(self.cache, f)
-            os.replace(f"{self.path}.{os.getpid()}.tmp", self.path)
+            save_cache(self.path, self.cache)
         ev, pv = self.cache[key if key in self.cache else f"{key}|cap"][:2]
         return ev, [chess.Move.from_uci(m) for m in pv]
 
