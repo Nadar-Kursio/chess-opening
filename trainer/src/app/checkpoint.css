@@ -1,5 +1,4 @@
-/* A checkpoint part's session: the card before its first item, and the short result between items
-   that goes on by itself. */
+/* A checkpoint part's session: the card before its first item, and its header on the narrowest phones. */
 
 .cp-intro {
   display: flex;
@@ -59,32 +58,28 @@
   color: var(--muted);
 }
 
-/* The button fills as the beat runs out, so a result that goes on by itself says so. */
-.handoff__go--beat {
-  position: relative;
-  overflow: hidden;
-}
-.handoff__go--beat::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: var(--handoff-beat-bar);
-  background: currentColor;
-  opacity: 0.4;
-  transform-origin: left;
-  animation: handoff-beat var(--handoff-beat) linear both;
-}
-@keyframes handoff-beat {
-  from {
-    transform: scaleX(0);
-  }
-}
-
 @media (max-width: 560px) {
   .cp-intro {
     padding: var(--space-4);
   }
   .cp-intro__title {
     font-size: var(--text-xl);
+  }
+}
+
+/* The narrowest phones: "Part 2 of 3 · 3 of 4" keeps its line and the progress bar takes a row of its own. */
+@media (max-width: 380px) {
+  .session__top:has(.session__title--kept) {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .session__top:has(.session__title--kept) .session__title--kept {
+    flex: 1;
+    max-width: none;
+    white-space: nowrap;
+  }
+  .session__top:has(.session__title--kept) .bar--session {
+    order: 1;
+    flex-basis: 100%;
   }
 }

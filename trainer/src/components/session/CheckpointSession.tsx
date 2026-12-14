@@ -50,18 +50,18 @@ interface Props {
   course: string;
   /** The unit's checkpoint: "Foundation checkpoint". */
   title: string;
-  /** Where this part sits, when the checkpoint comes in parts. */
-  part: { number: number; of: number } | null;
-  /** The chapters this part asks, by number and name. */
+  /** "Part 2 of 3", or null when the checkpoint is one sitting. */
+  partLabel: string | null;
+  /** The chapters this sitting asks something of, by number and name. */
   chapters: { number: number; name: string }[];
   minutes: number;
-  /** The unit's next part still to pass once this one has: where "Continue to part 3 now" goes. */
-  nextPart: { number: number; href: string } | null;
+  /** The unit's part to take once this one has passed: when, and the button that takes it now. */
+  nextPart: { number: number; note: string; action: { href: string; label: string } | null } | null;
   side: Turn;
-  /** Some of the part's lessons aren't done: passing a line counts its lesson. */
+  /** Some of the part's lessons weren't done as it opened: passing a line counts its lesson. */
   canTestOut: boolean;
   items: CheckpointItem[];
-  /** The board before the first item: where the part's first line starts, so it gives nothing away. */
+  /** The board before the first item: the opening every chapter shares, so it gives nothing away. */
   start: Ply;
   /** The board behind the result. */
   rest: Ply;
@@ -73,9 +73,11 @@ interface Props {
 }
 
 export default function CheckpointSession(props: Props) {
-  // Each save revalidates the page, which then lists fewer items: keep the run this one started with.
+  // Each save revalidates the page, which then lists fewer items and may count lessons a test-out
+  // just passed as done: keep the run, and what it could test out of, as this one started.
   const [items] = useState(props.items);
-  const [isStarted, setStarted] = useState(false);
+  const [canTestOut] = useState(props.canTestOut);
+  const [hasBegun, setBegun] = useState(false);
   const [at, setAt] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const [status, setStatus] = useState<Ending['status']>(items.length ? 'saving' : 'saved');
@@ -85,8 +87,8 @@ export default function CheckpointSession(props: Props) {
     if (!items.length) skip();
   }, [items.length, skip]);
 
-  if (at >= items.length) return <Result {...props} items={items} results={results} status={status} moment={moment.state} />;
-  if (!isStarted) return <Intro {...props} items={items} onStart={() => setStarted(true)} />;
+  if (at >= items.length) return <Result {...props} canTestOut={canTestOut} items={items} results={results} status={status} moment={moment.state} />;
+  if (!hasBegun) return <Intro {...props} items={items} onStart={() => setBegun(true)} />;
 
   const item = items[at];
   const last = at === items.length - 1;
@@ -95,7 +97,7 @@ export default function CheckpointSession(props: Props) {
     text: !passed ? `Chapter ${item.chapter} needs another look.` : `Chapter ${item.chapter}. ${last ? 'Your results are next.' : 'The next one starts in a moment.'}`,
     label: last ? 'See how it went' : 'Next',
     isLight: true,
-    goesOn: passed,
+    isAutoAdvance: passed,
     onGo: () => {
       setResults((r) => [...r, passed]);
       setAt(at + 1);
@@ -111,7 +113,7 @@ export default function CheckpointSession(props: Props) {
   const common = {
     openingId: props.openingId,
     title: props.title,
-    part: `${props.part ? `Part ${props.part.number} of ${props.part.of}` : props.title} · ${at + 1} of ${items.length}`,
+    part: `${props.partLabel ?? props.title} · ${at + 1}\u00a0of\u00a0${items.length}`,
     side: item.side,
     closeHref: props.closeHref,
     next: null,
@@ -139,21 +141,16 @@ export default function CheckpointSession(props: Props) {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** What the part asks, in one sentence: "2 lines from memory and 2 short quizzes, mixed." */
-function asks(items: CheckpointItem[]) {
-  const lines = items.filter((it) => it.kind === 'line').length;
-  const quizzes = items.length - lines;
-  const said = [lines ? count(lines, 'line from memory', 'lines from memory') : '', quizzes ? count(quizzes, 'short quiz', 'short quizzes') : ''].filter(Boolean);
-  return `${said.join(' and ')}${said.length > 1 ? ', mixed' : ''}.`;
-}
-
 /** Before the first item: what this sitting asks and how long it takes, and one button to start. */
-function Intro({ course, title, part, chapters, minutes, items, side, start, closeHref, coordinates, onStart }: Props & { onStart: () => void }) {
+function Intro({ course, title, partLabel, chapters, minutes, items, side, start, closeHref, coordinates, onStart }: Props & { onStart: () => void }) {
   const { orientation, flip } = useFlip(side);
   const review = useMoveReview([start]);
-  const hasLines = items.some((it) => it.kind === 'line');
-  const hasQuizzes = items.some((it) => it.kind === 'quiz');
   usePrimaryKey(onStart);
+  const lines = items.filter((it) => it.kind === 'line').length;
+  const quizzes = items.length - lines;
+  const asked = [lines ? count(lines, 'line from memory', 'lines from memory') : '', quizzes ? count(quizzes, 'short quiz', 'short quizzes') : ''].filter(Boolean);
+  const rule = lines && quizzes ? 'A line needs no slips; a quiz allows one.' : lines ? 'A line needs no slips.' : 'A quiz allows one slip.';
+  const about = `About\u00a0${minutes}\u00a0min`;
   return (
     <SessionFrame
       onFlip={flip}
@@ -165,9 +162,9 @@ function Intro({ course, title, part, chapters, minutes, items, side, start, clo
       board={<SessionBoard review={review} orientation={orientation} movable={null} onMove={() => {}} coordinates={coordinates} />}
       side={
         <section className="cp-intro" aria-labelledby="cp-intro-title">
-          <span className="cp-intro__eyebrow">{part ? `${course} · ${title}` : course}</span>
+          <span className="cp-intro__eyebrow">{partLabel ? `${course} · ${title}` : course}</span>
           <h2 id="cp-intro-title" className="cp-intro__title">
-            {part ? `Part ${part.number} of ${part.of}` : title}
+            {partLabel ?? title}
           </h2>
           <ul className="cp-intro__chapters" aria-label="Chapters">
             {chapters.map((ch) => (
@@ -177,20 +174,17 @@ function Intro({ course, title, part, chapters, minutes, items, side, start, clo
             ))}
           </ul>
           <p className="cp-intro__asks">
-            {asks(items)} About {minutes} min.
+            {asked.join(' and ')}
+            {asked.length > 1 ? ', mixed' : ''}. {about}.
           </p>
-          {hasLines || hasQuizzes ? (
-            <p className="cp-intro__rule">
-              {hasLines && hasQuizzes ? 'A line needs no slips; a quiz allows one.' : hasLines ? 'A line needs no slips.' : 'A quiz allows one slip.'}
-            </p>
-          ) : null}
+          <p className="cp-intro__rule">{rule}</p>
         </section>
       }
       footer={
         <>
           <div className="foot__text">
-            <strong>{part ? `Part ${part.number} of ${part.of}` : title}</strong>
-            <span>About {minutes} min</span>
+            <strong>{partLabel ?? title}</strong>
+            <span>{about}</span>
           </div>
           <button type="button" className="btn btn--primary" onClick={onStart}>
             Start
@@ -203,7 +197,7 @@ function Intro({ course, title, part, chapters, minutes, items, side, start, clo
 
 function Result({
   title,
-  part,
+  partLabel,
   chapters,
   nextPart,
   side,
@@ -220,34 +214,28 @@ function Result({
   const { orientation, flip } = useFlip(side);
   const review = useMoveReview([rest]);
   const make = useMessages();
-  const [msgs] = useState(() => [make({ kind: 'done', title, text: part ? `Part ${part.number} over.` : 'Checkpoint over.' })]);
+  const [msgs] = useState(() => [make({ kind: 'done', title, text: `${partLabel ?? 'Checkpoint'} over.` })]);
 
   const passedLine = new Set(items.filter((it, i) => it.kind === 'line' && results[i]).map((it) => it.slug));
   const missed = items.filter((_, i) => !results[i]).filter((it, i, all) => all.findIndex((o) => o.slug === it.slug) === i);
   const fix = (it: About) => (passedLine.has(it.slug) ? it.afterLine : it.retry);
   const back: EndAction = { label: 'Back to course', href: closeHref };
   const passedCount = results.filter(Boolean).length;
-  const sitting = part ? `Part ${part.number}` : 'The checkpoint';
-  const testedOut = part
+  const testedOut = partLabel
     ? `${chapters.length === 1 ? 'Its chapter counts' : 'Its chapters count'} as learned, and their moves are in your Recall deck.`
     : 'Every chapter in this unit counts as learned, and its moves are in your Recall deck.';
-  const onward = nextPart
-    ? `Part ${nextPart.number} is ${part && nextPart.number > part.number ? 'on tomorrow’s plan' : 'still to take'}.`
-    : null;
   const ending: Ending = {
     eyebrow: title,
     title: missed.length
       ? missed.length === 1
         ? `Chapter ${missed[0].chapter} needs another look`
         : `${missed.length} chapters need another look`
-      : nextPart && part
-        ? `Part ${part.number} passed`
+      : nextPart && partLabel
+        ? `${partLabel} passed`
         : `${title} passed`,
     note: missed.length
-      ? `${passedCount} of ${items.length} passed, and they stay passed. ${sitting} asks only what is left next time.`
-      : [canTestOut ? testedOut : nextPart ? null : 'Every line and position in this unit, from memory.', onward]
-          .filter(Boolean)
-          .join(' '),
+      ? `${passedCount} of ${items.length} passed this time, and they stay passed. ${partLabel ?? 'The checkpoint'} asks only what is left next time.`
+      : [canTestOut ? testedOut : nextPart ? null : 'Every line and position in this unit, from memory.', nextPart?.note].filter(Boolean).join(' '),
     status,
     stats: items.length ? [{ value: `${passedCount}/${items.length}`, label: 'passed' }] : [],
     cheer: missed.length ? 'mixed' : 'good',
@@ -256,10 +244,10 @@ function Result({
     ignore: ['chapter'],
     isMiss: missed.length > 0,
     primary: missed.length ? fix(missed[0]) : { href: next.href, label: next.label, reload: next.reload },
-    secondary: missed.length ? back : nextPart ? { href: nextPart.href, label: `Continue to part ${nextPart.number} now` } : (next.also ?? back),
+    secondary: missed.length ? back : (nextPart?.action ?? next.also ?? back),
     detail:
       items.length > 1 ? (
-        <MomentList title={part ? `Part ${part.number}` : 'The checkpoint'}>
+        <MomentList title={partLabel ?? 'The checkpoint'}>
           {items.map((it, i) => (
             <li key={`${it.kind}-${it.slug}`} className={results[i] ? undefined : 'moment__miss'}>
               <b>{it.kind === 'line' ? 'Line' : 'Quiz'}</b>

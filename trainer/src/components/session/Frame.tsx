@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Feedback from '@/components/feedback/Feedback';
 import Burst from '@/components/fun/Burst';
 import Mascot from '@/components/mascot/Mascot';
@@ -56,10 +56,10 @@ export interface Handoff {
   /** One item of a longer run, whose own end screen says how each went: the board keeps its room. */
   isLight?: boolean;
   /** Goes on by itself after a beat; the button only goes sooner. */
-  goesOn?: boolean;
+  isAutoAdvance?: boolean;
 }
 
-/** How long a handoff that goes on by itself stays: long enough to read its title. Matches --handoff-beat. */
+/** How long a handoff that goes on by itself stays: long enough to read its title. Its button's fill runs as long. */
 const HANDOFF_BEAT_MS = 1400;
 
 export function HandoffFoot({ handoff }: { handoff: Handoff }) {
@@ -69,17 +69,22 @@ export function HandoffFoot({ handoff }: { handoff: Handoff }) {
     go.current = handoff.onGo;
   });
   useEffect(() => {
-    if (!handoff.goesOn) return;
+    if (!handoff.isAutoAdvance) return;
     const t = setTimeout(() => go.current(), HANDOFF_BEAT_MS);
     return () => clearTimeout(t);
-  }, [handoff.goesOn]);
+  }, [handoff.isAutoAdvance]);
   return (
     <>
       <div className="foot__text">
         <strong>{handoff.title}</strong>
         <span>{handoff.text}</span>
       </div>
-      <button type="button" className={`btn btn--primary${handoff.goesOn ? ' handoff__go--beat' : ''}`} onClick={handoff.onGo}>
+      <button
+        type="button"
+        className={`btn btn--primary${handoff.isAutoAdvance ? ' handoff__go--beat' : ''}`}
+        style={handoff.isAutoAdvance ? ({ '--handoff-beat': `${HANDOFF_BEAT_MS}ms` } as CSSProperties) : undefined}
+        onClick={handoff.onGo}
+      >
         {handoff.label}
       </button>
     </>
