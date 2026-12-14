@@ -4,7 +4,7 @@ OPENING = {
     "eco": "B20–B99",
     "section": "semi-open",
     "orientation": "black",
-    "tagline": "The most popular and most successful answer to 1.e4. Black plays to win, not to equalise.",
+    "tagline": "The masters' most played answer to 1.e4, in almost half their games. Black plays to win, not to equalise.",
     "level": "Intermediate → World Championship",
     "theory": {
         "big_idea": "1...c5 refuses symmetry from move one. Black trades a flank pawn (c) for a central pawn (d), 2.Nf3 d6 3.d4 cxd4 4.Nxd4, and gets, in return: a half-open c-file pointing straight at c2 and White's king if it castles queenside, and a 2-to-1 central pawn majority. The cost is that White gets a lead in development and space, and usually gets to attack first. In the Open Sicilian that often becomes a race: White attacks on the kingside, you attack on the queenside. Against the Anti-Sicilians, which club players choose more often, there is no trade and no race, and each one gets its own plan in this course.",
