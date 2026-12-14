@@ -21,7 +21,7 @@ export const otherTurn = (t: Turn): Turn => (t === 'w' ? 'b' : 'w');
 export const colourName = (t: Turn) => (t === 'w' ? 'White' : 'Black');
 
 /** Who is to move in the position a ply holds. `turn` is who moved to reach it. */
-export function toMove(p: Ply): Turn {
+export function toMove(p: Pick<Ply, 'san' | 'turn'>): Turn {
   return p.san === '' ? 'w' : otherTurn(p.turn);
 }
 

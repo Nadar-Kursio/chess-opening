@@ -1,0 +1,300 @@
+/* Feedback: the header and session-bar button, the dialog (a card on a shade, a sheet from the
+   bottom on a phone, like the crowns sheet), and the admin feedback pages. */
+
+.feedback-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--brand-muted);
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 700;
+  cursor: pointer;
+}
+.feedback-btn:hover {
+  background: var(--brand-wash);
+  color: var(--brand-ink);
+}
+
+.feedback-sheet {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--gutter);
+  border: 0;
+  display: grid;
+  overflow-y: auto;
+  background: var(--scrim);
+  color: var(--ink);
+  animation: feedback-fade var(--mid) var(--ease);
+}
+.feedback-sheet:not([open]) {
+  display: none;
+}
+.feedback-sheet::backdrop {
+  background: transparent;
+}
+/* While the page is copied for a screenshot. Only the visibility changes, so the card doesn't
+   replay its entrance when it comes back. */
+.feedback-sheet--away {
+  visibility: hidden;
+}
+
+.feedback-card {
+  margin: auto;
+  width: min(var(--feedback-sheet), 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: var(--hairline) solid var(--line);
+  box-shadow: var(--toast-shadow);
+  animation: feedback-rise var(--slow) var(--ease);
+}
+.feedback-card__title {
+  font-size: var(--text-xl);
+}
+.feedback-card__title:focus {
+  outline: none;
+}
+.feedback-card p {
+  margin: 0;
+}
+.feedback-card__lead {
+  color: var(--ink-soft);
+}
+.feedback-card__note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.feedback-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.feedback-kinds {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.feedback-kinds legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+.feedback-kind {
+  position: relative;
+}
+/* The radio stays in the page for the keyboard and screen readers; its pill is what shows. */
+.feedback-kind input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.feedback-kind span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+.feedback-kind input:checked + span {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.feedback-kind input:focus-visible + span {
+  outline: var(--border) solid var(--blue);
+  outline-offset: var(--border);
+}
+
+.feedback-field textarea {
+  min-height: calc(var(--tap) * 3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: var(--border) solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  resize: vertical;
+}
+.feedback-field textarea:focus {
+  border-color: var(--blue);
+  outline: none;
+  background: var(--surface);
+}
+.feedback-field__left {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.feedback-shot-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.feedback-thumb {
+  width: var(--feedback-thumb);
+  height: var(--feedback-thumb);
+  object-fit: cover;
+  object-position: top;
+  border-radius: var(--radius-sm);
+  border: var(--hairline) solid var(--line-strong);
+}
+
+@media (max-width: 960px) {
+  .feedback-btn__label {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .feedback-sheet {
+    padding: 0;
+    padding-top: var(--space-8);
+  }
+  .feedback-card {
+    margin: auto 0 0;
+    width: 100%;
+    padding: var(--space-5) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    border-bottom: 0;
+  }
+  .feedback-card__actions .btn {
+    flex: 1;
+  }
+}
+
+/* On the narrowest phones the session bar's Feedback button would squeeze the progress bar to a
+   stub: the bar's buttons close up instead. */
+@media (max-width: 360px) {
+  .session .session__top {
+    gap: var(--space-1);
+  }
+}
+
+@keyframes feedback-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes feedback-rise {
+  from {
+    transform: translateY(var(--space-6));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-sheet,
+  .feedback-card {
+    animation: none;
+  }
+}
+
+/* The admin pages. */
+.admin-table .feedback-cell {
+  white-space: normal;
+  min-width: 18em;
+  max-width: 32em;
+}
+.feedback-preview {
+  color: inherit;
+  font-weight: 600;
+}
+.feedback-cell .admin-tag {
+  margin-left: var(--space-2);
+}
+.feedback-path {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feedback-kind--bug {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+.feedback-kind--idea {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.feedback-kind--content {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+.feedback-status--new {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+.feedback-status--done {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.feedback-message {
+  margin: 0;
+  max-width: var(--feedback-message);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+}
+.feedback-shot {
+  display: block;
+  width: fit-content;
+  max-width: min(100%, var(--feedback-shot-max));
+}
+.feedback-shot img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  border: var(--hairline) solid var(--line-strong);
+}
+.feedback-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.feedback-facts div {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.feedback-facts dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+.feedback-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.feedback-board {
+  width: min(100%, var(--feedback-board));
+}

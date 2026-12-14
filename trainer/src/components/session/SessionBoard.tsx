@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Board, { type BoardArrow, type BoardBadge, type BoardFlash } from '@/components/Board';
 import { ChevronLeft, ChevronRight, EyeOff } from '@/components/ui/icons';
-import { otherTurn } from '@/lib/course';
+import { otherTurn, toMove } from '@/lib/course';
 import { MARK_GLYPH, evalBarText, evalShare, evalText } from '@/lib/engineView';
 import type { Ply, Turn } from '@/lib/types';
 
@@ -129,7 +129,7 @@ export function SessionBoard({
           : mark;
 
   return (
-    <div className={review.isReviewing ? 'review-board review-board--back' : 'review-board'}>
+    <div className={review.isReviewing ? 'review-board review-board--back' : 'review-board'} data-to-move={toMove(shown)}>
       <div className="review-board__row">
         {engine ? <EvalBar score={hasScore ? scored! : null} closed={!!engine.hidden && !verdict} orientation={orientation} /> : null}
         <div className="review-board__board">

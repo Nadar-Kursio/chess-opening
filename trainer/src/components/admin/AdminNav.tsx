@@ -7,6 +7,7 @@ const SECTIONS = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/courses', label: 'Courses' },
+  { href: '/admin/feedback', label: 'Feedback' },
 ];
 
 /** The admin sections, keeping the QA-accounts choice from page to page. */

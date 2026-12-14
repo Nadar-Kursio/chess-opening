@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Feedback from '@/components/feedback/Feedback';
 import Burst from '@/components/fun/Burst';
 import Mascot from '@/components/mascot/Mascot';
 import MascotCheer from '@/components/mascot/MascotCheer';
@@ -149,6 +150,7 @@ export function SessionFrame({
         </div>
         {combo ? <ComboMeter now={combo.now} /> : null}
         {counter ? <span className="session__counter">{counter}</span> : null}
+        <Feedback place="session" />
         <button type="button" className="icon-btn" onClick={onFlip} aria-label="Flip the board" title="Flip the board (F)">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
