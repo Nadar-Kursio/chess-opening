@@ -654,3 +654,12 @@
   --crown-jewel: #ff5f78;
   --crown-shine: rgba(255, 255, 255, 0.55);
 }
+
+/* feedback (stream: feedback): the Feedback dialog and the admin feedback pages. */
+:root {
+  --feedback-sheet: 520px;
+  --feedback-thumb: 72px;
+  --feedback-shot-max: 720px;
+  --feedback-board: 280px;
+  --feedback-message: 70ch;
+}

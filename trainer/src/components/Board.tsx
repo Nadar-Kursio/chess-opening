@@ -323,6 +323,7 @@ export default function Board({
         className={`board${movable ? ' board--live' : ''}`}
         role="img"
         aria-label={label ?? describe(fen)}
+        data-fen={fen}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

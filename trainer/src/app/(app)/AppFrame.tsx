@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import OutboxSync from '@/components/OutboxSync';
+import Feedback from '@/components/feedback/Feedback';
 import LevelChip from '@/components/fun/LevelChip';
 import HeaderMascot from '@/components/mascot/HeaderMascot';
 import { Flame } from '@/components/ui/icons';
@@ -28,6 +29,7 @@ export default async function AppFrame({ user, children }: { user: { id: string;
           </Link>
           <NavLinks round={round} />
           <div className="topbar__stats">
+            <Feedback place="header" />
             <span
               className={`streak${pulse.streak ? '' : ' streak--cold'}`}
               role="img"

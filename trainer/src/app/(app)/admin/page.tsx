@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import AdminNav from '@/components/admin/AdminNav';
 import { Columns } from '@/components/admin/Charts';
 import { AdminTable, QaToggle, Section, fmtDate, pct } from '@/components/admin/parts';
@@ -22,6 +23,7 @@ import {
   weekOf,
   weeklySignups,
 } from '@/lib/admin/metrics';
+import { feedbackCounts } from '@/lib/feedbackData';
 import { dayIn } from '@/lib/progress';
 import { fmtDay, shiftDay } from '@/lib/stats';
 
@@ -41,7 +43,7 @@ export default async function AdminOverview({ searchParams }: PageProps<'/admin'
   const today = dayIn('UTC');
   // Growth accounting compares each week with the one before, so read a week further back than shown.
   const since = [shiftDay(today, 1 - DAYS_SHOWN), shiftDay(weekOf(today), -7 * WEEKS_SHOWN)].sort()[0];
-  const [rows, people] = await Promise.all([activity({ withQa, since }), learners(monthStart(today), withQa)]);
+  const [rows, people, feedback] = await Promise.all([activity({ withQa, since }), learners(monthStart(today), withQa), feedbackCounts(withQa)]);
 
   const byDay = activeByDay(rows);
   const activeToday = byDay.get(today)?.size ?? 0;
@@ -67,7 +69,14 @@ export default async function AdminOverview({ searchParams }: PageProps<'/admin'
       <PageHead
         title="Admin"
         lead={`How ChessLab is growing and how it's used. Days are UTC; a learner is active on a day they practise or answer Recall.${withQa ? ' QA accounts included.' : ''}`}
-        actions={<QaToggle path="/admin" withQa={withQa} />}
+        actions={
+          <>
+            <Link href={`/admin/feedback?status=new${withQa ? '&qa=1' : ''}`} className={`btn btn--sm ${feedback.new ? 'btn--gold' : 'btn--secondary'}`}>
+              {feedback.new ? `Feedback: ${feedback.new} new` : 'No new feedback'}
+            </Link>
+            <QaToggle path="/admin" withQa={withQa} />
+          </>
+        }
       >
         <AdminNav />
       </PageHead>
