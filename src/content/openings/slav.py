@@ -448,8 +448,8 @@ OPENING = {
              "why": "A pawn for open lines. Take it, and after 3.Nc3 Nf6 4.f3 take the second one too: the engine prefers you by more than half a pawn.",
              "line": "dxe4 Nc3 Nf6 f3 exf3", "see": "slav#blackmar-diemer"},
             {"san": "Bg5", "severity": "playable", "tier": "Mastery",
-             "why": "The bishop hits e7 and stops ...Nf6 from going quietly. 2...h6 asks it at once where it is going, and after 3.Bf4 the position is a London where you have the extra move ...h6.",
-             "line": "h6 Bf4 c5"},
+             "why": "The bishop hits e7 and stops ...Nf6 from going quietly. 2...h6 asks it at once where it is going, and after 3.Bh4, the club's usual retreat, 3...c5 hits d4 while the bishop is far from the queenside.",
+             "line": "h6 Bh4 c5"},
         ],
 
         # ── ply 5 · White's third move in the Slav ───────────────────────────
@@ -550,9 +550,6 @@ OPENING = {
             {"san": "Qb3", "severity": "playable", "tier": "Structure",
              "why": "The queen hits b4 and b7. 8...a5 guards the bishop with a pawn, and castling comes next.",
              "line": "a5 Bd2 O-O"},
-            {"san": "Ne5", "severity": "playable", "tier": "Structure",
-             "why": "White takes the outpost before castling. 8...Nbd7 offers a trade, and every trade makes White's space worth less.",
-             "line": "Nbd7 Nxd7 Nxd7"},
         ],
 
         # ── ply 17 · White's ninth move after 8...O-O ────────────────────────
@@ -560,9 +557,6 @@ OPENING = {
             {"san": "Qb3", "severity": "playable", "tier": "Plans",
              "why": "The club's favourite here. The queen hits the bishop on b4, so do not play the chapter's 9...Nbd7?? now: 10.Qxb4 takes it for free. 9...c5 hits d4 and the bishop is defended after ...a5 or ...Nc6.",
              "line": "c5 dxc5 a5"},
-            {"san": "Nh4", "severity": "playable", "tier": "Structure",
-             "why": "White chases the bishop. 9...Nbd7 and let it take: after 10.Nxf5 exf5 your pawn on f5 covers e4.",
-             "line": "Nbd7 Nxf5 exf5"},
         ],
 
         # ── ply 11 · Geller: White's sixth move after 5...b5 ─────────────────
@@ -570,9 +564,6 @@ OPENING = {
             {"san": "e5", "severity": "playable", "tier": "Structure",
              "why": "The pawn drives the knight from f6. 6...Nd5 puts it in the centre, where no pawn can hit it.",
              "line": "Nd5 Be2 e6"},
-            {"san": "Be2", "severity": "playable", "tier": "Structure",
-             "why": "White develops and leaves the queenside alone. 6...e6 and ...Be7, and the pawns on b5 and c4 stay.",
-             "line": "e6 O-O Be7"},
         ],
 
         # ── ply 13 · Geller: White's seventh move after 6...b4 ───────────────
@@ -580,9 +571,6 @@ OPENING = {
             {"san": "e5", "severity": "inaccuracy", "tier": "Plans",
              "why": "White counterattacks on f6 and leaves the knight on c3 to its fate. Take it: 7...bxc3 8.exf6 cxb2 9.Bxb2 exf6, and you are a pawn up with the two bishops.",
              "line": "bxc3 exf6 cxb2 Bxb2 exf6"},
-            {"san": "Nb1", "severity": "playable", "tier": "Structure",
-             "why": "The knight goes home. 7...Ba6 guards the pawn on c4 with a piece.",
-             "line": "Ba6 e5 Nd5"},
         ],
 
         # ── ply 7 · Exchange: White's fourth move ────────────────────────────
@@ -623,9 +611,6 @@ OPENING = {
             {"san": "Qb3", "severity": "playable", "tier": "Plans",
              "why": "The queen hits b7. 8...Bb4 counterattacks, and after 9.Bb5 Bxc3+ 10.Qxc3 O-O your king is safe.",
              "line": "Bb4 Bb5 Bxc3+ Qxc3 O-O"},
-            {"san": "Rc1", "severity": "playable", "tier": "Structure",
-             "why": "The rook takes the open file first. 8...Rc8 meets it.",
-             "line": "Rc8 Ne5 Nxe5 Bxe5 Nd7"},
         ],
 
         # ── ply 7 · Slow Slav: White's fourth move ───────────────────────────
@@ -700,10 +685,17 @@ OPENING = {
              "line": "Bd6 Ne5 Bxe5 dxe5 Nfd7"},
         ],
 
+        # ── ply 11 · London: White's sixth move ──────────────────────────────
+        "d4 d5 Bf4 Nf6 e3 Bf5 Nf3 e6 Bd3 Bxd3": [
+            {"san": "cxd3", "severity": "playable", "tier": "Structure",
+             "why": "The pawn recaptures and opens the c-file for White's rooks. 6...c6, and ...Bd6 offers the other bishops as in the chapter.",
+             "line": "c6 Nc3 Bd6"},
+        ],
+
         # ── ply 15 · London: White's eighth move after 7...Bd6 ───────────────
         "d4 d5 Bf4 Nf6 e3 Bf5 Nf3 e6 Bd3 Bxd3 Qxd3 c6 O-O Bd6": [
             {"san": "Ne5", "severity": "playable", "tier": "Plans",
-             "why": "The knight jumps in before the bishops are traded. 8...Nh5 hits the bishop on f4. Not the natural ...Nbd7??: the knight on d7 cuts the queen off from d6, and White takes on f7 with the knight and then on d6 with the bishop, a pawn up with your king stuck on f7.",
+             "why": "The knight jumps in before the bishops are traded. 8...Nh5 hits the bishop on f4. Not the natural ...Nbd7??: it cuts the queen off from d6, and White takes on f7 with the knight and then on d6 with the bishop, a pawn up with your king stuck on f7.",
              "line": "Nh5 Qe2 Nxf4 exf4 O-O"},
             {"san": "Bg3", "severity": "playable", "tier": "Structure",
              "why": "White keeps the bishop. Take it, 8...Bxg3 9.hxg3. Not 8...Nbd7??: the knight shuts out the queen's guard of d6, and 9.Bxd6 wins a piece.",
@@ -721,6 +713,12 @@ OPENING = {
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
              "why": "The pin comes early. 3...Ne4 jumps out of it and hits the bishop.",
              "line": "Ne4 Bf4 c5"},
+            {"san": "g3", "severity": "playable", "tier": "Structure",
+             "why": "A Catalan setup without c4 yet. 3...Bf5, and the bishop is out before the one on g2 can bother it.",
+             "line": "Bf5 c4 e6"},
+            {"san": "Nc3", "severity": "playable", "tier": "Structure",
+             "why": "A Jobava by another move order. 3...Bf5, and after 4.Bf4 e6 you have the usual setup.",
+             "line": "Bf5 Bf4 e6"},
         ],
 
         # ── ply 7 · 2.Nf3: White's fourth move after 3.e3 Bf5 ────────────────
@@ -775,6 +773,9 @@ OPENING = {
             {"san": "Bg5", "severity": "playable", "tier": "Structure", "name": "Veresov Attack",
              "why": "The bishop pins the knight. 3...Bf5 gets your bishop out, and the engine has the position level.",
              "line": "Bf5 e3 e6"},
+            {"san": "Nf3", "severity": "playable", "tier": "Structure",
+             "why": "The knight before the bishop. 3...Bf5, and after 4.Bf4 c6 it is the Jobava chapter's setup.",
+             "line": "Bf5 Bf4 c6"},
             {"san": "e4", "severity": "inaccuracy", "tier": "Plans",
              "why": "The Blackmar-Diemer by another move order. 3...dxe4 4.f3 exf3 5.Nxf3 c6 and you are in that chapter.",
              "line": "dxe4 f3 exf3 Nxf3 c6", "see": "slav#blackmar-diemer"},
@@ -782,7 +783,7 @@ OPENING = {
 
         # ── ply 6 · Jobava: your third move ──────────────────────────────────
         "d4 d5 Nc3 Nf6 Bf4": [
-            {"san": "Nc6", "severity": "playable", "tier": "Structure",
+            {"san": "Nc6", "severity": "inaccuracy", "tier": "Structure",
              "why": "A common club move, and it walks into the Jobava's main trick: 4.Nb5 hits c7, and the natural 4...e5 costs a pawn after 5.Bxe5 Nxe5 6.dxe5. The trap course plays it from both chairs. The course plays 3...c6, which takes b5 away.",
              "line": "Nb5 e5 Bxe5 Nxe5 dxe5 a6", "see": "jobavafork"},
         ],
@@ -805,6 +806,13 @@ OPENING = {
             {"san": "Bb4", "severity": "blunder", "tier": "Foundation",
              "why": "The bishop on g6 needs a square first. 8.h5 and it has none: 8...Bxh5 9.gxh5 gives it up for a pawn.",
              "line": "h5 Bxh5 gxh5 h6"},
+        ],
+
+        # ── ply 5 · BDG: White's third move ──────────────────────────────────
+        "d4 d5 e4 dxe4": [
+            {"san": "f3", "severity": "playable", "tier": "Plans",
+             "why": "The f-pawn first. Hit back in the centre with 3...e5, and the natural 4.fxe4?, which club players choose most often, runs into 4...Qh4+.",
+             "line": "e5 fxe4 Qh4+ Kd2 Nf6"},
         ],
 
         # ── ply 7 · BDG: White's fourth move ─────────────────────────────────
