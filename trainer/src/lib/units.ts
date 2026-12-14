@@ -173,8 +173,8 @@ export type PartState = CheckpointState | 'after';
 export interface PartProgress {
   part: CheckpointPart;
   state: PartState;
-  /** Chapters whose line and quiz have both passed. */
-  passed: number;
+  /** Its items passed: each chapter's line from memory and its quiz are two. */
+  itemsPassed: number;
   /** Some of the part has passed, but not all of it. */
   isPartlyPassed: boolean;
   /** Chapters whose lesson isn't done: what passing the part would test out of. */
@@ -264,7 +264,7 @@ function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: Less
     return {
       part,
       state: stateOf(part),
-      passed: own.filter(checkpointDone).length,
+      itemsPassed: own.reduce((n, p) => n + (p?.recalled_at ? 1 : 0) + (p?.quizzed_at ? 1 : 0), 0),
       isPartlyPassed: isPartlyPassed(own),
       lessonsLeft: own.filter((p) => !lessonDone(p)).length,
     };
@@ -300,11 +300,14 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
 
 /* ---------- how the path shows a checkpoint ---------- */
 
+/** The button that takes a part best left for tomorrow today, on the path and on Home alike. */
+const anyway = (isPartlyPassed: boolean) => (isPartlyPassed ? 'Finish it now anyway' : 'Take it now anyway');
+
 /** What the path says of a part: passed, how much of it, or what it waits for. `isNext`: it is the path's next thing. */
 export function partStatus(s: PartProgress, isNext: boolean) {
   const { part } = s;
   if (s.state === 'passed') return 'Passed';
-  if (s.isPartlyPassed) return `${s.passed} of ${part.chapters.length} passed`;
+  if (s.isPartlyPassed) return `${s.itemsPassed} of ${part.chapters.length * 2} passed`;
   if (s.state === 'tomorrow') return 'Best tomorrow';
   if (s.state === 'open') return isNext && isInParts(part.unit) ? 'Up next' : 'Ready';
   if (s.state === 'after') return `After part ${part.number - 1}`;
@@ -315,7 +318,7 @@ export function partStatus(s: PartProgress, isNext: boolean) {
 export function unitCheckpointStatus(w: UnitProgress) {
   if (!isInParts(w.unit)) return partStatus(w.parts[0], false);
   if (w.checkpoint === 'passed') return 'Passed';
-  if (w.checkpoint === 'waiting') return partStatus(w.current!, false);
+  if (w.checkpoint === 'waiting') return `After chapter ${w.unit.chapters.at(-1)!.number}`;
   const left = w.parts.filter((s) => s.state !== 'passed').length;
   return left === w.parts.length ? `${left} parts` : `${left} of ${w.parts.length} parts left`;
 }
@@ -325,7 +328,7 @@ export function unitCheckpointStatus(w: UnitProgress) {
  * yet taken (on the first part that has some), or, in a unit in parts, the path's next thing.
  */
 export function partAction(w: UnitProgress, s: PartProgress, next: PathNext | null) {
-  if (s.state === 'tomorrow') return s.isPartlyPassed ? 'Finish it now anyway' : 'Take it now anyway';
+  if (s.state === 'tomorrow') return anyway(s.isPartlyPassed);
   if (s.state === 'waiting') return s === w.parts.find((p) => p.state === 'waiting' && p.lessonsLeft) ? 'Already know these? Test out' : null;
   if (next?.kind === 'checkpoint' && next.part === s.part && isInParts(w.unit)) return next.label;
   return null;
@@ -394,7 +397,8 @@ function lessonNext(courseId: string, ch: Pick<Chapter, 'slug' | 'name'>, byLine
 /** A checkpoint part as the path's next thing, from its first chapter still to pass. */
 function checkpointNext(courseId: string, part: CheckpointPart, byLine: Map<string, LineProgress>, isTomorrow = false): PathNext {
   const ch = part.chapters.find((c) => !checkpointDone(byLine.get(c.slug))) ?? part.chapters[0];
-  const verb = isPartlyPassed(part.chapters.map((c) => byLine.get(c.slug))) ? 'Finish' : 'Take';
+  const isStarted = isPartlyPassed(part.chapters.map((c) => byLine.get(c.slug)));
+  const verb = isStarted ? 'Finish' : 'Take';
   const label = partLabel(part);
   return {
     kind: 'checkpoint',
@@ -404,7 +408,7 @@ function checkpointNext(courseId: string, part: CheckpointPart, byLine: Map<stri
     step: byLine.get(ch.slug)?.recalled_at ? 'quiz' : 'recall',
     name: checkpointName(part),
     href: checkpointHref(courseId, part),
-    label: label ? `${verb} ${label.toLowerCase()}` : `${verb} the checkpoint`,
+    label: isTomorrow ? anyway(isStarted) : label ? `${verb} ${label.toLowerCase()}` : `${verb} the checkpoint`,
   };
 }
 

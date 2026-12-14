@@ -217,7 +217,7 @@ function keepGoing(input: TodayInput, spar: Awaited<ReturnType<typeof getToday>>
   const waiting = input.tomorrow;
   const another = input.round.another;
   const links: MoreLink[] = [
-    ...(waiting ? [{ href: waiting.href, icon: <Flag size={18} />, label: `Take it now anyway: ${nextWhere(waiting)}` }] : []),
+    ...(waiting ? [{ href: waiting.href, icon: <Flag size={18} />, label: `${waiting.label}: ${nextWhere(waiting)}` }] : []),
     ...(next
       ? [{ href: next.next.href, icon: <Book size={18} />, label: next.why === 'drill' ? finishDrill(next.next) : `${waiting ? 'Or start now' : 'Up next'}: ${nextWhere(next.next)}` }]
       : []),

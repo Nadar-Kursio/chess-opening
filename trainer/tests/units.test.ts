@@ -462,13 +462,23 @@ test('the path says where each part stands, and offers one button for it', () =>
   assert.deepEqual(waiting.parts.slice(0, 3), [['Passed', undefined], ['Best tomorrow', 'Take it now anyway'], ['After part 2', undefined]]);
   // A started part that waits says it can be finished; still "now anyway" when it is all the path has left.
   const started = passing(lessons, p1, TODAY).set(p2.chapters[0].slug, all(p2.chapters[0].slug, TODAY));
-  assert.deepEqual(view(started).parts[1], [`1 of ${p2.chapters.length} passed`, 'Finish it now anyway']);
+  assert.deepEqual(view(started).parts[1], [`2 of ${p2.chapters.length * 2} passed`, 'Finish it now anyway']);
   const everythingElse = new Map([...passing(lessons, p1, TODAY), ...caroKann.lines.filter((l) => !unit.chapters.some((ch) => ch.slug === l.slug)).map((l) => [l.slug, all(l.slug)] as const)]);
   assert.deepEqual(view(everythingElse).parts[1], ['Best tomorrow', 'Take it now anyway']);
+  const onlyLeft = walkPath(caroKann.id, pathOf(caroKann), everythingElse, days).next;
+  assert.equal(onlyLeft?.label, 'Take it now anyway', 'the path’s next thing, best tomorrow, says so too');
+  // One item of a part passed: its count is of items, as the end screen counts them.
+  const oneItem = passing(lessons, p1).set(p2.chapters[0].slug, row(p2.chapters[0].slug, { learned_at: YESTERDAY, drilled_at: YESTERDAY, recalled_at: YESTERDAY }));
+  const finishing = view(oneItem).parts[1];
+  assert.deepEqual(finishing, [`1 of ${p2.chapters.length * 2} passed`, `Finish part 2 of ${of}`]);
   // Lessons still to take: the test-out goes on the first part that has some.
   const someLearned = new Map(unit.chapters.slice(0, 4).map((ch) => [ch.slug, lesson(ch.slug)]));
   const testOut = view(someLearned);
   assert.equal(testOut.unit, `After chapter ${unit.chapters.at(-1)!.number}`);
+  // Half of a part-1 test-out passed: the part says how much, the unit heading what it waits for.
+  const half = new Map([[p1.chapters[0].slug, all(p1.chapters[0].slug, TODAY)]]);
+  assert.equal(view(half).unit, `After chapter ${unit.chapters.at(-1)!.number}`);
+  assert.equal(view(half).parts[0][0], `2 of ${p1.chapters.length * 2} passed`);
   assert.deepEqual(testOut.parts.map(([, action]) => action), unit.parts.map((p) => (p === p3 ? 'Already know these? Test out' : undefined)));
   assert.equal(view(new Map()).parts[0][1], 'Already know these? Test out', 'nothing learned: part 1');
   // A checkpoint in one sitting: the words it always had, and no part's button while it is up next.
