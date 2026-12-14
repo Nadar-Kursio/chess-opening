@@ -17,6 +17,7 @@ import {
   planDay,
   replanDay,
   nextStepOf,
+  pickCourse,
   roundsDone,
   todayPlan,
   todayRound,
@@ -66,18 +67,13 @@ const getCourses = cache(async (userId: string) => {
   const cards = courses().map((o) => courseCard(o, progress.get(o.id), days));
   const repertoire = cards.filter((c) => !isTrap(c));
   const linesOf = (c: Card): Map<string, LineProgress> => progress.get(c.summary.id) ?? new Map();
-  // Pick up the course of the last lesson or step, else a course already started, else the first repertoire course with something for today.
-  const hasToday = (c: Card) => !!forToday(c.progress.next);
-  const resume =
-    cards.find((c) => c.summary.id === recent && hasToday(c)) ??
-    cards.find((c) => progress.has(c.summary.id) && hasToday(c)) ??
-    repertoire.find(hasToday) ??
-    null;
+  const order = { isRecent: (c: Card) => c.summary.id === recent, isStarted: (c: Card) => progress.has(c.summary.id), isRepertoire: (c: Card) => !isTrap(c) };
+  const resume = pickCourse(cards, order, (c) => !!forToday(c.progress.next));
   const finishes = cards
     .flatMap((c) => finishedToday(c.progress.path, linesOf(c), days).map((finish) => ({ card: c, finish })))
     .sort((a, b) => a.finish.at.getTime() - b.finish.at.getTime());
-  // Tomorrow's plan picks up the course played last, so a part of it waiting for tomorrow is tomorrow's thing.
-  const later = cards.find((c) => c.summary.id === recent && c.progress.tomorrow) ?? resume;
+  // Tomorrow's plan picks its course the same way, once tonight's waiting parts are open.
+  const later = pickCourse(cards, order, (c) => !!c.progress.tomorrow);
   const waiting = later?.progress.tomorrow;
   return {
     cards,

@@ -216,6 +216,19 @@ export interface NextStep {
 }
 
 /**
+ * The course Home picks up, of those `has` holds for: the one played last, else one already started,
+ * else the first repertoire course. Today's plan asks for something today; tomorrow's thing asks the
+ * same of what tomorrow will offer, so both choose alike.
+ */
+export function pickCourse<C>(
+  courses: C[],
+  { isRecent, isStarted, isRepertoire }: { isRecent: (c: C) => boolean; isStarted: (c: C) => boolean; isRepertoire: (c: C) => boolean },
+  has: (c: C) => boolean,
+): C | null {
+  return courses.find((c) => isRecent(c) && has(c)) ?? courses.find((c) => isStarted(c) && has(c)) ?? courses.find((c) => isRepertoire(c) && has(c)) ?? null;
+}
+
+/**
  * A course's next thing on its path as the Today plan names it. `ch` is the chapter it plays and
  * `line` that chapter's line, for a lesson's minutes.
  */

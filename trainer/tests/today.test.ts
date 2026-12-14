@@ -27,6 +27,7 @@ import {
   movedPiece,
   nextStepOf,
   pathDone,
+  pickCourse,
   partMinutes,
   planAction,
   planDay,
@@ -299,6 +300,24 @@ test('the day records a part by its own key, and still reads a record that names
   assert.deepEqual([counts.lessons, counts.checkpoints, counts.planDone], [1, 1, 1]);
   // Another part of the same unit is not the day's.
   assert.ok(pathDone('carokann', caroKann.name, { kind: 'checkpoint', key: 'foundation/3', name: 'x', at: new Date(MORNING) }, finished).isExtra);
+});
+
+test('Home picks up the course played last, else one started, else the first repertoire course, today and tomorrow alike', () => {
+  const courses = [
+    { id: 'trap', isTrap: true, today: true, tomorrow: true },
+    { id: 'waits', isTrap: false, today: false, tomorrow: true, isStarted: true },
+    { id: 'lesson', isTrap: false, today: true, tomorrow: true, isStarted: true },
+    { id: 'done', isTrap: false, today: false, tomorrow: false, isStarted: true },
+    { id: 'new', isTrap: false, today: true, tomorrow: true },
+  ];
+  const order = (recent: string) => ({ isRecent: (c: (typeof courses)[number]) => c.id === recent, isStarted: (c: (typeof courses)[number]) => !!c.isStarted, isRepertoire: (c: (typeof courses)[number]) => !c.isTrap });
+  assert.equal(pickCourse(courses, order('lesson'), (c) => c.today)?.id, 'lesson', 'the course played last');
+  // The course played last is complete: today goes to a started course with something today, and
+  // tomorrow to the first started course with anything, a part waiting for tomorrow included.
+  assert.equal(pickCourse(courses, order('done'), (c) => c.today)?.id, 'lesson');
+  assert.equal(pickCourse(courses, order('done'), (c) => c.tomorrow)?.id, 'waits');
+  assert.equal(pickCourse(courses.filter((c) => !c.isStarted), order('none'), (c) => c.today)?.id, 'new', 'nothing started: the first repertoire course');
+  assert.equal(pickCourse(courses, order('none'), () => false), null);
 });
 
 test('a lesson half done comes before the Recall round', () => {
