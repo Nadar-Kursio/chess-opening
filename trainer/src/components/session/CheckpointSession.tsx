@@ -61,6 +61,8 @@ interface Props {
   /** Some of the part's lessons aren't done: passing a line counts its lesson. */
   canTestOut: boolean;
   items: CheckpointItem[];
+  /** The board before the first item: where the part's first line starts, so it gives nothing away. */
+  start: Ply;
   /** The board behind the result. */
   rest: Ply;
   closeHref: string;
@@ -146,9 +148,9 @@ function asks(items: CheckpointItem[]) {
 }
 
 /** Before the first item: what this sitting asks and how long it takes, and one button to start. */
-function Intro({ course, title, part, chapters, minutes, items, side, rest, closeHref, coordinates, onStart }: Props & { onStart: () => void }) {
+function Intro({ course, title, part, chapters, minutes, items, side, start, closeHref, coordinates, onStart }: Props & { onStart: () => void }) {
   const { orientation, flip } = useFlip(side);
-  const review = useMoveReview([rest]);
+  const review = useMoveReview([start]);
   const hasLines = items.some((it) => it.kind === 'line');
   const hasQuizzes = items.some((it) => it.kind === 'quiz');
   usePrimaryKey(onStart);
@@ -163,9 +165,7 @@ function Intro({ course, title, part, chapters, minutes, items, side, rest, clos
       board={<SessionBoard review={review} orientation={orientation} movable={null} onMove={() => {}} coordinates={coordinates} />}
       side={
         <section className="cp-intro" aria-labelledby="cp-intro-title">
-          <span className="cp-intro__eyebrow">
-            {course} · {title}
-          </span>
+          <span className="cp-intro__eyebrow">{part ? `${course} · ${title}` : course}</span>
           <h2 id="cp-intro-title" className="cp-intro__title">
             {part ? `Part ${part.number} of ${part.of}` : title}
           </h2>

@@ -74,6 +74,7 @@ export default async function PartSession({ userId, part, ...found }: NonNullabl
       side={turnOf(lineSide(op, first))}
       canTestOut={!part.chapters.every((ch) => lessonDone(byLine.get(ch.slug)))}
       items={shuffled(items)}
+      start={first.plies[first.start ?? 0]}
       rest={first.plies.at(-1)!}
       closeHref={`/openings/${id}`}
       next={await onward(
