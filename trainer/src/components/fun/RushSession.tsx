@@ -17,7 +17,7 @@ import '@/app/fun.css';
 /* Opening Rush: three minutes, three strikes. A right move scores (times the combo multiplier) and
    the next position follows at once; a wrong one strikes, shows the move the course plays, then
    moves on. The run is saved once, as a session per course it touched, so the streak and the
-   daily goal count it. Speed answers aren't graded into Recall: a slip against the clock isn't
+   stats count it. Speed answers aren't graded into Recall: a slip against the clock isn't
    evidence of forgetting. */
 
 interface Props {

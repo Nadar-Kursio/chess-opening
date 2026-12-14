@@ -108,13 +108,11 @@ export function Tile({ label, value, note }: { label: string; value: ReactNode; 
 export function PracticeCharts({
   days,
   activity,
-  goal,
   streak,
   longest,
 }: {
   days: DayRow[];
   activity: DayActivity[];
-  goal: number;
   streak: number;
   longest: number;
 }) {
@@ -141,9 +139,9 @@ export function PracticeCharts({
       <div className="stats-charts">
         <div className="viz-card">
           <h3>Moves found per day</h3>
-          <p className="muted small">Coloured by what you did. The line is your daily goal of {goal}. Pick a day to see it in full.</p>
+          <p className="muted small">Coloured by what you did. Pick a day to see it in full.</p>
           <ActivityKey />
-          <Columns days={shown} byDay={byDay} goal={goal} />
+          <Columns days={shown} byDay={byDay} />
           <TableView
             caption="Moves found per day, by activity"
             head={['Day', ...ACTIVITIES.map((a) => a.label), 'Total']}
@@ -178,12 +176,12 @@ function ActivityKey() {
   );
 }
 
-function Columns({ days, byDay, goal }: { days: DayRow[]; byDay: Map<string, DayActivity>; goal: number }) {
+function Columns({ days, byDay }: { days: DayRow[]; byDay: Map<string, DayActivity> }) {
   const box = useRef<HTMLDivElement>(null);
   const { day: picked, pick } = usePicked();
   const [tip, setTip] = useState<TipState | null>(null);
   const [active, setActive] = useState<number | null>(null);
-  const top = niceMax(Math.max(goal, ...days.map((d) => d.moves)));
+  const top = niceMax(Math.max(...days.map((d) => d.moves)));
   const ticks = [0, top / 2, top];
   return (
     <div className="viz" ref={box} onPointerLeave={() => (setTip(null), setActive(null))}>
@@ -194,9 +192,6 @@ function Columns({ days, byDay, goal }: { days: DayRow[]; byDay: Map<string, Day
               <i>{v}</i>
             </span>
           ))}
-          <span className="viz__goal" style={{ bottom: `${(goal / top) * 100}%` }}>
-            <i>Goal</i>
-          </span>
         </div>
         <div className={`viz__cols${days.length > 45 ? ' viz__cols--dense' : ''}`} role="img" aria-label={`Moves found each day over the last ${days.length} days`}>
           {days.map((d, i) => (
@@ -319,7 +314,7 @@ function AccuracyLine({ points }: { points: { day: string; pct: number | null; g
   );
 }
 
-const CAL_LABEL = ['No practice', 'Under half your goal', 'Under your goal', 'Goal met', 'Twice your goal'];
+const CAL_LABEL = ['No practice', 'A light day', 'A fair day', 'A busy day', 'Among your busiest'];
 
 export function YearCalendar({ weeks }: { weeks: CalendarDay[][] }) {
   const scroller = useRef<HTMLDivElement>(null);

@@ -10,6 +10,7 @@ import { saveGrade, saveSession } from '@/lib/outbox';
 import { comesBack, interval } from '@/lib/moments';
 import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
 import { play, type SoundSet } from '@/lib/sound';
+import { DONE_FOR_TODAY } from '@/lib/today';
 import type { Severity, Variation } from '@/lib/types';
 import { useCombo } from './Combo';
 import { Coach, SessionFrame, useMessages, usePrimaryKey, type Msg, type Tone } from './Frame';
@@ -40,6 +41,13 @@ interface Props {
   coordinates: boolean;
   /** Shown when the round has nothing to ask. */
   empty?: ReactNode;
+  /**
+   * The day's round hands on to the next item of today's plan (null once the day is done: a backlog's
+   * second round is a round, `isRound`), and offers another round, labelled `another`.
+   */
+  daily?: { next: { label: string; href: string; reload?: boolean; isRound: boolean } | null; another: string; was: string };
+  /** A Recall round from /recall/session: its answers count toward today's round. Practice of weak or game moves doesn't. */
+  isRound?: boolean;
 }
 
 type Phase = 'replay' | 'ask' | 'tried' | 'reveal' | 'answered' | 'done';
@@ -122,10 +130,13 @@ export default function RecallSession({
   sound,
   coordinates,
   empty = null,
+  daily: dailyNow,
+  isRound = false,
 }: Props) {
   // Saving the round revalidates the page with a fresh one: hold the round this one started with.
   const [queue, setQueue] = useState<Queued[]>(runs);
   const [remaining] = useState(left);
+  const [daily] = useState(dailyNow);
   const [total] = useState(() => runs.reduce((n, run) => n + run.asks.length, 0));
   const [r, setR] = useState(0);
   const run = queue[r] as Queued | undefined;
@@ -296,7 +307,7 @@ export default function RecallSession({
     };
     setAnswers((list) => [...list, answer]);
     const ms = Math.round(performance.now() - askedAt.current);
-    saveGrade({ openingId: run.openingId, key: ask.key, hit, ms }, (state) => {
+    saveGrade({ openingId: run.openingId, key: ask.key, hit, ms, recall: isRound }, (state) => {
       if (state.status !== 'saved') {
         answer.graded = null;
         tag(msgId, { badge: state.status === 'queued' ? 'Will sync' : 'Not saved' });
@@ -440,13 +451,24 @@ export default function RecallSession({
 
   const longTerm = answers.filter((a) => a.graded?.mastered).length;
   const back = { label: remaining > 0 ? 'Done for now' : 'Done', href: closeHref };
+  const again = { label: daily ? daily.another : 'Next round', href: againHref, reload: true };
+  const [primary, secondary] = !daily
+    ? remaining > 0
+      ? [again, back]
+      : [back]
+    : daily.next?.isRound
+      ? [{ ...daily.next, href: againHref, reload: true }, DONE_FOR_TODAY]
+      : [daily.next ?? DONE_FOR_TODAY, remaining > 0 ? again : undefined];
   const rows = comesBack(answers.map((a) => ({ num: a.num, hit: a.hit, days: a.graded ? a.graded.days : null, repeat: !!a.graded?.repeat })));
   const ending: Ending | undefined =
     phase === 'done'
       ? {
           eyebrow: title,
           title: hits === answers.length ? 'Every move remembered' : 'Round done',
-          note: remaining > 0 ? `${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due.` : caughtUp,
+          note:
+            remaining > 0
+              ? `${daily ? `${daily.was} ` : ''}${remaining} more ${remaining === 1 ? 'move is' : 'moves are'} due${daily && !daily.next?.isRound ? ' and can wait' : ''}.`
+              : caughtUp,
           status: saved,
           stats: [
             { value: `${hits}/${answers.length}`, label: 'first try' },
@@ -454,8 +476,8 @@ export default function RecallSession({
           ],
           cheer: answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed',
           moment: moment.state,
-          primary: remaining > 0 ? { label: 'Next round', href: againHref, reload: true } : back,
-          secondary: remaining > 0 ? back : undefined,
+          primary,
+          secondary,
           detail: rows.length ? (
             <MomentList title="Comes back in Recall">
               {rows.map((row) => {

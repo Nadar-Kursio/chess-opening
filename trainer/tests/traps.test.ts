@@ -54,7 +54,8 @@ test('a trap to set leads to its own course, at the next step', () => {
   assert.equal(fresh.defence, undefined);
 
   const started = trapView(london, trap('londonb2'), b2, new Map([done(b2.lines[0].slug, { learned_at: 'x' })]), new Map());
-  assert.equal(started.primary.label, 'Continue: Drill');
+  assert.equal(started.primary.label, 'Continue the lesson');
+  assert.equal(started.primary.href, `/openings/londonb2/${b2.lines[0].slug}/drill`);
   assert.equal(started.progress.done, 1);
 });
 

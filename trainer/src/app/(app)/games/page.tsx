@@ -12,6 +12,7 @@ import { playFrom, sparTraps } from '@/lib/playRecord';
 import { getProgress, learnerTimezone } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
 import { trapEntries } from '@/lib/trapAlbum';
+import type { Opening } from '@/lib/types';
 import Accounts, { type AccountView } from './Accounts';
 import { GameRow, PositionBoard, TallyBar, movesText, plural, sideName, teachLink } from './parts';
 import TrapsSection from './TrapsSection';
@@ -230,7 +231,7 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
           <h3>Where you left for a weaker move</h3>
           <div className="forgot-list">
             {forgotten.map((f) => (
-              <ForgotCard key={f.key} f={f} c={c} lines={op.lines} />
+              <ForgotCard key={f.key} f={f} c={c} op={op} />
             ))}
           </div>
           {c.forgotten.length > forgotten.length ? (
@@ -267,9 +268,9 @@ function CourseSection({ c, date }: { c: CourseReport; date: (d: Date) => string
   );
 }
 
-function ForgotCard({ f, c, lines }: { f: Forgotten; c: CourseReport; lines: { slug: string }[] }) {
+function ForgotCard({ f, c, op }: { f: Forgotten; c: CourseReport; op: Opening }) {
   const main = f.course[0];
-  const learn = teachLink(c.openingId, f, lines);
+  const learn = teachLink(op, f);
   return (
     <article className="forgot">
       <div className="forgot__top">

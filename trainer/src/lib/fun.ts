@@ -1,16 +1,18 @@
 import 'server-only';
 import { cache } from 'react';
 import { badgeById, badgeStates, longestRun, newlyMet, tierCounts, tierName, type Emblem, type Totals, type Unlock } from './achievements';
-import { chapterCrowns, endOfDay } from './cards';
+import { chapterCrowns } from './cards';
 import { courses } from './catalog';
 import { GOLD, type CrownLevel } from './crowns';
 import { getOpening } from './content';
-import { chapters, courseProgress } from './course';
+import { courseProgress } from './course';
+import { getToday } from './daily';
+import { dayCounts } from './today';
 import { query, queryOne, transaction } from './db';
 import { MASTERED_DAYS } from './memory';
 import { getPlayRecord } from './playRecord';
 import { dayIn, getProgress, learnerTimezone } from './progress';
-import { questById, questStates, questsFor, type Today } from './quests';
+import { clearedDays, questById, questStates, type QuestDef, type Today } from './quests';
 import type { SessionSave } from './saves';
 import { levelFor, totalXp, xpParts, type Tier, type XpSource } from './xp';
 
@@ -63,8 +65,8 @@ async function readTotals(userId: string, tz: string) {
   ]);
   const r = { ...row!, games_xp: play.xp };
   const coursesFinished = courses().filter((o) => {
-    const chs = chapters(getOpening(o.id));
-    return chs.length > 0 && courseProgress(chs, byLine.get(o.id) ?? new Map()).chaptersDone === chs.length;
+    const op = getOpening(o.id);
+    return op.lines.length > 0 && courseProgress(op, byLine.get(o.id) ?? new Map()).chaptersDone === op.lines.length;
   }).length;
   return {
     r,
@@ -86,38 +88,41 @@ async function readTotals(userId: string, tz: string) {
   };
 }
 
-async function readToday(userId: string, tz: string, day: string): Promise<{ today: Today; hasDeck: boolean }> {
-  const dayStart = new Date(endOfDay(tz).getTime() - 86_400_000);
-  const row = await queryOne<Today & { has_deck: boolean }>(
-    `select ps.moves, ps.sessions + rr.runs as sessions, ps.courses, ps.clean_drills as "cleanDrills",
-            ps.perfect_quizzes as "perfectQuizzes", ps.recall_rounds as "recallRounds",
-            lp.learned, rr.best as "rushBest", rr.combo as "rushCombo", rr.runs as "rushRuns",
-            exists (select 1 from review_cards where user_id = $1 and created_at < $4) as has_deck
-       from (select coalesce(sum(correct), 0)::int as moves,
-                    count(*) filter (where mode <> 'rush')::int as sessions,
-                    count(distinct opening_id)::int as courses,
-                    count(*) filter (where mode = 'drill' and wrong = 0 and hints = 0)::int as clean_drills,
+/**
+ * Today's quests, as the day's record chose them, and the counts they read. Rounds, lessons,
+ * checkpoints and the plan's end are the plan's own ticks, so a quest and the plan agree on them.
+ */
+async function readToday(userId: string, day: string): Promise<{ today: Today; quests: QuestDef[] }> {
+  const [row, { input, record }] = await Promise.all([
+    queryOne<Omit<Today, 'lessons' | 'quizWins' | 'recallRounds' | 'planDone'> & { perfectQuizzes: number }>(
+      `select ps.clean_drills as "cleanDrills", ps.perfect_quizzes as "perfectQuizzes",
+            ps.courses, rr.best as "rushBest", rr.combo as "rushCombo", rr.runs as "rushRuns"
+       from (select count(*) filter (where mode = 'drill' and wrong = 0 and hints = 0)::int as clean_drills,
                     count(*) filter (where mode = 'quiz' and wrong = 0)::int as perfect_quizzes,
-                    count(*) filter (where mode = 'review')::int as recall_rounds
+                    count(distinct opening_id)::int as courses
                from practice_sessions where user_id = $1 and day = $2) ps,
-            (select count(*)::int as learned from line_progress
-              where user_id = $1 and (learned_at at time zone $3)::date = $2::date) lp,
             (select coalesce(max(score), 0)::int as best, coalesce(max(best_combo), 0)::int as combo,
                     count(*)::int as runs
                from rush_runs where user_id = $1 and day = $2) rr`,
-    [userId, day, tz, dayStart],
-  );
-  const { has_deck: hasDeck, ...today } = row!;
-  return { today, hasDeck };
+      [userId, day],
+    ),
+    getToday(userId),
+  ]);
+  const { perfectQuizzes, ...counts } = row!;
+  const { lessons, checkpoints, recallRounds, planDone } = dayCounts(input);
+  return {
+    today: { ...counts, lessons, recallRounds, planDone, quizWins: perfectQuizzes + checkpoints },
+    quests: record.quests.flatMap((id) => questById(id) ?? []),
+  };
 }
 
 /** Everything the header, Home and the badges page show: one read per request. */
 export const getFun = cache(async (userId: string) => {
   const tz = await learnerTimezone();
   const day = dayIn(tz);
-  const [{ r, totals, crowns }, { today, hasDeck }, unlockRows, clears] = await Promise.all([
+  const [{ r, totals, crowns }, { today, quests }, unlockRows, clears] = await Promise.all([
     readTotals(userId, tz),
-    readToday(userId, tz, day),
+    readToday(userId, day),
     query<{ badge: string; tier: number; at: string }>(
       `select badge, tier, to_char(unlocked_at at time zone $2, 'YYYY-MM-DD') as at
          from achievement_unlocks where user_id = $1`,
@@ -125,26 +130,24 @@ export const getFun = cache(async (userId: string) => {
     ),
     query<Clear>(`select day, quest from quest_clears where user_id = $1`, [userId]),
   ]);
-  return build({ userId, day, r, totals, crowns, today, hasDeck, unlocks: unlockRows, clears });
+  return build({ day, r, totals, crowns, today, quests, unlocks: unlockRows, clears });
 });
 
 function build(s: {
-  userId: string;
   day: string;
   r: Awaited<ReturnType<typeof readTotals>>['r'];
   totals: Totals;
   /** Each crowned chapter's level, by `course/chapter`. */
   crowns: Record<string, CrownLevel>;
   today: Today;
-  hasDeck: boolean;
+  /** The day's quests, as its record chose them. */
+  quests: QuestDef[];
   unlocks: Unlock[];
   clears: Clear[];
 }) {
-  const perDay = new Map<string, number>();
-  for (const c of s.clears) perDay.set(c.day, (perDay.get(c.day) ?? 0) + 1);
-  const questDays = [...perDay.values()].filter((n) => n >= 3).length;
+  const quests = questStates(s.quests, s.today);
+  const questDays = clearedDays(s.clears, s.day, quests);
   const totals: Totals = { ...s.totals, questDays };
-  const quests = questStates(questsFor(s.userId, s.day, { hasDeck: s.hasDeck }), s.today);
   const tiers: Record<Tier, number> = tierCounts(s.unlocks);
   const source: XpSource = {
     moves: s.r.moves,
@@ -248,7 +251,7 @@ export async function takeNews(userId: string): Promise<{ news: News[]; fun: Fun
       const def = questById(q.quest);
       if (def && q.day === fun.day) out.push({ kind: 'quest', title: def.title });
     }
-    if (quests.rows.some((q) => q.day === fun.day) && fun.questsDone) out.push({ kind: 'quests' });
+    if (quests.rows.some((q) => q.day === fun.day && fun.quests.some((c) => c.id === q.quest)) && fun.questsDone) out.push({ kind: 'quests' });
     const badges = await client.query<{ badge: string; tier: number }>(
       `update achievement_unlocks set announced_at = now()
         where user_id = $1 and announced_at is null returning badge, tier`,

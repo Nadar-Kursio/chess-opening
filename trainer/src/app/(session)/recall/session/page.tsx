@@ -1,13 +1,15 @@
 import RecallSession from '@/components/session/RecallSession';
-import { dueCards, endOfDay, syncDeck } from '@/lib/cards';
 import { getOpening, hasOpening } from '@/lib/content';
-import { mapAtParam } from '@/lib/courseMap';
+import { chapterOnMap } from '@/lib/courseMap';
+import { getDueToday, getToday } from '@/lib/daily';
 import { gameCards } from '@/lib/gameImport';
 import { withGames } from '@/lib/gamePrep';
-import { getProgress, getSettings, learnedIn, learnerTimezone } from '@/lib/progress';
+import { chapterNumber } from '@/lib/course';
+import { getProgress, getSettings, learnedIn } from '@/lib/progress';
 import { buildRuns, byLearned, chapterDue } from '@/lib/recall';
 import { withWrongMoves } from '@/lib/recallMoves';
 import { requirePageUser } from '@/lib/session';
+import { afterRound, anotherRound, planAction, roundLimit, todayNextHref } from '@/lib/today';
 import ToRecall from './ToRecall';
 
 export const dynamic = 'force-dynamic';
@@ -27,15 +29,25 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   const user = await requirePageUser(here);
   // A chapter that isn't there (renamed by a rebuild, or a stale tab) goes back to its course, not into another round.
   if (typeof chapter === 'string' && !line) return <ToRecall href={op ? `/openings/${op.id}` : '/recall'} />;
-  const [tz, settings, progress, fromGames] = await Promise.all([learnerTimezone(), getSettings(user.id), getProgress(user.id), gameCards(user.id), syncDeck(user.id)]);
-  const all = await dueCards(user.id, endOfDay(tz), courseId);
+  const [settings, progress, fromGames, today, all] = await Promise.all([
+    getSettings(user.id),
+    getProgress(user.id),
+    gameCards(user.id),
+    getToday(user.id),
+    getDueToday(user.id),
+  ]);
+  const ofCourse = courseId ? all.filter((d) => d.openingId === courseId) : all;
   // A chapter's round asks every move of it that is due: a chapter is short enough for one round.
-  const due = op && line ? chapterDue(all, op, line.slug) : all;
-  const built = line ? buildRuns(due, getOpening, Infinity, line.slug) : buildRuns(due, getOpening);
+  const due = op && line ? chapterDue(ofCourse, op, line.slug) : ofCourse;
+  const { round, size } = today.day;
+  const limit = line ? Infinity : op ? (size ?? Infinity) : roundLimit(round, size);
+  const built = buildRuns(due, getOpening, limit, line?.slug);
   const runs = withGames(withWrongMoves(byLearned(built, getOpening, learnedIn(progress)), getOpening), fromGames);
   const asked = runs.reduce((n, run) => n + run.asks.length, 0);
+  const remaining = Math.max(0, due.length - asked);
+  const then = op ? null : afterRound(today.input, asked, today.day)[0];
   // Back to the course page with the chapter the round came from open, at its Memory block (CourseMap).
-  const chapterHref = op && line ? `/openings/${op.id}?at=${mapAtParam(line, line.plies.length - 1)}&open=1` : null;
+  const chapterHref = op && line ? chapterOnMap(op.id, line) : null;
 
   // Rendered even with nothing due: saving a round refreshes this page, and a round that just used
   // up the day's cards keeps its summary. Only a round that starts empty goes to the caught-up page.
@@ -43,9 +55,23 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
     <RecallSession
       runs={runs}
       empty={<ToRecall href={chapterHref ?? '/recall'} />}
-      remaining={Math.max(0, due.length - asked)}
+      remaining={remaining}
+      daily={
+        op
+          ? undefined
+          : {
+              next: !then
+                ? null
+                : then.kind === 'round'
+                  ? { ...planAction(then), isRound: true }
+                  : { label: planAction(then).label, href: todayNextHref('round'), reload: true, isRound: false },
+              another: anotherRound(Math.min(remaining, size ?? remaining)),
+              was: round.left ? 'That was today’s round.' : round.second ? 'That was today’s second round.' : 'That was an extra round.',
+            }
+      }
       caughtUp={line ? 'Nothing else in this chapter is due.' : undefined}
-      title={line ? `Recall · Chapter ${index + 1}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'}
+      title={line ? `Recall · Chapter ${chapterNumber(op!, index)}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'}
+      isRound={!op}
       closeHref={chapterHref ?? '/recall'}
       againHref={here}
       sound={settings.sound}

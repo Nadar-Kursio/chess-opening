@@ -1,4 +1,4 @@
-import { alternativesAt, lineSide, positionKey, toMove, turnOf } from './course.ts';
+import { alternativesAt, chapterNumber, lineSide, positionKey, toMove, turnOf } from './course.ts';
 import { addTally, emptyTally, type PositionMemory, type Tally } from './mastery.ts';
 import { recallOdds, strengthOf, type CardState } from './memory.ts';
 import { pathsFor, type YourAlternative } from './recall.ts';
@@ -16,8 +16,10 @@ export interface Teach {
   slug: string;
   name: string;
   kind: 'chapter' | 'sideline';
-  /** The chapter's place in the course; for a sideline, the chapter it leaves. */
+  /** The chapter's index in the course's lines; for a sideline, the chapter it leaves. */
   index: number | null;
+  /** That chapter's number on the path. */
+  number: number | null;
   steps: TeachStep[];
 }
 
@@ -146,7 +148,7 @@ export function courseShape(op: Opening, side: Colour): Shape {
   };
   op.lines.forEach((line, index) => {
     if (lineSide(op, line) !== side) return;
-    const chapter = { slug: line.slug, name: line.name, kind: 'chapter' as const, index };
+    const chapter = { slug: line.slug, name: line.name, kind: 'chapter' as const, index, number: chapterNumber(op, index) };
     line.plies.forEach((p, i) => {
       const next = line.plies[i + 1];
       if (next) add(positionKey(p), positionKey(next), { ...chapter, steps: ['learn', 'drill'] });
@@ -164,7 +166,14 @@ export function courseShape(op: Opening, side: Colour): Shape {
   for (const s of op.sidelines?.items ?? []) {
     if (!s.line || lineSide(op, s.line) !== side) continue;
     const index = s.chapter ? op.lines.findIndex((l) => l.slug === s.chapter) : -1;
-    const lesson: Teach = { slug: s.slug, name: s.name ?? s.num, kind: 'sideline', index: index < 0 ? null : index, steps: ['learn', 'drill'] };
+    const lesson: Teach = {
+      slug: s.slug,
+      name: s.name ?? s.num,
+      kind: 'sideline',
+      index: index < 0 ? null : index,
+      number: index < 0 ? null : chapterNumber(op, index),
+      steps: ['learn', 'drill'],
+    };
     const plies = s.line.plies;
     for (let k = (s.line.start ?? 0) + 1; k < plies.length; k++) add(positionKey(plies[k - 1]), positionKey(plies[k]), lesson);
   }
@@ -236,7 +245,7 @@ export function courseShape(op: Opening, side: Colour): Shape {
 }
 
 function teachRank(t: Teach) {
-  return (t.kind === 'chapter' ? 0 : 1000) + (t.steps.includes('learn') ? 0 : 500) + (t.index ?? 999);
+  return (t.kind === 'chapter' ? 0 : 1000) + (t.steps.includes('learn') ? 0 : 500) + (t.number ?? 999);
 }
 
 /** The order the map follows a position's moves in: the chapters' own moves in course order, then their deviations, then sidelines. */
@@ -331,8 +340,8 @@ export interface BranchRow {
 export interface BranchGroup {
   id: string;
   title: string;
-  /** The chapter's place in the course, when the group is a chapter. */
-  index: number | null;
+  /** The chapter's number on the path, when the group is a chapter. */
+  number: number | null;
   rows: BranchRow[];
 }
 
@@ -344,15 +353,20 @@ export interface BranchGroup {
 export function branchMap(shape: Shape, op: Opening): BranchGroup[] {
   const groups = new Map<string, BranchGroup>();
   const chair = shape.side === 'w' ? 'white' : 'black';
+  // The path's first chapter from this chair opens the map at move one.
+  const first = op.lines
+    .map((l, i) => ({ l, n: chapterNumber(op, i) }))
+    .filter(({ l }) => lineSide(op, l) === chair)
+    .sort((a, b) => a.n - b.n)[0]?.l;
   const groupOf = (via: XMove | null): BranchGroup => {
     const t = via?.teach[0];
     // Sidelines get a group of their own: they're optional, and a chapter's would drown in them.
-    const line = t?.kind === 'sideline' ? null : t?.index != null ? op.lines[t.index] : op.lines.find((l) => lineSide(op, l) === chair);
+    const line = t?.kind === 'sideline' ? null : t?.index != null ? op.lines[t.index] : first;
     const id = line?.slug ?? 'sidelines';
     let g = groups.get(id);
     if (!g) {
-      const index = line ? op.lines.indexOf(line) : null;
-      groups.set(id, (g = { id, title: line?.name ?? 'When they leave the line', index, rows: [] }));
+      const number = line ? chapterNumber(op, op.lines.indexOf(line)) : null;
+      groups.set(id, (g = { id, title: line?.name ?? 'When they leave the line', number, rows: [] }));
     }
     return g;
   };
@@ -377,7 +391,7 @@ export function branchMap(shape: Shape, op: Opening): BranchGroup[] {
   for (const { row, via } of rows) groupOf(via).rows.push(row);
   // Within a group, rows read as a staircase: the earlier a row leaves, the higher it sits.
   for (const g of groups.values()) g.rows.sort((a, b) => a.depth - b.depth);
-  return [...groups.values()].sort((a, b) => (a.index ?? 999) - (b.index ?? 999));
+  return [...groups.values()].sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
 }
 
 /** The moves from the start to a position, as SAN, along the course's own move order. */

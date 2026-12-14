@@ -2,34 +2,33 @@ import Link from 'next/link';
 import { LevelRing } from '@/components/fun/LevelChip';
 import WeekStrip from '@/components/ui/WeekStrip';
 import CourseMark from '@/components/ui/CourseMark';
+import DayRing from '@/components/ui/DayRing';
 import PageHead from '@/components/ui/PageHead';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
-import { courseCard, courses, isFeatured } from '@/lib/catalog';
-import { STEP_INFO } from '@/lib/course';
+import { courses } from '@/lib/catalog';
+import { getDueToday, getToday } from '@/lib/daily';
 import { dayName, dueByDay, nextDue } from '@/lib/dueDays';
 import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
-import { getProgress, getPulse, lastOpening, learnerTimezone, type Pulse } from '@/lib/progress';
-import { ROUND_SIZE } from '@/lib/recall';
+import { getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
+import { anotherRound, courseList, dayProgress, dayStatus, later, nextWhere, planAction, recallMinutes, roundNow, type DayProgress } from '@/lib/today';
 import type { Level as XpLevel } from '@/lib/xp';
 import Forecast, { type ForecastDay } from './Forecast';
+import RoundPicker from './RoundPicker';
 import '../../repertoire.css';
 import '../../recall-home.css';
+import '../../daily.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Recall' };
-
-/** Seconds a Recall question takes, replay included: for the time estimate only. */
-const SECONDS_PER_MOVE = 12;
 
 /** Strongest first, so each course's bar fills from the left like progress towards long-term memory. */
 const STRONGEST_FIRST = ['mastered', 'familiar', 'learning', 'new'] as const;
 /** The order a move climbs in, for the key. */
 const CLIMB = ['new', 'learning', 'familiar', 'mastered'] as const;
 
-const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default async function RecallPage() {
@@ -37,15 +36,17 @@ export default async function RecallPage() {
   const tz = await learnerTimezone();
   await syncDeck(user.id);
   const end = endOfDay(tz);
-  const [decks, schedule, pulse, fun, progress, recent] = await Promise.all([
-    deckByCourse(user.id, end),
+  const [dueToday, dated, pulse, fun, today] = await Promise.all([
+    getDueToday(user.id),
     dueDates(user.id),
     getPulse(user.id),
     getFun(user.id),
-    getProgress(user.id),
-    lastOpening(user.id),
+    getToday(user.id),
   ]);
 
+  const decks = await deckByCourse(user.id, dueToday);
+  // Today's column is today's round; the days after it, the deck's own dates.
+  const schedule = [...dueToday.map((d) => ({ openingId: d.openingId, due: new Date(0) })), ...dated.filter((c) => c.due >= end)];
   const names = new Map(courses().map((o) => [o.id, o.name]));
   const due = decks.reduce((n, d) => n + d.due, 0);
   const cards = decks.reduce((n, d) => n + d.counts.new + d.counts.learning + d.counts.familiar + d.counts.mastered, 0);
@@ -54,21 +55,15 @@ export default async function RecallPage() {
     total: d.total,
     courses: d.courses.map((c) => ({ name: names.get(c.id) ?? c.id, n: c.n })),
   }));
-  const next = nextDue(schedule, end);
+  const nextDay = nextDue(schedule, end);
 
-  // The same pick as Home's "Continue": the course last played, else the first repertoire course with a step left.
-  const cardsByCourse = courses().map((o) => courseCard(o, progress.get(o.id)));
-  const resume =
-    cardsByCourse.find((c) => c.summary.id === recent && c.progress.next) ??
-    cardsByCourse.find((c) => isFeatured(c.summary.id) && c.summary.section !== 'traps' && c.progress.next) ??
-    null;
-  const step = resume?.progress.next
+  const { round, size } = today.day;
+  const next = today.input.next;
+  const step = next
     ? {
-        href: `/openings/${resume.summary.id}/${resume.progress.next.slug}/${resume.progress.next.step}`,
-        title: resume.progress.next.step === 'learn' ? 'Learn the next chapter' : 'Pick up where you left off',
-        where:
-          `${resume.summary.name}: ${resume.progress.next.name}` +
-          (resume.progress.next.step === 'learn' ? '' : `, ${STEP_INFO[resume.progress.next.step].label} next`),
+        href: next.href,
+        title: next.kind === 'lesson' && next.step === 'learn' ? 'Learn the next chapter' : next.label,
+        where: `${next.courseName}: ${next.chapterName}`,
       }
     : null;
 
@@ -99,27 +94,70 @@ export default async function RecallPage() {
     );
   }
 
-  const dueCourses = decks.filter((d) => d.due).sort((a, b) => b.due - a.due);
-  const round = Math.min(due, ROUND_SIZE);
-  const minutes = Math.max(1, Math.round((round * SECONDS_PER_MOVE) / 60));
   const mastered = decks.reduce((n, d) => n + d.counts.mastered, 0);
   const answered = decks.some((d) => d.odds !== null);
+  const then = today.plan[0];
+  const keepGoing = later(today.input);
+  const picker = <RoundPicker initial={size} />;
+  const tiles = <PulseTiles pulse={pulse} progress={dayProgress(today.input)} level={fun.level} />;
+  const now = roundNow(round);
+  const waiting = round.left ? round.rest : round.rest - round.second;
 
   return (
     <main className="pg">
-      {due ? (
+      {now ? (
         <PageHead
-          title={`${plural(due, 'move')} to recall`}
-          lead={`${list.format(dueCourses.map((d) => `${d.due} in ${d.name}`))}. A round of ${round} takes about ${plural(minutes, 'minute')}.`}
-          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          title={`${round.left ? '' : 'A second round: '}${plural(now, 'move')}, about ${plural(recallMinutes(now), 'minute')}`}
+          lead={
+            round.left
+              ? `${courseList(today.input.dueCourses)}: the moves you are likeliest to forget come first.`
+              : `${plural(round.rest, 'move')} are due. Recall comes first today, before anything new.`
+          }
+          aside={tiles}
           actions={
             <>
-              <Link href="/recall/session" className="btn btn--primary btn--lg">
-                <Play size={18} /> Start recall
+              <Link href="/recall/session" className="btn btn--gold btn--lg">
+                <Play size={18} /> Start round
               </Link>
               <span className="band__meta rh-due-note">
-                A move is due when you’re likely to start forgetting it. Find it today and the next gap grows.
+                {waiting > 0
+                  ? `${plural(waiting, 'more move')} ${waiting === 1 ? 'is' : 'are'} due. They wait their turn for the next rounds.`
+                  : 'That is everything due today.'}
               </span>
+              {picker}
+            </>
+          }
+        />
+      ) : due ? (
+        <PageHead
+          title={
+            <span className="rh-done">
+              <span className="rh-medal" aria-hidden="true">
+                <Check size={26} />
+              </span>
+              Done for today
+            </span>
+          }
+          lead={`${round.isBacklog ? 'That was today’s Recall, both rounds.' : 'That was today’s round.'} ${plural(due, 'more move')} ${due === 1 ? 'is' : 'are'} due and can wait.`}
+          aside={tiles}
+          actions={
+            <>
+              {then ? (
+                <Link href={then.href} className="btn btn--gold btn--lg">
+                  <Play size={18} /> {planAction(then).label}
+                </Link>
+              ) : null}
+              {round.another ? (
+                <Link href="/recall/session" className={`btn ${then ? 'btn--ghost' : 'btn--secondary'} btn--lg`}>
+                  {anotherRound(round.another)}
+                </Link>
+              ) : null}
+              {keepGoing ? (
+                <Link href={keepGoing.next.href} className="btn btn--ghost btn--lg">
+                  Keep going: {nextWhere(keepGoing.next)}
+                </Link>
+              ) : null}
+              {picker}
             </>
           }
         />
@@ -136,16 +174,17 @@ export default async function RecallPage() {
           lead={
             <>
               Nothing left to recall today.{' '}
-              {next ? (
+              {nextDay ? (
                 <>
-                  Next: <b>{plural(next.n, 'move')}</b> {dayName(next.offset, tz).phrase}.
+                  Next: <b>{plural(nextDay.n, 'move')}</b> {dayName(nextDay.offset, tz).phrase}.
                 </>
               ) : (
                 'Learn a new chapter and its moves join your deck.'
               )}
             </>
           }
-          aside={<PulseTiles pulse={pulse} level={fun.level} />}
+          aside={tiles}
+          actions={picker}
         >
           <p className="band__meta">
             <b>{mastered}</b> of your <b>{cards}</b> learned moves are in long-term memory.
@@ -185,9 +224,9 @@ export default async function RecallPage() {
             <section className="section">
               <div>
                 <h2 className="section__title">Coming up</h2>
-                <p className="muted small">Moves due each day. Today also holds any you didn’t get to. Tap a day for its courses.</p>
+                <p className="muted small">Moves due each day: the day’s round in colour, what waits beyond it in grey. Today also holds any you didn’t get to.</p>
               </div>
-              <Forecast days={days} />
+              <Forecast days={days} size={size} />
             </section>
             <section className="section">
               <h2 className="section__title">How a move sticks</h2>
@@ -200,9 +239,8 @@ export default async function RecallPage() {
   );
 }
 
-function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
+function PulseTiles({ pulse, progress, level }: { pulse: Pulse; progress: DayProgress; level: XpLevel }) {
   const today = pulse.week[pulse.week.length - 1];
-  const left = Math.max(0, pulse.goal - pulse.today);
   return (
     <div className="rh-pulse">
       <Link href="/stats" className={`rh-tile${pulse.streak ? '' : ' rh-tile--cold'}`}>
@@ -214,18 +252,18 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
           <span className="rh-tile__label">
             {today.practised ? 'Streak, and today counts' : pulse.streak ? 'Streak: practise today to keep it' : 'Practise today to start a streak'}
           </span>
-          <WeekStrip week={pulse.week} size={12} className="rh-week" />
+          <WeekStrip week={pulse.week} size={12} className="rh-week week--felt" />
         </span>
       </Link>
-      <Link href="/profile" className="rh-tile">
-        <GoalRing share={Math.min(1, pulse.today / pulse.goal)} />
-        <span className="rh-tile__body">
-          <b>
-            {pulse.today}/{pulse.goal}
-          </b>
-          <span className="rh-tile__label">{left ? `${plural(left, 'move')} to today’s goal` : 'Today’s goal done'}</span>
-        </span>
-      </Link>
+      {progress.total ? (
+        <Link href="/" className="rh-tile">
+          <DayRing progress={progress} />
+          <span className="rh-tile__body">
+            <b>Today’s plan</b>
+            <span className="rh-tile__label">{dayStatus(progress)}</span>
+          </span>
+        </Link>
+      ) : null}
       <Link href="/achievements" className="rh-tile">
         <LevelRing level={level.level} share={level.share} />
         <span className="rh-tile__body">
@@ -236,16 +274,6 @@ function PulseTiles({ pulse, level }: { pulse: Pulse; level: XpLevel }) {
         </span>
       </Link>
     </div>
-  );
-}
-
-function GoalRing({ share }: { share: number }) {
-  return (
-    <svg viewBox="0 0 48 48" className="rh-goal" aria-hidden="true">
-      <circle cx="24" cy="24" r="20" className="rh-goal__track" />
-      <circle cx="24" cy="24" r="20" pathLength={100} className="rh-goal__fill" strokeDasharray={`${share * 100} 100`} transform="rotate(-90 24 24)" />
-      {share >= 1 ? <path d="M16 24.5l5.5 5.5L32 19.5" className="rh-goal__check" /> : null}
-    </svg>
   );
 }
 

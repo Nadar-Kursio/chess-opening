@@ -1,43 +1,41 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import { gradeCards, introduce } from './cards';
 import { getOpening } from './content';
 import { query, queryOne, transaction } from './db';
 import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
-import { lineCards } from './recall';
+import { lineCards, ROUND_SIZE, type RoundSize } from './recall';
 import type { SoundSet } from './sound';
+import { dayIn } from './dueDays';
+import { lessonDays } from './units';
 import type { SPEECH_RATES, Voice } from './speech';
 
 export type Mode = StepKind | 'free' | 'review' | 'rush' | 'spar';
 
 /* ---------- the learner's calendar ---------- */
 
-const DAY = new Map<string, Intl.DateTimeFormat>();
-
 /** The learner's timezone, from the cookie the layout sets; UTC until it has. */
 export async function learnerTimezone() {
-  const tz = (await cookies()).get('tz')?.value ?? 'UTC';
+  return (await cookieTimezone()) ?? 'UTC';
+}
+
+/** The timezone the learner's browser sent, if it has sent a real one: until then their day isn't known, only guessed. */
+export async function cookieTimezone() {
+  const tz = (await cookies()).get('tz')?.value;
+  if (!tz) return null;
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: tz });
     return tz;
   } catch {
-    return 'UTC';
+    return null;
   }
 }
 
-export function dayIn(tz: string, at = new Date()) {
-  let fmt = DAY.get(tz);
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-    DAY.set(tz, fmt);
-  }
-  return fmt.format(at);
-}
+export { dayIn };
+
+/** The learner's calendar for the course path's "best tomorrow", read once per request. */
+export const learnerDays = cache(async () => lessonDays(await learnerTimezone()));
 
 function shiftDay(day: string, by: number) {
   const d = new Date(`${day}T12:00:00Z`);
@@ -68,37 +66,40 @@ export async function getProgress(userId: string, openingId?: string) {
 export const learnedIn = (progress: Awaited<ReturnType<typeof getProgress>>) => (openingId: string, slug: string) =>
   !!progress.get(openingId)?.get(slug)?.learned_at;
 
-/** The opening the learner practised most recently, so Home can pick up where they left off. */
+/** The course of the learner's last lesson, checkpoint or chapter step, so Home picks up where they left off. A Recall round mixes courses, so it doesn't count. */
 export async function lastOpening(userId: string) {
   const row = await queryOne<{ opening_id: string }>(
-    `select opening_id from practice_sessions where user_id = $1 order by created_at desc limit 1`,
+    `select opening_id from practice_sessions
+      where user_id = $1 and mode in ('learn', 'drill', 'recall', 'quiz')
+      order by created_at desc limit 1`,
     [userId],
   );
   return row?.opening_id ?? null;
 }
 
 export interface Settings {
-  daily_goal: number;
   sound: SoundSet;
   coordinates: boolean;
   narration: boolean;
   voice: Voice;
   /** Percent of normal speaking speed. */
   speech_rate: (typeof SPEECH_RATES)[number];
+  /** Recall's daily round; null is everything due. */
+  recall_round: RoundSize;
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  daily_goal: 30,
   sound: 'wood',
   coordinates: true,
   narration: true,
   voice: 'brian',
   speech_rate: 100,
+  recall_round: ROUND_SIZE,
 };
 
 export async function getSettings(userId: string): Promise<Settings> {
   const row = await queryOne<Settings>(
-    `select daily_goal, sound, coordinates, narration, voice, speech_rate
+    `select sound, coordinates, narration, voice, speech_rate, recall_round
        from user_settings where user_id = $1`,
     [userId],
   );
@@ -106,8 +107,8 @@ export async function getSettings(userId: string): Promise<Settings> {
 }
 
 export interface Pulse {
+  /** Moves found today, for Profile's day card. */
   today: number;
-  goal: number;
   streak: number;
   /** The last seven days, oldest first: did the learner practise? */
   week: { day: string; label: string; practised: boolean; today: boolean }[];
@@ -117,16 +118,13 @@ export interface Pulse {
 export async function getPulse(userId: string): Promise<Pulse> {
   const tz = await learnerTimezone();
   const today = dayIn(tz);
-  const [settings, days] = await Promise.all([
-    getSettings(userId),
-    query<{ day: string; moves: number }>(
-      `select day, sum(correct)::int as moves
-         from practice_sessions
-        where user_id = $1 and day > $2::date - 400
-        group by day order by day desc`,
-      [userId, today],
-    ),
-  ]);
+  const days = await query<{ day: string; moves: number }>(
+    `select day, sum(correct)::int as moves
+       from practice_sessions
+      where user_id = $1 and day > $2::date - 400
+      group by day order by day desc`,
+    [userId, today],
+  );
   const practised = new Set(days.map((d) => d.day));
   // A streak survives until the end of today: yesterday's practice still counts this morning.
   let streak = 0;
@@ -145,7 +143,6 @@ export async function getPulse(userId: string): Promise<Pulse> {
   });
   return {
     today: days.find((d) => d.day === today)?.moves ?? 0,
-    goal: settings.daily_goal,
     streak,
     week,
   };
@@ -185,6 +182,9 @@ export interface SessionResult {
  */
 export async function recordSession(userId: string, r: SessionResult, { clientId, day, at }: { clientId: string; day: string; at: Date }) {
   const passed = stepPassed(r);
+  // A clean run from memory means the lesson is known: testing out of a checkpoint counts its
+  // Learn and Drill, stamped with the Test's own time so the path can tell it from a lesson taken.
+  const testedOut = passed && r.mode === 'recall' && !!r.lineSlug;
   await transaction(async (client) => {
     const { rowCount } = await client.query(
       `insert into practice_sessions (user_id, opening_id, line_slug, mode, correct, wrong, hints, day, client_id)
@@ -200,15 +200,22 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
       // `column` comes from a fixed map in course.ts, never from input.
       await client.query(
         `insert into line_progress (user_id, opening_id, line_slug, ${column}, quiz_best, runs, clean_runs)
-         values ($1, $2, $3, case when $4 then now() end, $5, $6, $7)
+         values ($1, $2, $3, case when $4 then $8::timestamptz end, $5, $6, $7)
          on conflict (user_id, opening_id, line_slug) do update set
            ${column} = coalesce(line_progress.${column}, excluded.${column}),
            quiz_best = greatest(line_progress.quiz_best, excluded.quiz_best),
            runs = line_progress.runs + excluded.runs,
            clean_runs = line_progress.clean_runs + excluded.clean_runs,
            last_practiced_at = now()`,
-        [userId, r.openingId, r.lineSlug, passed, r.score, isRun ? 1 : 0, isClean ? 1 : 0],
+        [userId, r.openingId, r.lineSlug, passed, r.score, isRun ? 1 : 0, isClean ? 1 : 0, at],
       );
+      if (testedOut) {
+        await client.query(
+          `update line_progress set learned_at = coalesce(learned_at, recalled_at), drilled_at = coalesce(drilled_at, recalled_at)
+            where user_id = $1 and opening_id = $2 and line_slug = $3`,
+          [userId, r.openingId, r.lineSlug],
+        );
+      }
     }
     for (const p of r.positions) {
       await client.query(
@@ -227,6 +234,7 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
       await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug), at);
     } else {
       await gradeCards(client, userId, r.openingId, r.positions, day, at);
+      if (testedOut) await introduce(client, userId, r.openingId, lineCards(getOpening(r.openingId), r.lineSlug!), at);
     }
   });
   return { passed };
@@ -234,12 +242,12 @@ export async function recordSession(userId: string, r: SessionResult, { clientId
 
 export async function saveSettings(userId: string, s: Settings) {
   await query(
-    `insert into user_settings (user_id, daily_goal, sound, coordinates, narration, voice, speech_rate)
+    `insert into user_settings (user_id, sound, coordinates, narration, voice, speech_rate, recall_round)
      values ($1, $2, $3, $4, $5, $6, $7)
-     on conflict (user_id) do update set daily_goal = excluded.daily_goal, sound = excluded.sound,
+     on conflict (user_id) do update set sound = excluded.sound,
        coordinates = excluded.coordinates, narration = excluded.narration, voice = excluded.voice,
-       speech_rate = excluded.speech_rate, updated_at = now()`,
-    [userId, s.daily_goal, s.sound, s.coordinates, s.narration, s.voice, s.speech_rate],
+       speech_rate = excluded.speech_rate, recall_round = excluded.recall_round, updated_at = now()`,
+    [userId, s.sound, s.coordinates, s.narration, s.voice, s.speech_rate, s.recall_round],
   );
 }
 

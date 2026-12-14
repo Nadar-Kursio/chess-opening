@@ -103,6 +103,10 @@
   display: inline-grid;
   place-items: center;
 }
+.nav__badge--done {
+  background: var(--green);
+  color: var(--on-accent);
+}
 
 .topbar__stats {
   margin-left: auto;

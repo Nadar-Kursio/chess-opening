@@ -1,4 +1,4 @@
-import { alternativesAt, buildTree, lineBySlug, lineSide, otherTurn, positionKey, toMove, turnOf, variationOf, yourMoveIndexes, type Tree } from './course.ts';
+import { alternativesAt, buildTree, chapterNumber, lineBySlug, lineSide, otherTurn, positionKey, toMove, turnOf, variationOf, yourMoveIndexes, type Tree } from './course.ts';
 import type { FromGame } from './gamePrep.ts';
 import type { Colour, Opening, Ply, Severity, Turn, Variation } from './types.ts';
 
@@ -9,8 +9,11 @@ import type { Colour, Opening, Ply, Severity, Turn, Variation } from './types.ts
 
 /** How many moves of the line a run replays before its first question. */
 export const CONTEXT_PLIES = 6;
-/** Questions in one round: a few minutes' work. */
+/** Questions in one round: a few minutes' work. A learner's daily round is one of ROUND_SIZES. */
 export const ROUND_SIZE = 20;
+/** The daily round sizes a learner can choose; null is everything due. */
+export const ROUND_SIZES = [10, 20, 40, null] as const;
+export type RoundSize = (typeof ROUND_SIZES)[number];
 
 export interface YourAlternative {
   san: string;
@@ -160,7 +163,7 @@ export function pathsFor(op: Opening, side: Colour): Paths {
   // A chapter's own moves first, then the sideline lessons, then the opponent's deviations, each
   // met in its chapter where it leaves the line: the first entry is the closest lesson.
   const chapters = op.lines.flatMap((line, index) =>
-    lineSide(op, line) === side ? [{ line, chapter: { slug: line.slug, name: line.name, chapter: index + 1 } }] : [],
+    lineSide(op, line) === side ? [{ line, chapter: { slug: line.slug, name: line.name, chapter: chapterNumber(op, index) } }] : [],
   );
   for (const { line, chapter } of chapters) {
     line.plies.forEach((p, i) => {

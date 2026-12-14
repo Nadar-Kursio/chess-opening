@@ -106,37 +106,9 @@
 .rh-tile .level-ring b {
   font-size: var(--text-md);
 }
-.rh-goal {
-  flex: none;
+.rh-tile .day-ring {
   width: var(--recall-icon);
   height: var(--recall-icon);
-}
-.rh-goal__track,
-.rh-goal__fill,
-.rh-goal__check {
-  fill: none;
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.rh-goal__track {
-  stroke: var(--brand-line);
-}
-.rh-goal__fill,
-.rh-goal__check {
-  stroke: var(--gold);
-}
-.rh-goal__fill {
-  animation: rh-fill calc(var(--slow) * 2) var(--ease) backwards;
-  animation-delay: var(--mid);
-}
-.rh-goal__check {
-  stroke-width: 3.5;
-}
-@keyframes rh-fill {
-  from {
-    stroke-dasharray: 0 100;
-  }
 }
 
 /* ---------- what next ---------- */
@@ -347,6 +319,9 @@
   justify-content: center;
 }
 .rh-forecast__bar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: 70%;
   max-width: var(--chart-bar);
   min-height: var(--space-1);
@@ -354,6 +329,12 @@
   background: var(--purple);
   transform-origin: bottom;
   animation: rh-grow var(--slow) var(--ease) backwards;
+}
+/* What waits beyond the day's round sits on top of it, in grey. */
+.rh-forecast__wait {
+  display: block;
+  width: 100%;
+  background: var(--line-strong);
 }
 @keyframes rh-grow {
   from {
@@ -408,7 +389,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rh-medal,
-  .rh-goal__fill,
   .rh-bar,
   .rh-forecast__bar {
     animation: none;

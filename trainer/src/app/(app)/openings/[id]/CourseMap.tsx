@@ -30,6 +30,8 @@ export interface ChapterStep {
 
 export interface ChapterView {
   index: number;
+  /** Its place on the path, the number the app calls it by. */
+  number: number;
   name: string;
   note: string;
   /** "Foundation · 10 moves", and the chair when it isn't the course's. */
@@ -288,7 +290,7 @@ export default function CourseMap({
           aria-current={on ? 'true' : undefined}
           onClick={() => pick(i)}
         >
-          <span className={`cnode__num${ch.steps[0].done ? ' cnode__num--on' : ''}`}>{allDone ? <Check size={18} /> : i + 1}</span>
+          <span className={`cnode__num${ch.steps[0].done ? ' cnode__num--on' : ''}`}>{allDone ? <Check size={18} /> : ch.number}</span>
           <span className="cnode__text">
             <span className="cnode__name">{ch.name}</span>
             <span className="cnode__stages">
@@ -301,7 +303,7 @@ export default function CourseMap({
             </span>
           </span>
         </button>
-        <CrownHelp about={ch.crownAbout} label={`Chapter ${i + 1}: ${ch.crown.label}. How crowns work`}>
+        <CrownHelp about={ch.crownAbout} label={`Chapter ${ch.number}: ${ch.crown.label}. How crowns work`}>
           <Crown level={ch.crown.level} size="sm" />
         </CrownHelp>
         {shown ? (
@@ -353,7 +355,7 @@ export default function CourseMap({
     return (
       <li key={key} className={`cmap__branch${walked(b.moves[0]) ? ' cmap--on' : ''}`}>
         <div className="cmap__label">
-          {continues !== null ? <span className="cmap__note">Continues chapter {continues + 1}</span> : null}
+          {continues !== null ? <span className="cmap__note">Continues chapter {chapters[continues].number}</span> : null}
           {b.club !== null ? <span className="cmap__share">{pct(b.club)}% of club games</span> : null}
           {moves(b, key)}
         </div>
@@ -398,7 +400,7 @@ export default function CourseMap({
           {elsewhere(map)}
         </ul>
       </div>
-      <aside className="cmap__aside" aria-label={`Chapter ${selected + 1}`} ref={aside}>
+      <aside className="cmap__aside" aria-label={`Chapter ${chapters[selected].number}`} ref={aside}>
         <Panel ch={chapters[selected]} board={board(undefined, true)} explore={exploreLink(true)} />
       </aside>
     </div>
@@ -493,7 +495,7 @@ function Panel({ ch, board, explore }: { ch: ChapterView; board: React.ReactNode
     <div className="cpanel">
       <div className="cpanel__head">
         <span className="cpanel__eyebrow">
-          Chapter {ch.index + 1} · {ch.meta}
+          Chapter {ch.number} · {ch.meta}
         </span>
         <h3 className="cpanel__title">{ch.name}</h3>
       </div>

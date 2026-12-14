@@ -2,7 +2,8 @@ import Link from 'next/link';
 import Board, { type BoardArrow } from '@/components/Board';
 import { prepBadge, prepOf, type Prep } from '@/lib/gamePrep';
 import { SITE_NAME, scorePct, type Arrow, type Deviation, type Matched, type Result, type Tally } from '@/lib/games';
-import type { Colour } from '@/lib/types';
+import { chapterNumber } from '@/lib/course';
+import type { Colour, Opening } from '@/lib/types';
 
 /* Small pieces the games report and a single game share. */
 
@@ -82,13 +83,13 @@ export const movesText = (plies: number) => {
 };
 
 /** Where to learn a position: the first chapter that teaches it, else its sideline. */
-export function teachLink(openingId: string, f: Pick<Deviation, 'teaches'>, lines: { slug: string }[]) {
+export function teachLink(op: Opening, f: Pick<Deviation, 'teaches'>) {
   const t = f.teaches.find((x) => !x.sideline) ?? f.teaches[0];
   if (!t) return null;
-  const index = lines.findIndex((l) => l.slug === t.slug);
+  const index = op.lines.findIndex((l) => l.slug === t.slug);
   return {
-    href: `/openings/${openingId}/${t.slug}/learn`,
-    label: t.sideline ? `Learn the sideline` : `Learn chapter ${index + 1}`,
+    href: `/openings/${op.id}/${t.slug}/learn`,
+    label: t.sideline ? `Learn the sideline` : `Learn chapter ${chapterNumber(op, index)}`,
     name: t.name,
   };
 }

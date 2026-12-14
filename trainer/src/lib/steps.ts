@@ -1,23 +1,22 @@
 import 'server-only';
-import { STEP_INFO, STEP_KINDS, sidelineLine, type StepKind } from './course';
-import type { Opening } from './types';
+import { alternativesAt, lineSide, otherChapterMoves, toMove, turnOf, type Alternative, type ChapterMove } from './course';
+import type { Line, Opening } from './types';
 
-/** Where the button at the end of a passed step goes: the chapter's next step, else the next chapter. */
-export function nextAfter(op: Opening, slug: string, step: StepKind) {
-  if (sidelineLine(op, slug)) {
-    return step === 'learn'
-      ? { href: `/openings/${op.id}/${slug}/drill`, label: `Next: ${STEP_INFO.drill.label}` }
-      : { href: `/openings/${op.id}#sidelines`, label: 'Back to sidelines' };
-  }
-  const k = STEP_KINDS.indexOf(step);
-  if (k < STEP_KINDS.length - 1) {
-    const kind = STEP_KINDS[k + 1];
-    return { href: `/openings/${op.id}/${slug}/${kind}`, label: `Next: ${STEP_INFO[kind].label}` };
-  }
-  const i = op.lines.findIndex((l) => l.slug === slug);
-  const following = op.lines[i + 1];
-  if (following) return { href: `/openings/${op.id}/${following.slug}/learn`, label: 'Next chapter' };
-  return { href: `/openings/${op.id}`, label: 'Finish course' };
+/** What a line session needs to answer a move that isn't the line's: authored alternatives and other chapters' moves. */
+export function lineHelp(op: Opening, line: Line) {
+  const side = turnOf(lineSide(op, line));
+  const alternatives: Record<number, Alternative[]> = {};
+  const repertoire: Record<number, ChapterMove[]> = {};
+  line.plies.forEach((p, i) => {
+    if (toMove(p) !== side) return;
+    const others = otherChapterMoves(op, line, i);
+    if (others.length) repertoire[i] = others;
+    const alts = alternativesAt(op, line, i)
+      .filter((b) => b.plies[0].from && b.plies[0].to)
+      .map((b) => ({ san: b.plies[0].num, from: b.plies[0].from!, to: b.plies[0].to!, sev: b.sev, why: b.why, name: b.name }));
+    if (alts.length) alternatives[i] = alts;
+  });
+  return { alternatives, repertoire };
 }
 
 export function shuffled<T>(items: T[]) {

@@ -191,13 +191,10 @@ export function activityLines(a: DayActivity): ActivityLine[] {
   });
 }
 
-/** How full a day was against the learner's daily goal, 0 (nothing) to 4 (twice the goal). */
-export function dayLevel(moves: number, goal: number) {
+/** How full a day was against the busiest day shown, 0 (nothing) to 4 (the top quarter). */
+export function dayLevel(moves: number, busiest: number) {
   if (moves <= 0) return 0;
-  if (moves < goal / 2) return 1;
-  if (moves < goal) return 2;
-  if (moves < goal * 2) return 3;
-  return 4;
+  return Math.min(4, Math.ceil((moves / busiest) * 4));
 }
 
 export interface CalendarDay {
@@ -208,18 +205,20 @@ export interface CalendarDay {
 }
 
 /**
- * The year as columns of weeks, Monday first, ending with the week that holds `today`. Days after
- * today are kept so the last column is a whole week, and marked as future.
+ * The year as columns of weeks, Monday first, ending with the week that holds `today`, each day
+ * levelled against the busiest. Days after today are kept so the last column is a whole week, and
+ * marked as future.
  */
-export function calendar(rows: { day: string; moves: number }[], today: string, goal: number, weeks = 53): CalendarDay[][] {
+export function calendar(rows: { day: string; moves: number }[], today: string, weeks = 53): CalendarDay[][] {
   const byDay = new Map(rows.map((r) => [r.day, r.moves]));
   const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
   const firstMonday = shiftDay(today, -weekday - (weeks - 1) * 7);
+  const busiest = Math.max(0, ...rows.filter((r) => r.day >= firstMonday).map((r) => r.moves));
   return Array.from({ length: weeks }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => {
       const day = shiftDay(firstMonday, w * 7 + d);
       const moves = byDay.get(day) ?? 0;
-      return { day, moves, level: dayLevel(moves, goal), future: day > today };
+      return { day, moves, level: dayLevel(moves, busiest), future: day > today };
     }),
   );
 }

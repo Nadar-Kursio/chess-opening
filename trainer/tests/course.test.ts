@@ -18,6 +18,7 @@ import {
   type LineProgress,
 } from '../src/lib/course.ts';
 import { Save } from '../src/lib/saves.ts';
+import { coursePath } from '../src/lib/units.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
 // Runs against the real compiled course: CONTENT_DIR, else trainer/content (npm run content).
@@ -90,11 +91,12 @@ test('punish questions are only opponent blunders', () => {
   }
 });
 
-test('course progress counts four steps a chapter and points at the first gap', () => {
-  const op = openings[0];
+test('course progress counts four steps a chapter and points at the next lesson', () => {
+  const op = openings.find((o) => o.id === 'london')!;
   const chs = chapters(op);
-  const first: LineProgress = {
-    line_slug: chs[0].slug,
+  const foundation = coursePath(op.progression.stages, chs).units[0].chapters;
+  const lesson = (slug: string): LineProgress => ({
+    line_slug: slug,
     learned_at: '2026-10-01',
     drilled_at: '2026-10-01',
     recalled_at: null,
@@ -102,11 +104,27 @@ test('course progress counts four steps a chapter and points at the first gap', 
     quiz_best: null,
     clean_runs: 0,
     runs: 1,
-  };
-  const p = courseProgress(chs, new Map([[chs[0].slug, first]]));
+  });
+  const p = courseProgress(op, new Map([[foundation[0].slug, lesson(foundation[0].slug)]]));
   assert.equal(p.total, chs.length * 4);
   assert.equal(p.done, 2);
-  assert.deepEqual(p.next, { slug: chs[0].slug, step: 'recall', name: chs[0].name });
+  assert.equal(p.learned, 1);
+  assert.equal(p.next?.kind, 'lesson');
+  assert.equal(p.next?.slug, foundation[1].slug);
+  // Every lesson of the Foundation unit done: its checkpoint comes next.
+  const unitDone = courseProgress(op, new Map(foundation.map((ch) => [ch.slug, lesson(ch.slug)])));
+  assert.equal(unitDone.next?.kind, 'checkpoint');
+  const { unit, ...next } = unitDone.next as Extract<typeof unitDone.next, { kind: 'checkpoint' }>;
+  assert.equal(unit.key, 'foundation');
+  assert.deepEqual(next, {
+    kind: 'checkpoint',
+    isTomorrow: false,
+    slug: foundation[0].slug,
+    step: 'recall',
+    name: 'Foundation checkpoint',
+    href: '/openings/london/checkpoint/foundation',
+    label: 'Take the checkpoint',
+  });
 });
 
 test('position keys separate the side to move', () => {
@@ -137,7 +155,7 @@ test('a move another chapter plays from the same position is named with its chap
           const where = `${op.id}/${line.slug} ${m.num}`;
           assert.ok(isLegal(p, m.from, m.to), `${where}: not legal here`);
           assert.notEqual(m.from + m.to, line.plies[i + 1]?.from! + line.plies[i + 1]?.to!, `${where}: the line's own move`);
-          const chapter = op.lines[m.chapter - 1];
+          const chapter = op.lines[chapters(op).find((ch) => ch.number === m.chapter)!.index];
           assert.ok(chapter && chapter !== line && chapter.name === m.name, `${where}: names the wrong chapter`);
           assert.ok(chapter.plies.some((q, j) => positionKey(q) === positionKey(p) && chapter.plies[j + 1]?.from === m.from && chapter.plies[j + 1]?.to === m.to), `${where}: that chapter doesn't play it`);
         }
