@@ -65,5 +65,5 @@ export async function POST(request: Request) {
   const context = buildContext(parsed.data, { userAgent: request.headers.get('user-agent'), commit: process.env.CHESSLAB_COMMIT }, names);
   const saved = await saveFeedback(user.id, { kind, message, context }, shot);
   if ('freeAt' in saved) return refuse(`That is a lot of feedback for one day. You can send more ${waitWords(saved.freeAt, new Date())}.`, 429);
-  return Response.json({ id: saved.id });
+  return Response.json({ id: saved.id, screenshot: shot ? saved.keptScreenshot : null });
 }

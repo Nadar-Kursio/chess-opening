@@ -18,6 +18,6 @@ create index feedback_user_created_at on feedback (user_id, created_at);
 create table feedback_screenshots (
   feedback_id bigint primary key references feedback ("id") on delete cascade,
   mime text not null check (mime in ('image/webp', 'image/jpeg', 'image/png')),
-  bytes integer not null check (bytes between 1 and 2097152),
+  bytes integer not null check (bytes between 1 and 524288),
   image bytea not null
 );

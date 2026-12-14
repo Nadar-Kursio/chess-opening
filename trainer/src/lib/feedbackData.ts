@@ -1,6 +1,6 @@
 import 'server-only';
 import { query, queryOne, transaction } from './db';
-import { sendsLeft, type FeedbackContext, type FeedbackKind, type FeedbackStatus, type ImageType } from './feedback';
+import { screenshotFits, sendsLeft, type FeedbackContext, type FeedbackKind, type FeedbackStatus, type ImageType } from './feedback';
 
 /* Feedback in the database (018_feedback.sql): the learner's send, and the admin pages' reads. The
    admin reads leave QA accounts out unless asked, like every other admin read. */
@@ -15,12 +15,14 @@ export interface Screenshot {
 }
 
 /** Stores one send, or says when the learner may send again. The count and the insert share a
-    per-learner lock, so two sends at once can't both take the last place. */
+    per-learner lock, so two sends at once can't both take the last place; a screenshot is weighed
+    against the day's budget for everyone under one more lock, taken second so the order never
+    crosses. Past the budget the message is kept without its image. */
 export async function saveFeedback(
   userId: string,
   item: { kind: FeedbackKind; message: string; context: FeedbackContext },
   shot: Screenshot | null,
-): Promise<{ id: number } | { freeAt: Date }> {
+): Promise<{ id: number; keptScreenshot: boolean } | { freeAt: Date }> {
   return transaction(async (client) => {
     await client.query(`select pg_advisory_xact_lock(hashtext('feedback:' || $1))`, [userId]);
     const { rows: sent } = await client.query<{ created_at: Date }>(
@@ -32,6 +34,16 @@ export async function saveFeedback(
       new Date(),
     );
     if (!left) return { freeAt: freeAt! };
+    if (shot) {
+      await client.query(`select pg_advisory_xact_lock(hashtext('feedback:screenshots'))`);
+      const {
+        rows: [{ kept }],
+      } = await client.query<{ kept: string }>(
+        `select coalesce(sum(s.bytes), 0) as kept from feedback_screenshots s join feedback f on f.id = s.feedback_id
+          where f.created_at > now() - interval '1 day'`,
+      );
+      if (!screenshotFits(Number(kept), shot.bytes.length)) shot = null;
+    }
     const {
       rows: [{ id }],
     } = await client.query<{ id: string }>(
@@ -46,7 +58,7 @@ export async function saveFeedback(
         Buffer.from(shot.bytes),
       ]);
     }
-    return { id: Number(id) };
+    return { id: Number(id), keptScreenshot: !!shot };
   });
 }
 

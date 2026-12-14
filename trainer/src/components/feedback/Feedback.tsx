@@ -8,7 +8,8 @@ import '@/app/feedback.css';
 
 /* The Feedback button and its dialog. The button sits in the header of every signed-in page and in
    a session's top bar, beside the board's own controls, so it never covers the board. What is
-   being written survives closing the dialog until it is sent. */
+   being written is kept in the tab's sessionStorage until it is sent, so closing the dialog, moving
+   page or signing in again after a session ends doesn't lose it. */
 
 interface Draft {
   kind: FeedbackKind;
@@ -16,6 +17,27 @@ interface Draft {
 }
 
 const EMPTY: Draft = { kind: 'bug', message: '' };
+const DRAFT_KEY = 'chesslab-feedback-draft';
+
+function storedDraft(): Draft | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Partial<Draft> | null;
+    return saved && KIND_IDS.includes(saved.kind as FeedbackKind) && typeof saved.message === 'string'
+      ? { kind: saved.kind as FeedbackKind, message: saved.message.slice(0, MESSAGE_MAX) }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeDraft(draft: Draft) {
+  try {
+    if (draft.message) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Storage can be full or off; the draft still lives in memory.
+  }
+}
 
 export default function Feedback({ place }: { place: 'header' | 'session' }) {
   const [open, setOpen] = useState(false);
@@ -30,7 +52,10 @@ export default function Feedback({ place }: { place: 'header' | 'session' }) {
         aria-haspopup="dialog"
         aria-label="Send feedback"
         title="Send feedback"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (!draft.message) setDraft(storedDraft() ?? draft);
+          setOpen(true);
+        }}
       >
         <Speech size={place === 'header' ? 20 : 22} />
         {place === 'header' ? <span className="feedback-btn__label">Feedback</span> : null}
@@ -38,7 +63,10 @@ export default function Feedback({ place }: { place: 'header' | 'session' }) {
       {open ? (
         <FeedbackSheet
           draft={draft}
-          onDraft={setDraft}
+          onDraft={(d) => {
+            setDraft(d);
+            storeDraft(d);
+          }}
           onClose={() => {
             setOpen(false);
             button.current?.focus({ preventScroll: true });
@@ -79,6 +107,8 @@ function FeedbackSheet({ draft, onDraft, onClose }: { draft: Draft; onDraft: (d:
   const [state, setState] = useState<'writing' | 'capturing' | 'sending' | 'sent'>('writing');
   const [error, setError] = useState<string | null>(null);
   const [hasBoard] = useState(() => !!document.querySelector('.board[data-fen]'));
+  const [lostShot, setLostShot] = useState(false);
+  const alive = useRef(true);
 
   // No cleanup: closing here would fire `close`, and StrictMode's rehearsal unmount would shut the
   // sheet as it opens. Taking the dialog out of the page on unmount ends the modal by itself.
@@ -95,6 +125,13 @@ function FeedbackSheet({ draft, onDraft, onClose }: { draft: Draft; onDraft: (d:
     return () => window.removeEventListener('keydown', stop, true);
   }, []);
   useEffect(() => () => (shot ? URL.revokeObjectURL(shot.url) : undefined), [shot]);
+  // A capture that ends after the sheet has gone makes no object URL nobody would revoke.
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   async function capture() {
     const el = dialog.current!;
@@ -105,7 +142,7 @@ function FeedbackSheet({ draft, onDraft, onClose }: { draft: Draft; onDraft: (d:
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
       const blob = await capturePage(el);
-      setShot({ blob, url: URL.createObjectURL(blob) });
+      if (alive.current) setShot({ blob, url: URL.createObjectURL(blob) });
     } catch {
       setError('The screenshot did not work. You can still send your message without it.');
     } finally {
@@ -131,11 +168,12 @@ function FeedbackSheet({ draft, onDraft, onClose }: { draft: Draft; onDraft: (d:
     }
     if (shot) body.set('screenshot', shot.blob, shot.blob.type === 'image/webp' ? 'screenshot.webp' : 'screenshot.jpg');
     try {
-      const res = await fetch('/api/feedback', { method: 'POST', body });
-      if (!res.ok) {
-        const { error: why } = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(why ?? 'That did not send. Try again in a moment.');
-      }
+      // Without a session the proxy redirects to sign-in, which would read as a success.
+      const res = await fetch('/api/feedback', { method: 'POST', body, redirect: 'manual' });
+      if (res.type === 'opaqueredirect') throw new Error('Your session ended. Sign in again and open Feedback: your message is kept.');
+      const reply = (await res.json().catch(() => ({}))) as { error?: string; screenshot?: boolean | null };
+      if (!res.ok) throw new Error(reply.error ?? 'That did not send. Try again in a moment.');
+      setLostShot(reply.screenshot === false);
       onDraft(EMPTY);
       setShot(null);
       setState('sent');
@@ -153,6 +191,10 @@ function FeedbackSheet({ draft, onDraft, onClose }: { draft: Draft; onDraft: (d:
       className="feedback-sheet"
       aria-labelledby={title}
       onClose={onClose}
+      // Escape would close it mid-capture or mid-send, as a tap on the shade would.
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) dialog.current!.close();
       }}
@@ -162,7 +204,11 @@ function FeedbackSheet({ draft, onDraft, onClose }: { draft: Draft; onDraft: (d:
           <h2 ref={heading} id={title} className="feedback-card__title" tabIndex={-1}>
             Thanks, we have it
           </h2>
-          <p className="feedback-card__lead">We read every message, and this one helps us fix what matters first.</p>
+          <p className="feedback-card__lead">
+            {lostShot
+              ? 'We read every message. We could not keep the screenshot today, so a few words on what you saw will help if you write again.'
+              : 'We read every message, and this one helps us fix what matters first.'}
+          </p>
           <div className="feedback-card__actions">
             <button type="button" className="btn btn--primary" onClick={() => dialog.current!.close()} autoFocus>
               Back to ChessLab

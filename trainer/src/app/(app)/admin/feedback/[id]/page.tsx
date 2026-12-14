@@ -7,7 +7,7 @@ import MiniBoard from '@/components/ui/MiniBoard';
 import PageHead from '@/components/ui/PageHead';
 import { markFeedback } from '@/app/feedback-actions';
 import { requireAdmin } from '@/lib/admin/access';
-import { FEEDBACK_KINDS, FEEDBACK_STATUSES, STATUS_IDS } from '@/lib/feedback';
+import { FEEDBACK_KINDS, FEEDBACK_STATUSES, STATUS_IDS, sitePath } from '@/lib/feedback';
 import { feedbackItem } from '@/lib/feedbackData';
 import '@/app/feedback.css';
 
@@ -24,10 +24,12 @@ export default async function AdminFeedbackItem({ params, searchParams }: PagePr
   if (!item) notFound();
   const qa = (await searchParams).qa === '1' ? '?qa=1' : '';
   const c = item.context;
+  // Checked again here: a link to anywhere but this site is printed, not followed.
+  const page = sitePath(c.path);
   const facts: [string, ReactNode][] = [
     ['Learner', <Link key="who" href={`/admin/users/${encodeURIComponent(item.userId)}${qa}`}>{`${item.name} (${item.email})`}</Link>],
     ['Sent', `${fmtMoment(item.createdAt)} UTC`],
-    ['Page', <Link key="page" href={c.path}>{c.path}</Link>],
+    ['Page', page ? <Link key="page" href={page}>{page}</Link> : c.path],
   ];
   if (c.title) facts.push(['Page title', c.title]);
   if (c.url) facts.push(['Address', c.url]);

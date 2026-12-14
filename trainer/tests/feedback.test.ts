@@ -7,6 +7,7 @@ import {
   DAILY_LIMIT,
   FeedbackForm,
   MESSAGE_MAX,
+  SCREENSHOT_DAY_BUDGET,
   SCREENSHOT_MAX_BYTES,
   buildContext,
   checkScreenshot,
@@ -14,7 +15,9 @@ import {
   formFields,
   placeOf,
   preview,
+  screenshotFits,
   sendsLeft,
+  sitePath,
   sniffImage,
   waitWords,
 } from '../src/lib/feedback.ts';
@@ -37,6 +40,7 @@ test('the kind is one of four, and the page fields hold to their shapes', () => 
   assert.equal(FeedbackForm.safeParse(form({ path: '//evil.test/x' })).success, false);
   assert.equal(FeedbackForm.safeParse(form({ path: '/\\evil.test' })).success, false);
   assert.equal(FeedbackForm.safeParse(form({ url: 'javascript:alert(1)' })).success, false);
+  assert.equal(FeedbackForm.safeParse(form({ url: 'https://chesslab.dev/\tx' })).success, false);
   assert.equal(FeedbackForm.safeParse(form({ url: 'https://chesslab.dev/recall' })).success, true);
   assert.equal(FeedbackForm.safeParse(form({ board: START })).success, true);
   assert.equal(FeedbackForm.safeParse(form({ board: `${START}x` })).success, false);
@@ -45,6 +49,33 @@ test('the kind is one of four, and the page fields hold to their shapes', () => 
   assert.equal(FeedbackForm.safeParse(form({ width: '-3' })).success, false);
   const parsed = FeedbackForm.parse(form({ width: '390', height: '664', dpr: '3', scheme: 'dark' }));
   assert.deepEqual([parsed.width, parsed.height, parsed.dpr, parsed.scheme], [390, 664, 3, 'dark']);
+});
+
+test('a path is a link only when it stays on this site', () => {
+  // The URL parser drops tabs and newlines, so each of these would otherwise lead to evil.test.
+  for (const path of ['/\t/evil.test/x', '/\n/evil.test/x', '/\r/evil.test/x', '/\r\n/evil.test', '//evil.test', '/\\evil.test']) {
+    assert.equal(sitePath(path), null, JSON.stringify(path));
+    assert.equal(FeedbackForm.safeParse(form({ path })).success, false, JSON.stringify(path));
+  }
+  assert.equal(sitePath('/x\u0000'), null);
+  assert.equal(FeedbackForm.parse(form({ path: '/x\u0000' })).path, '/x', 'a NUL is cleaned out before the check');
+  assert.equal(sitePath('https://evil.test/'), null);
+  assert.equal(sitePath('/openings/london/main/learn?ply=5'), '/openings/london/main/learn?ply=5');
+  assert.equal(sitePath('/a/../b'), '/b');
+});
+
+test('NULs and lone surrogates are cleaned from every text field, so what is stored is valid jsonb', () => {
+  const lone = '\ud800';
+  const fields = FeedbackForm.parse(
+    form({ message: `It froze${lone}\u0000 there`, title: `Learn\u0000 ${lone}x`, path: `/recall/session?course=lon%00don&chapter=${lone}`, url: `https://chesslab.dev/${lone}` }),
+  );
+  assert.equal(fields.message, 'It froze\ufffd there');
+  assert.equal(fields.title, 'Learn \ufffdx');
+  const context = buildContext(fields, { userAgent: `UA${lone}` }, { course: () => null, chapter: () => null });
+  const stored = JSON.stringify(context);
+  assert.doesNotMatch(stored, /\\u0000|\\ud[89a-f]/i, stored);
+  assert.equal(context.course, undefined, 'a course id decoded into a NUL is left out');
+  assert.deepEqual(placeOf('/openings/a%00b/main'), { course: 'a%00b', chapter: 'main' });
 });
 
 test('empty form fields read as missing, and files are not text fields', () => {
@@ -71,6 +102,7 @@ test('a screenshot is judged by its bytes, its declared type and its size', () =
   assert.deepEqual(checkScreenshot('image/webp', webp), { mime: 'image/webp' });
   assert.equal(refusal('image/png', webp), 415);
   assert.equal(refusal('image/svg+xml', html), 415);
+  assert.equal(SCREENSHOT_MAX_BYTES, 512 * 1024, 'the migration checks the same cap');
   const huge = new Uint8Array(SCREENSHOT_MAX_BYTES + 1);
   huge.set(jpeg);
   assert.equal(refusal('image/jpeg', huge), 413);
@@ -87,9 +119,17 @@ test('twenty sends in any 24 hours, and the next frees up a day after the oldest
   assert.deepEqual(sendsLeft(twenty, now), { left: 0, freeAt: new Date(now.getTime() + 14 * 60 * 60_000) });
   // A send from yesterday no longer counts.
   assert.equal(sendsLeft([...nineteen, ago(24 * 60 + 1)], now).left, 1);
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 100), true);
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 101), false);
   assert.equal(waitWords(new Date(now.getTime() + 14 * 60 * 60_000), now), 'in 14 hours');
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 100), true);
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 101), false);
   assert.equal(waitWords(new Date(now.getTime() + 25 * 60_000), now), 'in 25 minutes');
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 100), true);
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 101), false);
   assert.equal(waitWords(new Date(now.getTime() + 61 * 60_000), now), 'in 2 hours');
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 100), true);
+  assert.equal(screenshotFits(SCREENSHOT_DAY_BUDGET - 100, 101), false);
   assert.equal(waitWords(new Date(now.getTime() + 20_000), now), 'in a minute');
 });
 

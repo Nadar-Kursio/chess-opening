@@ -16,13 +16,31 @@ export const isStatus = (v: string): v is FeedbackStatus => Object.hasOwn(FEEDBA
 
 /** Characters in a message; the migration checks the same number. */
 export const MESSAGE_MAX = 2000;
-/** The browser aims far below this (about 300 KB); the cap is what the server refuses past. */
-export const SCREENSHOT_MAX_BYTES = 2 * 1024 * 1024;
+/** The browser aims below 300 KB and can't realistically pass this; the server refuses past it. */
+export const SCREENSHOT_MAX_BYTES = 512 * 1024;
+/** Screenshot bytes kept across every learner in any 24 hours: sign-up is open, so the per-learner
+    limit alone doesn't bound what the database takes in. Past it a message is kept without its image. */
+export const SCREENSHOT_DAY_BUDGET = 200 * 1024 * 1024;
 /** Room in a request for the form's text fields beside the screenshot. */
 export const FORM_MAX_BYTES = SCREENSHOT_MAX_BYTES + 64 * 1024;
 /** Sends per learner in any 24 hours. */
 export const DAILY_LIMIT = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Postgres can store neither a NUL nor (in jsonb) an unpaired surrogate: text loses both before
+    it is checked, so a crafted field is refused or cleaned, never a failed insert. */
+const clean = (s: string) => s.replaceAll('\u0000', '').toWellFormed();
+const Text = z.string().transform(clean);
+const CONTROL = /[\u0000-\u001f\u007f]/;
+const SITE = 'http://site.invalid';
+
+/** A path as a link on this site (path and query), or null when it would lead anywhere else. The
+    URL parser drops tabs and newlines, so `/\t/evil.test` would otherwise reach evil.test. */
+export function sitePath(path: string) {
+  if (!path.startsWith('/') || /^\/[/\\]/.test(path) || CONTROL.test(path) || !URL.canParse(path, SITE)) return null;
+  const url = new URL(path, SITE);
+  return url.origin === SITE ? url.pathname + url.search : null;
+}
 
 const Board = z.string().regex(/^[.pnbrqkPNBRQK]{64}$/);
 const Size = z.coerce.number().int().min(1).max(20_000);
@@ -30,19 +48,17 @@ const Size = z.coerce.number().int().min(1).max(20_000);
 /** The dialog's fields, as strings the way FormData carries them; a missing field is left out. */
 export const FeedbackForm = z.object({
   kind: z.enum(KIND_IDS),
-  // Postgres text can't hold a NUL, so it goes before the length is counted.
-  message: z
-    .string()
-    .transform((s) => s.replaceAll('\u0000', '').trim())
+  // Cleaned before the length is counted.
+  message: Text.transform((s) => s.trim())
     .pipe(z.string().min(1, 'Write a few words first.').max(MESSAGE_MAX, `Keep it under ${MESSAGE_MAX} characters.`)),
-  // A path on this site: one leading slash, never `//host`.
-  path: z.string().max(1000).regex(/^\/(?![/\\])/),
-  url: z
-    .string()
-    .max(2000)
-    .refine((s) => URL.canParse(s) && /^https?:$/.test(new URL(s).protocol))
-    .optional(),
-  title: z.string().max(200).optional(),
+  path: Text.pipe(z.string().max(1000).refine((p) => sitePath(p) !== null)),
+  url: Text.pipe(
+    z
+      .string()
+      .max(2000)
+      .refine((s) => !CONTROL.test(s) && URL.canParse(s) && /^https?:$/.test(new URL(s).protocol)),
+  ).optional(),
+  title: Text.pipe(z.string().max(200)).optional(),
   board: Board.optional(),
   toMove: z.enum(['w', 'b']).optional(),
   width: Size.optional(),
@@ -92,10 +108,12 @@ export interface Place {
 const OPENING_MODES = new Set(['practice', 'punish', 'review', 'shuffle']);
 
 export function placeOf(path: string): Place {
-  const url = new URL(path, 'http://x');
+  const url = new URL(path, SITE);
+  // A segment decoded into a control character (`%00`) stays as it was sent.
+  const plain = (raw: string, decoded: string) => (CONTROL.test(decoded) ? raw : decoded);
   const parts = url.pathname.split('/').filter(Boolean).map((p) => {
     try {
-      return decodeURIComponent(p);
+      return plain(p, decodeURIComponent(p));
     } catch {
       return p;
     }
@@ -111,8 +129,12 @@ export function placeOf(path: string): Place {
   if (head === 'play' && id === 'spar' && a) return { course: a, mode: 'spar' };
   if (head === 'repertoire' && id) return { course: id, mode: 'repertoire' };
   if (head === 'recall') {
-    const course = url.searchParams.get('course');
-    const chapter = url.searchParams.get('chapter');
+    const param = (name: string) => {
+      const value = url.searchParams.get(name);
+      return value && !CONTROL.test(value) ? clean(value) : null;
+    };
+    const course = param('course');
+    const chapter = param('chapter');
     return { mode: 'recall', ...(course ? { course } : {}), ...(course && chapter ? { chapter } : {}) };
   }
   return {};
@@ -144,6 +166,9 @@ export function sendsLeft(sentAt: Date[], now: Date) {
   const left = Math.max(0, DAILY_LIMIT - recent.length);
   return { left, freeAt: left ? null : new Date(recent[recent.length - DAILY_LIMIT] + DAY_MS) };
 }
+
+/** Whether a screenshot still fits the day's budget, given the bytes every learner's kept in the last 24 hours. */
+export const screenshotFits = (keptToday: number, bytes: number) => keptToday + bytes <= SCREENSHOT_DAY_BUDGET;
 
 /** How long until `at`, in words a learner can act on. */
 export function waitWords(at: Date, now: Date) {
@@ -204,7 +229,7 @@ export function buildContext(
     ...(f.board ? { board: f.board, fen: fenOf(f.board, f.toMove) } : {}),
     ...(f.width && f.height ? { viewport: { width: f.width, height: f.height, ...(f.dpr ? { dpr: f.dpr } : {}) } } : {}),
     ...(f.scheme ? { scheme: f.scheme } : {}),
-    ...(server.userAgent ? { userAgent: server.userAgent.slice(0, 500) } : {}),
+    ...(server.userAgent ? { userAgent: clean(server.userAgent.slice(0, 500)) } : {}),
     ...(server.commit ? { commit: server.commit } : {}),
   };
 }
