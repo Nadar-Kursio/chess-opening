@@ -430,9 +430,6 @@ OPENING = {
             {"san": "d6", "severity": "inaccuracy", "tier": "Foundation",
              "why": "It shuts in the bishop on f8 and leaves f7 short of defenders. 5.Ng5 hits f7 with knight and bishop, and 5...d5 6.exd5 opens the centre with Black's king still at home.",
              "line": "Ng5 d5 exd5"},
-            {"san": "Bb4+", "severity": "playable", "tier": "Structure",
-             "why": "A check that changes little. 5.c3 blocks it with gain of time, and the bishop has to move again.",
-             "line": "c3 Bc5 O-O"},
         ],
 
         # ── Black's sixth move after 4...d5 ────────────────────────────────
@@ -453,12 +450,9 @@ OPENING = {
             {"san": "Be7", "severity": "playable", "tier": "Plans",
              "why": "Black develops and leaves e5 to the rook. 8.h3 Bh5 9.g4 Bg6 10.Nxe5: once the bishop has left the pin, the knight takes e5 for free.",
              "line": "h3 Bh5 g4 Bg6 Nxe5"},
-            {"san": "Bd6", "severity": "playable", "tier": "Structure",
-             "why": "The bishop guards e5 and blocks the d-pawn. 8.h3 asks the pinning bishop, and Black has to decide about the pin before castling.",
-             "line": "h3 Bh5 Nbd2"},
-            {"san": "Qd6", "severity": "playable", "tier": "Structure",
-             "why": "Black guards e5 with the queen and gets ready to castle long. 8.Nbd2 develops and keeps the pin harmless.",
-             "line": "Nbd2 O-O-O h3"},
+            {"san": "Bd6", "severity": "blunder", "tier": "Foundation",
+             "why": "The bishop guards e5 and cuts the queen off from the knight on d5. 8.Bxd5 wins a piece: nothing else defends it.",
+             "line": "Bxd5 O-O Nbd2"},
             {"san": "Bxf3", "severity": "inaccuracy", "tier": "Foundation",
              "why": "Black gives up the bishop for your knight and lets your queen in. 8.Qxf3 hits the knight on d5 and the pawn on f7 at once.",
              "line": "Qxf3"},
@@ -479,8 +473,6 @@ OPENING = {
             {"san": "b4", "severity": "playable", "tier": "Mastery",
              "name": "Evans Gambit",
              "why": "The Evans Gambit gives a pawn to win time for c3 and d4. It is sound, and it asks you to know a lot of theory. The course plays 4.c3, which gets the same pawn to c3 without the sacrifice."},
-            {"san": "d3", "severity": "playable", "tier": "Structure",
-             "why": "A fifth of club players play this, and it usually transposes: 4...Nf6 5.c3 is the Pianissimo. The course plays 4.c3 first, so that d4 is ready at once against 4...d6."},
         ],
 
         # ── Black's fourth move after 4.c3 ─────────────────────────────────
@@ -491,9 +483,6 @@ OPENING = {
             {"san": "a6", "severity": "inaccuracy", "tier": "Foundation",
              "why": "Black makes room for the bishop and gives you a free move in the centre. 5.d4 exd4 6.cxd4 Ba7 7.O-O, and your pawns on d4 and e4 are ready to go forward.",
              "line": "d4 exd4 cxd4 Ba7 O-O"},
-            {"san": "Qe7", "severity": "inaccuracy", "tier": "Structure",
-             "why": "The queen guards e5 and gets in the way of the bishop on f8. 5.d4 Bb6 and you have gained the centre with time.",
-             "line": "d4 Bb6 O-O"},
         ],
 
         # ── your fifth move against 4...Nf6 ────────────────────────────────
@@ -514,12 +503,9 @@ OPENING = {
             {"san": "d5", "severity": "inaccuracy", "tier": "Foundation",
              "why": "Black strikes before castling, and f7 pays for it. 6.exd5 Nxd5 7.Qb3 hits the knight on d5 and the pawn on f7 at once.",
              "line": "exd5 Nxd5 Qb3"},
-            {"san": "a6", "severity": "playable", "tier": "Structure",
-             "why": "Black makes room for ...Ba7. Castle and carry on with the plan: Re1, Nbd2 and the knight tour.",
-             "line": "O-O d6 Re1"},
-            {"san": "Ng4", "severity": "playable", "tier": "Foundation",
-             "why": "The knight jumps at f2 with the bishop behind it. 6.O-O and f2 is guarded twice; then h3 sends the knight back.",
-             "line": "O-O O-O h3"},
+            {"san": "Ng4", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The knight jumps at f2 and leaves the centre to you. 6.d4 hits e5 and the bishop on c5 at once, and the knight on g4 is a long way from home.",
+             "line": "d4 exd4 cxd4"},
         ],
 
         # ── Black's sixth move after 6.O-O (5...d6) ────────────────────────
@@ -535,9 +521,6 @@ OPENING = {
             {"san": "Be6", "severity": "playable", "tier": "Structure",
              "why": "One club player in eleven offers the bishop trade. Take it: 7.Bxe6 fxe6 8.Qb3 hits e6 and b7 at once.",
              "line": "Bxe6 fxe6 Qb3"},
-            {"san": "a6", "severity": "playable", "tier": "Structure",
-             "why": "Black makes room for ...Ba7. 7.a4 keeps ...b5 from coming with tempo, and the plan carries on.",
-             "line": "a4 O-O Re1"},
         ],
 
         # ── Black's seventh move after 7.h3 ────────────────────────────────
@@ -560,16 +543,10 @@ OPENING = {
             {"san": "Qd7", "severity": "playable", "tier": "Structure",
              "why": "One club player in five gets ready to castle long. 9.Re1 and the knight tour carries on; if Black castles long, your pawns go forward on the queenside.",
              "line": "Re1 O-O-O Nf1"},
-            {"san": "h6", "severity": "playable", "tier": "Structure",
-             "why": "Black makes room for the bishop's retreat. 9.Re1 and 10.Nf1 as in the chapter.",
-             "line": "Re1 O-O Nf1"},
         ],
 
         # ── Black's ninth move after 9.Re1 ─────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O Bg4 h3 Bh5 Nbd2 O-O Re1": [
-            {"san": "Re8", "severity": "playable", "tier": "Structure",
-             "why": "Black guards e5 a second time. Carry on with the tour: 10.Nf1 and 11.Ng3.",
-             "line": "Nf1 h6 Ng3"},
             {"san": "Na5", "severity": "playable", "tier": "Structure",
              "why": "The knight goes after your bishop. Let it: 10.Bb5 and the bishop stays on the board, and Black's knight on a5 is far from the kingside.",
              "line": "Bb5 a6 Ba4"},
@@ -605,15 +582,10 @@ OPENING = {
             {"san": "h6", "severity": "playable", "tier": "Structure",
              "why": "One club player in five. 7.Nbd2 d6 8.Re1 and the knight tour follows.",
              "line": "Nbd2 d6 Re1"},
-            {"san": "a6", "severity": "playable", "tier": "Structure",
-             "why": "Black makes room for ...Ba7. 7.Bb3 sidesteps ...b5 and keeps the bishop on its diagonal.",
-             "line": "Bb3 d6 Nbd2"},
         ],
 
         # ── your seventh move (both castled) ───────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d6": [
-            {"san": "Re1", "severity": "playable", "tier": "Structure",
-             "why": "One club player in nine. It is fine, and 7...Bg4 pins your knight before you have played h3. The course plays 7.h3 first."},
             {"san": "d4", "severity": "inaccuracy", "tier": "Foundation",
              "why": "Too early. 7...Bb6 and Black's pieces are ready for the open centre while yours are not: the knight on b1 and the bishop on c1 are still at home, and the engine rates it more than half a pawn worse than 7.h3. In this course d4 waits until the rook stands on e1 and the queen's knight has finished its tour."},
         ],
@@ -623,9 +595,6 @@ OPENING = {
             {"san": "h6", "severity": "playable", "tier": "Structure",
              "why": "One club player in five. 8.Re1 a6 9.a4 and the queenside plan of the chapter carries on.",
              "line": "Re1 a6 a4"},
-            {"san": "a6", "severity": "playable", "tier": "Structure",
-             "why": "One club player in six. 8.a4 keeps ...b5 from coming with tempo.",
-             "line": "a4 Ba7 Re1"},
             {"san": "Na5", "severity": "playable", "tier": "Structure",
              "why": "The knight goes after your bishop. 8.Bb5 keeps it: 8...a6 9.Ba4 b5 10.Bc2 and the bishop still looks at the kingside.",
              "line": "Bb5 a6 Ba4 b5 Bc2"},
@@ -633,24 +602,22 @@ OPENING = {
 
         # ── your eighth move against 7...Be6 ───────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d6 h3 Be6": [
-            {"san": "Re1", "severity": "blunder", "tier": "Foundation",
+            {"san": "Re1", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The natural move drops a pawn at least. 8...Nxe4! and the pawn on d3 cannot guard both e4 and your bishop: 9.dxe4 Bxc4, or 9.Rxe4 d5 and the pawn forks your rook and bishop."},
-            {"san": "Nbd2", "severity": "playable", "tier": "Structure",
-             "why": "Just as good. 8...Bxc4 9.Nxc4 and the knight is on its way to e3. The course takes on e6 at once, because doubled pawns last all game."},
         ],
 
         # ── Black's fifth move after 5.d4 ──────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4": [
             {"san": "Bb6", "severity": "playable", "tier": "Structure",
-             "why": "Black keeps the pawn on e5. 6.dxe5 Nxe5 7.Nxe5 dxe5 8.Qh5 hits e5 and f7 at once.",
-             "line": "dxe5 Nxe5 Nxe5 dxe5 Qh5"},
+             "why": "Black keeps the pawn on e5 for one move. 6.dxe5 Bg4 7.exd6 and you are a pawn up.",
+             "line": "dxe5 Bg4 exd6"},
         ],
 
         # ── Black's sixth move after 6.cxd4 ────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4": [
             {"san": "Bb6", "severity": "playable", "tier": "Structure",
-             "why": "Nearly half of club players retreat the bishop, and it is the better choice. 7.Nc3 Nf6 8.O-O O-O 9.h3, and you have two pawns in the centre against one.",
-             "line": "Nc3 Nf6 O-O O-O h3"},
+             "why": "Nearly half of club players retreat the bishop, and it is the better choice. 7.Bb5 pins the knight on c6, then Nc3 and castle: two pawns in the centre against one.",
+             "line": "Bb5 Bd7 Nc3 Nge7 O-O"},
         ],
 
         # ── your seventh move after 6...Bb4+ ───────────────────────────────
@@ -674,32 +641,24 @@ OPENING = {
             {"san": "Bxc3", "severity": "playable", "tier": "Structure",
              "why": "Black takes the knight. 9.bxc3 Nf6 10.Bd3, and your pawns on c3, d4 and e4 control the centre.",
              "line": "bxc3 Nf6 Bd3"},
-            {"san": "Qf6", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "The queen hits d4 and f3. 9.Nd5 attacks it and c7 at once.",
-             "line": "Nd5"},
+            {"san": "Qf6", "severity": "blunder", "tier": "Foundation",
+             "why": "The queen hits d4 and f3, and walks into 9.Nd5, which attacks the queen, c7 and the bishop on b4. 9...Qd8 10.Nxb4 Nxb4 11.Qb3 and the knight on b4 and the pawn on f7 are both attacked.",
+             "line": "Nd5 Qd8 Nxb4 Nxb4 Qb3"},
             {"san": "Nge7", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "Black develops toward g6 and leaves d5 unguarded. 9.d5 hits the knight on c6, and the bishop on b4 is still loose.",
-             "line": "d5"},
+             "why": "Black develops and takes away the knight's guard of f7. 9.Bxf7+! Kxf7 10.Ng5+ and the knight's move opens the diagonal for your queen: 11.Qxg4 wins the bishop back with a pawn more.",
+             "line": "Bxf7+ Kxf7 Ng5+ Ke8 Qxg4"},
         ],
 
-        # ── Black's ninth move after 9.Nd5 ─────────────────────────────────
-        "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4 Bb4+ Nc3 Bg4 O-O Nf6 Nd5": [
-            {"san": "O-O", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "Black castles and leaves both pieces attacked. 10.Bg5 adds to the pressure on the knight on f6, which guards nothing but h7.",
-             "line": "Bg5"},
-        ],
 
         # ── your fourth move against 3...h6 ────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 h6": [
             {"san": "d4", "severity": "playable", "tier": "Structure",
              "why": "A quarter of club players open the centre at once, and the engine rates it as good as castling. The course castles and keeps the setup."},
-            {"san": "Nc3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in six. It blocks the c-pawn, so c3 and d4 are gone from the plan."},
         ],
 
         # ── Black's fourth move after 4.O-O ────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 h6 O-O": [
-            {"san": "Bc5", "severity": "inaccuracy", "tier": "Foundation",
+            {"san": "Bc5", "severity": "playable", "tier": "Foundation",
              "why": "One club player in five puts the bishop out before the knight. With no knight on f6 to hit e4, 5.c3 and 6.d4 take the centre with gain of time.",
              "line": "c3 d6 d4 exd4 cxd4 Bb6 Nc3"},
             {"san": "d6", "severity": "playable", "tier": "Structure",
@@ -710,7 +669,7 @@ OPENING = {
         # ── your fifth move after 4...Nf6 ──────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6": [
             {"san": "d4", "severity": "playable", "tier": "Mastery",
-             "why": "The engine's first choice, a fifth of a pawn ahead of 5.d3. 5...exd4 6.e5 opens the game at once. The course plays 5.d3, which reaches the same position as the Two Knights with 4.d3 h6."},
+             "why": "The engine's first choice, a fifth of a pawn ahead of 5.d3. 5...exd4 6.e5 opens the game at once. The course plays 5.d3, which reaches the same position the Two Knights reaches with d3 and ...h6."},
         ],
 
         # ── Black's fifth move after 5.d3 ──────────────────────────────────
@@ -718,9 +677,6 @@ OPENING = {
             {"san": "d6", "severity": "playable", "tier": "Structure",
              "why": "One club player in seven. 6.c3 and the setup carries on; if the bishop comes to c5 later, it is the chapter's position.",
              "line": "c3 Be7 Re1"},
-            {"san": "Be7", "severity": "playable", "tier": "Structure",
-             "why": "The bishop stays home. 6.c3 and Re1, Nbd2: the same plan.",
-             "line": "c3 d6 Re1"},
             {"san": "d5", "severity": "inaccuracy", "tier": "Foundation",
              "why": "Black opens the centre with the king still on e8. 6.exd5 Nxd5 7.Re1 hits e5 at once.",
              "line": "exd5 Nxd5 Re1"},
@@ -732,8 +688,8 @@ OPENING = {
              "why": "A third of club players castle first. 7.Nbd2 d6 8.Re1 and it is the chapter's position.",
              "line": "Nbd2 d6 Re1"},
             {"san": "a6", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "A slow move at the wrong time. 7.d4 hits the bishop and e5 together, and Black has no good way to keep the centre.",
-             "line": "d4 Ba7 dxe5"},
+             "why": "A slow move at the wrong time. 7.d4 hits the bishop, and after 7...Ba7 8.Nxe5! Nxe5 9.dxe5 the pawn attacks the knight on f6.",
+             "line": "d4 Ba7 Nxe5 Nxe5 dxe5"},
         ],
 
         # ── Black's seventh move after 7.Nbd2 ──────────────────────────────
@@ -741,9 +697,6 @@ OPENING = {
             {"san": "Bg4", "severity": "playable", "tier": "Structure",
              "why": "A third of club players pin at once. 8.h3 asks the bishop before you have even played Re1.",
              "line": "h3 Bh5 Re1"},
-            {"san": "a6", "severity": "playable", "tier": "Structure",
-             "why": "Black makes room for ...Ba7. 8.Re1 and the knight tour.",
-             "line": "Re1 O-O Nf1"},
         ],
 
         # ── Black's eighth move after 8.Re1 ────────────────────────────────
@@ -751,24 +704,16 @@ OPENING = {
             {"san": "Be6", "severity": "playable", "tier": "Structure",
              "why": "One club player in six offers the bishop trade. 9.b4 Bb6 10.Bxe6 fxe6 11.Nc4, and the knight goes after the bishop on b6.",
              "line": "b4 Bb6 Bxe6 fxe6 Nc4"},
-            {"san": "a6", "severity": "playable", "tier": "Structure",
-             "why": "One club player in six. 9.Nf1 and the knight goes round to g3.",
-             "line": "Nf1 Be6 Bxe6"},
             {"san": "Ng4", "severity": "playable", "tier": "Structure",
              "why": "The knight hits f2. 9.Re2 guards it, and h3 sends the knight back next.",
              "line": "Re2"},
         ],
 
-        # ── your tenth move after 9...Bh5 ──────────────────────────────────
-        "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 Bc5 c3 d6 Nbd2 O-O Re1 Bg4 h3 Bh5": [
-            {"san": "Nf1", "severity": "playable", "tier": "Structure",
-             "why": "Straight into the knight tour. It is fine; the engine prefers to gain space with 10.b4 first, while the bishop on c5 is a target."},
-        ],
 
         # ── your fourth move against 3...d6 ────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 d6": [
             {"san": "Nc3", "severity": "playable", "tier": "Plans",
-             "why": "One club player in seven develops the knight. It is fine, and after 4...Bg4 5.h3 Bh5? it sets up Legal's Mate with 6.Nxe5. The course plays 4.c3, which keeps d4 and Qb3 ready.",
+             "why": "One club player in seven develops the knight. It is fine, and after 4...Bg4 5.h3 Bh5 it allows the knight trick that the Legal trap course teaches. The course plays 4.c3, which keeps d4 and Qb3 ready.",
              "see": "legalsmate"},
             {"san": "d3", "severity": "playable", "tier": "Structure",
              "why": "The most common club move, and a quiet one. The engine rates it a quarter of a pawn worse than 4.c3, which prepares d4 and Qb3."},
@@ -779,23 +724,18 @@ OPENING = {
             {"san": "Be6", "severity": "playable", "tier": "Structure",
              "why": "One club player in six offers the bishop trade. 5.Bxe6 fxe6 6.Qb3 hits e6 and b7 at once.",
              "line": "Bxe6 fxe6 Qb3"},
-            {"san": "Nf6", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "One club player in seven. With the bishop on f8 still shut in, 5.Ng5 hits f7 twice: 5...d5 6.exd5 Nxd5 7.d4 and Black is in trouble.",
-             "line": "Ng5 d5 exd5 Nxd5 d4"},
+            {"san": "Nf6", "severity": "playable", "tier": "Foundation",
+             "why": "One club player in seven. With the bishop on f8 still shut in, 5.Ng5 hits f7 with knight and bishop, and Black has to give up the centre to cover it.",
+             "line": "Ng5 d5 exd5"},
             {"san": "h6", "severity": "playable", "tier": "Structure",
              "why": "One club player in eight. 5.d4 and you have the centre.",
              "line": "d4 Nf6 Qb3"},
-            {"san": "Be7", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. 5.d4 takes the centre, and 5...Nf6 6.d5 sends the knight back.",
-             "line": "d4 Nf6 d5"},
         ],
 
         # ── your fifth move after 4...Bg4 ──────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 d6 c3 Bg4": [
-            {"san": "h3", "severity": "playable", "tier": "Structure",
-             "why": "Asking the bishop is good too, and calmer. The course plays 5.Qb3 because the bishop has left b7 unguarded right now."},
             {"san": "d3", "severity": "playable", "tier": "Structure",
-             "why": "The quiet setup. It is playable, and the engine rates 5.Qb3 better by a fifth of a pawn."},
+             "why": "The quiet setup. It is playable, and the engine rates 5.Qb3 better by half a pawn."},
         ],
 
         # ── Black's fifth move after 5.Qb3 ─────────────────────────────────
@@ -806,9 +746,9 @@ OPENING = {
             {"san": "Nh6", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The knight guards f7 and leaves b7. 6.Qxb7 and the rook on a8 is attacked.",
              "line": "Qxb7"},
-            {"san": "Na5", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "The knight hits your queen, and f7 falls with check: 6.Bxf7+ Ke7 7.Qa4 and the knight on a5 is attacked too.",
-             "line": "Bxf7+ Ke7 Qa4"},
+            {"san": "Na5", "severity": "playable", "tier": "Structure",
+             "why": "The knight hits your queen. 6.Bxf7+ Ke7 7.Qa4 Kxf7 8.Qxa5: the material is level, and Black's king has lost the right to castle.",
+             "line": "Bxf7+ Ke7 Qa4 Kxf7 Qxa5"},
             {"san": "Be6", "severity": "inaccuracy", "tier": "Foundation",
              "why": "The bishop comes back to guard f7 and b7 is lost. 6.Bxe6 fxe6 7.Qxb7.",
              "line": "Bxe6 fxe6 Qxb7"},
@@ -837,7 +777,7 @@ OPENING = {
             {"san": "Bc5", "severity": "playable", "tier": "Structure",
              "why": "More than a quarter of club players. 5.O-O Nf6 6.Nc3 is the chapter's position.",
              "line": "O-O Nf6 Nc3"},
-            {"san": "f4", "severity": "inaccuracy", "tier": "Structure",
+            {"san": "f4", "severity": "playable", "tier": "Structure",
              "why": "Black takes space and gives up e4. 5.d4 hits e5 and opens the bishop on c1 toward the pawn on f4.",
              "line": "d4"},
             {"san": "fxe4", "severity": "inaccuracy", "tier": "Foundation",
@@ -857,21 +797,18 @@ OPENING = {
              "why": "One club player in six takes. 6.dxe4 and the bishop on c4 eyes f7 and g8; Black has to watch for Ng5.",
              "line": "dxe4 Bc5 Nc3"},
             {"san": "d6", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. 6.Nc3 and Bg5 next, as in the chapter.",
-             "line": "Nc3 Be7 Bg5"},
-            {"san": "f4", "severity": "playable", "tier": "Structure",
-             "why": "One club player in eight. 6.d4 and the centre opens toward the pawn on f4.",
-             "line": "d4 exd4 Bxf4"},
+             "why": "One club player in eight. 6.Ng5 hits f7, and 6...Qe7 7.Bf7+ Kd8 8.Bb3 leaves Black's king stuck in the middle.",
+             "line": "Ng5 Qe7 Bf7+ Kd8 Bb3"},
         ],
 
         # ── Black's sixth move after 6.Nc3 ─────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 f5 d3 Nf6 O-O Bc5 Nc3": [
-            {"san": "f4", "severity": "inaccuracy", "tier": "Foundation",
+            {"san": "f4", "severity": "playable", "tier": "Foundation",
              "why": "Black takes space and leaves d4 to you. 7.d4 hits the bishop and the centre opens with Black's king on e8.",
              "line": "d4 Bxd4 Nxd4"},
-            {"san": "Na5", "severity": "playable", "tier": "Structure",
-             "why": "The knight goes after your bishop. 7.Bb5 keeps it, and the knight on a5 is out of play.",
-             "line": "Bb5 c6 Ba4"},
+            {"san": "Na5", "severity": "inaccuracy", "tier": "Foundation",
+             "why": "The knight goes after your bishop and leaves e5. 7.Nxe5 Nxc4 8.Nxc4 and you have won a pawn.",
+             "line": "Nxe5 Nxc4 Nxc4"},
             {"san": "fxe4", "severity": "playable", "tier": "Structure",
              "why": "One club player in ten. 7.Nxe4 trades off a defender, and 7...Nxe4 8.dxe4 opens your queen's way to d5 and h5.",
              "line": "Nxe4 Nxe4 dxe4"},
@@ -892,9 +829,6 @@ OPENING = {
             {"san": "Bxd4", "severity": "playable", "tier": "Structure",
              "why": "Black takes with the bishop. 11.Nxd4 exd4 12.Qh5+ and the king has to move.",
              "line": "Nxd4 exd4 Qh5+"},
-            {"san": "fxe4", "severity": "inaccuracy", "tier": "Foundation",
-             "why": "Black ignores the bishop. 11.dxc5 and the knight on f3 is attacked, but you are a piece up.",
-             "line": "dxc5 exf3 Qxf3"},
         ],
     },
     "games": [
