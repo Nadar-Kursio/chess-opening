@@ -67,7 +67,8 @@
   }
 }
 
-/* The narrowest phones: "Part 2 of 3 · 3 of 4" keeps its line and the progress bar takes a row of its own. */
+/* The narrowest phones: "Part 2 of 3 · 3 of 4" keeps its line, the item's own move count (the bar
+   shows it) makes room for it, and the progress bar takes a row of its own. */
 @media (max-width: 380px) {
   .session__top:has(.session__title--kept) {
     flex-wrap: wrap;
@@ -81,5 +82,8 @@
   .session__top:has(.session__title--kept) .bar--session {
     order: 1;
     flex-basis: 100%;
+  }
+  .session__top:has(.session__title--kept) .session__counter {
+    display: none;
   }
 }
