@@ -27,7 +27,7 @@ import {
   type RecallDay,
   type TodayInput,
 } from './today';
-import { checkpointAsks, finishedToday, forToday, lessonDays, pathItem, type LessonDays, type NextLink, type PathNext } from './units';
+import { checkpointAsks, finishedToday, forToday, itemKey, lessonDays, nextKey, pathItem, unitName, type LessonDays, type NextLink, type PathNext } from './units';
 
 /* The learner's day, read once per request. The day's plan is recorded at its first read
    (day_plans) and ticked off against that record all day, so what the learner does can tick it
@@ -51,7 +51,7 @@ function stepOf(card: Card, next: PathNext, byLine: Map<string, LineProgress>, d
   const ch = card.chapters.find((c) => c.slug === next.slug)!;
   const base = {
     courseId: op.id,
-    key: next.kind === 'checkpoint' ? next.unit.key : next.slug,
+    key: nextKey(next),
     slug: next.slug,
     courseName: card.summary.name,
     kind: next.kind,
@@ -62,7 +62,14 @@ function stepOf(card: Card, next: PathNext, byLine: Map<string, LineProgress>, d
     href: next.href,
     label: next.label,
   };
-  if (next.kind === 'checkpoint') return { ...base, minutes: checkpointMinutes(checkpointAsks(next.unit, byLine)) };
+  if (next.kind === 'checkpoint') {
+    const { part } = next;
+    return {
+      ...base,
+      ...(part.of > 1 ? { part: { number: part.number, of: part.of, checkpoint: `${unitName(part.unit)} checkpoint` } } : {}),
+      minutes: checkpointMinutes(checkpointAsks(part, byLine)),
+    };
+  }
   const line = op.lines[ch.index];
   return { ...base, minutes: stepMinutes(next.step, { plies: line.plies.length - 1 - (line.start ?? 0), yourMoves: ch.yourMoves }) };
 }
@@ -220,10 +227,12 @@ export const getToday = cache(async (userId: string) => {
   const { cards, linesOf, days, recent, resume, finishes, next } = state;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
   const lessonCard = record.lesson ? cards.find((c) => c.summary.id === record.lesson!.courseId) : undefined;
-  const item = lessonCard && record.lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, linesOf(lessonCard), record.lesson) : null;
-  const lessonsDone = finishes.map(({ card, finish }) => pathDone(card.summary.id, card.summary.name, finish, record.lesson));
+  const item = lessonCard && record.lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, linesOf(lessonCard), record.lesson, days) : null;
+  // A record from before checkpoints had parts names a unit: the part it stands for is the day's.
+  const planned = item && record.lesson ? { ...record.lesson, key: itemKey(item) } : record.lesson;
+  const lessonsDone = finishes.map(({ card, finish }) => pathDone(card.summary.id, card.summary.name, finish, planned));
   // The day's lesson done another way (a test-out) still ticks.
-  if (item && 'finish' in item && lessonsDone.every((t) => t.isExtra)) lessonsDone.push(pathDone(lessonCard!.summary.id, lessonCard!.summary.name, item.finish, record.lesson));
+  if (item && 'finish' in item && lessonsDone.every((t) => t.isExtra)) lessonsDone.push(pathDone(lessonCard!.summary.id, lessonCard!.summary.name, item.finish, planned));
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),

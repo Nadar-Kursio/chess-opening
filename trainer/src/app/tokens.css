@@ -530,6 +530,7 @@
 :root {
   --path-node: 40px;
   --path-node-sm: 32px;
+  --path-part-node: 24px;
   --path-board: 200px;
   --path-board-sm: 104px;
   --path-side: 320px;

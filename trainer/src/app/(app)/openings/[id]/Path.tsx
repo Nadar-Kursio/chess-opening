@@ -4,7 +4,7 @@ import Crown from '@/components/ui/Crown';
 import MiniBoard from '@/components/ui/MiniBoard';
 import { Check, Flag, Play } from '@/components/ui/icons';
 import type { CrownLevel } from '@/lib/crowns';
-import type { CheckpointState } from '@/lib/units';
+import type { CheckpointState, PartState } from '@/lib/units';
 import '@/app/path.css';
 
 /* The course page's Path: what comes next, with the one gold button, then the units in the order
@@ -30,6 +30,19 @@ export interface PathRow {
   steps: PathStep[];
 }
 
+/** A part of a unit's checkpoint, when it comes in parts. */
+export interface PathPart {
+  number: number;
+  href: string;
+  /** "Chapters 1 and 2 · about 5 min". */
+  meta: string;
+  state: PartState;
+  status: string;
+  isNext: boolean;
+  /** Its way in from the path: the next thing's, taking it before tomorrow, or a test-out. */
+  action: { href: string; label: string } | null;
+}
+
 export interface PathUnit {
   key: string;
   label: string;
@@ -42,6 +55,8 @@ export interface PathUnit {
     meta: string;
     status: string;
     isNext: boolean;
+    /** Empty when the checkpoint is one sitting. */
+    parts: PathPart[];
   };
   /** Lessons still to do, so the checkpoint can be taken to test out of them. */
   canTestOut: boolean;
@@ -175,7 +190,31 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                     <span className="prow__status">{u.checkpoint.status}</span>
                   </div>
                   <span className="prow__meta">{u.checkpoint.meta}</span>
-                  {u.checkpoint.state === 'tomorrow' ? (
+                  {u.checkpoint.parts.length ? (
+                    <ol className="pparts" aria-label={`${u.name} checkpoint parts`}>
+                      {u.checkpoint.parts.map((part) => (
+                        <li key={part.number} className={`ppart ppart--${part.state}${part.isNext ? ' ppart--current' : ''}`}>
+                          <span className="ppart__node" aria-hidden="true">
+                            {part.state === 'passed' ? <Check size={14} /> : part.number}
+                          </span>
+                          <div className="ppart__body">
+                            <div className="prow__top">
+                              <Link href={part.href} className="ppart__name">
+                                Part {part.number}
+                              </Link>
+                              <span className="prow__status">{part.status}</span>
+                            </div>
+                            <span className="prow__meta">{part.meta}</span>
+                            {part.action ? (
+                              <Link href={part.action.href} className="btn btn--secondary btn--sm prow__extra">
+                                {part.action.label}
+                              </Link>
+                            ) : null}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : u.checkpoint.state === 'tomorrow' ? (
                     <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
                       Take it now anyway
                     </Link>

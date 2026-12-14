@@ -2,7 +2,7 @@ import { STEP_INFO, type Chapter, type StepKind } from './course.ts';
 import type { RoundSize } from './recall.ts';
 import { CHECKPOINT_QUIZ, type PathFinish } from './units.ts';
 
-/* Home's Today plan: a checklist of today's Recall round and one lesson (or checkpoint), with the
+/* Home's Today plan: a checklist of today's Recall round and one lesson (or checkpoint part), with the
    headline that says what is left in one sentence. The plan is recorded as the day begins
    (DayRecord) and ticked off against that record, so the list never grows, shrinks or refills
    behind the learner; anything else done today is an extra. Every end screen hands on to the
@@ -46,7 +46,7 @@ export interface DayRecord {
   morning: string[];
   /** The rounds' sizes, in order: a first round and, past three rounds' worth, a second. */
   rounds: number[];
-  /** The day's lesson or checkpoint, null when a backlog holds a new lesson back or none is left. */
+  /** The day's lesson or checkpoint part, null when a backlog holds a new lesson back or none is left. */
   lesson: PlanKey | null;
   /** A backlog holds a new lesson back today. */
   isHeldBack: boolean;
@@ -54,7 +54,11 @@ export interface DayRecord {
   quests: string[];
 }
 
-/** A lesson or checkpoint, by its course and its chapter's slug or its unit's key. */
+/**
+ * A lesson or checkpoint part, by its course and its chapter's slug or the part's key ("foundation/2",
+ * or the unit's key when its checkpoint is one part). Records written before checkpoints had parts
+ * hold a unit's key for a checkpoint in parts: `pathItem` reads it as the part it stands for.
+ */
 export interface PlanKey {
   courseId: string;
   kind: 'lesson' | 'checkpoint';
@@ -184,7 +188,7 @@ const CATCHING_UP = 'Catching up on what is due';
 /** A course's next thing on its path, `courseProgress().next`, with what the Today plan says about it. */
 export interface NextStep {
   courseId: string;
-  /** The chapter's slug, or the checkpoint's unit key: what the day's record names it by. */
+  /** The chapter's slug, or the checkpoint part's key: what the day's record names it by. */
   key: string;
   /** The chapter it plays: the lesson's, or the checkpoint's first still to pass. */
   slug: string;
@@ -192,8 +196,10 @@ export interface NextStep {
   kind: 'lesson' | 'checkpoint';
   /** The lesson's chapter number on the path, or the checkpoint's first chapter still to pass. */
   chapter: number;
-  /** The chapter's name, or the checkpoint's ("Foundation checkpoint"). */
+  /** The chapter's name, or the checkpoint part's ("Foundation checkpoint · part 2 of 3"). */
   chapterName: string;
+  /** Where a checkpoint part sits, when its unit's checkpoint comes in parts: `checkpoint` is "Foundation checkpoint". */
+  part?: { number: number; of: number; checkpoint: string };
   step: StepKind;
   /** A lesson's Drill whose Learn was today: the learner stopped mid-lesson, and the line is fresh. */
   isLearnedToday: boolean;
@@ -208,7 +214,7 @@ export function stepWhere(courseName: string, chapter: number, step: StepKind) {
   return `${shortName(courseName)}, chapter ${chapter}${step === 'learn' ? '' : ` · ${STEP_INFO[step].label}`}`;
 }
 
-/** Where a course's next thing is: a chapter step, or "Vienna Game, Foundation checkpoint". */
+/** Where a course's next thing is: a chapter step, or "Vienna Game, Foundation checkpoint · part 2 of 4". */
 export function nextWhere(next: NextStep) {
   return next.kind === 'checkpoint' ? `${shortName(next.courseName)}, ${next.chapterName}` : stepWhere(next.courseName, next.chapter, next.step);
 }
@@ -268,6 +274,7 @@ export function shortName(name: string) {
 const STEP_NOUN: Record<StepKind, string> = { learn: 'chapter', drill: 'drill', recall: 'test', quiz: 'quiz' };
 
 function stepPhrase(next: NextStep) {
+  if (next.part) return `part ${next.part.number} of the ${next.part.checkpoint} in ${shortName(next.courseName)}`;
   if (next.kind === 'checkpoint') return `the ${next.chapterName} in ${shortName(next.courseName)}`;
   if (next.step === 'learn') return `a new ${shortName(next.courseName)} chapter`;
   return `your ${shortName(next.courseName)} ${STEP_NOUN[next.step]}`;

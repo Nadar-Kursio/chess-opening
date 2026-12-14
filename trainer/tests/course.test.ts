@@ -111,19 +111,19 @@ test('course progress counts four steps a chapter and points at the next lesson'
   assert.equal(p.learned, 1);
   assert.equal(p.next?.kind, 'lesson');
   assert.equal(p.next?.slug, foundation[1].slug);
-  // Every lesson of the Foundation unit done: its checkpoint comes next.
+  // Every lesson of the Foundation unit done: the first part of its checkpoint comes next.
   const unitDone = courseProgress(op, new Map(foundation.map((ch) => [ch.slug, lesson(ch.slug)])));
   assert.equal(unitDone.next?.kind, 'checkpoint');
-  const { unit, ...next } = unitDone.next as Extract<typeof unitDone.next, { kind: 'checkpoint' }>;
-  assert.equal(unit.key, 'foundation');
+  const { part, ...next } = unitDone.next as Extract<typeof unitDone.next, { kind: 'checkpoint' }>;
+  assert.equal(part.key, 'foundation/1');
   assert.deepEqual(next, {
     kind: 'checkpoint',
     isTomorrow: false,
     slug: foundation[0].slug,
     step: 'recall',
-    name: 'Foundation checkpoint',
-    href: '/openings/london/checkpoint/foundation',
-    label: 'Take the checkpoint',
+    name: 'Foundation checkpoint · part 1 of 2',
+    href: '/openings/london/checkpoint/foundation/1',
+    label: 'Take part 1 of 2',
   });
 });
 
