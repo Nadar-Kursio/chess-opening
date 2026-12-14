@@ -153,6 +153,8 @@ export default function Board({
     return () => {
       clearTimeout(home);
       clearTimeout(gone);
+      // Put away before it went home (a quick "Try again"), the piece goes home at once rather than stay.
+      setBounce((b) => (b?.n === n ? null : b));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flash]);
