@@ -1,7 +1,7 @@
 {
  "engine": "Stockfish dev-20260726-23cf5d82",
  "depth": 20,
- "generated": "2026-12-11",
+ "generated": "2026-12-14",
  "source": "Lichess rated games, November 2026",
  "scanned": 42048806,
  "games": 4151904,
@@ -3920,5 +3920,6 @@
    "authored": false,
    "slug": "leaves-2-d3"
   }
- ]
+ ],
+ "retired": []
 }
