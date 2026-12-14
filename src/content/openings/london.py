@@ -639,6 +639,14 @@ OPENING = {
              "line": "O-O d6 h3 Qb6 Qc1"},
         ],
 
+        # ── ply 12 · after 6.h3: the immediate ...c5 ───────────────────────────
+        "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3": [
+            {"san": "c5", "severity": "playable", "tier": "Plans",
+             "why": "Black hits d4 at once instead of preparing ...e5, the King's Indian course's choice here. Castle: after 7.O-O Qb6 8.Nbd2 the knight is ready for Nc4, which chases the queen if it takes on b2.",
+             "line": "O-O",
+             "see": "kid#london"},
+        ],
+
         # ── ply 13 · after 7.O-O — the break that comes too early ───────────────
         "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 Nbd7 O-O": [
             {"san": "c5", "severity": "playable", "tier": "Plans",
