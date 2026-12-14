@@ -164,7 +164,7 @@ async function main() {
 
   /** Plays one session to its end screen: the taught move whenever the board is live (the chapter's
       own first, then the course's others, the next one after a "Try again"), the primary button
-      (Continue, Finish) whenever it waits. */
+      (Continue, Finish, and Play it back once Learn ends on "Line learned") whenever it waits. */
   async function session(v, slug, step, side, line) {
     const own = answers(op, line);
     const tried = new Map();
@@ -216,7 +216,7 @@ async function main() {
         idle = 0;
         continue;
       }
-      const go = v.page.locator('.session__foot .btn--primary', { hasText: /^(Continue|Finish|Next|Start|Got it)/ });
+      const go = v.page.locator('.session__foot .btn--primary', { hasText: /^(Continue|Finish|Next|Start|Got it|Play it back)/ });
       if (await go.count()) {
         await go.first().click().catch(() => {});
         await sleep(300);
