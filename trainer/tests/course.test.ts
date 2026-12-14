@@ -18,6 +18,7 @@ import {
   type LineProgress,
 } from '../src/lib/course.ts';
 import { Save } from '../src/lib/saves.ts';
+import { coursePath } from '../src/lib/units.ts';
 import type { Opening, Ply } from '../src/lib/types.ts';
 
 // Runs against the real compiled course: CONTENT_DIR, else trainer/content (npm run content).
@@ -93,8 +94,9 @@ test('punish questions are only opponent blunders', () => {
 test('course progress counts four steps a chapter and points at the next lesson', () => {
   const op = openings.find((o) => o.id === 'london')!;
   const chs = chapters(op);
-  const first: LineProgress = {
-    line_slug: chs[0].slug,
+  const foundation = coursePath(op.progression.stages, chs).units[0].chapters;
+  const lesson = (slug: string): LineProgress => ({
+    line_slug: slug,
     learned_at: '2026-10-01',
     drilled_at: '2026-10-01',
     recalled_at: null,
@@ -102,19 +104,22 @@ test('course progress counts four steps a chapter and points at the next lesson'
     quiz_best: null,
     clean_runs: 0,
     runs: 1,
-  };
-  const p = courseProgress(op, new Map([[chs[0].slug, first]]));
+  });
+  const p = courseProgress(op, new Map([[foundation[0].slug, lesson(foundation[0].slug)]]));
   assert.equal(p.total, chs.length * 4);
   assert.equal(p.done, 2);
   assert.equal(p.learned, 1);
-  // The London's Foundation unit is its first chapter alone, so its checkpoint comes next.
-  assert.equal(p.next?.kind, 'checkpoint');
-  const { unit, ...next } = p.next as Extract<typeof p.next, { kind: 'checkpoint' }>;
+  assert.equal(p.next?.kind, 'lesson');
+  assert.equal(p.next?.slug, foundation[1].slug);
+  // Every lesson of the Foundation unit done: its checkpoint comes next.
+  const unitDone = courseProgress(op, new Map(foundation.map((ch) => [ch.slug, lesson(ch.slug)])));
+  assert.equal(unitDone.next?.kind, 'checkpoint');
+  const { unit, ...next } = unitDone.next as Extract<typeof unitDone.next, { kind: 'checkpoint' }>;
   assert.equal(unit.key, 'foundation');
   assert.deepEqual(next, {
     kind: 'checkpoint',
     isTomorrow: false,
-    slug: chs[0].slug,
+    slug: foundation[0].slug,
     step: 'recall',
     name: 'Foundation checkpoint',
     href: '/openings/london/checkpoint/foundation',

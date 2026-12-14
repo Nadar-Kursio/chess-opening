@@ -243,8 +243,10 @@ test('after a step: Learn hands to Drill, a Test to its Quiz, a Drill to the pat
   // A unit's last lesson today: its checkpoint waits for tomorrow and the path goes on to the next unit.
   const london = opening('london');
   const lch = chapters(london);
-  const [ne5] = pathOf(london).units[0].chapters;
-  const next = nextAfter(london, lch, ne5.slug, 'drill', new Map(), days, new Date(TODAY));
+  const foundation = pathOf(london).units[0].chapters;
+  const unitLast = foundation.at(-1)!;
+  const earlier = new Map(foundation.filter((ch) => ch !== unitLast).map((ch) => [ch.slug, lesson(ch.slug, TODAY)]));
+  const next = nextAfter(london, lch, unitLast.slug, 'drill', earlier, days, new Date(TODAY));
   const structure = pathOf(london).units[1].chapters[0];
   assert.equal(next?.href, `/openings/london/${structure.slug}/learn`);
   // The course's last lesson today, with every other checkpoint passed: nothing more on it today.
