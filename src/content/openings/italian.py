@@ -152,7 +152,7 @@ OPENING = {
                 6: "One club player in seven plays this. It keeps your knight and bishop off g5, and it costs Black a move.",
                 7: "Castle. The engine rates castling and 4.d4 best here; castling keeps the course's setup. A quarter of club players play 4.d4, and it is good too.",
                 8: "Six club players in ten bring the knight out and hit e4.",
-                9: "Defend e4. The engine prefers 5.d4 by a fifth of a pawn; d3 keeps your setup, and it is the same position the Two Knights reaches when Black meets d3 with ...h6 and you castle.",
+                9: "Defend e4. The engine rates 5.d4 about the same; d3 keeps your setup, and it is the same position the Two Knights reaches when Black meets d3 with ...h6 and you castle.",
                 10: "Six club players in ten put the bishop on c5.",
                 11: "As in the Pianissimo: c3 takes d4 from Black's knight and prepares d4.",
                 12: "Black supports e5. Four club players in ten choose it.",
@@ -204,7 +204,7 @@ OPENING = {
                 14: "Four club players in ten pin the other knight.",
                 15: "Castle. If Black takes on c3, bxc3 gives you three pawns in the centre.",
                 16: "Three club players in ten develop the knight and hit e4.",
-                17: "The knight jumps to d5 and attacks both of Black's minor pieces in front of it: the bishop on b4 and the knight on f6.",
+                17: "The knight jumps to d5 and attacks both of Black's minor pieces in front of it: the bishop on b4 and the knight on f6. Not 9.h3, the club's favourite here: 9...Bxf3 10.gxf3 trades off the pin before you have used it, and the engine rates it a pawn and a half worse than 9.Nd5.",
                 18: "Black trades off the attacker.",
                 19: "Take back with the pawn. Now it attacks the knight on c6, and the bishop on b4 has nothing to protect it.",
                 20: "Black gives up the bishop to break your king's pawns before it saves the knight.",
@@ -411,7 +411,7 @@ OPENING = {
              "name": "Four Knights",
              "why": "A sixth of club players develop the other knight, and it leaves e4 to the fork trick: 4...Nxe4! 5.Nxe4 d5 wins the piece back and gives Black the centre. Guard e4 with the pawn instead."},
             {"san": "O-O", "severity": "playable", "tier": "Structure",
-             "why": "Castling leaves e4 unguarded. 4...Nxe4 takes it, and the engine rates castling a third of a pawn worse than 4.d3."},
+             "why": "Castling leaves e4 unguarded. 4...Nxe4 takes it, and the engine rates castling almost half a pawn worse than 4.d3."},
         ],
 
         # ── Black's fourth move after 4.d3 ─────────────────────────────────
@@ -658,7 +658,7 @@ OPENING = {
 
         # ── Black's fourth move after 4.O-O ────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 h6 O-O": [
-            {"san": "Bc5", "severity": "playable", "tier": "Foundation",
+            {"san": "Bc5", "severity": "inaccuracy", "tier": "Foundation",
              "why": "One club player in five puts the bishop out before the knight. With no knight on f6 to hit e4, 5.c3 and 6.d4 take the centre with gain of time.",
              "line": "c3 d6 d4 exd4 cxd4 Bb6 Nc3"},
             {"san": "d6", "severity": "playable", "tier": "Structure",
@@ -669,12 +669,12 @@ OPENING = {
         # ── your fifth move after 4...Nf6 ──────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6": [
             {"san": "d4", "severity": "playable", "tier": "Mastery",
-             "why": "The engine's first choice, a fifth of a pawn ahead of 5.d3. 5...exd4 6.e5 opens the game at once. The course plays 5.d3, which reaches the same position the Two Knights reaches with d3 and ...h6."},
+             "why": "The engine rates it about the same as 5.d3. 5...exd4 6.e5 opens the game at once. The course plays 5.d3, which reaches the same position the Two Knights reaches with d3 and ...h6."},
         ],
 
         # ── Black's fifth move after 5.d3 ──────────────────────────────────
         "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3": [
-            {"san": "d6", "severity": "playable", "tier": "Structure",
+            {"san": "d6", "severity": "inaccuracy", "tier": "Structure",
              "why": "One club player in seven. 6.c3 and the setup carries on; if the bishop comes to c5 later, it is the chapter's position.",
              "line": "c3 Be7 Re1"},
             {"san": "d5", "severity": "inaccuracy", "tier": "Foundation",
@@ -716,7 +716,7 @@ OPENING = {
              "why": "One club player in seven develops the knight. It is fine, and after 4...Bg4 5.h3 Bh5 it allows the knight trick that the Legal trap course teaches. The course plays 4.c3, which keeps d4 and Qb3 ready.",
              "see": "legalsmate"},
             {"san": "d3", "severity": "playable", "tier": "Structure",
-             "why": "The most common club move, and a quiet one. The engine rates it a quarter of a pawn worse than 4.c3, which prepares d4 and Qb3."},
+             "why": "The most common club move, and a quiet one. The engine rates it about a third of a pawn worse than 4.c3, which prepares d4 and Qb3."},
         ],
 
         # ── Black's fourth move after 4.c3 ─────────────────────────────────
@@ -724,7 +724,7 @@ OPENING = {
             {"san": "Be6", "severity": "playable", "tier": "Structure",
              "why": "One club player in six offers the bishop trade. 5.Bxe6 fxe6 6.Qb3 hits e6 and b7 at once.",
              "line": "Bxe6 fxe6 Qb3"},
-            {"san": "Nf6", "severity": "playable", "tier": "Foundation",
+            {"san": "Nf6", "severity": "inaccuracy", "tier": "Foundation",
              "why": "One club player in seven. With the bishop on f8 still shut in, 5.Ng5 hits f7 with knight and bishop, and Black has to give up the centre to cover it.",
              "line": "Ng5 d5 exd5"},
             {"san": "h6", "severity": "playable", "tier": "Structure",
