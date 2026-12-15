@@ -181,32 +181,46 @@ def given(old):
     return (old or {}).get("sidelines", []) + (old or {}).get("retired", [])
 
 
-def slug_book(old):
-    """(position, reply) -> the slugs the committed file gave it, live first.
+class Slugs:
+    """A build's slugs, kept to the committed file `old`: a position (the board the reply is played
+    on, and the reply) the file has a slug for gets it back, live first, else a new one no file
+    has used. Keyed by the position and not the moves, because the file stores the course's own
+    road to a sideline (`on_roads`) while a build finds it by whichever road it walks first."""
 
-    Keyed by the position and not by the moves, because the file stores the course's own road to
-    a sideline (see `roads` in main) while a build finds it by whichever road it walks first."""
-    known = {}
-    for r in given(old):
-        known.setdefault((play(r["moves"].split()).epd(), r["reply"]), []).append(r["slug"])
-    return known
+    def __init__(self, old):
+        self.old = old
+        self.known = {}
+        for r in given(old):
+            self.known.setdefault((play(r["moves"].split()).epd(), r["reply"]), []).append(r["slug"])
+        # Every slug the file holds, retired ones too, so none is ever handed to another position.
+        self.taken = {r["slug"] for r in given(old)}
+        self.used = set()
+
+    def of(self, item, before):
+        kept = [slug for slug in self.known.get((before.epd(), item["reply"]), []) if slug not in self.used]
+        slug = kept[0] if kept else slug_for(before, item["reply"], self.taken)
+        self.used.add(slug)
+        return slug
+
+    def retired(self, items):
+        """Every slug the file gave that `items` leave unused, with the position it named, in
+        `given` order: one live until now comes before those retired earlier, so a position that
+        holds both and comes back later gets the one learners last had."""
+        used = {it["slug"] for it in items}
+        gone = {}
+        for r in given(self.old):
+            if r["slug"] not in used:
+                gone.setdefault(r["slug"], {"slug": r["slug"], "moves": r["moves"], "reply": r["reply"]})
+        return list(gone.values())
 
 
-def slug_of(item, before, known, taken, used):
-    """The slug the committed file gave this position, else a new one no file has used. `taken`
-    must hold every slug in the file, so a retired one is never handed to another position."""
-    kept = [slug for slug in known.get((before.epd(), item["reply"]), []) if slug not in used]
-    return kept[0] if kept else slug_for(before, item["reply"], taken)
-
-
-def retired_after(old, items):
-    """Every slug the committed file gave that this build leaves unused, with the position it named."""
-    used = {it["slug"] for it in items}
-    gone = {}
-    for r in given(old):
-        if r["slug"] not in used:
-            gone.setdefault(r["slug"], {"slug": r["slug"], "moves": r["moves"], "reply": r["reply"]})
-    return sorted(gone.values(), key=lambda r: r["slug"])
+def on_roads(items, roads):
+    """Store each sideline on the course's own road (`roads`: position -> SAN list) to the position
+    it leaves from, wherever the course reaches it."""
+    for item in items:
+        road = roads.get(play(item["moves"].split()).epd())
+        if road is not None:
+            item["moves"] = " ".join(road)
 
 
 def main():
@@ -260,10 +274,10 @@ def main():
     if os.path.exists(out):
         with open(out, encoding="utf-8") as f:
             old = json.load(f)
-    known = slug_book(old)
+    slugs = Slugs(old)
 
     search = Search(args.threads, args.lock)
-    items, moments, taken, seen = [], [], {r["slug"] for r in given(old)}, set()
+    items, moments, seen = [], [], set()
 
     def club_reply(board):
         """The opponent's move a lesson should expect, with 20+ club games here: the top club
@@ -375,7 +389,7 @@ def main():
 
     def add(item, before):
         if item:
-            item["slug"] = slug_of(item, before, known, taken, {it["slug"] for it in items})
+            item["slug"] = slugs.of(item, before)
             items.append(item)
             print(f"  {item['kind']:8} {before.fullmove_number}...{item['reply']:7} {item['pct']:>3}% "
                   f"n={item['games']:<6} auto {item.get('auto')} {item.get('autoEv')} "
@@ -582,11 +596,7 @@ def main():
     # 2.Bf4 in the Jobava) is stored on the course's own road to the same position whenever the
     # chapters reach it: the trainer walks a sideline's moves, and a step nothing teaches is a
     # dead end in the repertoire explorer.
-    roads = course.path
-    for item in items:
-        road = roads.get(play(item["moves"].split()).epd())
-        if road is not None:
-            item["moves"] = " ".join(road)
+    on_roads(items, course.path)
     for item in items:
         item["chapter"], item["moment"] = placement(item["moves"].split(), item["reply"])
 
@@ -651,7 +661,7 @@ def main():
     body = {"engine": name, "depth": SEARCH, "generated": time.strftime("%Y-%m-%d", time.gmtime()),
             "source": club["source"], "scanned": club["scanned"], "games": club["games"],
             "elo": club["elo"], "moments": moments, "coverage": coverage, "sidelines": items,
-            "retired": retired_after(old, items)}
+            "retired": slugs.retired(items)}
     if old is not None:
         # Through JSON both ways, so tuples and lists compare the way they were written.
         if {**old, "generated": None} == json.loads(json.dumps({**body, "generated": None})):

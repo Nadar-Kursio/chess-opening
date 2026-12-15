@@ -188,15 +188,15 @@ class SidelineSlugs(unittest.TestCase):
     def rebuild(self, old, made):
         """sidelines.py's slugging for `made`, a list of (moves, reply) in the order a build finds
         them, or (moves, reply, road) for one found by `moves` and stored on the course's `road`."""
-        known = sidelines.slug_book(old)
-        taken, items = {r["slug"] for r in sidelines.given(old)}, []
+        slugs, items, roads = sidelines.Slugs(old), [], {}
         for moves, reply, *road in made:
             item = {"moves": moves, "reply": reply}
-            item["slug"] = sidelines.slug_of(item, board(moves), known, taken, {it["slug"] for it in items})
+            item["slug"] = slugs.of(item, board(moves))
             items.append(item)
-        for item, (_, _, *road) in zip(items, made):
-            item["moves"] = road[0] if road else item["moves"]
-        return {"sidelines": items, "retired": sidelines.retired_after(old, items)}
+            if road:
+                roads[board(road[0]).epd()] = road[0].split()
+        sidelines.on_roads(items, roads)
+        return {"sidelines": items, "retired": slugs.retired(items)}
 
     def slugs(self, body):
         return {(it["moves"], it["reply"]): it["slug"] for it in body["sidelines"]}
@@ -249,6 +249,22 @@ class SidelineSlugs(unittest.TestCase):
         again = self.rebuild(old, [("d4 d5 Bf4", "e5"), ("d4 c5 d5", "e5")])
         self.assertEqual(self.slugs(again), {("d4 d5 Bf4", "e5"): "leaves-2-e5-2", ("d4 c5 d5", "e5"): "leaves-2-e5-3"})
         self.assertEqual(again["retired"], old["retired"])
+
+    def test_a_road_that_changes_between_builds_keeps_its_slug(self):
+        """London #88: the rebuilt course reaches the same position by another move order."""
+        old = {"sidelines": [{"slug": "leaves-3-nbd7-2", "moves": "d4 Nf6 Bf4 d6 e3", "reply": "Nbd7"}]}
+        again = self.rebuild(old, [("d4 d6 Bf4 Nf6 e3", "Nbd7")])
+        self.assertEqual(self.slugs(again), {("d4 d6 Bf4 Nf6 e3", "Nbd7"): "leaves-3-nbd7-2"})
+        self.assertEqual(again["retired"], [])
+
+    def test_a_position_with_two_slugs_comes_back_with_the_one_it_last_had(self):
+        old = {"sidelines": [{"slug": "leaves-2-e5-2", "moves": "d4 d5 Bf4", "reply": "e5"}],
+               "retired": [{"slug": "leaves-2-e5", "moves": "d4 d5 Bf4", "reply": "e5"}]}
+        gone = self.rebuild(old, [])
+        self.assertEqual([r["slug"] for r in gone["retired"]], ["leaves-2-e5-2", "leaves-2-e5"])
+        back = self.rebuild(gone, [("d4 d5 Bf4", "e5")])
+        self.assertEqual(self.slugs(back), {("d4 d5 Bf4", "e5"): "leaves-2-e5-2"})
+        self.assertEqual([r["slug"] for r in back["retired"]], ["leaves-2-e5"])
 
 
 if __name__ == "__main__":
