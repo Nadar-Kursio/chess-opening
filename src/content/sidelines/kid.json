@@ -1,7 +1,7 @@
 {
  "engine": "Stockfish dev-20260726-23cf5d82",
  "depth": 20,
- "generated": "2026-12-14",
+ "generated": "2026-12-15",
  "source": "Lichess rated games, November 2026",
  "scanned": 42048806,
  "games": 1773884,
@@ -1124,7 +1124,7 @@
    "moment": 3,
    "kind": "chapter",
    "target": "classical",
-   "slug": "leaves-6-be2"
+   "slug": "leaves-6-be2-4"
   },
   {
    "moves": "d4 Nf6",
@@ -3821,5 +3821,11 @@
    "slug": "leaves-6-nf3"
   }
  ],
- "retired": []
+ "retired": [
+  {
+   "slug": "leaves-6-be2",
+   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Nf3 d6 e4 O-O",
+   "reply": "Be2"
+  }
+ ]
 }
