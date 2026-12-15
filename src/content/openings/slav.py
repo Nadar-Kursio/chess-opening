@@ -14,7 +14,7 @@ _MAIN_START = {
     5: "The club's main move: the knight adds a second attacker on d5.",
     6: "Develop and defend d5 again. Not 3...Bf5?, which about one club player in seven plays here: 4.Qb3 hits b7, and after 4...Qb6 5.Qxb6 axb6 6.cxd5 White has won a pawn. Bring the knight out first.",
     7: "The knight comes out, and the position is the main Slav. 4.Bg5, 4.Bf4, 4.e3 and 4.cxd5 are in the deviation panel.",
-    8: "Take the pawn. White has to spend time winning it back, and if White does not stop it you can hold the pawn with ...b5. The masters play 4...e6, the Semi-Slav, more often; that shuts in your bishop, and this course keeps it free. Not 4...Bf5, the club's favourite: 5.cxd5 cxd5 6.Qb3 hits b7 and d5 together, and the deviation panel has the only safe answer.",
+    8: "Take the pawn. White has to spend time winning it back, and if White does not stop it you can hold the pawn with ...b5. The masters play 4...e6, the Semi-Slav, more often; that shuts in your bishop, and this course keeps it free. Not 4...Bf5, the club's favourite: 5.cxd5 cxd5 6.Qb3 hits b7 and d5 together, and the deviation panel has the safe answers.",
 }
 
 _MAIN = {
@@ -62,7 +62,7 @@ OPENING = {
         ],
         "traps": [
             "In the Slav, 3.Nc3 Bf5? loses a pawn to 4.Qb3: b7 has no guard, and after 4...Qb6 5.Qxb6 axb6 6.cxd5 White wins the d-pawn. Play 3...Nf6 first.",
-            "After 3.Nc3 Nf6 4.Nf3, the club's favourite 4...Bf5 runs into 5.cxd5 cxd5 6.Qb3, and only 6...Bc8 holds. Club players answer 6...b6 or 6...Qd7 and lose material. The course takes on c4 instead, and the trap course shows both sides of it.",
+            "After 3.Nc3 Nf6 4.Nf3, the club's favourite 4...Bf5 runs into 5.cxd5 cxd5 6.Qb3, and only 6...Bc8 or 6...Qb6 holds. Club players more often answer 6...b6 or 6...Qd7 and lose material. The course takes on c4 instead, and the trap course shows both sides of it.",
             "In the main line after 8...O-O, 9.Qb3 is the club's favourite. 9...Nbd7?? drops the bishop on b4 to 10.Qxb4, because nothing guards it. Play 9...c5.",
             "In the London after 3.e3 Bf5 4.c4 e6 5.Nc3 Bb4 6.Qb3, play 6...Nc6, not 6...Bxc3+. And if White plays 5.Qb3 at once, the check 5...Bb4+?? loses the bishop to 6.Qxb4.",
             "In the Blackmar-Diemer after 5.Nxf3 c6 6.Bc4, the natural 6...Bg4? loses a pawn and the right to castle to 7.Bxf7+ Kxf7 8.Ne5+. Play 6...Bf5, and after 7.O-O e6 meet a knight jump to g5 or e5 with 8...Bg6: a bishop left on f5 is taken by the rook.",
@@ -117,7 +117,7 @@ OPENING = {
                 13: "More than half of club players put the knight on a2, where it attacks b4.",
                 14: "Take the second pawn. The knight on c3 was the piece guarding e4, and it has gone.",
                 15: "White wins the c4-pawn back. You are still a pawn up.",
-                16: "Open the f8-bishop and shut the c4-bishop's diagonal toward f7. Not 8...Nf6 or 8...Bb7: both leave the b4-pawn to the knight or let White's bishop into e6, and the engine rates them most of a pawn worse.",
+                16: "Open the f8-bishop and shut the c4-bishop's diagonal toward f7. Not 8...Nf6 or 8...Bb7: both leave the b4-pawn to the knight or let White's bishop into e6, and the engine rates 8...Nf6 most of a pawn worse and 8...Bb7 nearly half a pawn worse.",
                 17: "White castles, as every master does here.",
                 18: "Guard the b4-pawn with a pawn. The engine's first choice.",
                 19: "The rook comes to the open e-file and hits your knight on e4.",
@@ -218,7 +218,7 @@ OPENING = {
                     "A rook to e8 or d8 first, so it stands on the file the break opens.",
                     "If White takes on d5, recapture with the e-pawn or the c-pawn depending on which file you want open.",
                 ],
-                "endgame": "With the bishops gone, the knights and the pawn structure decide. Your pawns are all on light squares and none is weak, so a knight ending holds no danger for you.",
+                "endgame": "With the bishops gone, the knights and the pawn structure decide. Your centre pawns, c6, d5 and e6, are all on light squares, and none of your pawns is weak, so a knight ending holds no danger for you.",
             },
             "notes": {
                 **_START,
@@ -467,7 +467,7 @@ OPENING = {
              "why": "The pawn takes space and lets go of d5. Hit the chain at once: 3...e5, and the engine rates you better already.",
              "line": "e5 e3 a5"},
             {"san": "Bf4", "severity": "playable", "tier": "Structure",
-             "why": "The bishop leaves c1 and the pawn on c4 loses a defender. Take it: 3...dxc4, and White has to spend time winning it back.",
+             "why": "The bishop comes out before e3, and nothing guards c4. Take it: 3...dxc4, and White has to spend time winning it back.",
              "line": "dxc4 g3 Nf6"},
             {"san": "g3", "severity": "playable", "tier": "Structure",
              "why": "A Catalan setup. Develop with 3...Nf6, and the bishop goes to f5: the one on g2 runs into your pawn on c6.",
@@ -484,10 +484,10 @@ OPENING = {
         # ── ply 7 · White's fourth move after 3.Nc3 Nf6 ──────────────────────
         "d4 d5 c4 c6 Nc3 Nf6": [
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The bishop leaves c1 and nothing guards c4 any more. Take it: 4...dxc4, and after 5.e4 b5 you keep the pawn.",
+             "why": "Nothing guards c4, and the bishop on g5 does nothing to win it back. Take it: 4...dxc4, and after 5.e4 b5 you keep the pawn.",
              "line": "dxc4 e4 b5 Nf3 h6"},
             {"san": "Bf4", "severity": "playable", "tier": "Structure",
-             "why": "The same idea as 4.Bg5: the c4-pawn loses a defender, so take it, 4...dxc4, and hold it with ...b5. Not 4...Bf5, which club players often play: 5.Qb3 and b7 is hit.",
+             "why": "The same idea as 4.Bg5: c4 is unguarded, so take it, 4...dxc4, and hold it with ...b5. Not 4...Bf5, which club players often play: 5.Qb3 and b7 is hit.",
              "line": "dxc4 e3 b5"},
             {"san": "e3", "severity": "playable", "tier": "Foundation",
              "why": "The Slow Slav by another move order. 4...Bf5 and you are in that chapter.",
@@ -500,7 +500,7 @@ OPENING = {
         # ── ply 8 · your fourth move after 4.Nf3 ─────────────────────────────
         "d4 d5 c4 c6 Nc3 Nf6 Nf3": [
             {"san": "Bf5", "severity": "playable", "tier": "Structure",
-             "why": "The club's most common move here, and it asks you to know one line. 5.cxd5 cxd5 6.Qb3 hits b7 and d5 together, and only 6...Bc8 holds. Club players answer 6...b6 or 6...Qd7 and lose material. The course takes on c4 instead, and the trap course plays every line from White's side.",
+             "why": "The club's most common move here, and it asks you to know one line. 5.cxd5 cxd5 6.Qb3 hits b7 and d5 together. Two answers hold: 6...Bc8, which brings the bishop home to guard b7, and 6...Qb6, the masters' main move, which gives the d5-pawn for quick development; the engine rates them the same. Club players more often answer 6...b6 or 6...Qd7 and lose material. The course takes on c4 instead, and the trap course plays every line from White's side.",
              "line": "cxd5 cxd5 Qb3 Bc8", "see": "slavqb3"},
             {"san": "e6", "severity": "playable", "tier": "Mastery", "name": "Semi-Slav",
              "why": "Playable, and the masters' favourite here, but it shuts the c8-bishop in behind the pawn on e6. The course plays 4...dxc4 so the bishop comes out first.",
@@ -516,10 +516,10 @@ OPENING = {
              "why": "Without a4 first, the pawn on c4 can be held. 5...b5 6.a4 b4, and the knight on c3 has to leave.",
              "line": "b5 a4 b4"},
             {"san": "Bg5", "severity": "inaccuracy", "tier": "Plans",
-             "why": "The bishop pins nothing and leaves c4 for good. 5...h6 asks it where it is going. Not 5...Ne4?? 6.Nxe4, which loses a piece: the knight on e4 has no defender.",
+             "why": "The bishop pins nothing, and the pawn on c4 stays yours for now. 5...h6 asks it where it is going. Not 5...Ne4?? 6.Nxe4, which loses a piece: the knight on e4 has no defender.",
              "line": "h6 Bh4 b5"},
             {"san": "Bf4", "severity": "inaccuracy", "tier": "Plans",
-             "why": "5...Nd5 hits the bishop, and it has no good square that also keeps c4 under watch.",
+             "why": "5...Nd5 hits the bishop, and wherever it goes White is a move further from winning c4 back.",
              "line": "Nd5 Qd2 Nxf4"},
         ],
 
@@ -555,7 +555,7 @@ OPENING = {
         # ── ply 17 · White's ninth move after 8...O-O ────────────────────────
         "d4 d5 c4 c6 Nc3 Nf6 Nf3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4 O-O O-O": [
             {"san": "Qb3", "severity": "playable", "tier": "Plans",
-             "why": "The club's favourite here. The queen hits the bishop on b4, so do not play the chapter's 9...Nbd7?? now: 10.Qxb4 takes it for free. 9...c5 hits d4 and the bishop is defended after ...a5 or ...Nc6.",
+             "why": "The club's favourite here. The queen hits the bishop on b4, so do not play the chapter's 9...Nbd7?? now: 10.Qxb4 takes it for free. 9...c5 hits d4 and guards the bishop at once; after 10.dxc5, ...a5 guards it again.",
              "line": "c5 dxc5 a5"},
         ],
 
@@ -645,7 +645,7 @@ OPENING = {
              "why": "Quiet. 6...h6 gives the bishop a retreat on h7, and castling follows.",
              "line": "h6 O-O Nbd7"},
             {"san": "Qb3", "severity": "playable", "tier": "Structure",
-             "why": "The queen hits b7 again, and the answer is again 6...Qb6, offering the trade. Not 6...Qc8, which the engine rates more than half a pawn worse.",
+             "why": "The queen hits b7 again, and the answer is again 6...Qb6, offering the trade. Not 6...Qc8, which the engine rates about four tenths of a pawn worse.",
              "line": "Qb6 Qd1 Be7"},
         ],
 
@@ -695,7 +695,7 @@ OPENING = {
         # ── ply 15 · London: White's eighth move after 7...Bd6 ───────────────
         "d4 d5 Bf4 Nf6 e3 Bf5 Nf3 e6 Bd3 Bxd3 Qxd3 c6 O-O Bd6": [
             {"san": "Ne5", "severity": "playable", "tier": "Plans",
-             "why": "The knight jumps in before the bishops are traded. 8...Nh5 hits the bishop on f4. Not the natural ...Nbd7??: it cuts the queen off from d6, and White takes on f7 with the knight and then on d6 with the bishop, and your king is stuck on f7 with the pawn gone.",
+             "why": "The knight jumps in before the bishops are traded. 8...Nh5 hits the bishop on f4. Not the natural ...Nbd7?: it cuts the queen off from d6, and White takes on f7 with the knight and then on d6 with the bishop, and you are a pawn down with your king stuck on f7.",
              "line": "Nh5 Qe2 Nxf4 exf4 O-O"},
             {"san": "Bg3", "severity": "playable", "tier": "Structure",
              "why": "White keeps the bishop. Take it, 8...Bxg3 9.hxg3. Not 8...Nbd7??: the knight shuts out the queen's guard of d6, and 9.Bxd6 wins a piece.",
@@ -894,7 +894,7 @@ OPENING = {
                 12: "The bishop comes out, and the position is close to the chapter's.",
                 14: "Anand meets the rook on the c-file at once.",
                 18: "The queen has come to b3. Anand pins the knight on c3 to the king instead of guarding b7.",
-                20: "The bishop takes the knight, and White's pawns on a2 and c3 are split.",
+                20: "The bishop takes the knight, and after bxc3 White's pawns on a2 and c3 are split.",
                 22: "Castle and let b7 go. The c-file and the pawn on c3 are the compensation.",
                 24: "The rook recaptures and stays on the c-file.",
                 28: "The queens are off and both rooks stand on the c-file.",
@@ -924,7 +924,7 @@ OPENING = {
             "id": "gareev-vazquez-2017",
             "name": "Gareev vs Vazquez, online, 2017",
             "tier": "Plans",
-            "note": "The Blackmar-Diemer chapter's position, reached through the Caro-Kann. White's knight jumps to e5 and the g-pawn chases the bishop on f5. Black counterattacks the knight instead, checks on h4 and collects two pawns.",
+            "note": "The Blackmar-Diemer chapter's position, reached through the Caro-Kann. White's knight jumps to e5 and the g-pawn chases the bishop on f5. Black counterattacks the knight instead, checks on h4 and collects two pawns, and White's queen blunder on move sixteen ends it.",
             "moves": "e4 c6 d4 d5 Nc3 dxe4 f3 exf3 Nxf3 Nf6 Bc4 Bf5 Ne5 e6 g4 Nfd7 Bf4 Nxe5 Bxe5 Qh4+ Bg3 Qxg4 Be2 Qg5 Rf1 Nd7 Bf3 Bb4 Qe2 Nf6 Qe3 Qxe3+",
             "notes": {
                 12: "The Blackmar-Diemer chapter's position after 6...Bf5, reached from 1.e4 c6.",
@@ -933,7 +933,7 @@ OPENING = {
                 18: "The knight takes on e5.",
                 20: "The check the knight's move prepared.",
                 22: "Black takes the g-pawn and is two pawns up.",
-                32: "The queens come off with Black two pawns up, and the game ended here, 0-1.",
+                32: "16.Qe3?? walked into the queen on g5, and nothing can take back on e3: Black wins the queen, and White resigned. The finish was a blunder, but the two extra pawns came from the opening.",
             },
         },
     ],
@@ -973,7 +973,7 @@ OPENING = {
                 "learn": [
                     "The Blackmar-Diemer sacrifice on e6, and why 8...Bg6 answers both knight jumps.",
                     "The Geller Gambit, 5.e4: keep the pawn with ...b5 and ...b4.",
-                    "The moves that drop a piece: 9...Nbd7?? against 9.Qb3 in the main line, and ...Nbd7?? when White's bishop or knight is aimed at d6 or f7 in the London.",
+                    "The moves that drop material: 9...Nbd7?? against 9.Qb3 in the main line, and ...Nbd7 when White's bishop or knight is aimed at d6 or f7 in the London.",
                 ],
                 "drill": "Run Punish the blunder on this course until every refutation comes first time.",
                 "mistake": "Taking every pawn White offers. In the Blackmar-Diemer, two pawns are enough; development comes next.",
