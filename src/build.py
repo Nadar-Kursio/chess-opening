@@ -1311,7 +1311,7 @@ def relate_traps(records):
 
 
 # The dataset spells American; the courses ("Caro-Kann Defence") don't.
-HOUSE_SPELLING = ((re.compile(r"\bDefense\b"), "Defence"), (re.compile(r"\bCenter\b"), "Centre"))
+HOUSE_SPELLING = ((re.compile(r"\bDefense(s?)\b"), r"Defence\1"), (re.compile(r"\bCenter\b"), "Centre"))
 
 
 def load_opening_names():
