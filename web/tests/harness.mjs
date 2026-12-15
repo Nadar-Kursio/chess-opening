@@ -91,6 +91,24 @@ function stub(window) {
   ]) {
     if (!window[k] && globalThis[k]) window[k] = globalThis[k];
   }
+  /* React's scheduler listens on a MessageChannel port, and a Node port with a
+     listener is a live handle that window.close() knows nothing about: left
+     open, it keeps the page's whole realm (about 13 MB) alive for the rest of
+     the run. Close the window's ports with the window. */
+  if (window.MessageChannel === globalThis.MessageChannel) {
+    const ports = [];
+    window.MessageChannel = class extends globalThis.MessageChannel {
+      constructor() {
+        super();
+        ports.push(this.port1, this.port2);
+      }
+    };
+    const close = window.close.bind(window);
+    window.close = () => {
+      for (const port of ports.splice(0)) port.close();
+      close();
+    };
+  }
   if (!window.matchMedia) {
     window.matchMedia = () => ({
       matches: false, addEventListener() {}, removeEventListener() {},

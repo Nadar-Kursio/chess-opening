@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "test": "node tests/smoke.mjs"
+    "test": "node --max-old-space-size=1024 tests/smoke.mjs"
   },
   "dependencies": {
     "next": "^15.4.5",
