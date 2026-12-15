@@ -339,7 +339,7 @@ STRUCTURES = [
         ],
         "endgame_note": "There is no good endgame here for Black, and that is not a flaw in the plan. It is the plan. The kingside attack is the compensation for a structure that is worse the moment queens come off, so a Black player who reaches an endgame has usually already lost the argument, and a White player who survives to one has usually already won it.",
         "also_in": [
-            "kid: the Sämisch reaches the same pawns with White castled queenside, which changes who is attacking whom: the pawn storm becomes White's, and Black plays on the other wing instead.",
+            "kid: the Classical chapter reaches it after 9.Ne1 Nd7 10.Be3 f5 11.f3 f4 12.Bf2 g5, and the deep dive plays the race on from there.",
         ],
     },
 

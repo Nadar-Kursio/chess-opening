@@ -742,8 +742,9 @@ OPENING = {
         # ── ply 10 · after 5.Qd2 ────────────────────────────────────────────
         "d4 Nf6 Nc3 g6 Bf4 Bg7 e4 d6 Qd2": [
             {"san": "c6", "severity": "playable", "tier": "Plans",
-             "why": "The engine's choice: Black waits to castle and lets you trade the bishops first. 6.Bh6 Bxh6 7.Qxh6 and the queen sits next to the square Black's king wants.",
-             "line": "Bh6 Bxh6 Qxh6 e5 O-O-O"},
+             "why": "The engine's choice: Black waits to castle and lets you trade the bishops first. 6.Bh6 Bxh6 7.Qxh6 and the queen sits next to the square Black's king wants. The King's Indian course teaches this line from Black's chair.",
+             "line": "Bh6 Bxh6 Qxh6 e5 O-O-O",
+             "see": "kid#jobava-150"},
             {"san": "Nbd7", "severity": "playable", "tier": "Structure",
              "why": "Black prepares ...e5. 6.O-O-O c6 7.e5 and the same push as in the chapter.",
              "line": "O-O-O c6 e5 dxe5 dxe5"},

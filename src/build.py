@@ -56,7 +56,7 @@ PORTED = ["ruylopez", "scholarsmate", "friedliver", "london", "sicilian", "scand
           "londonb2", "londonh5hunt", "portuguesepin", "timmanknight", "legalsmate",
           "blackburneshilling", "siberiantrap", "magnussmith", "englundtrap", "elephanttrap",
           "noahsark", "fishingpole", "queensgambit", "jobava", "jobavafork", "jobavaqa5",
-          "carokann", "carokannf7", "carokannh4", "vienna", "viennaqg4", "viennafork", "slavqb3", "slav"]
+          "carokann", "carokannf7", "carokannh4", "vienna", "viennaqg4", "viennafork", "slavqb3", "slav", "kid"]
 
 OPENING_NOTE = ("The starting position. White moves first, and that single tempo "
                 "is the whole reason opening theory exists.")
@@ -1311,7 +1311,7 @@ def relate_traps(records):
 
 
 # The dataset spells American; the courses ("Caro-Kann Defence") don't.
-HOUSE_SPELLING = ((re.compile(r"\bDefense\b"), "Defence"), (re.compile(r"\bCenter\b"), "Centre"))
+HOUSE_SPELLING = ((re.compile(r"\bDefense(s?)\b"), r"Defence\1"), (re.compile(r"\bCenter\b"), "Centre"))
 
 
 def load_opening_names():
