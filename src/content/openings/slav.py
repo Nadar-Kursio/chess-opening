@@ -695,7 +695,7 @@ OPENING = {
         # ── ply 15 · London: White's eighth move after 7...Bd6 ───────────────
         "d4 d5 Bf4 Nf6 e3 Bf5 Nf3 e6 Bd3 Bxd3 Qxd3 c6 O-O Bd6": [
             {"san": "Ne5", "severity": "playable", "tier": "Plans",
-             "why": "The knight jumps in before the bishops are traded. 8...Nh5 hits the bishop on f4. Not the natural ...Nbd7??: it cuts the queen off from d6, and White takes on f7 with the knight and then on d6 with the bishop, a pawn up with your king stuck on f7.",
+             "why": "The knight jumps in before the bishops are traded. 8...Nh5 hits the bishop on f4. Not the natural ...Nbd7??: it cuts the queen off from d6, and White takes on f7 with the knight and then on d6 with the bishop, and your king is stuck on f7 with the pawn gone.",
              "line": "Nh5 Qe2 Nxf4 exf4 O-O"},
             {"san": "Bg3", "severity": "playable", "tier": "Structure",
              "why": "White keeps the bishop. Take it, 8...Bxg3 9.hxg3. Not 8...Nbd7??: the knight shuts out the queen's guard of d6, and 9.Bxd6 wins a piece.",
