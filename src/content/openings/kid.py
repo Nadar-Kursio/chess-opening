@@ -254,7 +254,7 @@ OPENING = {
                 "point": "A Benoni structure. White's pawns on d5, e4 and f3 against yours on c5 and d6, and the e-file open in front of your rook on e8. White has more space in the centre; you have a queenside pawn majority, three against two, and the long diagonal for the bishop on g7. The pawn on e4 is the one White has to keep defended, because your rook and knight both hit it.",
                 "next": [
                     "...Nbd7 and ...Ne5. The d-pawn has passed e5, so only f3–f4 can drive the knight away, and that push loosens White's king and the pawn on e4.",
-                    "...Rb8 and ...b5, the queenside break. White's a4 slows it down, so prepare it with ...Nbd7 and ...Rb8 first.",
+                    "...Nbd7 to clear b8, then the rook to b8 and ...b5, the queenside break. White's a4 slows it down, so the rook has to be behind the pawn first.",
                     "If White plays Bh6 to trade your bishop, let it happen with ...Bh8 or ...Bxh6. The king is safe enough, and your play is on the other wing.",
                 ],
                 "endgame": "Your queenside majority is the long-term asset: three pawns against two, with a passed pawn to be made by ...b5 and ...c4. White's majority is in the centre, where the pawns on d5 and e4 can be blockaded by a knight on e5.",

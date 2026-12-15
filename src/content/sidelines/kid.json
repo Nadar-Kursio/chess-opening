@@ -355,7 +355,7 @@
   "leaves-4-bf4": 0.51,
   "leaves-4-bf4-2": 0.04,
   "leaves-4-bf4-3": 0.07,
-  "leaves-4-bg5": 0.49,
+  "leaves-4-bg5": 0.75,
   "leaves-4-bg5-2": 0.46,
   "leaves-4-bg5-3": 0.13,
   "leaves-4-bg5-4": 0.13,
@@ -378,7 +378,7 @@
   "leaves-4-f4-2": 0.16,
   "leaves-4-h3": 0.5,
   "leaves-4-h3-2": 0.09,
-  "leaves-4-nb5": 0.16,
+  "leaves-4-nb5": 0.22,
   "leaves-4-nbd2": 0.19,
   "leaves-4-nbd2-2": 0.09,
   "leaves-4-nc3": 0.47,
@@ -407,7 +407,6 @@
   "leaves-5-bf4-2": 0.06,
   "leaves-5-bg5": 0.54,
   "leaves-5-bg5-2": 0.18,
-  "leaves-5-bh4": 0.27,
   "leaves-5-bxf6": 0.12,
   "leaves-5-bxf6-2": 0.02,
   "leaves-5-c3-3": 0.02,
@@ -487,8 +486,8 @@
    "chapter": "classical",
    "moment": 1,
    "kind": "answer",
-   "auto": "d6",
-   "autoEv": 709,
+   "auto": "c5",
+   "autoEv": 815,
    "best": "Bxf6",
    "bestEv": 7,
    "line": "Bxf6 e3 e5 dxe5 Bxe5",
@@ -1052,7 +1051,7 @@
    "autoEv": 423,
    "best": "Bg4",
    "bestEv": 20,
-   "line": "c6 Bb3 Bg4",
+   "line": "c6 e5 dxe5 dxe5 Nd5",
    "authored": true,
    "slug": "leaves-6-qe2"
   },
@@ -1067,23 +1066,6 @@
    "kind": "chapter",
    "target": "classical-bd3",
    "slug": "leaves-4-e4"
-  },
-  {
-   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Bg5 h6",
-   "reply": "Bh4",
-   "pct": 57,
-   "games": 578,
-   "at": 1007,
-   "chapter": "classical",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "d6",
-   "autoEv": 21,
-   "best": "c5",
-   "bestEv": 3,
-   "line": "d6 e3 c5 Nf3 g5",
-   "authored": false,
-   "slug": "leaves-5-bh4"
   },
   {
    "moves": "d4 Nf6 Bf4 g6",
@@ -1124,7 +1106,7 @@
    "moment": 3,
    "kind": "chapter",
    "target": "classical",
-   "slug": "leaves-6-be2-4"
+   "slug": "leaves-6-be2"
   },
   {
    "moves": "d4 Nf6",
@@ -1231,23 +1213,6 @@
    "slug": "leaves-4-e4-2"
   },
   {
-   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Bg5 h6 Bh4 d6",
-   "reply": "Nf3",
-   "pct": 26,
-   "games": 51,
-   "at": 196,
-   "chapter": "classical",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "c5",
-   "autoEv": 22,
-   "best": "g5",
-   "bestEv": 20,
-   "line": "c5 e3 g5 Bg3 Nh5",
-   "authored": false,
-   "slug": "leaves-6-nf3-2"
-  },
-  {
    "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Nf3 d6",
    "reply": "Bg5",
    "pct": 25,
@@ -1297,23 +1262,6 @@
    "line": "O-O Nf3 Nh5 Bg3 Nxg3",
    "authored": false,
    "slug": "leaves-5-c3-4"
-  },
-  {
-   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Bg5 h6 Bh4 d6",
-   "reply": "e4",
-   "pct": 24,
-   "games": 48,
-   "at": 196,
-   "chapter": "classical",
-   "moment": 1,
-   "kind": "keep",
-   "auto": "c5",
-   "autoEv": -22,
-   "best": "c5",
-   "bestEv": -8,
-   "line": "c5 dxc5 g5 Bg3 Qa5",
-   "authored": false,
-   "slug": "leaves-6-e4-2"
   },
   {
    "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6 Bd3 O-O",
@@ -2093,11 +2041,11 @@
    "chapter": "classical",
    "moment": 1,
    "kind": "keep",
-   "auto": "d6",
-   "autoEv": 7,
+   "auto": "c5",
+   "autoEv": 48,
    "best": "d5",
    "bestEv": 12,
-   "line": "d6 Nf3 Bf5 e3 Nh5",
+   "line": "c5 d5 d6 e4 e6",
    "authored": false,
    "slug": "leaves-5-bf4-2"
   },
@@ -2359,7 +2307,7 @@
    "autoEv": -52,
    "best": "d6",
    "bestEv": -55,
-   "line": "d6 Nc3 O-O",
+   "line": "d6 e3 a6",
    "authored": true,
    "slug": "leaves-4-nb5"
   },
@@ -2546,7 +2494,7 @@
    "autoEv": 20,
    "best": "h6",
    "bestEv": 25,
-   "line": "h6 Bd2 d6 e4 O-O",
+   "line": "h6 Bh4 c5",
    "authored": true,
    "slug": "leaves-4-bg5"
   },
@@ -3823,9 +3771,24 @@
  ],
  "retired": [
   {
-   "slug": "leaves-6-be2",
+   "slug": "leaves-5-bh4",
+   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Bg5 h6",
+   "reply": "Bh4"
+  },
+  {
+   "slug": "leaves-6-be2-4",
    "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Nf3 d6 e4 O-O",
    "reply": "Be2"
+  },
+  {
+   "slug": "leaves-6-e4-2",
+   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Bg5 h6 Bh4 d6",
+   "reply": "e4"
+  },
+  {
+   "slug": "leaves-6-nf3-2",
+   "moves": "d4 Nf6 c4 g6 Nc3 Bg7 Bg5 h6 Bh4 d6",
+   "reply": "Nf3"
   }
  ]
 }
