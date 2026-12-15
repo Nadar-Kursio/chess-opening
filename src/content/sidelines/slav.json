@@ -1539,7 +1539,7 @@
    "bestEv": -200,
    "line": "e5 dxe5 Ne4 Nd6+ Bxd6",
    "authored": false,
-   "slug": "leaves-6-nb5-2"
+   "slug": "leaves-6-nb5"
   },
   {
    "moves": "d4 d5 e4 dxe4 Nc3 Nf6",
@@ -3786,7 +3786,7 @@
  ],
  "retired": [
   {
-   "slug": "leaves-6-nb5",
+   "slug": "leaves-6-nb5-2",
    "moves": "d4 d5 c4 c6 cxd5 cxd5 Bf4 Nf6 Nc3 Nc6",
    "reply": "Nb5"
   }
