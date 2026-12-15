@@ -87,7 +87,7 @@ OPENING = {
             "record": {"at": 7, "games": 4689, "white": 31, "draw": 41, "black": 28},
             "plan": {
                 "tier": "Structure",
-                "point": "Material is level, but the pieces are not. Your knight on c5 hits the bishop on d3, your pawn on e5 takes d4 and f4 from White's pieces, and the rook on e8 stands behind the pawn. White's bishop on g5 has run out of good squares: it pins nothing, and after ...h6 it has to take on f6 or retreat. The engine rates the position about a pawn better for you.",
+                "point": "Material is level, but the pieces are not. Your knight on c5 hits the bishop on d3, your pawn on e5 takes d4 and f4 from White's pieces, and the rook on e8 stands behind the pawn. White's bishop on g5 pins the knight to your queen, but it has run out of good squares: after ...h6 it has to take on f6 or retreat. The engine rates the position about a pawn better for you.",
                 "next": [
                     "If 11.Bc4, the club's most common move, push 11...e4. The pawn hits the knight on f3, the only defender of the bishop on g5, so White has to give up the bishop with 12.Bxf6.",
                     "If 11.Be2, 11...Bf5 hits the queen on c2, and after 12.Bxf6 Bxc2 13.Bxd8 Raxd8 the queens are off and the engine rates you more than a pawn better.",
@@ -218,7 +218,7 @@ OPENING = {
                     "...Be6 and ...Nd7–c5 later, to trade off White's bishop or reach d3.",
                     "If White pushes e3–e4, the knight goes to h5 and f4.",
                 ],
-                "endgame": "Your pawn on e5 against White's on e3 gives you more space and a safe square on d4 for a knight. White's bishop on c2 has no target, while yours on g7 eyes the queenside once the e-pawn moves.",
+                "endgame": "Your pawn on e5 against White's on e3 gives you more space, and your knights have c5 and the d3-square to aim at. White's bishop on c2 has no target, while yours on g7 eyes the queenside once the e-pawn moves.",
             },
             "notes": {
                 1: "The queen's pawn. The King's Indian setup answers it.",
@@ -253,7 +253,7 @@ OPENING = {
                 "tier": "Structure",
                 "point": "A Benoni structure. White's pawns on d5, e4 and f3 against yours on c5 and d6, and the e-file open in front of your rook on e8. White has more space in the centre; you have a queenside pawn majority, three against two, and the long diagonal for the bishop on g7. The pawn on e4 is the one White has to keep defended, because your rook and knight both hit it.",
                 "next": [
-                    "...Nbd7 and ...Ne5. The knight on e5 is safe from pawns, because White has already moved the f-pawn.",
+                    "...Nbd7 and ...Ne5. The d-pawn has passed e5, so only f3–f4 can drive the knight away, and that push loosens White's king and the pawn on e4.",
                     "...Rb8 and ...b5, the queenside break. White's a4 slows it down, so prepare it with ...Nbd7 and ...Rb8 first.",
                     "If White plays Bh6 to trade your bishop, let it happen with ...Bh8 or ...Bxh6. The king is safe enough, and your play is on the other wing.",
                 ],
@@ -268,7 +268,7 @@ OPENING = {
                 11: "Three in four club players develop the bishop here. It supports Qd2 and Bh6.",
                 12: "The engine's move, and the masters' choice. The pawn hits d4 before White has time for Qd2 and castling, and if White takes on c5 the queens come off and you win the pawn back.",
                 13: "White pushes past, as half of club players do. The c-pawn's break is over and the centre is closed for now.",
-                14: "Open the e-file. After ...exd5 the pawn on d5 will stand alone in front of your rook.",
+                14: "Open the e-file. After ...exd5 cxd5 the pawn on e4 stands in front of your rook.",
                 15: "The most common move in club games, and the masters' too. The queen joins the bishop on the c1–h6 diagonal.",
                 16: "Take now. Every move you wait gives White time for Nge2 and a solid centre.",
                 17: "White takes back with the c-pawn and keeps a pawn majority in the centre.",
@@ -327,7 +327,7 @@ OPENING = {
                 "point": "Material is level, and the trade has cleared the centre: White has a pawn on d4 and nothing beside it, and you have no centre pawns at all, only the two bishops and a queen in the middle of the board. The bishop on g7 already bites on d4, and the queen on d5 attacks the knight on e4.",
                 "next": [
                     "After 9.Nc3, the queen moves again: ...Qa5 or ...Qd8, then ...Nc6 and ...Rd8 against d4.",
-                    "If the knight goes to g5 instead, ...h6 hits it at once, and the knight has no good square.",
+                    "After 9.Re1, the rook guards the knight. 9...Nc6 and ...Bf5 or ...Bg4, and d4 is the target.",
                     "...Bg4 or ...Bf5 develops the last minor piece and puts more pressure on d4.",
                 ],
                 "endgame": "Two bishops against bishop and knight in an open position. Trade into an ending when you like: the isolated pawn on d4 is White's weakness, and your bishops are the better pieces.",
@@ -367,7 +367,7 @@ OPENING = {
                     "...Nc5 and ...Be6, then ...Rd8 to take the open file.",
                     "Keep the queens on for now: your bishops are worth more with more pieces on the board.",
                 ],
-                "endgame": "The bishop pair favours you in an open ending. White's light-squared bishop on g2 is a good piece, so trade it off with ...Bh3 if you get the chance.",
+                "endgame": "The bishop pair favours you in an open ending. White's bishop on g2 is White's best piece. Trade it with ...Bh3 only when the ending is about the dark squares.",
             },
             "notes": {
                 1: "The queen's pawn. The King's Indian setup answers it.",
@@ -432,7 +432,7 @@ OPENING = {
         "d4 Nf6": [
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
              "name": "Trompowsky Attack",
-             "why": "White pins and threatens to take on f6. Keep the setup: 2...g6, and half of club players then take, 3.Bxf6 exf6. You get the bishop pair for the doubled pawn, and the pawn on f6 is no weakness: it supports ...f5 later. Develop with ...Bg7, ...O-O and ...d6.",
+             "why": "White attacks the knight and threatens to take on f6. Keep the setup: 2...g6, and half of club players then take, 3.Bxf6 exf6. You get the bishop pair for the doubled pawn, and the pawn on f6 is no weakness: it supports ...f5 later. Develop with ...Bg7, ...O-O and ...d6.",
              "line": "g6 Bxf6 exf6 e3 Bg7"},
         ],
 
@@ -447,8 +447,8 @@ OPENING = {
         # ── White's fourth move after 3.Nc3 Bg7 ────────────────────────────
         "d4 Nf6 c4 g6 Nc3 Bg7": [
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The bishop pins before White decides on e4. Ask it at once with 4...h6: after 5.Bd2 d6 6.e4 O-O you have the usual setup and the bishop on d2 is passive.",
-             "line": "h6 Bd2 d6 e4 O-O"},
+             "why": "The bishop comes out before White decides on e4. Ask it at once with 4...h6. Nearly six club players in ten answer 5.Bh4, and 5...c5 hits d4 before e4 arrives; the engine rates it level.",
+             "line": "h6 Bh4 c5"},
         ],
 
         # ── White's fifth move after 4.e4 d6 ───────────────────────────────
@@ -466,7 +466,7 @@ OPENING = {
         # ── White's sixth move after 5.Nf3 O-O ─────────────────────────────
         "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O": [
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The bishop pins before White has castled. Ask it with 6...h6: after 7.Bh4 g5 8.Bg3 Nh5 the bishop on g3 is about to come off.",
+             "why": "The bishop comes out before White has castled. Ask it with 6...h6: after 7.Bh4 g5 8.Bg3 Nh5 the bishop on g3 is about to come off.",
              "line": "h6 Bh4 g5 Bg3 Nh5"},
             {"san": "e5", "severity": "inaccuracy", "tier": "Plans",
              "why": "Too early. 6...dxe5 7.Nxe5 c5 hits d4 at once, and White's centre is gone with the king still on e1.",
@@ -522,7 +522,7 @@ OPENING = {
         # ── White's fifth move after 4.Nf3 d6 ──────────────────────────────
         "d4 Nf6 c4 g6 Nc3 Bg7 Nf3 d6": [
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "A quarter of club games: the pin before e4. Castle, and after 6.e3 Nbd7 7.Bd3 e5 the break comes just as against the London.",
+             "why": "A quarter of club games: the bishop before e4. Castle, and after 6.e3 Nbd7 7.Bd3 e5 the break comes just as against the London.",
              "line": "O-O e3 Nbd7 Bd3 e5"},
             {"san": "e3", "severity": "playable", "tier": "Structure",
              "why": "Quiet, and it shuts in White's own bishop. Castle, and after 6.Bd3 e5 7.d5 Nh5 the knight heads for f4 and the f-pawn is free.",
@@ -532,7 +532,7 @@ OPENING = {
         # ── the Sämisch: White's sixth move ────────────────────────────────
         "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O": [
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The bishop pins instead of going to e3. The same answer works: 6...c5 7.d5 e6 8.Qd2 exd5, and you have the Benoni structure of the chapter.",
+             "why": "The bishop goes to g5 instead of e3. The same answer works: 6...c5 7.d5 e6 8.Qd2 exd5, and you have the Benoni structure of the chapter.",
              "line": "c5 d5 e6 Qd2 exd5"},
         ],
 
@@ -712,8 +712,8 @@ OPENING = {
              "why": "The queen before e4. Here the setup changes for one move: 4...d5 stops e4, and after 5.Bh6 O-O the bishop trade costs you nothing. Against 4...d6 5.e4, White gets the big centre and the attack together.",
              "line": "d5 Bh6 O-O"},
             {"san": "Nb5", "severity": "inaccuracy", "tier": "Structure",
-             "why": "One club player in ten jumps at c7. 4...d6 covers c7, and after 5.Nc3 O-O the knight has wasted two moves.",
-             "line": "d6 Nc3 O-O"},
+             "why": "One club player in ten jumps at c7. 4...d6 blocks the bishop's road to c7, and after 5.e3 a6 the knight has to go back.",
+             "line": "d6 e3 a6"},
         ],
 
         # ── Jobava: White's fifth move after 4.e4 d6 ───────────────────────
@@ -805,8 +805,8 @@ OPENING = {
         # ── Pirc: White's sixth move after 5.Bc4 O-O ───────────────────────
         "d4 Nf6 Nc3 g6 e4 d6 Nf3 Bg7 Bc4 O-O": [
             {"san": "Qe2", "severity": "playable", "tier": "Structure",
-             "why": "The queen covers e4, so the fork trick fails: 6...Nxe4 7.Qxe4 and the knight is lost. Play 6...c6 7.Bb3 Bg4 instead, and the pin on the knight hits d4.",
-             "line": "c6 Bb3 Bg4"},
+             "why": "The queen covers e4, so the fork trick fails: 6...Nxe4 7.Qxe4 and the knight is lost. Play 6...c6 instead. Club players mostly push 7.e5, and 7...dxe5 8.dxe5 Nd5 puts the knight in the centre, where it hits the knight on c3.",
+             "line": "c6 e5 dxe5 dxe5 Nd5"},
             {"san": "e5", "severity": "playable", "tier": "Structure",
              "why": "6...dxe5 7.Nxe5 Nfd7, and the knight on e5 is challenged at once.",
              "line": "dxe5 Nxe5 Nfd7"},
@@ -865,8 +865,8 @@ OPENING = {
              "why": "The masters' main line, one club game in five. 8...exd4 9.Nxd4 Re8, and the rook and the knight on f6 both hit e4.",
              "line": "exd4 Nxd4 Re8"},
             {"san": "d5", "severity": "playable", "tier": "Structure",
-             "why": "One club player in seven closes the centre. 8...a5 and ...Nc5: the knight lands on the square the pawn has made safe.",
-             "line": "a5 Qc2 Nc5"},
+             "why": "One club player in seven closes the centre. 8...a5, and after 9.e4, the club's usual reply, 9...Nc5: with your pawn on a5, b2–b4 cannot drive the knight away cheaply.",
+             "line": "a5 e4 Nc5"},
         ],
 
         # ── Fianchetto: White's ninth move after 8...dxe5 ──────────────────
@@ -945,7 +945,7 @@ OPENING = {
                 46: "The bishop comes to h6, where it joins the attack on the dark squares.",
                 50: "The pawn gives itself up to open lines in front of White's king.",
                 52: "The knight takes e4, and now every black piece is near the king.",
-                60: "The pawns have opened the g-file and the h-file, and White's king is in the open.",
+                60: "Black's pawn on g3 stands next to White's king on g2, and the rook on f1 is already inside White's camp.",
                 78: "Mate. The queen and two knights finish the attack the pawns began.",
             },
         },
@@ -963,7 +963,7 @@ OPENING = {
             "notes": {
                 19: "The Sämisch chapter's position after 10.a4. Erigaisi plays 10...Qc7; the course plays 10...Re8.",
                 22: "Bh6 trades the dark-squared bishops. Take, and the king stays safe on g8.",
-                26: "The knight heads for e5, a square no white pawn can reach.",
+                26: "The knight heads for e5. Only f3–f4 can drive it away, and White waits until move 31 to play it.",
                 28: "The rook goes behind the b-pawn.",
                 30: "The knight lands on e5.",
                 34: "...c4 gives the knight d3 and frees c5 for the other knight.",
@@ -1047,16 +1047,16 @@ OPENING = {
                 "when": "Ongoing",
                 "goal": "Choose the right break against the systems the course only touches.",
                 "learn": [
-                    "The Averbakh, the Makogonov and the Exchange Variation, from the deviation panels.",
-                    "The Trompowsky and the Torre, where the bishop pins your knight before White commits.",
+                    "The Averbakh, the Makogonov and the Exchange Variation, from the deviation panels and the When they leave tab.",
+                    "The Trompowsky and the Torre, where the bishop hits your knight before White commits.",
                     "Endings from the Benoni structure, where your queenside majority decides.",
                 ],
                 "drill": "Spar against club opponents from the Play page until you reach the end of your preparation more often than you leave it.",
-                "mistake": "Playing the same break in every position. ...e5 is wrong against the Sämisch, and ...c5 is wrong against the Colle.",
+                "mistake": "Playing the same move in every position. ...Nbd7 against the Four Pawns leaves White's centre alone and costs two thirds of a pawn, where ...c5 hits it at once.",
                 "ready": "You have an answer ready for every White second and third move.",
             },
         ],
-        "study": "Hikaru Nakamura and Teimour Radjabov have played the King's Indian for twenty years, and the masters explorer has thousands of their games in these lines.",
+        "study": "Hikaru Nakamura and Teimour Radjabov have played the King's Indian for twenty years, and the masters explorer has hundreds of their games in these lines.",
         "next": "The Slav is a solid alternative against 1.d4, and the Sicilian is the way to unbalance the game against 1.e4.",
     },
 }
