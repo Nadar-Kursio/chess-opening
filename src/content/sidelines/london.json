@@ -1,7 +1,7 @@
 {
  "engine": "Stockfish dev-20260726-23cf5d82",
  "depth": 20,
- "generated": "2026-12-11",
+ "generated": "2026-12-15",
  "source": "Lichess rated games, October 2026",
  "scanned": 42540254,
  "games": 10788018,
@@ -2616,23 +2616,6 @@
    "slug": "leaves-5-nbd7"
   },
   {
-   "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3",
-   "reply": "c5",
-   "pct": 12,
-   "games": 603,
-   "at": 5102,
-   "chapter": "kings-indian-setup",
-   "moment": 4,
-   "kind": "keep",
-   "auto": "O-O",
-   "autoEv": 12,
-   "best": "O-O",
-   "bestEv": 9,
-   "line": "O-O cxd4 exd4 Nc6 c3",
-   "authored": false,
-   "slug": "leaves-6-c5"
-  },
-  {
    "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2",
    "reply": "d5",
    "pct": 12,
@@ -4387,6 +4370,11 @@
   }
  ],
  "retired": [
+  {
+   "slug": "leaves-6-c5",
+   "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3",
+   "reply": "c5"
+  },
   {
    "slug": "leaves-2-bg4",
    "moves": "d4 d5 Bf4",
