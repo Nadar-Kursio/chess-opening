@@ -270,11 +270,11 @@
   }
  ],
  "coverage": {
-  "bc5-d6": 5.74,
+  "bc5-d6": 5.73,
   "d6": 2.32,
-  "h6": 10.32,
+  "h6": 10.31,
   "leaves-3-be7": 2.95,
-  "leaves-3-nd4": 1.83,
+  "leaves-3-nd4": 1.82,
   "leaves-4-a6": 0.53,
   "leaves-4-a6-2": 0.21,
   "leaves-4-bc5": 1.48,
@@ -289,7 +289,7 @@
   "leaves-4-f4": 0.12,
   "leaves-4-fxe4": 0.12,
   "leaves-4-h6": 1.06,
-  "leaves-4-h6-2": 0.22,
+  "leaves-4-h6-2": 0.3,
   "leaves-4-h6-3": 1.14,
   "leaves-4-h6-4": 0.06,
   "leaves-4-na5": 0.07,
@@ -299,20 +299,20 @@
   "leaves-5-a6-3": 0.22,
   "leaves-5-a6-4": 0.03,
   "leaves-5-b6": 0.02,
-  "leaves-5-bb6": 0.17,
+  "leaves-5-bb6": 0.23,
   "leaves-5-bc5": 0.54,
   "leaves-5-bc5-2": 0.01,
   "leaves-5-be6": 0.1,
-  "leaves-5-be6-2": 0.52,
+  "leaves-5-be6-2": 0.51,
   "leaves-5-be6-3": 0.05,
   "leaves-5-be6-4": 0.17,
-  "leaves-5-be7": 0.79,
+  "leaves-5-be7": 0.78,
   "leaves-5-be7-2": 0.02,
   "leaves-5-be7-3": 0.04,
   "leaves-5-bg4": 0.04,
   "leaves-5-bg4-2": 0.08,
   "leaves-5-bg4-3": 0.13,
-  "leaves-5-bh5": 0.09,
+  "leaves-5-bh5": 0.08,
   "leaves-5-bxf3": 0.07,
   "leaves-5-c5": 0.08,
   "leaves-5-c6": 0.07,
@@ -343,7 +343,6 @@
   "leaves-5-qf6": 0.05,
   "leaves-6-a5": 0.08,
   "leaves-6-a6-2": 0.49,
-  "leaves-6-a6-3": 0.03,
   "leaves-6-a6-4": 0.01,
   "leaves-6-a6-5": 0.08,
   "leaves-6-a6-6": 0.09,
@@ -356,7 +355,7 @@
   "leaves-6-bc5": 0.17,
   "leaves-6-bd6": 0.07,
   "leaves-6-be6": 0.46,
-  "leaves-6-be6-2": 0.18,
+  "leaves-6-be6-2": 0.21,
   "leaves-6-be6-3": 0.06,
   "leaves-6-be7": 0.09,
   "leaves-6-bg4": 0.28,
@@ -397,24 +396,24 @@
   "leaves-7-bb6": 0.03,
   "leaves-7-bc5": 0.05,
   "leaves-7-bd6": 0.03,
+  "leaves-7-bd6-2": 0.05,
   "leaves-7-bd6-3": 0.01,
-  "leaves-7-bd6-4": 0.05,
   "leaves-7-bd7": 0.03,
   "leaves-7-bd7-2": 0.02,
   "leaves-7-be6": 0.03,
   "leaves-7-be6-2": 0.16,
   "leaves-7-be6-3": 0.01,
-  "leaves-7-be6-5": 0.27,
+  "leaves-7-be6-4": 0.27,
   "leaves-7-be7": 0.04,
   "leaves-7-bg4": 0.59,
-  "leaves-7-bg4-3": 0.04,
+  "leaves-7-bg4-2": 0.04,
   "leaves-7-bxc3": 0.19,
-  "leaves-7-bxd4-2": 0.02,
+  "leaves-7-bxd4": 0.02,
   "leaves-7-bxf3": 0.09,
   "leaves-7-bxf3-2": 0.03,
   "leaves-7-bxf3-3": 0.02,
   "leaves-7-f4": 0.01,
-  "leaves-7-f6-3": 0.07,
+  "leaves-7-f6": 0.07,
   "leaves-7-h5": 0.07,
   "leaves-7-h6": 0.27,
   "leaves-7-h6-2": 0.14,
@@ -422,9 +421,9 @@
   "leaves-7-na5": 0.08,
   "leaves-7-na5-2": 0.03,
   "leaves-7-na5-3": 0.02,
-  "leaves-7-na5-5": 0.09,
+  "leaves-7-na5-4": 0.09,
   "leaves-7-nb6": 0.01,
-  "leaves-7-nce7-2": 0.03,
+  "leaves-7-nce7": 0.03,
   "leaves-7-nd4": 0.01,
   "leaves-7-ne7": 0.04,
   "leaves-7-ne7-2": 0.0,
@@ -440,10 +439,10 @@
   "leaves-7-qe7-3": 0.01,
   "leaves-7-qf6": 0.0,
   "leaves-7-re8": 0.05,
-  "pianissimo": 14.93,
+  "pianissimo": 14.91,
   "pianissimo-castles": 3.84,
   "rousseau": 1.34,
-  "two-knights-d5": 9.32
+  "two-knights-d5": 9.31
  },
  "sidelines": [
   {
@@ -461,7 +460,7 @@
    "bestEv": 210,
    "line": "Qxb7 Na5 Qb5+ c6 Qxc5",
    "authored": false,
-   "slug": "leaves-7-be6-5"
+   "slug": "leaves-7-be6-4"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4",
@@ -631,7 +630,7 @@
    "bestEv": 322,
    "line": "d4 Be6 Bb3 Bb4 c3",
    "authored": false,
-   "slug": "leaves-7-f6-3"
+   "slug": "leaves-7-f6"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 f5 d3 Nf6 O-O fxe4 dxe4",
@@ -733,7 +732,7 @@
    "bestEv": 604,
    "line": "Bxd5 O-O Bxc6 bxc6 Nxe5",
    "authored": false,
-   "slug": "leaves-7-bd6-4"
+   "slug": "leaves-7-bd6-2"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d6 h3",
@@ -767,7 +766,7 @@
    "bestEv": 511,
    "line": "Qb5+ c6 Qxc5 Nxc4 dxc4",
    "authored": false,
-   "slug": "leaves-7-na5-5"
+   "slug": "leaves-7-na5-4"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O",
@@ -818,7 +817,7 @@
    "bestEv": 522,
    "line": "Nxe5 Be6 Ng6 Rg8 Nc3",
    "authored": false,
-   "slug": "leaves-7-bg4-3"
+   "slug": "leaves-7-bg4-2"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 d5 exd5 Nxd5 O-O Bg4 Re1",
@@ -1156,7 +1155,7 @@
    "autoEv": 16,
    "best": "Ng5",
    "bestEv": 164,
-   "line": "Ng5 Qe7 Bf7+ Kd8 Bb3",
+   "line": "Ng5",
    "authored": true,
    "slug": "leaves-5-d6-3"
   },
@@ -1277,7 +1276,7 @@
    "bestEv": 423,
    "line": "d4 exd4 Qb3 Ne7 cxd4",
    "authored": false,
-   "slug": "leaves-8-f6-2"
+   "slug": "leaves-8-f6"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Be7 d3 Nf6 O-O O-O Re1",
@@ -1343,7 +1342,7 @@
    "autoEv": 24,
    "best": "d4",
    "bestEv": 180,
-   "line": "d4 Ba7 Nxe5 Nxe5 dxe5",
+   "line": "d4 exd4 cxd4 Ba7 e5",
    "authored": true,
    "slug": "leaves-6-a6-3"
   },
@@ -1515,7 +1514,7 @@
    "bestEv": 513,
    "line": "Qb5+ c6 Qxc5 f6 O-O",
    "authored": false,
-   "slug": "leaves-7-nce7-2"
+   "slug": "leaves-7-nce7"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3",
@@ -1668,7 +1667,7 @@
    "bestEv": 541,
    "line": "Nxd4 Nxd4 Qxd4 O-O O-O",
    "authored": false,
-   "slug": "leaves-7-bxd4-2"
+   "slug": "leaves-7-bxd4"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 f5 d3 Nf6 O-O Bc5 Nc3 d6 Bg5",
@@ -1734,7 +1733,7 @@
    "autoEv": null,
    "best": "dxe5",
    "bestEv": 58,
-   "line": "dxe5 Bg4 exd6",
+   "line": "dxe5 dxe5 Qxd8+ Nxd8 Nxe5",
    "authored": true,
    "slug": "leaves-5-bb6"
   },
@@ -2195,7 +2194,7 @@
    "bestEv": 143,
    "line": "Nxe5 Nxe5 Rxe5 Bd6 Bxf4",
    "authored": false,
-   "slug": "leaves-8-nf4-2"
+   "slug": "leaves-8-nf4"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 d5 exd5 Nxd5 O-O Bc5 Re1",
@@ -2979,7 +2978,7 @@
    "autoEv": 88,
    "best": "Ng5",
    "bestEv": 93,
-   "line": "Ng5 Qd7 Nxe6 Qxe6 Nc3",
+   "line": "Ng5 Be7 Nxe6",
    "authored": true,
    "slug": "leaves-6-be6-2"
   },
@@ -3168,7 +3167,7 @@
    "autoEv": 24,
    "best": "d4",
    "bestEv": 61,
-   "line": "d4 Nf6 Qb3",
+   "line": "d4 exd4 cxd4",
    "authored": true,
    "slug": "leaves-4-h6-2"
   },
@@ -3355,7 +3354,7 @@
    "autoEv": 66,
    "best": "Re1",
    "bestEv": 63,
-   "line": "Re1 f6 d4",
+   "line": "Re1 f6 Bb3",
    "authored": true,
    "slug": "leaves-6-be7"
   },
@@ -3658,47 +3657,47 @@
  ],
  "retired": [
   {
-   "slug": "leaves-7-bd6-2",
+   "slug": "leaves-7-bd6-4",
    "moves": "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 d5 exd5 Nxd5 Re1",
    "reply": "Bd6"
   },
   {
-   "slug": "leaves-7-be6-4",
+   "slug": "leaves-7-be6-5",
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d5 exd5 Nxd5 Qb3",
    "reply": "Be6"
   },
   {
-   "slug": "leaves-7-bg4-2",
+   "slug": "leaves-7-bg4-3",
    "moves": "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 d5 exd5 Nxd5 Re1",
    "reply": "Bg4"
   },
   {
-   "slug": "leaves-7-bxd4",
+   "slug": "leaves-7-bxd4-2",
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 Ng4 d4 exd4 cxd4",
    "reply": "Bxd4"
   },
   {
-   "slug": "leaves-7-f6",
+   "slug": "leaves-7-f6-3",
    "moves": "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 d5 exd5 Nxd5 Re1",
    "reply": "f6"
   },
   {
-   "slug": "leaves-7-na5-4",
+   "slug": "leaves-7-na5-5",
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d5 exd5 Nxd5 Qb3",
    "reply": "Na5"
   },
   {
-   "slug": "leaves-7-nce7",
+   "slug": "leaves-7-nce7-2",
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d5 exd5 Nxd5 Qb3",
    "reply": "Nce7"
   },
   {
-   "slug": "leaves-8-f6",
+   "slug": "leaves-8-f6-2",
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d5 exd5 Nxd5 Re1",
    "reply": "f6"
   },
   {
-   "slug": "leaves-8-nf4",
+   "slug": "leaves-8-nf4-2",
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d5 exd5 Nxd5 Re1",
    "reply": "Nf4"
   }
