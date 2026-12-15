@@ -1,7 +1,7 @@
 {
  "engine": "Stockfish dev-20260726-23cf5d82",
  "depth": 20,
- "generated": "2026-12-14",
+ "generated": "2026-12-15",
  "source": "Lichess rated games, November 2026",
  "scanned": 42048806,
  "games": 2073575,
@@ -397,24 +397,24 @@
   "leaves-7-bb6": 0.03,
   "leaves-7-bc5": 0.05,
   "leaves-7-bd6": 0.03,
-  "leaves-7-bd6-2": 0.05,
   "leaves-7-bd6-3": 0.01,
+  "leaves-7-bd6-4": 0.05,
   "leaves-7-bd7": 0.03,
   "leaves-7-bd7-2": 0.02,
   "leaves-7-be6": 0.03,
   "leaves-7-be6-2": 0.16,
   "leaves-7-be6-3": 0.01,
-  "leaves-7-be6-4": 0.27,
+  "leaves-7-be6-5": 0.27,
   "leaves-7-be7": 0.04,
   "leaves-7-bg4": 0.59,
-  "leaves-7-bg4-2": 0.04,
+  "leaves-7-bg4-3": 0.04,
   "leaves-7-bxc3": 0.19,
-  "leaves-7-bxd4": 0.02,
+  "leaves-7-bxd4-2": 0.02,
   "leaves-7-bxf3": 0.09,
   "leaves-7-bxf3-2": 0.03,
   "leaves-7-bxf3-3": 0.02,
   "leaves-7-f4": 0.01,
-  "leaves-7-f6": 0.07,
+  "leaves-7-f6-3": 0.07,
   "leaves-7-h5": 0.07,
   "leaves-7-h6": 0.27,
   "leaves-7-h6-2": 0.14,
@@ -422,9 +422,9 @@
   "leaves-7-na5": 0.08,
   "leaves-7-na5-2": 0.03,
   "leaves-7-na5-3": 0.02,
-  "leaves-7-na5-4": 0.09,
+  "leaves-7-na5-5": 0.09,
   "leaves-7-nb6": 0.01,
-  "leaves-7-nce7": 0.03,
+  "leaves-7-nce7-2": 0.03,
   "leaves-7-nd4": 0.01,
   "leaves-7-ne7": 0.04,
   "leaves-7-ne7-2": 0.0,
@@ -461,7 +461,7 @@
    "bestEv": 210,
    "line": "Qxb7 Na5 Qb5+ c6 Qxc5",
    "authored": false,
-   "slug": "leaves-7-be6-4"
+   "slug": "leaves-7-be6-5"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6 d4 exd4 cxd4",
@@ -631,7 +631,7 @@
    "bestEv": 322,
    "line": "d4 Be6 Bb3 Bb4 c3",
    "authored": false,
-   "slug": "leaves-7-f6"
+   "slug": "leaves-7-f6-3"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 f5 d3 Nf6 O-O fxe4 dxe4",
@@ -733,7 +733,7 @@
    "bestEv": 604,
    "line": "Bxd5 O-O Bxc6 bxc6 Nxe5",
    "authored": false,
-   "slug": "leaves-7-bd6-2"
+   "slug": "leaves-7-bd6-4"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d6 h3",
@@ -767,7 +767,7 @@
    "bestEv": 511,
    "line": "Qb5+ c6 Qxc5 Nxc4 dxc4",
    "authored": false,
-   "slug": "leaves-7-na5-4"
+   "slug": "leaves-7-na5-5"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O",
@@ -818,7 +818,7 @@
    "bestEv": 522,
    "line": "Nxe5 Be6 Ng6 Rg8 Nc3",
    "authored": false,
-   "slug": "leaves-7-bg4-2"
+   "slug": "leaves-7-bg4-3"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 d5 exd5 Nxd5 O-O Bg4 Re1",
@@ -1277,7 +1277,7 @@
    "bestEv": 423,
    "line": "d4 exd4 Qb3 Ne7 cxd4",
    "authored": false,
-   "slug": "leaves-8-f6"
+   "slug": "leaves-8-f6-2"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Be7 d3 Nf6 O-O O-O Re1",
@@ -1515,7 +1515,7 @@
    "bestEv": 513,
    "line": "Qb5+ c6 Qxc5 f6 O-O",
    "authored": false,
-   "slug": "leaves-7-nce7"
+   "slug": "leaves-7-nce7-2"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3",
@@ -1668,7 +1668,7 @@
    "bestEv": 541,
    "line": "Nxd4 Nxd4 Qxd4 O-O O-O",
    "authored": false,
-   "slug": "leaves-7-bxd4"
+   "slug": "leaves-7-bxd4-2"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 f5 d3 Nf6 O-O Bc5 Nc3 d6 Bg5",
@@ -2195,7 +2195,7 @@
    "bestEv": 143,
    "line": "Nxe5 Nxe5 Rxe5 Bd6 Bxf4",
    "authored": false,
-   "slug": "leaves-8-nf4"
+   "slug": "leaves-8-nf4-2"
   },
   {
    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 d5 exd5 Nxd5 O-O Bc5 Re1",
@@ -3656,5 +3656,51 @@
    "slug": "leaves-7-be6"
   }
  ],
- "retired": []
+ "retired": [
+  {
+   "slug": "leaves-7-bd6-2",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 d5 exd5 Nxd5 Re1",
+   "reply": "Bd6"
+  },
+  {
+   "slug": "leaves-7-be6-4",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d5 exd5 Nxd5 Qb3",
+   "reply": "Be6"
+  },
+  {
+   "slug": "leaves-7-bg4-2",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 d5 exd5 Nxd5 Re1",
+   "reply": "Bg4"
+  },
+  {
+   "slug": "leaves-7-bxd4",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 Ng4 d4 exd4 cxd4",
+   "reply": "Bxd4"
+  },
+  {
+   "slug": "leaves-7-f6",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 h6 O-O Nf6 d3 d5 exd5 Nxd5 Re1",
+   "reply": "f6"
+  },
+  {
+   "slug": "leaves-7-na5-4",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d5 exd5 Nxd5 Qb3",
+   "reply": "Na5"
+  },
+  {
+   "slug": "leaves-7-nce7",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d5 exd5 Nxd5 Qb3",
+   "reply": "Nce7"
+  },
+  {
+   "slug": "leaves-8-f6",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d5 exd5 Nxd5 Re1",
+   "reply": "f6"
+  },
+  {
+   "slug": "leaves-8-nf4",
+   "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 O-O O-O d5 exd5 Nxd5 Re1",
+   "reply": "Nf4"
+  }
+ ]
 }
