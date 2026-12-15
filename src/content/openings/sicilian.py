@@ -259,7 +259,7 @@ OPENING = {
         {
             "name": "Alapin: 2.c3",
             "slug": "alapin",
-            "note": "The Anti-Sicilian you will meet most often. White supports d4 with the c-pawn so that the Sicilian trade never happens, and pays for it by giving the b1-knight nowhere to go.",
+            "note": "One of the Anti-Sicilians you will meet every week, about one club game in fifteen. White supports d4 with the c-pawn so that the Sicilian trade never happens, and pays for it by giving the b1-knight nowhere to go.",
             "moves": "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 Bc4 Nb6 Bb5 dxe5 Nxe5 Bd7 Nxd7 Qxd7 Nc3 e6",
             "tier": "Foundation",
             "drill": True,
@@ -451,7 +451,7 @@ OPENING = {
         "e4 c5": [
             {"san": "c3", "severity": "playable", "tier": "Foundation",
              "name": "Alapin Variation",
-             "why": "The Anti-Sicilian you will meet most often, and a real opening: White intends to answer ...cxd4 with cxd4 and keep two pawns abreast in the centre, so the trade the whole Sicilian is built on never happens. Answer 2...Nf6! It attacks e4, and the piece that would normally defend e4 is the b1-knight, whose square White has just filled with a pawn. Step through the Alapin before you meet it.",
+             "why": "A common Anti-Sicilian, and a real opening: White intends to answer ...cxd4 with cxd4 and keep two pawns abreast in the centre, so the trade the whole Sicilian is built on never happens. Answer 2...Nf6! It attacks e4, and the piece that would normally defend e4 is the b1-knight, whose square White has just filled with a pawn. Step through the Alapin before you meet it.",
              "line": "Nf6 e5 Nd5 d4 cxd4 Nf3",
              "see": "sicilian#alapin"},
             {"san": "Nc3", "severity": "playable", "tier": "Foundation",
@@ -480,11 +480,11 @@ OPENING = {
              "line": "Nc6 Bg2 g6 Ne2 Bg7"},
             {"san": "b3", "severity": "inaccuracy", "tier": "Structure",
              "name": "Snyder Variation",
-             "why": "White fianchettoes the dark-squared bishop toward e5 and g7, and it leaves e4 with no defender. 2...g6 3.Bb2 Nf6! hits the pawn at once, and after 4.e5 Nd5 your knight is in the centre and the pawn on e5 is cut off from its friends. At depth twenty 2.b3 costs White about half a pawn, and the position is already a quarter of a pawn to Black.",
+             "why": "White fianchettoes the dark-squared bishop toward e5 and g7, and it leaves e4 with no defender. 2...g6 3.Bb2 Nf6! hits the pawn at once, and after 4.e5 Nd5 your knight is in the centre and the pawn on e5 is cut off from its friends. At depth twenty 2.b3 costs White about two thirds of a pawn, and the position is already a little better for Black.",
              "line": "g6 Bb2 Nf6 e5 Nd5"},
             {"san": "b4", "severity": "inaccuracy", "tier": "Structure",
              "name": "Wing Gambit",
-             "why": "A pawn offered to drag the c-pawn away from d4. Take it, and then hit the centre rather than clinging to it: 2...cxb4 3.a3 d5! 4.exd5 Qxd5 and you are a pawn up with every piece free to come out. At depth twenty 2.b4 costs White about half a pawn and leaves Black a quarter of a pawn ahead.",
+             "why": "A pawn offered to drag the c-pawn away from d4. Take it, and then hit the centre rather than clinging to it: 2...cxb4 3.a3 d5! 4.exd5 Qxd5 and you are a pawn up with every piece free to come out. At depth twenty 2.b4 costs White nearly a pawn and leaves Black almost half a pawn ahead.",
              "line": "cxb4 a3 d5 exd5 Qxd5"},
         ],
 
@@ -566,7 +566,7 @@ OPENING = {
         "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6": [
             {"san": "Bg5", "severity": "playable", "tier": "Mastery",
              "name": "6.Bg5: the main line and the Poisoned Pawn",
-             "why": "The sharpest move in the opening and the historical main line: the pin threatens Bxf6 and a permanent grip on d5. The critical answer is the Poisoned Pawn (6...e6 7.f4 Qb6 8.Qd2 Qxb2 9.Rb1 Qa3), where your queen spends a long time in White's camp and the engine says you are fine. It is also the single most analysed position in chess, so do not enter it on general principles.",
+             "why": "The sharpest move in the opening and the historical main line: the pin threatens Bxf6 and a permanent grip on d5. The critical answer is the Poisoned Pawn (6...e6 7.f4 Qb6 8.Qd2 Qxb2 9.Rb1 Qa3), where your queen spends a long time in White's camp and the engine says you are fine, but only with exact moves, so do not enter it on general principles.",
              "line": "e6 f4 Qb6 Qd2 Qxb2 Rb1 Qa3"},
             {"san": "Bc4", "severity": "playable", "tier": "Plans",
              "name": "Fischer-Sozin Attack",
@@ -717,8 +717,8 @@ OPENING = {
              "why": "Hitting the knight with a developing move. 4...Nb6! 5.Bb3 c4! is the point: the pawn hits the bishop, and after 6.Bc2 Nc6 White's centre has been frozen before it was built.",
              "line": "Nb6 Bb3 c4 Bc2 Nc6"},
             {"san": "c4", "severity": "inaccuracy", "tier": "Structure",
-             "why": "Kicking the knight with the pawn that was the whole point of 2.c3, and now d4 can never be supported by it. 4...Nb4! and the knight is not being chased anywhere: it eyes d3 and c2. 5.d4 cxd4 and White's centre is already gone, with the pawn on e5 left on its own. At depth twenty that is more than half a pawn to Black.",
-             "line": "Nb4 d4 cxd4"},
+             "why": "Kicking the knight with the pawn that was the whole point of 2.c3, and now d4 can never be supported by it. 4...Nb4! and the knight eyes d3 and c2. Most club players chase it with 5.a3, and 5...N4c6 goes back to a square where it hits e5, with White's c-pawn push spent for nothing. Not 5...Nd3+??, which loses the knight to 6.Bxd3. At depth twenty 4.c4 is more than half a pawn to Black.",
+             "line": "Nb4 a3 N4c6"},
         ],
 
         # ── ply 13 · White's seventh in the Alapin main line ────────────────────
@@ -893,8 +893,8 @@ OPENING = {
              "why": "Taking, and the masters' choice. Recapture with the knight later, not the queen: 3...Nf6, and after 4.c4, the club's usual reply, 4...e6! gives the pawn back to open lines while White's king is still in the middle.",
              "line": "Nf6 c4 e6"},
             {"san": "Nf3", "severity": "playable", "tier": "Foundation",
-             "why": "Defending nothing: e4 is still attacked, so take it. 3...dxe4 4.Ne5 Nd7, and the knight that jumped to e5 is about to be traded or pushed back.",
-             "line": "dxe4 Ne5 Nd7"},
+             "why": "Defending nothing: e4 is still attacked, so take it. Half of club players then jump with 4.Ng5, which is a mistake: 4...Bf5 keeps the extra pawn, and the knight on g5 has nothing to hit. Against 4.Ne5, the engine's move, 4...Nd7 trades the knight off.",
+             "line": "dxe4 Ng5 Bf5"},
         ],
 
         # ── ply 9 · White's fifth after 4...Bg4 ─────────────────────────────────
@@ -983,7 +983,7 @@ OPENING = {
                     "The Anti-Sicilians you will actually face more than the Open: 2.Bc4 (Bowdler), 2.Nc3 (Closed), 2.d4 (Smith-Morra), 2.c3 (Alapin), 2.f4 (Grand Prix), and after 2.Nf3 Nc6, 3.Bc4 and 3.Bb5 (Rossolimo).",
                     "Then pick one Open Sicilian: Najdorf (sharpest, most theory), Accelerated Dragon (solid, less theory), Sveshnikov (unbalanced, forcing).",
                 ],
-                "drill": "Prepare your Anti-Sicilian answers first, in the order club players choose them: 2.Bc4, 2.Nc3, 2.d4, 2.c3, 2.f4. Together they are about half of your games, before 2.Nf3 even comes into it.",
+                "drill": "Prepare your Anti-Sicilian answers first, in the order club players choose them: 2.Bc4, 2.Nc3, 2.d4, 2.c3, 2.f4. Together they are two games in five, before 2.Nf3 even comes into it.",
                 "mistake": "Learning twenty moves of the Najdorf and nothing against 2.Bc4 or 2.c3. You will meet those every week and rarely reach your preparation.",
                 "ready": "You have one line against every White second and third move, written down.",
             },
