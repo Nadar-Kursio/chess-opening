@@ -186,14 +186,17 @@ class SidelineSlugs(unittest.TestCase):
     """A sideline slug is a learner's progress key: a rebuild never moves one to another position."""
 
     def rebuild(self, old, made):
-        """sidelines.py's slugging for `made`, a list of (moves, reply) in the order a build finds them."""
+        """sidelines.py's slugging for `made`, a list of (moves, reply) in the order a build finds
+        them, or (moves, reply, road) for one found by `moves` and stored on the course's `road`."""
         known = sidelines.slug_book(old)
-        taken, items = set(known.values()), []
-        for moves, reply in made:
+        taken, items = {r["slug"] for r in sidelines.given(old)}, []
+        for moves, reply, *road in made:
             item = {"moves": moves, "reply": reply}
             item["slug"] = sidelines.slug_of(item, board(moves), known, taken, {it["slug"] for it in items})
             items.append(item)
-        return {"sidelines": items, "retired": sidelines.retired_after(known, items)}
+        for item, (_, _, *road) in zip(items, made):
+            item["moves"] = road[0] if road else item["moves"]
+        return {"sidelines": items, "retired": sidelines.retired_after(old, items)}
 
     def slugs(self, body):
         return {(it["moves"], it["reply"]): it["slug"] for it in body["sidelines"]}
@@ -219,6 +222,33 @@ class SidelineSlugs(unittest.TestCase):
         back = self.rebuild(third, [("d4 c5 d5", "e5"), ("d4 d5 Bf4", "e5")])
         self.assertEqual(self.slugs(back)[("d4 d5 Bf4", "e5")], "leaves-2-e5")
         self.assertEqual(back["retired"], [])
+
+    def test_a_position_found_by_another_road_keeps_its_slug(self):
+        """The file stores the course's road to a sideline; a build may reach it another way first."""
+        found = [("d4 Nf6 Bf4 d5 e3", "c5", "d4 d5 Bf4 Nf6 e3")]
+        first = self.rebuild(None, found)
+        runs = [first]
+        for _ in range(3):
+            runs.append(self.rebuild(runs[-1], found))
+        for again in runs[1:]:
+            self.assertEqual(again, first)
+        self.assertEqual(self.slugs(first), {("d4 d5 Bf4 Nf6 e3", "c5"): "leaves-3-c5"})
+
+    def test_two_positions_found_by_other_roads_never_swap(self):
+        found = [("d4 Nf6 Bf4 d5 e3", "c5", "d4 d5 Bf4 Nf6 e3"),
+                 ("d4 e6 Bf4 d5 e3", "c5", "d4 d5 Bf4 e6 e3")]
+        first = self.rebuild(None, found)
+        again = self.rebuild(first, list(reversed(found)))
+        self.assertEqual(self.slugs(again), self.slugs(first))
+        self.assertEqual(again["retired"], [])
+
+    def test_a_slug_retired_beside_a_live_one_for_the_same_position_is_never_handed_out(self):
+        """A file can hold one position under a live slug and a retired one (Slav, #95)."""
+        old = {"sidelines": [{"slug": "leaves-2-e5-2", "moves": "d4 d5 Bf4", "reply": "e5"}],
+               "retired": [{"slug": "leaves-2-e5", "moves": "d4 d5 Bf4", "reply": "e5"}]}
+        again = self.rebuild(old, [("d4 d5 Bf4", "e5"), ("d4 c5 d5", "e5")])
+        self.assertEqual(self.slugs(again), {("d4 d5 Bf4", "e5"): "leaves-2-e5-2", ("d4 c5 d5", "e5"): "leaves-2-e5-3"})
+        self.assertEqual(again["retired"], old["retired"])
 
 
 if __name__ == "__main__":

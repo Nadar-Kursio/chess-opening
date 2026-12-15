@@ -34,8 +34,9 @@ inside the sidelines it has just made, so it goes round until none is left (or
 --rounds). Each becomes a sideline judged the same way, its autopilot move being the
 one the learner plays against the course's expected reply. --no-grow skips it.
 A slug is a learner's progress key, so it stays with its position for good. A sideline the
-committed file already has, matched by its moves and reply, keeps its slug; a slug whose position
-is gone goes to `retired`, with that position, and no other position is ever given it.
+committed file already has, matched by the position it leaves from and the reply (whatever the
+move order), keeps its slug; a slug whose position is gone goes to `retired`, with that position,
+and no other position is ever given it.
 
 Lines come from the authored branch when there is one. Otherwise the learner's moves
 are Stockfish's best and the opponent's are what club players play (club_reply: the top
@@ -175,24 +176,37 @@ def slug_for(board_before, reply, taken):
     return slug
 
 
+def given(old):
+    """Every slug the committed file gave, live sidelines first, then the retired ones."""
+    return (old or {}).get("sidelines", []) + (old or {}).get("retired", [])
+
+
 def slug_book(old):
-    """(moves, reply) -> slug for every sideline the committed file has, and every one it retired."""
-    known = {(r["moves"], r["reply"]): r["slug"] for r in (old or {}).get("retired", [])}
-    known.update({(it["moves"], it["reply"]): it["slug"] for it in (old or {}).get("sidelines", [])})
+    """(position, reply) -> the slugs the committed file gave it, live first.
+
+    Keyed by the position and not by the moves, because the file stores the course's own road to
+    a sideline (see `roads` in main) while a build finds it by whichever road it walks first."""
+    known = {}
+    for r in given(old):
+        known.setdefault((play(r["moves"].split()).epd(), r["reply"]), []).append(r["slug"])
     return known
 
 
 def slug_of(item, before, known, taken, used):
-    """The slug the committed file gave this position, else a new one no file has used."""
-    slug = known.get((item["moves"], item["reply"]))
-    return slug if slug and slug not in used else slug_for(before, item["reply"], taken)
+    """The slug the committed file gave this position, else a new one no file has used. `taken`
+    must hold every slug in the file, so a retired one is never handed to another position."""
+    kept = [slug for slug in known.get((before.epd(), item["reply"]), []) if slug not in used]
+    return kept[0] if kept else slug_for(before, item["reply"], taken)
 
 
-def retired_after(known, items):
-    """Every known slug this build leaves unused, with the position it names."""
+def retired_after(old, items):
+    """Every slug the committed file gave that this build leaves unused, with the position it named."""
     used = {it["slug"] for it in items}
-    return sorted(({"slug": slug, "moves": moves, "reply": reply}
-                   for (moves, reply), slug in known.items() if slug not in used), key=lambda r: r["slug"])
+    gone = {}
+    for r in given(old):
+        if r["slug"] not in used:
+            gone.setdefault(r["slug"], {"slug": r["slug"], "moves": r["moves"], "reply": r["reply"]})
+    return sorted(gone.values(), key=lambda r: r["slug"])
 
 
 def main():
@@ -249,7 +263,7 @@ def main():
     known = slug_book(old)
 
     search = Search(args.threads, args.lock)
-    items, moments, taken, seen = [], [], set(known.values()), set()
+    items, moments, taken, seen = [], [], {r["slug"] for r in given(old)}, set()
 
     def club_reply(board):
         """The opponent's move a lesson should expect, with 20+ club games here: the top club
@@ -637,7 +651,7 @@ def main():
     body = {"engine": name, "depth": SEARCH, "generated": time.strftime("%Y-%m-%d", time.gmtime()),
             "source": club["source"], "scanned": club["scanned"], "games": club["games"],
             "elo": club["elo"], "moments": moments, "coverage": coverage, "sidelines": items,
-            "retired": retired_after(known, items)}
+            "retired": retired_after(old, items)}
     if old is not None:
         # Through JSON both ways, so tuples and lists compare the way they were written.
         if {**old, "generated": None} == json.loads(json.dumps({**body, "generated": None})):
