@@ -42,6 +42,17 @@ export interface PathPart {
   isNext: boolean;
   /** Its way in from the path: the next thing's, taking it before tomorrow, or a test-out. */
   action: { href: string; label: string } | null;
+  /** Each chapter's line from memory and quiz, passed or not. */
+  tasks: PathTasks[];
+  /** Some of it has passed, but not all. */
+  isStarted: boolean;
+}
+
+export interface PathTasks {
+  number: number;
+  name: string;
+  isLinePassed: boolean;
+  isQuizPassed: boolean;
 }
 
 export interface PathUnit {
@@ -58,8 +69,10 @@ export interface PathUnit {
     isNext: boolean;
     /** Empty when the checkpoint is one sitting. */
     parts: PathPart[];
-    /** A checkpoint in one sitting: its row's own button, as a part's would be. */
+    /** A checkpoint in one sitting: its row's own button, tasks and start, as a part's would be. */
     action: PathPart['action'];
+    tasks: PathTasks[];
+    isStarted: boolean;
   };
 }
 
@@ -210,20 +223,18 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                               <span className="prow__status">{part.status}</span>
                             </div>
                             <span className="prow__meta">{part.meta}</span>
-                            {part.action ? (
-                              <Link href={part.action.href} className="btn btn--secondary btn--sm prow__extra">
-                                {part.action.label}
-                              </Link>
-                            ) : null}
+                            {part.state === 'passed' ? null : <Tasks tasks={part.tasks} />}
+                            <Action action={part.action} isStarted={part.isStarted} />
                           </div>
                         </li>
                       ))}
                     </ol>
-                  ) : u.checkpoint.action ? (
-                    <Link href={u.checkpoint.action.href} className="btn btn--secondary btn--sm prow__extra">
-                      {u.checkpoint.action.label}
-                    </Link>
-                  ) : null}
+                  ) : u.checkpoint.state === 'passed' ? null : (
+                    <>
+                      <Tasks tasks={u.checkpoint.tasks} />
+                      <Action action={u.checkpoint.action} isStarted={u.checkpoint.isStarted} />
+                    </>
+                  )}
                 </div>
               </li>
             </ol>
@@ -254,5 +265,47 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
       </div>
       <aside className="path__side">{side}</aside>
     </div>
+  );
+}
+
+/** One line a chapter: its number and name, and its two tasks, each ticked once passed. */
+function Tasks({ tasks }: { tasks: PathTasks[] }) {
+  return (
+    <ul className="ptasks" aria-label="Chapters">
+      {tasks.map((t) => (
+        <li key={t.number} className="ptasks__row">
+          <span className="ptasks__n">{t.number}</span>
+          <span className="ptasks__name">{t.name}</span>
+          <span className="ptasks__marks">
+            <Mark label="Line" isPassed={t.isLinePassed} />
+            <Mark label="Quiz" isPassed={t.isQuizPassed} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Mark({ label, isPassed }: { label: string; isPassed: boolean }) {
+  return (
+    <span className={`ptasks__mark${isPassed ? ' ptasks__mark--passed' : ''}`}>
+      {isPassed ? <Check size={12} /> : <span className="ptasks__open" aria-hidden="true" />}
+      {label}
+      <span className="sr-only">{isPassed ? ', passed' : ', not yet'}</span>
+    </span>
+  );
+}
+
+/** A part's button, and once it has started, that nothing passed is asked again. */
+function Action({ action, isStarted }: { action: PathPart['action']; isStarted: boolean }) {
+  return (
+    <>
+      {action ? (
+        <Link href={action.href} className="btn btn--secondary btn--sm prow__extra">
+          {action.label}
+        </Link>
+      ) : null}
+      {isStarted ? <p className="ptasks__kept">What you passed stays passed.</p> : null}
+    </>
   );
 }

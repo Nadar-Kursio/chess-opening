@@ -170,11 +170,30 @@ export type CheckpointState = 'waiting' | 'tomorrow' | 'open' | 'passed';
 /** A part also waits `after` an earlier part not yet passed. */
 export type PartState = CheckpointState | 'after';
 
+/** A chapter's two checkpoint tasks, its line from memory and its quiz, and whether each has passed. */
+export interface ChapterTasks {
+  chapter: Chapter;
+  isLinePassed: boolean;
+  isQuizPassed: boolean;
+}
+
+/** Tasks passed, of all a checkpoint (or a part of it) asks: two a chapter. */
+export interface TaskCount {
+  passed: number;
+  total: number;
+}
+
+const countTasks = (tasks: ChapterTasks[]): TaskCount => ({
+  passed: tasks.reduce((n, t) => n + Number(t.isLinePassed) + Number(t.isQuizPassed), 0),
+  total: tasks.length * 2,
+});
+
 export interface PartProgress {
   part: CheckpointPart;
   state: PartState;
-  /** Its items passed: each chapter's line from memory and its quiz are two. */
-  itemsPassed: number;
+  /** Each of its chapters' tasks, in path order. */
+  tasks: ChapterTasks[];
+  count: TaskCount;
   /** Some of the part has passed, but not all of it. */
   isPartlyPassed: boolean;
   /** Chapters whose lesson isn't done: what passing the part would test out of. */
@@ -190,6 +209,8 @@ export interface UnitProgress {
   checkpoint: CheckpointState;
   /** Some of the checkpoint has passed, but not all of it. */
   isPartlyPassed: boolean;
+  /** Tasks passed of the whole checkpoint's. */
+  count: TaskCount;
   parts: PartProgress[];
   /** The part to take: the first not passed, null once every part is. */
   current: PartProgress | null;
@@ -261,10 +282,12 @@ function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: Less
   };
   const parts = unit.parts.map((part): PartProgress => {
     const own = part.chapters.map((ch) => byLine.get(ch.slug));
+    const tasks = part.chapters.map((chapter, i) => ({ chapter, isLinePassed: !!own[i]?.recalled_at, isQuizPassed: !!own[i]?.quizzed_at }));
     return {
       part,
       state: stateOf(part),
-      itemsPassed: own.reduce((n, p) => n + (p?.recalled_at ? 1 : 0) + (p?.quizzed_at ? 1 : 0), 0),
+      tasks,
+      count: countTasks(tasks),
       isPartlyPassed: isPartlyPassed(own),
       lessonsLeft: own.filter((p) => !lessonDone(p)).length,
     };
@@ -275,6 +298,7 @@ function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: Less
     passed: rows.filter(checkpointDone).length,
     checkpoint,
     isPartlyPassed: isPartlyPassed(rows),
+    count: countTasks(parts.flatMap((s) => s.tasks)),
     parts,
     current: parts.find((s) => s.part === current) ?? null,
   };
@@ -307,20 +331,23 @@ const anyway = (isPartlyPassed: boolean) => (isPartlyPassed ? 'Finish it now any
 export function partStatus(s: PartProgress, isNext: boolean) {
   const { part } = s;
   if (s.state === 'passed') return 'Passed';
-  if (s.isPartlyPassed) return `${s.itemsPassed} of ${part.chapters.length * 2} passed`;
+  if (s.isPartlyPassed) return `${s.count.passed} of ${s.count.total} passed`;
   if (s.state === 'tomorrow') return 'Best tomorrow';
   if (s.state === 'open') return isNext && isInParts(part.unit) ? 'Up next' : 'Ready';
   if (s.state === 'after') return `After part ${part.number - 1}`;
   return `After chapter ${part.unit.chapters.at(-1)!.number}`;
 }
 
-/** What the path says of a unit's whole checkpoint: in one sitting, what it says of that sitting. */
+/**
+ * What the path says of a unit's whole checkpoint: how many of its tasks have passed once any has,
+ * else when it opens or how it comes. In one sitting, what it says of that sitting.
+ */
 export function unitCheckpointStatus(w: UnitProgress) {
-  if (!isInParts(w.unit)) return partStatus(w.parts[0], false);
   if (w.checkpoint === 'passed') return 'Passed';
+  if (w.isPartlyPassed) return `${w.count.passed} of ${w.count.total} passed`;
+  if (!isInParts(w.unit)) return partStatus(w.parts[0], false);
   if (w.checkpoint === 'waiting') return `After chapter ${w.unit.chapters.at(-1)!.number}`;
-  const left = w.parts.filter((s) => s.state !== 'passed').length;
-  return left === w.parts.length ? `${left} parts` : `${left} of ${w.parts.length} parts left`;
+  return `${w.parts.length} parts`;
 }
 
 /**

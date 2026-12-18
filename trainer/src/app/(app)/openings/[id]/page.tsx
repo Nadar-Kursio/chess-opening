@@ -170,8 +170,11 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         status: partStatus(s, next?.kind === 'checkpoint' && next.part === s.part),
         isNext: next?.kind === 'checkpoint' && next.part === s.part,
         action: action ? { href: partHref, label: action } : null,
+        tasks: s.tasks.map(({ chapter, isLinePassed, isQuizPassed }) => ({ number: chapter.number, name: chapter.name, isLinePassed, isQuizPassed })),
+        isStarted: s.isPartlyPassed,
       };
     };
+    const sole = isInParts(u) ? null : partView(w.parts[0]);
     return {
       key: u.key,
       label: `Unit ${u.number} · ${u.stage.when}`,
@@ -204,8 +207,10 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         meta: `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions${isInParts(u) ? `, in ${u.parts.length} parts` : ''}`,
         status: unitCheckpointStatus(w),
         isNext: next?.kind === 'checkpoint' && next.part.unit === u,
-        parts: isInParts(u) ? w.parts.map(partView) : [],
-        action: isInParts(u) ? null : partView(w.parts[0]).action,
+        parts: sole ? [] : w.parts.map(partView),
+        action: sole?.action ?? null,
+        tasks: sole?.tasks ?? [],
+        isStarted: sole?.isStarted ?? false,
       },
     };
   });

@@ -364,6 +364,62 @@
   color: var(--gold-ink);
 }
 
+/* A checkpoint's tasks: a line a chapter, its name cut short before its two marks ever part. */
+.ptasks {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ptasks__row {
+  display: grid;
+  grid-template-columns: var(--ptasks-n) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.ptasks__n {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--muted);
+  text-align: right;
+}
+.ptasks__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.ptasks__marks {
+  display: inline-flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.ptasks__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+  color: var(--muted);
+}
+.ptasks__mark--passed {
+  color: var(--green-ink);
+}
+.ptasks__open {
+  width: var(--ptasks-dot);
+  height: var(--ptasks-dot);
+  border: var(--hairline) solid currentColor;
+  border-radius: 50%;
+}
+.ptasks__kept {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
 /* ---------- keep going ---------- */
 
 .pkeep {

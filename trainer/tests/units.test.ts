@@ -37,6 +37,7 @@ import {
   walkPath,
   type CheckpointPart,
   type LessonDays,
+  type PartProgress,
   type Unit,
 } from '../src/lib/units.ts';
 import type { Opening, Stage } from '../src/lib/types.ts';
@@ -458,7 +459,7 @@ test('the path says where each part stands, and offers one button for it', () =>
   assert.deepEqual(fresh.parts[1], ['After part 1', undefined]);
   // Part 1 passed today: part 2 waits, with a way to take it now anyway.
   const waiting = view(passing(lessons, p1, TODAY));
-  assert.equal(waiting.unit, `${of - 1} of ${of} parts left`);
+  assert.equal(waiting.unit, `${p1.chapters.length * 2} of ${unit.chapters.length * 2} passed`, 'once anything passed, the heading counts tasks');
   assert.deepEqual(waiting.parts.slice(0, 3), [['Passed', undefined], ['Best tomorrow', 'Take it now anyway'], ['After part 2', undefined]]);
   // A started part that waits says it can be finished; still "now anyway" when it is all the path has left.
   const started = passing(lessons, p1, TODAY).set(p2.chapters[0].slug, all(p2.chapters[0].slug, TODAY));
@@ -475,9 +476,9 @@ test('the path says where each part stands, and offers one button for it', () =>
   const someLearned = new Map(unit.chapters.slice(0, 4).map((ch) => [ch.slug, lesson(ch.slug)]));
   const testOut = view(someLearned);
   assert.equal(testOut.unit, `After chapter ${unit.chapters.at(-1)!.number}`);
-  // Half of a part-1 test-out passed: the part says how much, the unit heading what it waits for.
+  // Half of a part-1 test-out passed: the part and the unit heading each count their own tasks.
   const half = new Map([[p1.chapters[0].slug, all(p1.chapters[0].slug, TODAY)]]);
-  assert.equal(view(half).unit, `After chapter ${unit.chapters.at(-1)!.number}`);
+  assert.equal(view(half).unit, `2 of ${unit.chapters.length * 2} passed`);
   assert.equal(view(half).parts[0][0], `2 of ${p1.chapters.length * 2} passed`);
   assert.deepEqual(testOut.parts.map(([, action]) => action), unit.parts.map((p) => (p === p3 ? 'Already know these? Test out' : undefined)));
   assert.equal(view(new Map()).parts[0][1], 'Already know these? Test out', 'nothing learned: part 1');
@@ -565,4 +566,36 @@ test('a part asks only what it still has to: its own chapters’ lines and quizz
   const asks = checkpointAsks(unit.parts[1], new Map([[a.slug, all(a.slug)], [b.slug, row(b.slug, { recalled_at: YESTERDAY })]]));
   assert.deepEqual(asks.lines, []);
   assert.deepEqual(asks.quizzes, [b]);
+});
+
+test('each part shows its chapters’ two tasks, and the heading counts every task passed', () => {
+  const unit = unitOf(caroKann);
+  const [p1, p2] = unit.parts;
+  const [c1, c2] = p1.chapters;
+  const [c3] = p2.chapters;
+  // The learner's own day: chapter 1's line and quiz passed, chapter 2's line, chapter 3's line.
+  const byLine = new Map([
+    ...lessonsOf(unit),
+    [c1.slug, all(c1.slug)],
+    [c2.slug, row(c2.slug, { learned_at: YESTERDAY, drilled_at: YESTERDAY, recalled_at: YESTERDAY })],
+    [c3.slug, row(c3.slug, { learned_at: YESTERDAY, drilled_at: YESTERDAY, recalled_at: YESTERDAY })],
+  ]);
+  const w = walkUnit(caroKann, byLine, days);
+  const marks = (s: PartProgress) => s.tasks.map((t) => [t.chapter.number, t.isLinePassed, t.isQuizPassed]);
+  assert.deepEqual(marks(w.parts[0]), [[c1.number, true, true], [c2.number, true, false]]);
+  assert.deepEqual(marks(w.parts[1]), [[c3.number, true, false], [p2.chapters[1].number, false, false]]);
+  assert.deepEqual(w.parts.map((s) => s.count), [{ passed: 3, total: 4 }, { passed: 1, total: 4 }, ...unit.parts.slice(2).map((p) => ({ passed: 0, total: p.chapters.length * 2 }))]);
+  assert.deepEqual(w.count, { passed: 4, total: unit.chapters.length * 2 });
+  assert.equal(unitCheckpointStatus(w), `4 of ${unit.chapters.length * 2} passed`);
+  assert.deepEqual(w.parts.slice(0, 2).map((s) => partStatus(s, false)), ['3 of 4 passed', '1 of 4 passed']);
+  // Nothing passed: no count, the plain words.
+  const fresh = walkUnit(caroKann, lessonsOf(unit), days);
+  assert.deepEqual(fresh.count, { passed: 0, total: unit.chapters.length * 2 });
+  assert.equal(unitCheckpointStatus(fresh), `${unit.parts.length} parts`);
+  // In one sitting: the same count, with no part wording.
+  const jobava = opening('jobava');
+  const [only] = unitOf(jobava).chapters;
+  const jw = walkUnit(jobava, new Map([...lessonsOf(unitOf(jobava)), [only.slug, all(only.slug)]]), days);
+  assert.equal(unitCheckpointStatus(jw), `2 of ${unitOf(jobava).chapters.length * 2} passed`);
+  assert.equal(unitCheckpointStatus(walkUnit(jobava, lessonsOf(unitOf(jobava)), days)), 'Ready');
 });

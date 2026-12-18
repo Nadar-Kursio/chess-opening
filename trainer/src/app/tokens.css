@@ -533,6 +533,8 @@
   --path-node: 40px;
   --path-node-sm: 32px;
   --path-part-node: 24px;
+  --ptasks-n: 2ch;
+  --ptasks-dot: 10px;
   --path-board: 200px;
   --path-board-sm: 104px;
   --path-side: 320px;
