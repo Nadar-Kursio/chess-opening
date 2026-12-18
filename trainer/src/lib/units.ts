@@ -327,11 +327,17 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
 /** The button that takes a part best left for tomorrow today, on the path and on Home alike. */
 const anyway = (isPartlyPassed: boolean) => (isPartlyPassed ? 'Finish it now anyway' : 'Take it now anyway');
 
-/** What the path says of a part: passed, how much of it, or what it waits for. `isNext`: it is the path's next thing. */
+/** "3 of 4 passed": a checkpoint's or a part's tasks, said once any has passed. */
+export const taskCountWords = (count: TaskCount) => `${count.passed} of ${count.total} passed`;
+
+/**
+ * Where a part stands, said beside it: passed, or when it can be taken. How much of it has passed is
+ * said with its chapters (`taskCountWords`), so a started part still says what it waits for.
+ * `isNext`: it is the path's next thing.
+ */
 export function partStatus(s: PartProgress, isNext: boolean) {
   const { part } = s;
   if (s.state === 'passed') return 'Passed';
-  if (s.isPartlyPassed) return `${s.count.passed} of ${s.count.total} passed`;
   if (s.state === 'tomorrow') return 'Best tomorrow';
   if (s.state === 'open') return isNext && isInParts(part.unit) ? 'Up next' : 'Ready';
   if (s.state === 'after') return `After part ${part.number - 1}`;
@@ -344,7 +350,7 @@ export function partStatus(s: PartProgress, isNext: boolean) {
  */
 export function unitCheckpointStatus(w: UnitProgress) {
   if (w.checkpoint === 'passed') return 'Passed';
-  if (w.isPartlyPassed) return `${w.count.passed} of ${w.count.total} passed`;
+  if (w.isPartlyPassed) return taskCountWords(w.count);
   if (!isInParts(w.unit)) return partStatus(w.parts[0], false);
   if (w.checkpoint === 'waiting') return `After chapter ${w.unit.chapters.at(-1)!.number}`;
   return `${w.parts.length} parts`;

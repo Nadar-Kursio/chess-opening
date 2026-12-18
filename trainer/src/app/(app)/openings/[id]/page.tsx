@@ -29,6 +29,7 @@ import {
   partChapters,
   partPhrase,
   partStatus,
+  taskCountWords,
   unitCheckpointStatus,
   unitName,
   type PartProgress,
@@ -165,7 +166,10 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         number: s.part.number,
         // A passed part has nothing left to ask.
         href: s.state === 'passed' ? null : partHref,
-        meta: s.state === 'passed' ? partChapters(s.part) : `${partChapters(s.part)} · about\u00a0${partMinutes(s.part, byLine)}\u00a0min`,
+        meta:
+          s.state === 'passed'
+            ? partChapters(s.part)
+            : [partChapters(s.part), s.isPartlyPassed ? taskCountWords(s.count) : null, `about\u00a0${partMinutes(s.part, byLine)}\u00a0min`].filter(Boolean).join(' · '),
         state: s.state,
         status: partStatus(s, next?.kind === 'checkpoint' && next.part === s.part),
         isNext: next?.kind === 'checkpoint' && next.part === s.part,
@@ -204,7 +208,13 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       checkpoint: {
         state: w.checkpoint,
         href: checkpointHref(id, u),
-        meta: `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions${isInParts(u) ? `, in ${u.parts.length} parts` : ''}`,
+        // In one sitting the heading counts what passed once anything has, so when it can be taken is said here.
+        meta: [
+          `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions${isInParts(u) ? `, in ${u.parts.length} parts` : ''}`,
+          sole?.isStarted && w.checkpoint !== 'open' ? sole.status : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
         status: unitCheckpointStatus(w),
         isNext: next?.kind === 'checkpoint' && next.part.unit === u,
         parts: sole ? [] : w.parts.map(partView),

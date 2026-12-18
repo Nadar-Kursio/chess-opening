@@ -296,15 +296,14 @@ function Mark({ label, isPassed }: { label: string; isPassed: boolean }) {
   );
 }
 
-/** A part's button, and once it has started, that nothing passed is asked again. */
+/** A part's button, and under it, once the part has started, that nothing passed is asked again. */
 function Action({ action, isStarted }: { action: PathPart['action']; isStarted: boolean }) {
+  if (!action) return null;
   return (
     <>
-      {action ? (
-        <Link href={action.href} className="btn btn--secondary btn--sm prow__extra">
-          {action.label}
-        </Link>
-      ) : null}
+      <Link href={action.href} className="btn btn--secondary btn--sm prow__extra">
+        {action.label}
+      </Link>
       {isStarted ? <p className="ptasks__kept">What you passed stays passed.</p> : null}
     </>
   );
