@@ -291,7 +291,16 @@
 }
 .prow__extra {
   align-self: flex-start;
+  max-width: 100%;
   margin-top: var(--space-2);
+  padding-block: var(--space-1);
+  white-space: normal;
+  text-align: center;
+}
+.prow__kept {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
 }
 
 /* A checkpoint in parts: each part a small row of its own inside the checkpoint's card. */
@@ -366,6 +375,7 @@
 
 /* A checkpoint's tasks: a line a chapter, its name cut short before its two marks ever part. */
 .ptasks {
+  container: ptasks / inline-size;
   list-style: none;
   margin: var(--space-1) 0 0;
   padding: 0;
@@ -375,7 +385,7 @@
 }
 .ptasks__row {
   display: grid;
-  grid-template-columns: var(--ptasks-n) minmax(0, 1fr) auto;
+  grid-template-columns: var(--path-task-n) minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--space-2);
   font-size: var(--text-sm);
@@ -408,16 +418,28 @@
 .ptasks__mark--passed {
   color: var(--green-ink);
 }
+/* Too narrow for a name beside its marks: the marks go under it, so the name has the row. */
+@container ptasks (max-width: 22rem) {
+  .ptasks__row {
+    grid-template-columns: var(--path-task-n) minmax(0, 1fr);
+    grid-template-areas: 'n name' '. marks';
+    row-gap: 0;
+  }
+  .ptasks__n {
+    grid-area: n;
+  }
+  .ptasks__name {
+    grid-area: name;
+  }
+  .ptasks__marks {
+    grid-area: marks;
+  }
+}
 .ptasks__open {
-  width: var(--ptasks-dot);
-  height: var(--ptasks-dot);
+  width: var(--path-task-dot);
+  height: var(--path-task-dot);
   border: var(--hairline) solid currentColor;
   border-radius: 50%;
-}
-.ptasks__kept {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-xs);
-  color: var(--muted);
 }
 
 /* ---------- keep going ---------- */

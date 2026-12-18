@@ -174,11 +174,12 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         status: partStatus(s, next?.kind === 'checkpoint' && next.part === s.part),
         isNext: next?.kind === 'checkpoint' && next.part === s.part,
         action: action ? { href: partHref, label: action } : null,
-        tasks: s.tasks.map(({ chapter, isLinePassed, isQuizPassed }) => ({ number: chapter.number, name: chapter.name, isLinePassed, isQuizPassed })),
+        tasks: s.tasks.map(({ chapter, isTestPassed, isQuizPassed }) => ({ number: chapter.number, name: chapter.name, isTestPassed, isQuizPassed })),
         isStarted: s.isPartlyPassed,
       };
     };
     const sole = isInParts(u) ? null : partView(w.parts[0]);
+    const checkpointStatus = unitCheckpointStatus(w);
     return {
       key: u.key,
       label: `Unit ${u.number} · ${u.stage.when}`,
@@ -208,14 +209,13 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       checkpoint: {
         state: w.checkpoint,
         href: checkpointHref(id, u),
-        // In one sitting the heading counts what passed once anything has, so when it can be taken is said here.
         meta: [
           `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions${isInParts(u) ? `, in ${u.parts.length} parts` : ''}`,
-          sole?.isStarted && w.checkpoint !== 'open' ? sole.status : null,
+          checkpointStatus.when,
         ]
           .filter(Boolean)
           .join(' · '),
-        status: unitCheckpointStatus(w),
+        status: checkpointStatus.status,
         isNext: next?.kind === 'checkpoint' && next.part.unit === u,
         parts: sole ? [] : w.parts.map(partView),
         action: sole?.action ?? null,

@@ -170,10 +170,10 @@ export type CheckpointState = 'waiting' | 'tomorrow' | 'open' | 'passed';
 /** A part also waits `after` an earlier part not yet passed. */
 export type PartState = CheckpointState | 'after';
 
-/** A chapter's two checkpoint tasks, its line from memory and its quiz, and whether each has passed. */
+/** A chapter's two checkpoint tasks, its Test (the line from memory) and its Quiz, and whether each has passed. */
 export interface ChapterTasks {
   chapter: Chapter;
-  isLinePassed: boolean;
+  isTestPassed: boolean;
   isQuizPassed: boolean;
 }
 
@@ -184,9 +184,15 @@ export interface TaskCount {
 }
 
 const countTasks = (tasks: ChapterTasks[]): TaskCount => ({
-  passed: tasks.reduce((n, t) => n + Number(t.isLinePassed) + Number(t.isQuizPassed), 0),
+  passed: tasks.reduce((n, t) => n + Number(t.isTestPassed) + Number(t.isQuizPassed), 0),
   total: tasks.length * 2,
 });
+
+/** Something has passed, but not everything. */
+const isPartly = ({ passed, total }: TaskCount) => passed > 0 && passed < total;
+
+const partTasks = (part: CheckpointPart, byLine: Map<string, LineProgress>): ChapterTasks[] =>
+  part.chapters.map((chapter) => ({ chapter, isTestPassed: !!byLine.get(chapter.slug)?.recalled_at, isQuizPassed: !!byLine.get(chapter.slug)?.quizzed_at }));
 
 export interface PartProgress {
   part: CheckpointPart;
@@ -237,8 +243,6 @@ export const forToday = (next: PathNext | null) => (next && !(next.kind === 'che
 /** How the day's plan names the path's next thing: its chapter's slug, or its checkpoint part's key. */
 export const nextKey = (next: PathNext) => (next.kind === 'checkpoint' ? next.part.key : next.slug);
 
-/** Something of these chapters' checkpoint has passed, but not all of it. */
-const isPartlyPassed = (rows: (LineProgress | undefined)[]) => !rows.every(checkpointDone) && rows.some((p) => p?.recalled_at || p?.quizzed_at);
 
 export const isPartPassed = (part: CheckpointPart, byLine: Map<string, LineProgress>) => part.chapters.every((ch) => checkpointDone(byLine.get(ch.slug)));
 
@@ -282,23 +286,25 @@ function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: Less
   };
   const parts = unit.parts.map((part): PartProgress => {
     const own = part.chapters.map((ch) => byLine.get(ch.slug));
-    const tasks = part.chapters.map((chapter, i) => ({ chapter, isLinePassed: !!own[i]?.recalled_at, isQuizPassed: !!own[i]?.quizzed_at }));
+    const tasks = partTasks(part, byLine);
+    const count = countTasks(tasks);
     return {
       part,
       state: stateOf(part),
       tasks,
-      count: countTasks(tasks),
-      isPartlyPassed: isPartlyPassed(own),
+      count,
+      isPartlyPassed: isPartly(count),
       lessonsLeft: own.filter((p) => !lessonDone(p)).length,
     };
   });
+  const count = countTasks(parts.flatMap((s) => s.tasks));
   return {
     unit,
     learned: rows.filter(lessonDone).length,
     passed: rows.filter(checkpointDone).length,
     checkpoint,
-    isPartlyPassed: isPartlyPassed(rows),
-    count: countTasks(parts.flatMap((s) => s.tasks)),
+    isPartlyPassed: isPartly(count),
+    count,
     parts,
     current: parts.find((s) => s.part === current) ?? null,
   };
@@ -345,15 +351,18 @@ export function partStatus(s: PartProgress, isNext: boolean) {
 }
 
 /**
- * What the path says of a unit's whole checkpoint: how many of its tasks have passed once any has,
- * else when it opens or how it comes. In one sitting, what it says of that sitting.
+ * What the path says of a unit's whole checkpoint. `status`, beside its name: how many of its tasks
+ * have passed once any has, else when it opens or how it comes (in one sitting, what it says of that
+ * sitting). `when`, with its description: in one sitting whose count took the heading, when it can be
+ * taken, so that is still said. A unit in parts says that on each part.
  */
-export function unitCheckpointStatus(w: UnitProgress) {
-  if (w.checkpoint === 'passed') return 'Passed';
-  if (w.isPartlyPassed) return taskCountWords(w.count);
-  if (!isInParts(w.unit)) return partStatus(w.parts[0], false);
-  if (w.checkpoint === 'waiting') return `After chapter ${w.unit.chapters.at(-1)!.number}`;
-  return `${w.parts.length} parts`;
+export function unitCheckpointStatus(w: UnitProgress): { status: string; when: string | null } {
+  const sole = isInParts(w.unit) ? null : w.parts[0];
+  if (w.checkpoint === 'passed') return { status: 'Passed', when: null };
+  if (w.isPartlyPassed) return { status: taskCountWords(w.count), when: sole && w.checkpoint !== 'open' ? partStatus(sole, false) : null };
+  if (sole) return { status: partStatus(sole, false), when: null };
+  if (w.checkpoint === 'waiting') return { status: `After chapter ${w.unit.chapters.at(-1)!.number}`, when: null };
+  return { status: `${w.parts.length} parts`, when: null };
 }
 
 /**
@@ -362,7 +371,7 @@ export function unitCheckpointStatus(w: UnitProgress) {
  */
 export function partAction(w: UnitProgress, s: PartProgress, next: PathNext | null) {
   if (s.state === 'tomorrow') return anyway(s.isPartlyPassed);
-  if (s.state === 'waiting') return s === w.parts.find((p) => p.state === 'waiting' && p.lessonsLeft) ? 'Already know these? Test out' : null;
+  if (s.state === 'waiting' && s === w.parts.find((p) => p.state === 'waiting' && p.lessonsLeft)) return s.isPartlyPassed ? 'Finish the test-out' : 'Already know these? Test out';
   if (next?.kind === 'checkpoint' && next.part === s.part && isInParts(w.unit)) return next.label;
   return null;
 }
@@ -430,7 +439,7 @@ function lessonNext(courseId: string, ch: Pick<Chapter, 'slug' | 'name'>, byLine
 /** A checkpoint part as the path's next thing, from its first chapter still to pass. */
 function checkpointNext(courseId: string, part: CheckpointPart, byLine: Map<string, LineProgress>, isTomorrow = false): PathNext {
   const ch = part.chapters.find((c) => !checkpointDone(byLine.get(c.slug))) ?? part.chapters[0];
-  const isStarted = isPartlyPassed(part.chapters.map((c) => byLine.get(c.slug)));
+  const isStarted = isPartly(countTasks(partTasks(part, byLine)));
   const verb = isStarted ? 'Finish' : 'Take';
   const label = partLabel(part);
   return {

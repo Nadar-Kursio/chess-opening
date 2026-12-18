@@ -42,16 +42,17 @@ export interface PathPart {
   isNext: boolean;
   /** Its way in from the path: the next thing's, taking it before tomorrow, or a test-out. */
   action: { href: string; label: string } | null;
-  /** Each chapter's line from memory and quiz, passed or not. */
-  tasks: PathTasks[];
+  /** Each chapter's Test and Quiz, passed or not. */
+  tasks: PathChapterTasks[];
   /** Some of it has passed, but not all. */
   isStarted: boolean;
 }
 
-export interface PathTasks {
+/** One chapter's row in a checkpoint: its two tasks, passed or not. */
+export interface PathChapterTasks {
   number: number;
   name: string;
-  isLinePassed: boolean;
+  isTestPassed: boolean;
   isQuizPassed: boolean;
 }
 
@@ -71,7 +72,7 @@ export interface PathUnit {
     parts: PathPart[];
     /** A checkpoint in one sitting: its row's own button, tasks and start, as a part's would be. */
     action: PathPart['action'];
-    tasks: PathTasks[];
+    tasks: PathChapterTasks[];
     isStarted: boolean;
   };
 }
@@ -223,7 +224,7 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                               <span className="prow__status">{part.status}</span>
                             </div>
                             <span className="prow__meta">{part.meta}</span>
-                            {part.state === 'passed' ? null : <Tasks tasks={part.tasks} />}
+                            {part.state === 'passed' ? null : <Tasks tasks={part.tasks} label={`Part ${part.number} chapters`} />}
                             <Action action={part.action} isStarted={part.isStarted} />
                           </div>
                         </li>
@@ -231,7 +232,7 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                     </ol>
                   ) : u.checkpoint.state === 'passed' ? null : (
                     <>
-                      <Tasks tasks={u.checkpoint.tasks} />
+                      <Tasks tasks={u.checkpoint.tasks} label={`${u.name} checkpoint chapters`} />
                       <Action action={u.checkpoint.action} isStarted={u.checkpoint.isStarted} />
                     </>
                   )}
@@ -269,15 +270,20 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
 }
 
 /** One line a chapter: its number and name, and its two tasks, each ticked once passed. */
-function Tasks({ tasks }: { tasks: PathTasks[] }) {
+function Tasks({ tasks, label }: { tasks: PathChapterTasks[]; label: string }) {
   return (
-    <ul className="ptasks" aria-label="Chapters">
+    <ul className="ptasks" aria-label={label}>
       {tasks.map((t) => (
         <li key={t.number} className="ptasks__row">
-          <span className="ptasks__n">{t.number}</span>
-          <span className="ptasks__name">{t.name}</span>
+          <span className="ptasks__n">
+            <span className="sr-only">Chapter </span>
+            {t.number}
+          </span>
+          <span className="ptasks__name" title={t.name}>
+            {t.name}
+          </span>
           <span className="ptasks__marks">
-            <Mark label="Line" isPassed={t.isLinePassed} />
+            <Mark label="Test" isPassed={t.isTestPassed} />
             <Mark label="Quiz" isPassed={t.isQuizPassed} />
           </span>
         </li>
@@ -304,7 +310,7 @@ function Action({ action, isStarted }: { action: PathPart['action']; isStarted: 
       <Link href={action.href} className="btn btn--secondary btn--sm prow__extra">
         {action.label}
       </Link>
-      {isStarted ? <p className="ptasks__kept">What you passed stays passed.</p> : null}
+      {isStarted ? <p className="prow__kept">What you passed stays passed.</p> : null}
     </>
   );
 }

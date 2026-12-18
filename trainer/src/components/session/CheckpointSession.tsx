@@ -93,7 +93,7 @@ export default function CheckpointSession(props: Props) {
   const item = items[at];
   const last = at === items.length - 1;
   const handoff = (passed: boolean): Handoff => ({
-    title: passed ? (item.kind === 'line' ? 'Line passed' : 'Quiz passed') : 'Not this time',
+    title: passed ? (item.kind === 'line' ? 'Test passed' : 'Quiz passed') : 'Not this time',
     text: !passed ? `Chapter ${item.chapter} needs another look.` : `Chapter ${item.chapter}. ${last ? 'Your results are next.' : 'The next one starts in a moment.'}`,
     label: last ? 'See how it went' : 'Next',
     isLight: true,
@@ -250,7 +250,7 @@ function Result({
         <MomentList title={partLabel ?? 'The checkpoint'}>
           {items.map((it, i) => (
             <li key={`${it.kind}-${it.slug}`} className={results[i] ? undefined : 'moment__miss'}>
-              <b>{it.kind === 'line' ? 'Line' : 'Quiz'}</b>
+              <b>{it.kind === 'line' ? 'Test' : 'Quiz'}</b>
               <span>
                 Chapter {it.chapter}: {it.name}
               </span>
