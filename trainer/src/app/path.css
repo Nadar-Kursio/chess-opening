@@ -62,6 +62,7 @@
   font-size: var(--text-2xl);
   line-height: 1.15;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .upnext__text {
   margin: 0;
@@ -290,7 +291,155 @@
 }
 .prow__extra {
   align-self: flex-start;
+  max-width: 100%;
   margin-top: var(--space-2);
+  padding-block: var(--space-1);
+  white-space: normal;
+  text-align: center;
+}
+.prow__kept {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* A checkpoint in parts: each part a small row of its own inside the checkpoint's card. */
+.pparts {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ppart {
+  display: grid;
+  grid-template-columns: var(--path-part-node) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--line);
+}
+.ppart:last-child {
+  padding-bottom: 0;
+}
+.ppart__node {
+  width: var(--path-part-node);
+  height: var(--path-part-node);
+  border-radius: 50%;
+  border: var(--ring) solid var(--line-strong);
+  background: var(--surface);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xs);
+}
+.ppart--passed .ppart__node {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-accent);
+}
+.ppart--current .ppart__node {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+.ppart__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ppart__name {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+.ppart__name:hover {
+  text-decoration: underline;
+}
+.ppart--after .ppart__name,
+.ppart--waiting .ppart__name {
+  color: var(--ink-soft);
+}
+.ppart .prow__status {
+  color: var(--muted);
+}
+.ppart--passed .prow__status {
+  color: var(--green-ink);
+}
+.ppart--current .prow__status,
+.ppart--tomorrow .prow__status {
+  color: var(--gold-ink);
+}
+
+/* A checkpoint's tasks: a line a chapter, its name cut short before its two marks ever part. */
+.ptasks {
+  container: ptasks / inline-size;
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ptasks__row {
+  display: grid;
+  grid-template-columns: var(--path-task-n) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.ptasks__n {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--muted);
+  text-align: right;
+}
+.ptasks__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.ptasks__marks {
+  display: inline-flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.ptasks__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+  color: var(--muted);
+}
+.ptasks__mark--passed {
+  color: var(--green-ink);
+}
+/* Too narrow for a name beside its marks: the marks go under it, so the name has the row. */
+@container ptasks (max-width: 22rem) {
+  .ptasks__row {
+    grid-template-columns: var(--path-task-n) minmax(0, 1fr);
+    grid-template-areas: 'n name' '. marks';
+    row-gap: 0;
+  }
+  .ptasks__n {
+    grid-area: n;
+  }
+  .ptasks__name {
+    grid-area: name;
+  }
+  .ptasks__marks {
+    grid-area: marks;
+  }
+}
+.ptasks__open {
+  width: var(--path-task-dot);
+  height: var(--path-task-dot);
+  border: var(--hairline) solid currentColor;
+  border-radius: 50%;
 }
 
 /* ---------- keep going ---------- */

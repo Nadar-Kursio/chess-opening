@@ -11,17 +11,33 @@ import { getDueToday, getRecallDay } from '@/lib/daily';
 import { getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
-import { movedPiece } from '@/lib/today';
+import { movedPiece, partMinutes } from '@/lib/today';
 import { trapChip, trapView } from '@/lib/traps';
 import Overview from '@/components/lesson/Overview';
 import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
 import { crownSummary, crownView, memoryLine, type CrownLevel } from '@/lib/crowns';
 import { dayName } from '@/lib/dueDays';
-import { checkpointAsks, checkpointDone, checkpointHref, lessonDays, lessonDone, unitName } from '@/lib/units';
+import {
+  checkpointAsks,
+  checkpointDone,
+  checkpointHref,
+  isInParts,
+  lessonDays,
+  lessonDone,
+  partAction,
+  partChapters,
+  partPhrase,
+  partStatus,
+  taskCountWords,
+  unitCheckpointStatus,
+  unitName,
+  type PartProgress,
+  type UnitProgress,
+} from '@/lib/units';
 import '@/app/crowns.css';
 import CourseMap, { type ChapterView } from './CourseMap';
-import Path, { type KeepGoing, type PathUnit, type UpNext } from './Path';
+import Path, { type KeepGoing, type PathPart, type PathUnit, type UpNext } from './Path';
 import ResetCourse from './ResetCourse';
 import { SectionNav, SectionPanels, type SectionTab } from './Sections';
 import Sidelines from './Sidelines';
@@ -142,8 +158,28 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
 
   const pathUnits: PathUnit[] = p.units.map((w) => {
     const u = w.unit;
-    const href = checkpointHref(id, u);
     const total = u.chapters.length;
+    const partView = (s: PartProgress): PathPart => {
+      const partHref = checkpointHref(id, s.part);
+      const action = partAction(w, s, next);
+      return {
+        number: s.part.number,
+        // A passed part has nothing left to ask.
+        href: s.state === 'passed' ? null : partHref,
+        meta:
+          s.state === 'passed'
+            ? partChapters(s.part)
+            : [partChapters(s.part), s.isPartlyPassed ? taskCountWords(s.count) : null, `about\u00a0${partMinutes(s.part, byLine)}\u00a0min`].filter(Boolean).join(' · '),
+        state: s.state,
+        status: partStatus(s, next?.kind === 'checkpoint' && next.part === s.part),
+        isNext: next?.kind === 'checkpoint' && next.part === s.part,
+        action: action ? { href: partHref, label: action } : null,
+        tasks: s.tasks.map(({ chapter, isTestPassed, isQuizPassed }) => ({ number: chapter.number, name: chapter.name, isTestPassed, isQuizPassed })),
+        isStarted: s.isPartlyPassed,
+      };
+    };
+    const sole = isInParts(u) ? null : partView(w.parts[0]);
+    const checkpointStatus = unitCheckpointStatus(w);
     return {
       key: u.key,
       label: `Unit ${u.number} · ${u.stage.when}`,
@@ -172,25 +208,28 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       }),
       checkpoint: {
         state: w.checkpoint,
-        href,
-        meta: `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions`,
-        status:
-          w.checkpoint === 'passed'
-            ? 'Passed'
-            : w.isStarted
-              ? `${w.passed} of ${total} passed`
-              : w.checkpoint === 'tomorrow'
-                ? 'Best tomorrow'
-                : w.checkpoint === 'open'
-                  ? 'Ready'
-                  : `After chapter ${u.chapters.at(-1)!.number}`,
-        isNext: next?.kind === 'checkpoint' && next.unit === u,
+        href: checkpointHref(id, u),
+        meta: [
+          `${total === 1 ? 'The line' : total === 2 ? 'Both lines' : `All ${total} lines`} from memory, plus quiz positions${isInParts(u) ? `, in ${u.parts.length} parts` : ''}`,
+          checkpointStatus.when,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        status: checkpointStatus.status,
+        isNext: next?.kind === 'checkpoint' && next.part.unit === u,
+        parts: sole ? [] : w.parts.map(partView),
+        action: sole?.action ?? null,
+        tasks: sole?.tasks ?? [],
+        isStarted: sole?.isStarted ?? false,
       },
-      canTestOut: w.checkpoint === 'waiting',
     };
   });
 
   const waiting = p.units.find((w) => w.checkpoint === 'tomorrow');
+  const waitingName = (w: UnitProgress) => {
+    const phrase = partPhrase(w.current!.part);
+    return phrase[0].toUpperCase() + phrase.slice(1);
+  };
   const backlog =
     round.isBacklog && next?.kind === 'lesson'
       ? { text: `${round.left + round.rest} moves are due. Recall first keeps them.`, href: '/recall/session', label: 'Recall now' }
@@ -213,18 +252,23 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ],
       href: next.href,
       label: next.label,
-      aside: waiting && waiting.unit !== unit ? `The ${unitName(waiting.unit)} checkpoint is best tomorrow, after a night’s sleep.` : null,
+      aside: waiting && waiting.unit !== unit ? `${waitingName(waiting)} is best tomorrow, after a night’s sleep.` : null,
       backlog,
     };
   } else if (next) {
-    const asks = checkpointAsks(next.unit, byLine);
+    const { part } = next;
+    const asks = checkpointAsks(part, byLine);
     upNext = {
-      eyebrow: `Up next · Unit ${next.unit.number}`,
+      eyebrow: `Up next · Unit ${part.unit.number}`,
       title: next.name,
       text: next.isTomorrow
-        ? 'Every lesson in this unit is done. The checkpoint goes best after a night’s sleep, but it is ready now.'
-        : 'Each line in this unit from memory, and the positions where the opponent leaves the book. What passes stays passed.',
-      board: boardOf(next.unit.chapters[0].index),
+        ? part.number > 1
+          ? `Part ${part.number} goes best after a night’s sleep, but it is ready now.`
+          : 'Every lesson in this unit is done. The checkpoint goes best after a night’s sleep, but it is ready now.'
+        : isInParts(part.unit)
+          ? `${partChapters(part)}: each line from memory, and the positions where the opponent leaves the book. What passes stays passed.`
+          : 'Each line in this unit from memory, and the positions where the opponent leaves the book. What passes stays passed.',
+      board: boardOf(part.chapters[0].index),
       chips: [
         { label: `${asks.lines.length} ${asks.lines.length === 1 ? 'line' : 'lines'} from memory`, done: !asks.lines.length },
         { label: `${asks.quizzes.length} ${asks.quizzes.length === 1 ? 'quiz' : 'quizzes'}`, done: !asks.quizzes.length },

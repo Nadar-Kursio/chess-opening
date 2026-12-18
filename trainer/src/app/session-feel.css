@@ -264,3 +264,24 @@
     transform: translateY(100%);
   }
 }
+
+/* A handoff that goes on by itself: its button fills as the beat (set by HandoffFoot) runs out. */
+.handoff__go--beat {
+  position: relative;
+  overflow: hidden;
+}
+.handoff__go--beat::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--handoff-beat-bar);
+  background: currentColor;
+  opacity: 0.4;
+  transform-origin: left;
+  animation: handoff-beat var(--handoff-beat) linear both;
+}
+@keyframes handoff-beat {
+  from {
+    transform: scaleX(0);
+  }
+}

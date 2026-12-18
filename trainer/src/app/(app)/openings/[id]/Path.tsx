@@ -4,7 +4,7 @@ import Crown from '@/components/ui/Crown';
 import MiniBoard from '@/components/ui/MiniBoard';
 import { Check, Flag, Play } from '@/components/ui/icons';
 import type { CrownLevel } from '@/lib/crowns';
-import type { CheckpointState } from '@/lib/units';
+import type { CheckpointState, PartState } from '@/lib/units';
 import '@/app/path.css';
 
 /* The course page's Path: what comes next, with the one gold button, then the units in the order
@@ -30,6 +30,32 @@ export interface PathRow {
   steps: PathStep[];
 }
 
+/** A part of a unit's checkpoint, when it comes in parts. */
+export interface PathPart {
+  number: number;
+  /** Null once passed: there is nothing left to ask. */
+  href: string | null;
+  /** "Chapters 1 and 2 · about 5 min". */
+  meta: string;
+  state: PartState;
+  status: string;
+  isNext: boolean;
+  /** Its way in from the path: the next thing's, taking it before tomorrow, or a test-out. */
+  action: { href: string; label: string } | null;
+  /** Each chapter's Test and Quiz, passed or not. */
+  tasks: PathChapterTasks[];
+  /** Some of it has passed, but not all. */
+  isStarted: boolean;
+}
+
+/** One chapter's row in a checkpoint: its two tasks, passed or not. */
+export interface PathChapterTasks {
+  number: number;
+  name: string;
+  isTestPassed: boolean;
+  isQuizPassed: boolean;
+}
+
 export interface PathUnit {
   key: string;
   label: string;
@@ -42,9 +68,13 @@ export interface PathUnit {
     meta: string;
     status: string;
     isNext: boolean;
+    /** Empty when the checkpoint is one sitting. */
+    parts: PathPart[];
+    /** A checkpoint in one sitting: its row's own button, tasks and start, as a part's would be. */
+    action: PathPart['action'];
+    tasks: PathChapterTasks[];
+    isStarted: boolean;
   };
-  /** Lessons still to do, so the checkpoint can be taken to test out of them. */
-  canTestOut: boolean;
 }
 
 export interface UpNext {
@@ -175,15 +205,37 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
                     <span className="prow__status">{u.checkpoint.status}</span>
                   </div>
                   <span className="prow__meta">{u.checkpoint.meta}</span>
-                  {u.checkpoint.state === 'tomorrow' ? (
-                    <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
-                      Take it now anyway
-                    </Link>
-                  ) : u.canTestOut ? (
-                    <Link href={u.checkpoint.href} className="btn btn--secondary btn--sm prow__extra">
-                      Already know these? Test out
-                    </Link>
-                  ) : null}
+                  {u.checkpoint.parts.length ? (
+                    <ol className="pparts" aria-label={`${u.name} checkpoint parts`}>
+                      {u.checkpoint.parts.map((part) => (
+                        <li key={part.number} className={`ppart ppart--${part.state}${part.isNext ? ' ppart--current' : ''}`}>
+                          <span className="ppart__node" aria-hidden="true">
+                            {part.state === 'passed' ? <Check size={14} /> : part.number}
+                          </span>
+                          <div className="ppart__body">
+                            <div className="prow__top">
+                              {part.href ? (
+                                <Link href={part.href} className="ppart__name">
+                                  Part {part.number}
+                                </Link>
+                              ) : (
+                                <span className="ppart__name">Part {part.number}</span>
+                              )}
+                              <span className="prow__status">{part.status}</span>
+                            </div>
+                            <span className="prow__meta">{part.meta}</span>
+                            {part.state === 'passed' ? null : <Tasks tasks={part.tasks} label={`Part ${part.number} chapters`} />}
+                            <Action action={part.action} isStarted={part.isStarted} />
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : u.checkpoint.state === 'passed' ? null : (
+                    <>
+                      <Tasks tasks={u.checkpoint.tasks} label={`${u.name} checkpoint chapters`} />
+                      <Action action={u.checkpoint.action} isStarted={u.checkpoint.isStarted} />
+                    </>
+                  )}
                 </div>
               </li>
             </ol>
@@ -214,5 +266,51 @@ export default function Path({ upNext, units, after, side }: { upNext: UpNext; u
       </div>
       <aside className="path__side">{side}</aside>
     </div>
+  );
+}
+
+/** One line a chapter: its number and name, and its two tasks, each ticked once passed. */
+function Tasks({ tasks, label }: { tasks: PathChapterTasks[]; label: string }) {
+  return (
+    <ul className="ptasks" aria-label={label}>
+      {tasks.map((t) => (
+        <li key={t.number} className="ptasks__row">
+          <span className="ptasks__n">
+            <span className="sr-only">Chapter </span>
+            {t.number}
+          </span>
+          <span className="ptasks__name" title={t.name}>
+            {t.name}
+          </span>
+          <span className="ptasks__marks">
+            <Mark label="Test" isPassed={t.isTestPassed} />
+            <Mark label="Quiz" isPassed={t.isQuizPassed} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Mark({ label, isPassed }: { label: string; isPassed: boolean }) {
+  return (
+    <span className={`ptasks__mark${isPassed ? ' ptasks__mark--passed' : ''}`}>
+      {isPassed ? <Check size={12} /> : <span className="ptasks__open" aria-hidden="true" />}
+      {label}
+      <span className="sr-only">{isPassed ? ', passed' : ', not yet'}</span>
+    </span>
+  );
+}
+
+/** A part's button, and under it, once the part has started, that nothing passed is asked again. */
+function Action({ action, isStarted }: { action: PathPart['action']; isStarted: boolean }) {
+  if (!action) return null;
+  return (
+    <>
+      <Link href={action.href} className="btn btn--secondary btn--sm prow__extra">
+        {action.label}
+      </Link>
+      {isStarted ? <p className="prow__kept">What you passed stays passed.</p> : null}
+    </>
   );
 }

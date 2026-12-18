@@ -7,7 +7,8 @@ import type { Opening, Stage, Tier } from './types.ts';
    joins the nearest earlier stage, so a trap course with only a Foundation stage is one unit.
    Stages no chapter belongs to are not lessons: they close the path as ways to keep going.
    Each unit is a lesson (Learn, then Drill) per chapter and one checkpoint: every chapter's line
-   from memory (Test) and its quiz. Pure, so tests/units.test.ts runs it over every shipped course. */
+   from memory (Test) and its quiz, taken in parts of two chapters so each sitting is about a
+   lesson long. Pure, so tests/units.test.ts runs it over every shipped course. */
 
 const TIERS: Tier[] = ['Foundation', 'Structure', 'Plans', 'Mastery'];
 
@@ -17,6 +18,21 @@ export interface Unit {
   number: number;
   stage: Stage;
   chapters: Chapter[];
+  /** Its checkpoint's parts, in path order. */
+  parts: CheckpointPart[];
+}
+
+/** A sitting of a unit's checkpoint: some of its chapters, each one's line from memory and quiz. */
+export interface CheckpointPart {
+  /** Its unit, which lists it among its parts: the two point at each other, so neither is ever sent to the browser whole. */
+  unit: Unit;
+  /** From 1, in path order. */
+  number: number;
+  /** How many parts the unit's checkpoint has. */
+  of: number;
+  chapters: Chapter[];
+  /** Its address under the course's checkpoints and its key in the day's plan, one string for both (`partKey`). */
+  key: string;
 }
 
 export interface CoursePath {
@@ -37,40 +53,98 @@ export function coursePath(stages: Stage[], chs: Chapter[]): CoursePath {
   const after: Stage[] = [];
   for (const stage of ordered) {
     const own = members.get(stage)!;
-    if (own.length) units.push({ key: stage.tier.toLowerCase(), number: units.length + 1, stage, chapters: own });
-    else after.push(stage);
+    if (!own.length) {
+      after.push(stage);
+      continue;
+    }
+    const unit: Unit = { key: stage.tier.toLowerCase(), number: units.length + 1, stage, chapters: own, parts: [] };
+    unit.parts = checkpointParts(unit);
+    units.push(unit);
   }
   return { units, after };
 }
 
+/** Chapters in a checkpoint part. A unit with an odd count gives its last part one more: never a part of one chapter alone. */
+const PART_CHAPTERS = 2;
+
+/**
+ * A part's key in a unit in parts: its address under the unit's (`/checkpoint/foundation/2`) and its
+ * key in the day's plan, so the route and the stored plans read the one format this writes. A unit
+ * in one sitting keeps its own key.
+ */
+export const partKey = (unitKey: string, number: number | string) => `${unitKey}/${number}`;
+
+/** A unit's checkpoint in parts of two chapters, in path order; with an odd count the last part takes three. */
+export function checkpointParts(unit: Unit): CheckpointPart[] {
+  const of = Math.max(1, Math.floor(unit.chapters.length / PART_CHAPTERS));
+  return Array.from({ length: of }, (_, i) => ({
+    unit,
+    number: i + 1,
+    of,
+    chapters: unit.chapters.slice(i * PART_CHAPTERS, i === of - 1 ? undefined : (i + 1) * PART_CHAPTERS),
+    key: of > 1 ? partKey(unit.key, i + 1) : unit.key,
+  }));
+}
+
 export const unitByKey = (path: CoursePath, key: string) => path.units.find((u) => u.key === key) ?? null;
+
+/** A part by its key: a unit's key names its checkpoint's only part. */
+export const partByKey = (path: CoursePath, key: string) => path.units.flatMap((u) => u.parts).find((p) => p.key === key) ?? null;
 
 export const unitName = (unit: Unit) => unit.stage.tier;
 
-export const checkpointHref = (courseId: string, unit: Pick<Unit, 'key'>) => `/openings/${courseId}/checkpoint/${unit.key}`;
+/* A unit whose checkpoint is one sitting says nothing of parts: every name below asks `isInParts`. */
 
-/** A chapter step's page. Sent from a checkpoint (`from`), the step hands back to it when done. */
-export function chapterHref(courseId: string, slug: string, step: StepKind, from?: Pick<Unit, 'key'>) {
+/** Whether a unit's checkpoint comes in more than one sitting. */
+export const isInParts = (unit: Pick<Unit, 'parts'>) => unit.parts.length > 1;
+
+/** "Foundation checkpoint": the unit's whole checkpoint. */
+export const unitCheckpointName = (unit: Unit) => `${unitName(unit)} checkpoint`;
+
+/** "2 of 3", kept on one line. */
+const partOf = (part: CheckpointPart) => `${part.number}\u00a0of\u00a0${part.of}`;
+
+/** "Part 2 of 3", or null when the checkpoint is one sitting. */
+export const partLabel = (part: CheckpointPart) => (isInParts(part.unit) ? `Part\u00a0${partOf(part)}` : null);
+
+/** "Foundation checkpoint", and "Foundation checkpoint · part 2 of 3" when it comes in parts. */
+export const checkpointName = (part: CheckpointPart) => `${unitCheckpointName(part.unit)}${isInParts(part.unit) ? ` · part\u00a0${partOf(part)}` : ''}`;
+
+/** "part 2 of the Foundation checkpoint", as a sentence names a part; "the Foundation checkpoint" in one sitting. */
+export const partPhrase = (part: CheckpointPart) => `${isInParts(part.unit) ? `part\u00a0${part.number} of ` : ''}the ${unitCheckpointName(part.unit)}`;
+
+/** "Chapter 4", "Chapters 1 and 2", "Chapters 5, 6 and 7": the chapters a part asks, by their numbers on the path. */
+export function partChapters(part: Pick<CheckpointPart, 'chapters'>) {
+  const n = part.chapters.map((ch) => ch.number);
+  return n.length === 1 ? `Chapter ${n[0]}` : `Chapters ${n.slice(0, -1).join(', ')} and ${n.at(-1)}`;
+}
+
+/** A part's page, or a unit's: that one opens the unit's first part not yet passed. */
+export const checkpointHref = (courseId: string, at: Pick<CheckpointPart, 'key'>) => `/openings/${courseId}/checkpoint/${at.key}`;
+
+/** A chapter step's page. Sent from a checkpoint part (`from`), the step hands back to it when done. */
+export function chapterHref(courseId: string, slug: string, step: StepKind, from?: Pick<CheckpointPart, 'key'>) {
   return `/openings/${courseId}/${slug}/${step}${from ? `?checkpoint=${from.key}` : ''}`;
 }
 
-/** The checkpoint a step page was sent from, by the `?checkpoint=` chapterHref wrote. */
-export const checkpointFrom = (path: CoursePath, param: unknown) => (typeof param === 'string' ? unitByKey(path, param) : null);
+/** The checkpoint a step page was sent from, by the `?checkpoint=` chapterHref wrote: a part, or a unit from a link made before parts. */
+export const checkpointFrom = (path: CoursePath, param: unknown): Pick<CheckpointPart, 'key'> | null =>
+  typeof param === 'string' ? (partByKey(path, param) ?? unitByKey(path, param)) : null;
 
 /** Quiz positions a checkpoint asks of each chapter: five keeps the quiz's 80% pass mark at one slip. */
 export const CHECKPOINT_QUIZ = 5;
 
-/** What a unit's checkpoint still asks: the chapters whose line from memory hasn't passed, and those whose quiz hasn't. */
-export function checkpointAsks(unit: Unit, byLine: Map<string, LineProgress>) {
+/** What a checkpoint part (or a whole unit's) still asks: the chapters whose line from memory hasn't passed, and those whose quiz hasn't. */
+export function checkpointAsks(at: Pick<CheckpointPart, 'chapters'>, byLine: Map<string, LineProgress>) {
   return {
-    lines: unit.chapters.filter((ch) => !byLine.get(ch.slug)?.recalled_at),
-    quizzes: unit.chapters.filter((ch) => !byLine.get(ch.slug)?.quizzed_at),
+    lines: at.chapters.filter((ch) => !byLine.get(ch.slug)?.recalled_at),
+    quizzes: at.chapters.filter((ch) => !byLine.get(ch.slug)?.quizzed_at),
   };
 }
 
 /* ---------- where the learner is on it ---------- */
 
-/** The learner's calendar, for "best tomorrow": a checkpoint waits a night after the unit's last lesson. */
+/** The learner's calendar, for "best tomorrow": a checkpoint part waits a night after the unit's last lesson, or an earlier part. */
 export interface LessonDays {
   /** Today in the learner's timezone, YYYY-MM-DD. */
   today: string;
@@ -90,21 +164,66 @@ export const lessonDone = (p: LineProgress | undefined) => !!p?.learned_at && !!
 /** A chapter has passed its checkpoint when its line from memory and its quiz have. */
 export const checkpointDone = (p: LineProgress | undefined) => !!p?.recalled_at && !!p?.quizzed_at;
 
-/** `waiting` for lessons, `tomorrow` when the last of them was today, `open`, or `passed`. */
+/** `waiting` for lessons, `tomorrow` when the last of them (or an earlier part) was today, `open`, or `passed`. */
 export type CheckpointState = 'waiting' | 'tomorrow' | 'open' | 'passed';
+
+/** A part also waits `after` an earlier part not yet passed. */
+export type PartState = CheckpointState | 'after';
+
+/** A chapter's two checkpoint tasks, its Test (the line from memory) and its Quiz, and whether each has passed. */
+export interface ChapterTasks {
+  chapter: Chapter;
+  isTestPassed: boolean;
+  isQuizPassed: boolean;
+}
+
+/** Tasks passed, of all a checkpoint (or a part of it) asks: two a chapter. */
+export interface TaskCount {
+  passed: number;
+  total: number;
+}
+
+const countTasks = (tasks: ChapterTasks[]): TaskCount => ({
+  passed: tasks.reduce((n, t) => n + Number(t.isTestPassed) + Number(t.isQuizPassed), 0),
+  total: tasks.length * 2,
+});
+
+/** Something has passed, but not everything. */
+const isPartly = ({ passed, total }: TaskCount) => passed > 0 && passed < total;
+
+const partTasks = (part: CheckpointPart, byLine: Map<string, LineProgress>): ChapterTasks[] =>
+  part.chapters.map((chapter) => ({ chapter, isTestPassed: !!byLine.get(chapter.slug)?.recalled_at, isQuizPassed: !!byLine.get(chapter.slug)?.quizzed_at }));
+
+export interface PartProgress {
+  part: CheckpointPart;
+  state: PartState;
+  /** Each of its chapters' tasks, in path order. */
+  tasks: ChapterTasks[];
+  count: TaskCount;
+  /** Some of the part has passed, but not all of it. */
+  isPartlyPassed: boolean;
+  /** Chapters whose lesson isn't done: what passing the part would test out of. */
+  lessonsLeft: number;
+}
 
 export interface UnitProgress {
   unit: Unit;
   learned: number;
   /** Chapters whose line and quiz have both passed. */
   passed: number;
+  /** Passed once every part is; else the state of its current part. */
   checkpoint: CheckpointState;
   /** Some of the checkpoint has passed, but not all of it. */
-  isStarted: boolean;
+  isPartlyPassed: boolean;
+  /** Tasks passed of the whole checkpoint's. */
+  count: TaskCount;
+  parts: PartProgress[];
+  /** The part to take: the first not passed, null once every part is. */
+  current: PartProgress | null;
 }
 
 interface NextBase {
-  /** The chapter, and its first step not done: for a checkpoint, its first chapter still to pass. */
+  /** The chapter, and its first step not done: for a checkpoint, its part's first chapter still to pass. */
   slug: string;
   step: StepKind;
   name: string;
@@ -115,21 +234,80 @@ interface NextBase {
 
 export type PathNext =
   | (NextBase & { kind: 'lesson' })
-  /** `isTomorrow`: every lesson is done but the last was today, so the checkpoint is best left for tomorrow. */
-  | (NextBase & { kind: 'checkpoint'; unit: Unit; isTomorrow: boolean });
+  /** `isTomorrow`: the part is open but best left for tomorrow, after the unit's last lesson or an earlier part today. */
+  | (NextBase & { kind: 'checkpoint'; part: CheckpointPart; isTomorrow: boolean });
 
 /** The path's next thing if it is something for today: a checkpoint best left for tomorrow isn't. */
 export const forToday = (next: PathNext | null) => (next && !(next.kind === 'checkpoint' && next.isTomorrow) ? next : null);
 
+/** How the day's plan names the path's next thing: its chapter's slug, or its checkpoint part's key. */
+export const nextKey = (next: PathNext) => (next.kind === 'checkpoint' ? next.part.key : next.slug);
+
+
+export const isPartPassed = (part: CheckpointPart, byLine: Map<string, LineProgress>) => part.chapters.every((ch) => checkpointDone(byLine.get(ch.slug)));
+
+/** The first of a unit's parts not yet passed, if any. */
+export const firstUnpassed = (unit: Unit, byLine: Map<string, LineProgress>) => unit.parts.find((p) => !isPartPassed(p, byLine));
+
+/** The part a unit's own address opens: its first not yet passed, else its first. */
+export const partToOpen = (unit: Unit, byLine: Map<string, LineProgress>) => firstUnpassed(unit, byLine) ?? unit.parts[0];
+
+/** When a part's last line or quiz passed. The part must be passed: every chapter in it has both stamps. */
+const passedAt = (part: CheckpointPart, byLine: Map<string, LineProgress>) =>
+  new Date(Math.max(...part.chapters.flatMap((ch) => [byLine.get(ch.slug)!.recalled_at, byLine.get(ch.slug)!.quizzed_at]).map((t) => new Date(t!).getTime())));
+
+/** A part waits a night after the unit's last lesson, and after any earlier part passed today: one part a day. */
+function restsToday(current: CheckpointPart, byLine: Map<string, LineProgress>, days: LessonDays) {
+  const isToday = (day: string) => day === days.today;
+  const earlier = current.unit.parts.slice(0, current.number - 1);
+  return isToday(lastLessonDay(current.unit.chapters.map((ch) => byLine.get(ch.slug)), days)) || earlier.some((p) => isToday(days.dayOf(passedAt(p, byLine))));
+}
+
+function checkpointState(unit: Unit, current: CheckpointPart | undefined, byLine: Map<string, LineProgress>, days?: LessonDays): CheckpointState {
+  if (!current) return 'passed';
+  if (!unit.chapters.every((ch) => lessonDone(byLine.get(ch.slug)))) return 'waiting';
+  if (days && restsToday(current, byLine, days)) return 'tomorrow';
+  return 'open';
+}
+
+/**
+ * Each part of a unit's checkpoint and where it stands. The parts open once every lesson in the
+ * unit is done, one after another: the first not passed is the one to take, and it is best left
+ * for tomorrow when the unit's last lesson, or an earlier part, was today.
+ */
 function unitProgress(unit: Unit, byLine: Map<string, LineProgress>, days?: LessonDays): UnitProgress {
   const rows = unit.chapters.map((ch) => byLine.get(ch.slug));
-  const learned = rows.filter(lessonDone).length;
-  const passed = rows.filter(checkpointDone).length;
-  const isStarted = passed < rows.length && rows.some((p) => p?.recalled_at || p?.quizzed_at);
-  const all = unit.chapters.length;
-  const checkpoint: CheckpointState =
-    passed === all ? 'passed' : learned < all ? 'waiting' : days && lastLessonDay(rows, days) === days.today ? 'tomorrow' : 'open';
-  return { unit, learned, passed, checkpoint, isStarted };
+  const current = firstUnpassed(unit, byLine);
+  const checkpoint = checkpointState(unit, current, byLine, days);
+  const stateOf = (part: CheckpointPart): PartState => {
+    if (isPartPassed(part, byLine)) return 'passed';
+    if (part === current || checkpoint === 'waiting') return checkpoint;
+    return 'after';
+  };
+  const parts = unit.parts.map((part): PartProgress => {
+    const own = part.chapters.map((ch) => byLine.get(ch.slug));
+    const tasks = partTasks(part, byLine);
+    const count = countTasks(tasks);
+    return {
+      part,
+      state: stateOf(part),
+      tasks,
+      count,
+      isPartlyPassed: isPartly(count),
+      lessonsLeft: own.filter((p) => !lessonDone(p)).length,
+    };
+  });
+  const count = countTasks(parts.flatMap((s) => s.tasks));
+  return {
+    unit,
+    learned: rows.filter(lessonDone).length,
+    passed: rows.filter(checkpointDone).length,
+    checkpoint,
+    isPartlyPassed: isPartly(count),
+    count,
+    parts,
+    current: parts.find((s) => s.part === current) ?? null,
+  };
 }
 
 /** A lesson stamped no earlier than the chapter's passed Test was a test-out, not a lesson taken. */
@@ -150,18 +328,90 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
   return last;
 }
 
-/** A lesson or a checkpoint finished today: `key` is the chapter's slug or the unit's key, `at` when, `chapter` the lesson's number on the path. */
-export type PathFinish = { kind: 'lesson'; key: string; name: string; chapter: number; at: Date } | { kind: 'checkpoint'; key: string; name: string; at: Date };
+/* ---------- how the path shows a checkpoint ---------- */
 
-/** A unit's checkpoint as finished, when its last line or quiz passed. */
-function checkpointFinish(unit: Unit, byLine: Map<string, LineProgress>): PathFinish {
-  const at = Math.max(...unit.chapters.flatMap((ch) => [byLine.get(ch.slug)!.recalled_at, byLine.get(ch.slug)!.quizzed_at]).map((t) => new Date(t!).getTime()));
-  return { kind: 'checkpoint', key: unit.key, name: `${unitName(unit)} checkpoint`, at: new Date(at) };
+/** The button that takes a part best left for tomorrow today, on the path and on Home alike. */
+const anyway = (isPartlyPassed: boolean) => (isPartlyPassed ? 'Finish it now anyway' : 'Take it now anyway');
+
+/** "3 of 4 passed": a checkpoint's or a part's tasks, said once any has passed; "3 of 4" kept on one line. */
+export const taskCountWords = (count: TaskCount) => `${count.passed}\u00a0of\u00a0${count.total} passed`;
+
+/**
+ * Where a part stands, said beside it: passed, or when it can be taken. How much of it has passed is
+ * said with its chapters (`taskCountWords`), so a started part still says what it waits for.
+ * `isNext`: it is the path's next thing.
+ */
+export function partStatus(s: PartProgress, isNext: boolean) {
+  const { part } = s;
+  if (s.state === 'passed') return 'Passed';
+  if (s.state === 'tomorrow') return 'Best tomorrow';
+  if (s.state === 'open') return isNext && isInParts(part.unit) ? 'Up next' : 'Ready';
+  if (s.state === 'after') return `After part ${part.number - 1}`;
+  return `After chapter ${part.unit.chapters.at(-1)!.number}`;
 }
 
 /**
+ * What the path says of a unit's whole checkpoint. `status`, beside its name: how many of its tasks
+ * have passed once any has, else when it opens or how it comes (in one sitting, what it says of that
+ * sitting). `when`, with its description: in one sitting whose count took the heading, when it can be
+ * taken, so that is still said. A unit in parts says that on each part.
+ */
+export function unitCheckpointStatus(w: UnitProgress): { status: string; when: string | null } {
+  const sole = isInParts(w.unit) ? null : w.parts[0];
+  if (w.checkpoint === 'passed') return { status: 'Passed', when: null };
+  if (w.isPartlyPassed) return { status: taskCountWords(w.count), when: sole && w.checkpoint !== 'open' ? partStatus(sole, false) : null };
+  if (sole) return { status: partStatus(sole, false), when: null };
+  if (w.checkpoint === 'waiting') return { status: `After chapter ${w.unit.chapters.at(-1)!.number}`, when: null };
+  return { status: `${w.parts.length} parts`, when: null };
+}
+
+/**
+ * The one button a part's row offers, if any: taking it before tomorrow, testing out of lessons not
+ * yet taken (on the first part that has some), or, in a unit in parts, the path's next thing.
+ */
+export function partAction(w: UnitProgress, s: PartProgress, next: PathNext | null) {
+  if (s.state === 'tomorrow') return anyway(s.isPartlyPassed);
+  if (s.state === 'waiting' && s === w.parts.find((p) => p.state === 'waiting' && p.lessonsLeft)) return s.isPartlyPassed ? 'Finish the test-out' : 'Already know these? Test out';
+  if (next?.kind === 'checkpoint' && next.part === s.part && isInParts(w.unit)) return next.label;
+  return null;
+}
+
+/**
+ * How a part's end screen names the unit's part to take next, once this one has passed: when, and
+ * the button that takes it now. Null when no part is left.
+ */
+export function nextPartWords(s: PartProgress | null) {
+  if (!s) return null;
+  const name = `Part ${s.part.number}`;
+  const go = { label: `Continue to part ${s.part.number} now` };
+  if (s.state === 'tomorrow') return { note: `${name} is on tomorrow’s plan.`, ...go };
+  if (s.state === 'waiting') {
+    const note = `${name} opens after chapter ${s.part.unit.chapters.at(-1)!.number}.`;
+    return s.lessonsLeft ? { note, label: `Test out part ${s.part.number} now` } : { note, label: null };
+  }
+  return { note: `${name} is next.`, ...go };
+}
+
+/* ---------- what the learner finished ---------- */
+
+/** A lesson or a checkpoint part finished today: `key` is the chapter's slug or the part's key, `at` when, `chapter` the lesson's number on the path. */
+export type PathFinish = { kind: 'lesson'; key: string; name: string; chapter: number; at: Date } | { kind: 'checkpoint'; key: string; name: string; at: Date };
+
+/** A passed part as finished. The one that passed its unit's whole checkpoint, the last to pass, is named for that. */
+function partFinish(part: CheckpointPart, byLine: Map<string, LineProgress>): PathFinish {
+  const { parts } = part.unit;
+  const isUnitPassed = parts.every((p) => isPartPassed(p, byLine));
+  const last = isUnitPassed ? parts.reduce((a, b) => (passedAt(b, byLine) >= passedAt(a, byLine) ? b : a)) : null;
+  return { kind: 'checkpoint', key: part.key, name: part === last ? unitCheckpointName(part.unit) : checkpointName(part), at: passedAt(part, byLine) };
+}
+
+/** A part passed today: every line and quiz in it passed, the last of them today. */
+const partPassedToday = (part: CheckpointPart, byLine: Map<string, LineProgress>, days: LessonDays) =>
+  isPartPassed(part, byLine) && days.isToday(passedAt(part, byLine));
+
+/**
  * What the course finished today, the day's one lesson and any more: a chapter's lesson finished
- * today (its Drill passed) or a unit's checkpoint passed today. A sideline's Drill, one checkpoint
+ * today (its Drill passed) or a checkpoint part passed today. A sideline's Drill, one checkpoint
  * item, a lone Quiz or the lessons a test-out counts are not one.
  */
 export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress>, days: LessonDays): PathFinish[] {
@@ -173,11 +423,11 @@ export function finishedToday(path: CoursePath, byLine: Map<string, LineProgress
         ? [{ kind: 'lesson', key: ch.slug, name: ch.name, chapter: ch.number, at: new Date(p.drilled_at) }]
         : [];
     });
-    const rows = u.chapters.map((ch) => byLine.get(ch.slug));
-    if (!rows.every(checkpointDone) || !rows.some((p) => isToday(p!.recalled_at) || isToday(p!.quizzed_at))) return lessons;
-    return [...lessons, checkpointFinish(u, byLine)];
+    return [...lessons, ...u.parts.filter((part) => partPassedToday(part, byLine, days)).map((part) => partFinish(part, byLine))];
   });
 }
+
+/* ---------- the next thing ---------- */
 
 /** A lesson as the path's next thing: its Learn, or its Drill once learned. */
 function lessonNext(courseId: string, ch: Pick<Chapter, 'slug' | 'name'>, byLine: Map<string, LineProgress>): PathNext {
@@ -186,32 +436,35 @@ function lessonNext(courseId: string, ch: Pick<Chapter, 'slug' | 'name'>, byLine
   return { kind: 'lesson', slug: ch.slug, step, name: ch.name, href: chapterHref(courseId, ch.slug, step), label: isLearned ? 'Continue the lesson' : 'Start the lesson' };
 }
 
-/** A unit's checkpoint as the path's next thing, from its first chapter still to pass. */
-function checkpointNext(courseId: string, unit: Unit, byLine: Map<string, LineProgress>, isTomorrow = false): PathNext {
-  const rows = unit.chapters.map((c) => byLine.get(c.slug));
-  const ch = unit.chapters.find((c) => !checkpointDone(byLine.get(c.slug)))!;
-  const isStarted = rows.some((p) => p?.recalled_at || p?.quizzed_at);
+/** A checkpoint part as the path's next thing, from its first chapter still to pass. */
+function checkpointNext(courseId: string, part: CheckpointPart, byLine: Map<string, LineProgress>, isTomorrow = false): PathNext {
+  const ch = part.chapters.find((c) => !checkpointDone(byLine.get(c.slug))) ?? part.chapters[0];
+  const isStarted = isPartly(countTasks(partTasks(part, byLine)));
+  const verb = isStarted ? 'Finish' : 'Take';
+  const label = partLabel(part);
   return {
     kind: 'checkpoint',
-    unit,
+    part,
     isTomorrow,
     slug: ch.slug,
     step: byLine.get(ch.slug)?.recalled_at ? 'quiz' : 'recall',
-    name: `${unitName(unit)} checkpoint`,
-    href: checkpointHref(courseId, unit),
-    label: isStarted ? 'Finish the checkpoint' : 'Take the checkpoint',
+    name: checkpointName(part),
+    href: checkpointHref(courseId, part),
+    label: isTomorrow ? anyway(isStarted) : label ? `${verb} ${label.toLowerCase()}` : `${verb} the checkpoint`,
   };
 }
 
 /**
- * Where the day's recorded lesson or checkpoint stands now: still to do, as the step it is at, or
- * done, as its finish. Null if the course no longer has it.
+ * Where the day's recorded lesson or checkpoint part stands now: still to do, as the step it is at,
+ * or done, as its finish. Null if the course no longer has it. A record made before checkpoints had
+ * parts names a whole unit: it stands for the part of it passed today, else the part to take.
  */
 export function pathItem(
   courseId: string,
   path: CoursePath,
   byLine: Map<string, LineProgress>,
   item: { kind: 'lesson' | 'checkpoint'; key: string },
+  days: LessonDays,
 ): { next: PathNext } | { finish: PathFinish } | null {
   if (item.kind === 'lesson') {
     const ch = path.units.flatMap((u) => u.chapters).find((c) => c.slug === item.key);
@@ -220,17 +473,23 @@ export function pathItem(
     if (lessonDone(p)) return { finish: { kind: 'lesson', key: ch.slug, name: ch.name, chapter: ch.number, at: new Date(p!.drilled_at!) } };
     return { next: lessonNext(courseId, ch, byLine) };
   }
-  const unit = unitByKey(path, item.key);
-  if (!unit) return null;
-  if (unit.chapters.every((ch) => checkpointDone(byLine.get(ch.slug)))) return { finish: checkpointFinish(unit, byLine) };
-  return { next: checkpointNext(courseId, unit, byLine) };
+  const named = partByKey(path, item.key);
+  const unit = named ? null : unitByKey(path, item.key);
+  const part = named ?? (unit && (unit.parts.find((p) => partPassedToday(p, byLine, days)) ?? partToOpen(unit, byLine)));
+  if (!part) return null;
+  if (isPartPassed(part, byLine)) return { finish: partFinish(part, byLine) };
+  return { next: checkpointNext(courseId, part, byLine) };
 }
+
+/** The key the day's recorded item goes by now: a unit's key from before parts becomes the part `pathItem` found for it. */
+export const itemKey = (item: { next: PathNext } | { finish: PathFinish }) => ('finish' in item ? item.finish.key : nextKey(item.next));
 
 /**
  * Every unit's state and the one next thing: the first lesson not done in path order, or an open
- * checkpoint before the lessons after it. A checkpoint best left until tomorrow lets the path go
+ * checkpoint part before the lessons after it. A part best left until tomorrow lets the path go
  * on to the next lesson, and comes back as the next thing, marked `isTomorrow`, only when nothing
- * else is left.
+ * else is left. `tomorrow` is the path's first thing once the night has passed: that waiting part
+ * when it comes before today's next, else today's next.
  */
 export function walkPath(courseId: string, path: CoursePath, byLine: Map<string, LineProgress>, days?: LessonDays) {
   const units = path.units.map((u) => unitProgress(u, byLine, days));
@@ -243,12 +502,13 @@ export function walkPath(courseId: string, path: CoursePath, byLine: Map<string,
       break;
     }
     if (s.checkpoint === 'open') {
-      next = checkpointNext(courseId, s.unit, byLine);
+      next = checkpointNext(courseId, s.current!.part, byLine);
       break;
     }
     if (s.checkpoint === 'tomorrow') later ??= s;
   }
-  return { units, next: next ?? (later ? checkpointNext(courseId, later.unit, byLine, true) : null) };
+  const waiting = later ? checkpointNext(courseId, later.current!.part, byLine, true) : null;
+  return { units, next: next ?? waiting, tomorrow: waiting ?? next };
 }
 
 /* ---------- end screens ---------- */

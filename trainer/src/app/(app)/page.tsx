@@ -214,9 +214,13 @@ function learnAnyway(input: TodayInput): MoreLink[] {
 /** Once the day is done: the course's next thing, another round, a sparring game, or anything to play. */
 function keepGoing(input: TodayInput, spar: Awaited<ReturnType<typeof getToday>>['spar']): MoreLink[] {
   const next = later(input);
+  const waiting = input.tomorrow;
   const another = input.round.another;
   const links: MoreLink[] = [
-    ...(next ? [{ href: next.next.href, icon: <Book size={18} />, label: next.why === 'drill' ? finishDrill(next.next) : `Up next: ${nextWhere(next.next)}` }] : []),
+    ...(waiting ? [{ href: waiting.href, icon: <Flag size={18} />, label: `${waiting.label}: ${nextWhere(waiting)}` }] : []),
+    ...(next
+      ? [{ href: next.next.href, icon: <Book size={18} />, label: next.why === 'drill' ? finishDrill(next.next) : `${waiting ? 'Or start now' : 'Up next'}: ${nextWhere(next.next)}` }]
+      : []),
     ...(another ? [{ href: '/recall/session', icon: <Brain size={18} />, label: anotherRound(another) }] : []),
     ...(spar ? [{ href: spar.href, icon: <Swords size={18} />, label: `Spar a club opponent with your ${spar.courseName}` }] : []),
   ];
@@ -243,9 +247,9 @@ function KeepGoing({ links, isTitled }: { links: MoreLink[]; isTitled: boolean }
 
 /** The board Home shows beside the card: the position of the step its caption names, and the caption. */
 function boardOf({ input }: Awaited<ReturnType<typeof getToday>>) {
-  const step = input.lesson ?? input.next;
   const caption = boardCaption(input);
-  if (!step || !caption) return null;
+  if (!caption) return null;
+  const { step } = caption;
   const op = getOpening(step.courseId);
   const line = lineBySlug(op, step.slug);
   const ply = line ? line.plies[Math.min(line.plies.length - 1, 8)] : null;

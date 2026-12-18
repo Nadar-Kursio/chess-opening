@@ -120,6 +120,14 @@ export function sharedStart(op: Opening, line: Line) {
   return best.plies >= 6 && best.plies <= line.plies.length - 5 ? best : null;
 }
 
+/** The last position every chapter of the course shares: the opening itself, before any chapter's own moves. */
+export function courseStart(op: Opening): Ply {
+  const [first, ...rest] = op.lines;
+  let k = 0;
+  while (k + 1 < first.plies.length && rest.every((l) => l.plies[k + 1]?.san === first.plies[k + 1].san)) k++;
+  return first.plies[k];
+}
+
 /** The authored alternatives to the move a line plays from ply `i`, minus that move itself. */
 export function alternativesAt(op: Opening, line: Line, i: number): Branch[] {
   const bx = line.plies[i]?.bx;
@@ -225,6 +233,8 @@ export interface CourseProgress {
   checkpoints: { passed: number; total: number };
   /** Where the gold button goes: the path's next lesson or checkpoint. */
   next: PathNext | null;
+  /** The path's first thing once tonight has passed: a part waiting for tomorrow before `next`, else `next`. */
+  tomorrow: PathNext | null;
   path: CoursePath;
   units: UnitProgress[];
 }
@@ -240,7 +250,7 @@ export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, d
     if (steps === STEP_KINDS.length) chaptersDone++;
   }
   const path = coursePath(op.progression.stages, chs);
-  const { units, next } = walkPath(op.id, path, byLine, days);
+  const { units, next, tomorrow } = walkPath(op.id, path, byLine, days);
   const total = chs.length * STEP_KINDS.length;
   return {
     done,
@@ -250,6 +260,7 @@ export function courseProgress(op: Opening, byLine: Map<string, LineProgress>, d
     learned: chs.filter((ch) => lessonDone(byLine.get(ch.slug))).length,
     checkpoints: { passed: units.filter((u) => u.checkpoint === 'passed').length, total: units.length },
     next,
+    tomorrow,
     path,
     units,
   };

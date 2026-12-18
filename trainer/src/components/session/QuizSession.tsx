@@ -300,7 +300,7 @@ function Run({
       closeHref={closeHref}
       title={part ?? title}
       keepTitle={!!part}
-      reading={!!handedOn}
+      reading={!!handedOn && !handedOn.isLight}
       progress={(index + (solved ? 1 : 0)) / total}
       counter={`${index + 1}/${total}`}
       combo={combo.count}

@@ -11,14 +11,14 @@ import { questsFor } from './quests';
 import { isCard, type RoundSize } from './recall';
 import {
   afterLesson,
-  checkpointMinutes,
   dayDone,
   pathDone,
   isDayRecord,
   planDay,
   replanDay,
+  nextStepOf,
+  pickCourse,
   roundsDone,
-  stepMinutes,
   todayPlan,
   todayRound,
   type DayRecord,
@@ -27,7 +27,7 @@ import {
   type RecallDay,
   type TodayInput,
 } from './today';
-import { checkpointAsks, finishedToday, forToday, lessonDays, pathItem, type LessonDays, type NextLink, type PathNext } from './units';
+import { finishedToday, forToday, itemKey, lessonDays, pathItem, type LessonDays, type NextLink, type PathNext } from './units';
 
 /* The learner's day, read once per request. The day's plan is recorded at its first read
    (day_plans) and ticked off against that record all day, so what the learner does can tick it
@@ -49,22 +49,7 @@ const isTrap = (c: Card) => c.summary.section === 'traps';
 function stepOf(card: Card, next: PathNext, byLine: Map<string, LineProgress>, days: LessonDays): NextStep {
   const op = getOpening(card.summary.id);
   const ch = card.chapters.find((c) => c.slug === next.slug)!;
-  const base = {
-    courseId: op.id,
-    key: next.kind === 'checkpoint' ? next.unit.key : next.slug,
-    slug: next.slug,
-    courseName: card.summary.name,
-    kind: next.kind,
-    chapter: ch.number,
-    chapterName: next.name,
-    step: next.step,
-    isLearnedToday: next.kind === 'lesson' && next.step === 'drill' && days.isToday(byLine.get(next.slug)?.learned_at ?? null),
-    href: next.href,
-    label: next.label,
-  };
-  if (next.kind === 'checkpoint') return { ...base, minutes: checkpointMinutes(checkpointAsks(next.unit, byLine)) };
-  const line = op.lines[ch.index];
-  return { ...base, minutes: stepMinutes(next.step, { plies: line.plies.length - 1 - (line.start ?? 0), yourMoves: ch.yourMoves }) };
+  return nextStepOf({ id: op.id, name: card.summary.name }, ch, op.lines[ch.index], next, byLine, days);
 }
 
 /** A course's next thing on its path, if it is something for today. */
@@ -82,17 +67,26 @@ const getCourses = cache(async (userId: string) => {
   const cards = courses().map((o) => courseCard(o, progress.get(o.id), days));
   const repertoire = cards.filter((c) => !isTrap(c));
   const linesOf = (c: Card): Map<string, LineProgress> => progress.get(c.summary.id) ?? new Map();
-  // Pick up the course of the last lesson or step, else a course already started, else the first repertoire course with something for today.
-  const hasToday = (c: Card) => !!forToday(c.progress.next);
-  const resume =
-    cards.find((c) => c.summary.id === recent && hasToday(c)) ??
-    cards.find((c) => progress.has(c.summary.id) && hasToday(c)) ??
-    repertoire.find(hasToday) ??
-    null;
+  const order = { isRecent: (c: Card) => c.summary.id === recent, isStarted: (c: Card) => progress.has(c.summary.id), isRepertoire: (c: Card) => !isTrap(c) };
+  const resume = pickCourse(cards, order, (c) => !!forToday(c.progress.next));
   const finishes = cards
     .flatMap((c) => finishedToday(c.progress.path, linesOf(c), days).map((finish) => ({ card: c, finish })))
     .sort((a, b) => a.finish.at.getTime() - b.finish.at.getTime());
-  return { cards, repertoire, progress, linesOf, days, recent, resume, finishes, next: resume ? nextStep(resume, linesOf(resume), days) : null };
+  // Tomorrow's plan picks its course the same way, once tonight's waiting parts are open.
+  const later = pickCourse(cards, order, (c) => !!c.progress.tomorrow);
+  const waiting = later?.progress.tomorrow;
+  return {
+    cards,
+    repertoire,
+    progress,
+    linesOf,
+    days,
+    recent,
+    resume,
+    finishes,
+    next: resume ? nextStep(resume, linesOf(resume), days) : null,
+    tomorrow: later && waiting?.kind === 'checkpoint' && waiting.isTomorrow ? stepOf(later, waiting, linesOf(later), days) : null,
+  };
 });
 
 /**
@@ -217,19 +211,22 @@ export async function resizeToday(userId: string, size: RoundSize) {
 export const getToday = cache(async (userId: string) => {
   const [state, day] = await Promise.all([getCourses(userId), getRecallDay(userId)]);
   const { record, dueList: due } = day;
-  const { cards, linesOf, days, recent, resume, finishes, next } = state;
+  const { cards, linesOf, days, recent, resume, finishes, next, tomorrow } = state;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
   const lessonCard = record.lesson ? cards.find((c) => c.summary.id === record.lesson!.courseId) : undefined;
-  const item = lessonCard && record.lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, linesOf(lessonCard), record.lesson) : null;
-  const lessonsDone = finishes.map(({ card, finish }) => pathDone(card.summary.id, card.summary.name, finish, record.lesson));
+  const item = lessonCard && record.lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, linesOf(lessonCard), record.lesson, days) : null;
+  // A record from before checkpoints had parts names a unit: the part it stands for is the day's.
+  const planned = item && record.lesson ? { ...record.lesson, key: itemKey(item) } : record.lesson;
+  const lessonsDone = finishes.map(({ card, finish }) => pathDone(card.summary.id, card.summary.name, finish, planned));
   // The day's lesson done another way (a test-out) still ticks.
-  if (item && 'finish' in item && lessonsDone.every((t) => t.isExtra)) lessonsDone.push(pathDone(lessonCard!.summary.id, lessonCard!.summary.name, item.finish, record.lesson));
+  if (item && 'finish' in item && lessonsDone.every((t) => t.isExtra)) lessonsDone.push(pathDone(lessonCard!.summary.id, lessonCard!.summary.name, item.finish, planned));
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
     lesson: item && 'next' in item ? stepOf(lessonCard!, item.next, linesOf(lessonCard!), days) : null,
     isHeldBack: record.isHeldBack,
     next,
+    tomorrow,
     done: dayDone(roundsDone(day), lessonsDone),
   };
   const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;

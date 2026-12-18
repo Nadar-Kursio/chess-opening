@@ -496,6 +496,8 @@
   --combo-hot-ink: #14161a;
   --combo-pulse: 10px;
   --coach-reading-short: calc(var(--tap) * 3.25);
+  /* The bar that fills a handoff's button while it goes on by itself. */
+  --handoff-beat-bar: 3px;
 }
 
 :root[data-theme='dark'] {
@@ -530,9 +532,17 @@
 :root {
   --path-node: 40px;
   --path-node-sm: 32px;
+  --path-part-node: 24px;
+  --path-task-n: 2ch;
+  --path-task-dot: 10px;
   --path-board: 200px;
   --path-board-sm: 104px;
   --path-side: 320px;
+}
+
+/* checkpoint parts: the numbered chapters before a part starts */
+:root {
+  --cp-chapter-node: 28px;
 }
 
 /* course map (stream: map): every move a button, the walked path tinted and underlined in the cover
