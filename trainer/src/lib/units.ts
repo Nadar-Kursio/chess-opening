@@ -327,8 +327,8 @@ function lastLessonDay(rows: (LineProgress | undefined)[], days: LessonDays) {
 /** The button that takes a part best left for tomorrow today, on the path and on Home alike. */
 const anyway = (isPartlyPassed: boolean) => (isPartlyPassed ? 'Finish it now anyway' : 'Take it now anyway');
 
-/** "3 of 4 passed": a checkpoint's or a part's tasks, said once any has passed. */
-export const taskCountWords = (count: TaskCount) => `${count.passed} of ${count.total} passed`;
+/** "3 of 4 passed": a checkpoint's or a part's tasks, said once any has passed; "3 of 4" kept on one line. */
+export const taskCountWords = (count: TaskCount) => `${count.passed}\u00a0of\u00a0${count.total} passed`;
 
 /**
  * Where a part stands, said beside it: passed, or when it can be taken. How much of it has passed is

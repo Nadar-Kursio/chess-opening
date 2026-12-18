@@ -448,7 +448,7 @@ test('the path says where each part stands, and offers one button for it', () =>
     const walked = walkPath(caroKann.id, pathOf(caroKann), byLine, days);
     const w = walked.units[0];
     return {
-      unit: unitCheckpointStatus(w),
+      unit: plain(unitCheckpointStatus(w)),
       parts: w.parts.map((s) => [partStatus(s, walked.next?.kind === 'checkpoint' && walked.next.part === s.part), plain(partAction(w, s, walked.next))]),
     };
   };
@@ -587,9 +587,9 @@ test('each part shows its chapters’ two tasks, and the heading counts every ta
   assert.deepEqual(marks(w.parts[1]), [[c3.number, true, false], [p2.chapters[1].number, false, false]]);
   assert.deepEqual(w.parts.map((s) => s.count), [{ passed: 3, total: 4 }, { passed: 1, total: 4 }, ...unit.parts.slice(2).map((p) => ({ passed: 0, total: p.chapters.length * 2 }))]);
   assert.deepEqual(w.count, { passed: 4, total: unit.chapters.length * 2 });
-  assert.equal(unitCheckpointStatus(w), `4 of ${unit.chapters.length * 2} passed`);
+  assert.equal(plain(unitCheckpointStatus(w)), `4 of ${unit.chapters.length * 2} passed`);
   // Beside each part, where it stands; its count goes with its chapters.
-  assert.deepEqual(w.parts.slice(0, 2).map((s) => [partStatus(s, w.current === s), taskCountWords(s.count)]), [
+  assert.deepEqual(w.parts.slice(0, 2).map((s) => [partStatus(s, w.current === s), plain(taskCountWords(s.count))]), [
     ['Up next', '3 of 4 passed'],
     ['After part 1', '1 of 4 passed'],
   ]);
@@ -602,6 +602,6 @@ test('each part shows its chapters’ two tasks, and the heading counts every ta
   const jobava = opening('jobava');
   const [only] = unitOf(jobava).chapters;
   const jw = walkUnit(jobava, new Map([...lessonsOf(unitOf(jobava)), [only.slug, all(only.slug)]]), days);
-  assert.equal(unitCheckpointStatus(jw), `2 of ${unitOf(jobava).chapters.length * 2} passed`);
+  assert.equal(plain(unitCheckpointStatus(jw)), `2 of ${unitOf(jobava).chapters.length * 2} passed`);
   assert.equal(unitCheckpointStatus(walkUnit(jobava, lessonsOf(unitOf(jobava)), days)), 'Ready');
 });
