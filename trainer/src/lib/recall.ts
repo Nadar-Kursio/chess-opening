@@ -63,6 +63,8 @@ export interface Ask {
   variation: Variation | null;
   /** Every other legal move from here, by from+to; filled in by the page (recallMoves.ts). */
   wrong?: Record<string, WrongMove>;
+  /** Asked on a replay's way to a missed move, not missed itself: a wrong answer just shows the line's move. */
+  isOnTheWay?: boolean;
 }
 
 export interface Run {
@@ -77,7 +79,7 @@ export interface Run {
   asks: Ask[];
   /** Every move the course teaches at each of the learner's positions on the line, by ply: what a replay of it takes. */
   taught: Record<number, Taught[]>;
-  /** A replay of the line up to a move missed earlier in the round: nothing in it is graded. */
+  /** A replay of the line up to the moves missed in it earlier in the round: nothing in it is graded. */
   isReplay?: boolean;
 }
 
@@ -396,28 +398,34 @@ function interleave(runs: Run[]) {
 }
 
 /**
- * A move missed earlier in the round, met again the way it comes over the board: the line replayed
- * from its first move, the learner playing each of their own moves on the way, up to and including
- * the missed one. Only the missed move is the card; the moves on the way are asked under its name.
+ * The moves a run missed, met again the way they come over the board: one replay of the line from its
+ * first move to the deepest of them, the learner playing each of their own moves on the way. The
+ * missed moves are its questions again; every other move on the way is asked under the name of the
+ * next missed one.
  */
-export function retryRun(run: Run, ask: Ask): Run {
-  const plies = run.plies.slice(0, ask.at + 2);
-  const onTheWay = Object.keys(run.taught)
+export function retryRun(run: Run, missed: Ask[]): Run {
+  const deepest = missed.reduce((a, b) => (b.at > a.at ? b : a));
+  const plies = run.plies.slice(0, deepest.at + 2);
+  const asks = Object.keys(run.taught)
     .map(Number)
-    .filter((at) => at < ask.at)
+    .filter((at) => at <= deepest.at)
     .sort((a, b) => a - b)
-    .map(
-      (at): Ask => ({
+    .map((at): Ask => {
+      const own = missed.find((a) => a.at === at);
+      if (own) return own;
+      const next = missed.filter((a) => a.at > at).reduce((a, b) => (b.at < a.at ? b : a));
+      return {
         at,
         key: positionKey(plies[at]),
         ...takes(run.taught[at], plies[at + 1]),
         alternatives: [],
-        where: ask.where,
-        isLearned: ask.isLearned,
-        variation: ask.variation,
-      }),
-    );
-  return { ...run, plies, start: 0, asks: [...onTheWay, ask], isReplay: true };
+        where: next.where,
+        isLearned: next.isLearned,
+        variation: next.variation,
+        isOnTheWay: true,
+      };
+    });
+  return { ...run, plies, start: 0, asks, isReplay: true };
 }
 
 /** Wrong tries at one question before the move is shown. */
@@ -425,11 +433,11 @@ export const TRIES = 2;
 
 /**
  * What one try at a question does. Only the first try is evidence for the schedule: a miss grades
- * the card Again even when the next try finds it, and a retry later in the round grades nothing.
+ * the card Again even when the next try finds it, and a replay later in the round grades nothing.
  * The second try is there to learn from, and a second miss shows the move.
  */
-export function judgeTry(misses: number, hit: boolean, retry: boolean): { grade: boolean | null; reveal: boolean } {
-  return { grade: misses === 0 && !retry ? hit : null, reveal: !hit && misses + 1 >= TRIES };
+export function judgeTry(misses: number, hit: boolean, isReplay: boolean): { grade: boolean | null; reveal: boolean } {
+  return { grade: misses === 0 && !isReplay ? hit : null, reveal: !hit && misses + 1 >= TRIES };
 }
 
 /**

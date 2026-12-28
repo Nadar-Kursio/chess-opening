@@ -8,7 +8,7 @@ import { colourName, otherTurn } from '@/lib/course';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { comesBack, interval } from '@/lib/moments';
-import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
+import { judgeTry, learnHref, retryRun, type Ask, type Run, type Where, type WrongMove } from '@/lib/recall';
 import { play, type SoundSet } from '@/lib/sound';
 import { DONE_FOR_TODAY } from '@/lib/today';
 import type { Severity, Variation } from '@/lib/types';
@@ -76,7 +76,7 @@ const ANSWERED_MS = 1200;
 const TRIED_MS = 1100;
 /** The beat after a move on the way to a missed one, before the line plays on. */
 const STEP_MS = 250;
-/** Runs later that a missed move is asked again. */
+/** Runs later that a run's missed moves are replayed. */
 const RETRY_GAP = 2;
 
 const SEV_WORD: Record<Severity, string> = {
@@ -86,6 +86,14 @@ const SEV_WORD: Record<Severity, string> = {
 };
 
 const PRAISE = ['Nice!', 'Correct!', 'Remembered!', 'That’s it!', 'Sharp!'];
+
+const alsoText = (num: string) => `Also in your repertoire. This line goes on with ${num}.`;
+
+/** A replay's missed moves: "the move you missed", or "the 2 moves you missed". */
+const missedMoves = (run: Run) => {
+  const n = run.asks.filter((a) => !a.isOnTheWay).length;
+  return n > 1 ? `the ${n} moves you missed` : 'the move you missed';
+};
 
 function badgeFor(g: Graded | null) {
   if (!g) return 'Not saved';
@@ -103,7 +111,7 @@ function opening(run: Run): Omit<Msg, 'id'> {
     return {
       kind: 'hint',
       title: 'Play the line again',
-      text: `From the first move up to the one you missed in ${theCourse(run.course)}${where ? `, in ${where.chapter ? `chapter ${where.chapter}, ` : 'the sideline '}“${where.name}”` : ''}. You play your moves and the other side plays itself. Nothing here is graded.`,
+      text: `From the first move, through ${missedMoves(run)} in ${theCourse(run.course)}${where ? `, in ${where.chapter ? `chapter ${where.chapter}, ` : 'the sideline '}“${where.name}”` : ''}. You play your moves and the other side plays itself. Nothing here is graded.`,
     };
   }
   const { variation, where } = run.asks[0];
@@ -160,6 +168,8 @@ export default function RecallSession({
   const [msgs, setMsgs] = useState<Msg[]>(() => (run ? [make(opening(run))] : []));
   const combo = useCombo();
   const [answers, setAnswers] = useState<Answer[]>([]);
+  /** This run's questions missed at the first try, replayed together a few runs later. */
+  const [missedHere, setMissedHere] = useState<Ask[]>([]);
   const moment = useMoment(null);
   const [saved, setSaved] = useState<Ending['status']>('saving');
   const askedAt = useRef(0);
@@ -173,8 +183,7 @@ export default function RecallSession({
 
   const ask = run?.asks[k];
   const expected = ask && run ? run.plies[ask.at + 1] : undefined;
-  /** A move of the learner's on the replay to a missed one, before it: ungraded, and shown when it's wrong. */
-  const isOnTheWay = !!run?.isReplay && k < run.asks.length - 1;
+  const isOnTheWay = !!ask?.isOnTheWay;
   const played: BoardStep[] = run ? run.plies.slice(0, ply + 1) : [];
   const review = useMoveReview(
     tried && run
@@ -265,17 +274,24 @@ export default function RecallSession({
     if (k + 1 < run.asks.length) {
       setK(k + 1);
       setPhase('replay');
-    } else if (r + 1 < queue.length) {
+      return;
+    }
+    // One replay to the deepest miss passes every shallower one, so a run's misses come back together.
+    const at = Math.min(queue.length, r + 1 + RETRY_GAP);
+    const next = missedHere.length ? [...queue.slice(0, at), retryRun(run, missedHere), ...queue.slice(at)] : queue;
+    setQueue(next);
+    setMissedHere([]);
+    if (r + 1 < next.length) {
       // Moved together, so no render pairs the next run with this one's position.
       setR(r + 1);
-      setPly(queue[r + 1].start);
+      setPly(next[r + 1].start);
       setK(0);
       setPhase('replay');
-      say(opening(queue[r + 1]));
+      say(opening(next[r + 1]));
     } else {
       finish(answers);
     }
-  }, [run, k, r, queue, finish, answers]);
+  }, [run, k, r, queue, missedHere, finish, answers]);
 
   useEffect(() => {
     if (phase !== 'answered' || advanceIn === null || review.isReviewing) return;
@@ -335,11 +351,7 @@ export default function RecallSession({
     // The combo counts graded first tries, so a replay neither adds to it nor ends it.
     if (!run.isReplay) combo.miss();
     // Found again later in the round, a miss is relearned while the correction is fresh.
-    const again = retryRun(run, ask);
-    setQueue((q) => {
-      const at = Math.min(q.length, r + 1 + RETRY_GAP);
-      return [...q.slice(0, at), again, ...q.slice(at)];
-    });
+    setMissedHere((list) => [...list, ask]);
   };
 
   const wrongTry = (from: string, to: string, capture: boolean) => {
@@ -387,7 +399,7 @@ export default function RecallSession({
     setTone('idle');
     setPly(ask.at + 1);
     const also = ask.also.find((a) => a.move === move);
-    if (also) say({ kind: 'yours', title: `${also.num} ✓`, text: `Also in your repertoire. This line goes on with ${expected.num}.` });
+    if (also) say({ kind: 'yours', title: `${also.num} ✓`, text: alsoText(expected.num) });
     setAdvanceIn(also ? ANSWERED_MS : STEP_MS);
     setPhase('answered');
   };
@@ -425,7 +437,7 @@ export default function RecallSession({
       setPly(ask.at + 1);
       // Another repertoire move is right too; the board goes on with the line this run replays.
       const also = ask.also.find((a) => a.move === from + to);
-      const aside = also ? `Also in your repertoire. This line goes on with ${expected.num}.` : '';
+      const aside = also ? alsoText(expected.num) : '';
       const title = `${also?.num ?? expected.num} ✓`;
       if (first === null) {
         say({
@@ -547,33 +559,16 @@ export default function RecallSession({
         }
       : undefined;
 
-  const onTheWayFoot =
-    run.isReplay && (isOnTheWay || phase === 'replay')
-      ? phase === 'reveal'
-        ? ['Play the arrow', `The line goes ${expected?.num}.`]
-        : phase === 'replay'
-          ? ['Play the line again', 'Up to the move you missed.']
-          : [phase === 'answered' ? 'On the way' : 'Your move', `Move ${k + 1} of ${run.asks.length}, up to the one you missed.`]
-      : null;
+  const onTheWayCount = `Move ${k + 1} of ${run.asks.length}`;
   const footer =
-    phase === 'done' ? null : onTheWayFoot ? (
-      <>
-        <div className="foot__text">
-          <strong>{onTheWayFoot[0]}</strong>
-          <span>{onTheWayFoot[1]}</span>
-        </div>
-        {phase === 'ask' ? (
-          <button type="button" className="btn btn--ghost" onClick={showMe}>
-            Show me
-          </button>
-        ) : null}
-      </>
-    ) : (
+    phase === 'done' ? null : (
       <>
         <div className="foot__text">
           <strong>
             {phase === 'answered'
-              ? tone === 'good'
+              ? isOnTheWay
+                ? onTheWayCount
+                : tone === 'good'
                 ? misses
                   ? 'Got there'
                   : PRAISE[answers.length % PRAISE.length]
@@ -587,9 +582,11 @@ export default function RecallSession({
                   : phase === 'ask'
                     ? misses
                       ? 'One more try'
-                      : run.isReplay
-                        ? 'The move you missed'
-                        : 'Your move'
+                      : isOnTheWay
+                        ? onTheWayCount
+                        : run.isReplay
+                          ? 'The move you missed'
+                          : 'Your move'
                     : 'Watch the line'}
           </strong>
           <span>
@@ -601,7 +598,7 @@ export default function RecallSession({
                   : 'Taking it back.'
                 : phase === 'reveal'
                   ? `The move is ${expected?.num}`
-                  : phase === 'answered' && (tone !== 'good' || misses)
+                  : phase === 'answered' && !isOnTheWay && (tone !== 'good' || misses)
                     ? 'You’ll get it again this round.'
                     : run.course}
           </span>
@@ -611,7 +608,7 @@ export default function RecallSession({
             Show me
           </button>
         ) : null}
-        {phase === 'answered' ? (
+        {phase === 'answered' && !isOnTheWay ? (
           <button type="button" className="btn btn--primary" onClick={advance}>
             Continue
           </button>
@@ -648,7 +645,7 @@ export default function RecallSession({
           <Coach msgs={msgs} />
         ) : (
           <>
-            {run.isReplay ? <p className="recall-replay">Play the line again, up to the move you missed</p> : null}
+            {run.isReplay ? <p className="recall-replay">Play the line again, up to {missedMoves(run)}</p> : null}
             <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
