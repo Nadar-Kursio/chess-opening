@@ -118,14 +118,75 @@ test('a chapter round asks every due move of the chapter, named by it, in its ow
   }
 });
 
-test('a retry asks only the missed move, with the same answer', () => {
-  const op = opening('london');
-  const [run] = buildRuns(lineCards(op, op.lines[0].slug).map((key) => ({ openingId: op.id, key })), opening);
-  const missed = run.asks[2];
-  const again = retryRun(run, missed);
-  assert.deepEqual(again.asks, [missed]);
-  assert.equal(again.plies.length, missed.at + 2);
-  assert.equal(again.plies[missed.at + 1].san, run.plies[missed.at + 1].san);
+test('a retry replays the line from its first move up to the missed one, and grades nothing', () => {
+  for (const op of openings.values()) {
+    const due = [...courseCards(op)].map((key) => ({ openingId: op.id, key }));
+    for (const run of buildRuns(due, opening, Infinity)) {
+      for (const missed of run.asks) {
+        const again = retryRun(run, [missed]);
+        const label = `${op.id} ${run.plies[missed.at + 1].num}`;
+        assert.equal(again.start, 0, `${label}: the replay doesn't start from the starting position`);
+        assert.equal(again.isReplay, true);
+        for (const hit of [true, false]) assert.equal(judgeTry(0, hit, !!again.isReplay).grade, null, 'a replay grades nothing');
+        assert.equal(run.isReplay, undefined);
+        assert.equal(again.plies.length, missed.at + 2, `${label}: the replay goes on past the missed move`);
+        assert.deepEqual(again.plies, run.plies.slice(0, missed.at + 2));
+        const yours = again.plies.slice(0, -1).flatMap((p, i) => (toMove(p) === run.side ? [i] : []));
+        assert.deepEqual(again.asks.map((a) => a.at), yours, `${label}: a move of the learner's not asked`);
+        assert.equal(again.asks.at(-1), missed);
+        assert.equal(again.asks.filter((a) => a === missed).length, 1);
+        assert.equal(missed.isOnTheWay, undefined);
+        for (const a of again.asks.slice(0, -1)) {
+          assert.equal(a.isOnTheWay, true);
+          assert.notEqual(a.key, missed.key);
+          assert.equal(a.key, positionKey(again.plies[a.at]));
+          const answer = again.plies[a.at + 1];
+          assert.ok(a.accept.includes(answer.from! + answer.to!), `${label}: the line's own move isn't taken at ${answer.num}`);
+          for (const uci of a.accept) assert.ok(isLegal(again.plies[a.at], uci), `${label}: ${uci} illegal`);
+          assert.ok(a.also.every((o) => a.accept.includes(o.move) && o.move !== answer.from! + answer.to!));
+          assert.deepEqual(a.alternatives, []);
+          assert.equal(a.where, missed.where, 'the replay is named by the missed move throughout');
+          assert.equal(a.variation, missed.variation);
+        }
+      }
+    }
+  }
+});
+
+test('a replay takes every taught move on the way, and goes on with its own line', () => {
+  // 3...Bf5 and 3...c5 are both taught at 3.e5: a replay of the 3...c5 chapter past it takes 3...Bf5 too.
+  const op = opening('carokann');
+  const slug = 'botvinnik-carls-c3';
+  const key = positionKey(lineBySlug(op, 'advance-quiet')!.plies[5]);
+  const [run] = buildRuns(lineCards(op, slug).map((k) => ({ openingId: op.id, key: k })), opening, Infinity, slug);
+  const again = retryRun(run, [run.asks.at(-1)!]);
+  const onTheWay = again.asks.find((a) => a.key === key)!;
+  assert.ok(onTheWay && onTheWay !== again.asks.at(-1), 'the replay passes 3.e5 on the way');
+  assert.equal(again.plies[onTheWay.at + 1].num, '3...c5');
+  assert.ok(onTheWay.accept.includes('c8f5'));
+  assert.deepEqual(onTheWay.also, [{ move: 'c8f5', num: '3...Bf5' }]);
+});
+
+test('a run that misses several moves gets one replay, to the deepest, asking each of them again', () => {
+  const op = opening('carokann');
+  const slug = 'botvinnik-carls-c3';
+  const [run] = buildRuns(lineCards(op, slug).map((key) => ({ openingId: op.id, key })), opening, Infinity, slug);
+  assert.ok(run.asks.length >= 5);
+  const [first, , third, , fifth] = run.asks;
+  const again = retryRun(run, [third, first, fifth]);
+  assert.equal(again.start, 0);
+  assert.equal(again.plies.length, fifth.at + 2, 'the replay stops at the deepest miss');
+  assert.deepEqual(again.asks.filter((a) => !a.isOnTheWay), [first, third, fifth], 'each miss is a question again, in the order of the line');
+  assert.equal(new Set(again.asks.map((a) => a.at)).size, again.asks.length, 'no move asked twice');
+  for (const a of again.asks.filter((x) => x.isOnTheWay)) {
+    const next = [first, third, fifth].find((m) => m.at > a.at)!;
+    assert.equal(a.where, next.where, 'a move on the way is named by the next miss it leads to');
+    assert.equal(a.variation, next.variation);
+  }
+  const twice = retryRun(again, [first, third]);
+  assert.equal(twice.plies.length, third.at + 2, 'missed again, the replay goes to the deeper of those');
+  assert.deepEqual(twice.asks.filter((a) => !a.isOnTheWay), [first, third]);
+  assert.equal(twice.isReplay, true);
 });
 
 test('grades come from the board: a miss is Again, a slow find is Hard', () => {
@@ -269,7 +330,7 @@ test('a sideline card the learner never learned still names its lesson', () => {
   assert.equal(atNf6.where?.name, sideline.line!.name);
   assert.equal(atNf6.where?.chapter, null);
   assert.equal(atNf6.isLearned, false, 'no Rewind into the sideline they have not learned');
-  assert.equal(retryRun(run, atNf6).asks[0].where?.slug, sideline.slug, 'the retry names the same lesson');
+  assert.equal(retryRun(run, [atNf6]).asks[0].where?.slug, sideline.slug, 'the retry names the same lesson');
 });
 
 test('a wrong answer has its board, and only the asked positions carry verdicts', () => {
