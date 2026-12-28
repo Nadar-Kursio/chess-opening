@@ -23,11 +23,11 @@ export default async function LevelChip({ userId }: { userId: string }) {
   );
 }
 
-export function LevelRing({ level, share, big = false }: { level: number; share: number; big?: boolean }) {
+export function LevelRing({ level, share }: { level: number; share: number }) {
   const r = 15;
   const c = 2 * Math.PI * r;
   return (
-    <span className={`level-ring${big ? ' level-ring--big' : ''}`}>
+    <span className="level-ring">
       <svg viewBox="0 0 36 36" aria-hidden="true">
         <circle cx="18" cy="18" r={r} className="level-ring__track" />
         <circle

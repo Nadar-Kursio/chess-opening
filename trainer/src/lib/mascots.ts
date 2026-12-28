@@ -1,172 +1,86 @@
+import { theCourse } from './course.ts';
+import { crownName, type CrownLevel } from './crowns.ts';
+import type { Grade } from './engineView.ts';
 import { RANKS } from './xp.ts';
 
-/* The companions a learner picks, and how each one's look grows with rank. Pure, so
-   tests/mascots.test.ts can check every rank has a look and every line passes the prose rules.
-   The drawings are in components/mascot/Mascot.tsx. */
+/* Hop, the knight who keeps every learner company: how he grows with rank, and the few things he
+   says. He only ever says something true, built from the event in front of him, and only when it is
+   worth saying; otherwise he reacts and stays quiet. Pure, so tests/mascots.test.ts can check the
+   mapping and run every line through the prose rules. The drawing is components/mascot/Hop.tsx. */
 
-export type MascotId = 'pip' | 'jinx' | 'hoot' | 'brick' | 'nova' | 'rufus';
+export const HOP = 'Hop';
 
-/** `good` after a clean or strong result, `mixed` after misses, `level` on a new level. */
-export type Mood = 'good' | 'mixed' | 'level';
+/** What Hop is doing. Each has a real trigger; `idle` is the rest of the time. */
+export type HopState = 'idle' | 'watching' | 'found' | 'wince' | 'crown' | 'levelup' | 'drowsy' | 'ready';
 
-export interface MascotDef {
-  id: MascotId;
+const FOUND: (Grade | null | undefined)[] = ['correct', 'repertoire'];
+const MISSED: (Grade | null | undefined)[] = ['inaccuracy', 'blunder', 'wrong'];
+
+/**
+ * Hop beside the coach's words: watching while the board waits for the learner's move, pleased with
+ * a move the course teaches, wincing at a miss. `tone` is the session footer's (Frame.tsx).
+ */
+export function sessionHopState({ tone, grade }: { tone: string; grade?: Grade | null }): HopState {
+  if (FOUND.includes(grade) || tone === 'good') return 'found';
+  if (MISSED.includes(grade) || tone === 'bad') return 'wince';
+  return tone === 'idle' ? 'watching' : 'idle';
+}
+
+/** Hop on Home: drowsy while today's Recall round waits, awake and ready once it is done. */
+export function homeHopState(round: { left: number; isDone: boolean }): HopState {
+  return round.left ? 'drowsy' : round.isDone ? 'ready' : 'idle';
+}
+
+export interface Evolution {
+  id: 'foal' | 'squire' | 'armoured' | 'champion';
+  stage: number;
   name: string;
-  /** What it is, after the name: "Pip, a brave little pawn". */
-  kind: string;
-  blurb: string;
-  lines: Record<Mood, string[]>;
+  /** The first rank, as an index into RANKS, this evolution holds from. */
+  rank: number;
+  /** What reaching it gives him, as a sentence ends: "Hop gets a felt saddle cloth and a bridle." */
+  gain: string | null;
 }
 
-export const MASCOTS: MascotDef[] = [
-  {
-    id: 'pip',
-    name: 'Pip',
-    kind: 'a brave little pawn',
-    blurb: 'Small, stubborn and always first into the fight.',
-    lines: {
-      good: ['One step at a time, and look where we are.', 'Forward! Always forward.', 'That was brave. I liked it.'],
-      mixed: ['Pawns never step back. Neither do we.', 'We get it next time. I can feel it.', 'Every pawn trips once. Up we get.'],
-      level: ['Look at me. I’m growing up!', 'Still small. Getting less small.'],
-    },
-  },
-  {
-    id: 'jinx',
-    name: 'Jinx',
-    kind: 'a cheeky knight',
-    blurb: 'Hops over everything, rules included.',
-    lines: {
-      good: ['Ha! They never saw that coming.', 'Sneaky. I approve.', 'Over the top and round the side. Lovely.'],
-      mixed: ['Even I trip over my own hooves.', 'Shake it off. We sneak back in later.', 'A few wrong turns. Knights love a detour.'],
-      level: ['New look. Same trouble.', 'Do I look dashing? I look dashing.'],
-    },
-  },
-  {
-    id: 'hoot',
-    name: 'Hoot',
-    kind: 'a wise old owl bishop',
-    blurb: 'Sees the long diagonals. Takes notes on everything.',
-    lines: {
-      good: ['Very well played. I took notes.', 'A tidy round. Most satisfying.', 'You saw the whole diagonal there.'],
-      mixed: [
-        'A miss today is a move you keep tomorrow.',
-        'Sleep on it. Memory likes a night’s rest.',
-        'Every mistake is a lesson that came early.',
-      ],
-      level: ['Ah. A fitting look, I think.', 'Wisdom suits you. And me.'],
-    },
-  },
-  {
-    id: 'brick',
-    name: 'Brick',
-    kind: 'a sturdy rook',
-    blurb: 'Slow to start, impossible to knock over.',
-    lines: {
-      good: ['Solid. Like me.', 'Not a crack in that wall.', 'Steady hands, good moves.'],
-      mixed: ['Walls go up one brick at a time.', 'No rush. We go again.', 'A wobble. Still standing.'],
-      level: ['Bigger. Stronger. Still a tower.', 'Nice. I feel taller already.'],
-    },
-  },
-  {
-    id: 'nova',
-    name: 'Nova',
-    kind: 'a bold queen',
-    blurb: 'Goes anywhere, fast. Never waits to be asked.',
-    lines: {
-      good: ['That’s how it’s done!', 'Fast, sharp, spot on.', 'Did you see that? Everyone saw that.'],
-      mixed: ['Bold moves miss sometimes. Make another.', 'Shrug it off and strike again.', 'Next round is ours. Mark my words.'],
-      level: ['Now everyone will notice us.', 'This look is very me.'],
-    },
-  },
-  {
-    id: 'rufus',
-    name: 'Rufus',
-    kind: 'a lion cub who would be king',
-    blurb: 'Big roar, bigger heart, still growing into the mane.',
-    lines: {
-      good: ['Roar! What a round.', 'The whole board is ours today.', 'That felt very royal.'],
-      mixed: ['Even kings stumble. Then they get up.', 'Deep breath. We’ve got this.', 'Not our best roar. Next one will be.'],
-      level: ['Do I look royal yet? I feel royal.', 'One step closer to the throne.'],
-    },
-  },
+/** Four evolutions across the twelve ranks: the first comes early, the last with the first FIDE title. */
+export const EVOLUTIONS: Evolution[] = [
+  { id: 'foal', stage: 0, name: 'Foal', rank: 0, gain: null },
+  { id: 'squire', stage: 1, name: 'Squire', rank: 2, gain: 'a felt saddle cloth and a bridle' },
+  { id: 'armoured', stage: 2, name: 'Knight in armour', rank: 5, gain: 'a face plate, a breastplate and a plume' },
+  { id: 'champion', stage: 3, name: 'Champion', rank: 8, gain: 'a crown, a chequered cloth and his own banner' },
 ];
 
-export function mascotById(id: string | null | undefined): MascotDef | null {
-  return MASCOTS.find((m) => m.id === id) ?? null;
+export const evolutionLevel = (e: Evolution) => RANKS[e.rank].from;
+
+export function evolutionFor(level: number): Evolution {
+  return EVOLUTIONS.reduce((at, e) => (level >= evolutionLevel(e) ? e : at), EVOLUTIONS[0]);
 }
 
-export function isMascotId(id: unknown): id is MascotId {
-  return typeof id === 'string' && MASCOTS.some((m) => m.id === id);
+/** The evolution after the one `level` holds, or null once he is a Champion. */
+export function nextEvolution(level: number): Evolution | null {
+  return EVOLUTIONS[evolutionFor(level).stage + 1] ?? null;
 }
 
-/* ---------- looks ---------- */
+/** "Hop is a squire now.", and with `withGain` what that gave him: "..., with a felt saddle cloth and a bridle." */
+export const evolvedLine = (e: Evolution, withGain = false) =>
+  `${HOP} is a ${e.name.toLowerCase()} now${withGain && e.gain ? `, with ${e.gain}` : ''}.`;
 
-export type MedalTier = 'bronze' | 'silver' | 'gold';
-
-/** What the mascot wears at one stage. Stages are rank indexes: a new rank, a new look. */
-export interface Look {
-  scarf: boolean;
-  medal: MedalTier | null;
-  cape: boolean;
-  capeStars: boolean;
-  crown: boolean;
-  jewel: boolean;
-  laurel: boolean;
-  sparkles: boolean;
-  glow: boolean;
+/** The evolution a level-up from `from` to `level` reached, or null when it stayed within one. */
+export function evolvedAt(level: number, from: number): Evolution | null {
+  const now = evolutionFor(level);
+  return now.stage > evolutionFor(from).stage ? now : null;
 }
 
-/** What each rank adds, in the words the ladder uses: "Pip gets a cape". Pawn adds nothing. */
-export const LOOK_GAINS: (string | null)[] = [
-  null,
-  'a scarf',
-  'a bronze medal',
-  'a cape',
-  'a crown',
-  'a jewel for the crown',
-  'a silver medal',
-  'stars on the cape',
-  'a gold medal',
-  'a laurel wreath',
-  'sparkles',
-  'a golden glow',
-];
-
-/** Where in RANKS a level sits, which is also the look the mascot wears. */
-export function stageFor(level: number) {
-  let stage = 0;
-  RANKS.forEach((r, i) => {
-    if (level >= r.from) stage = i;
-  });
-  return stage;
+/** "Next: Squire at level 5, with a felt saddle cloth and a bridle." The level-up card and Hop's page say what's next with it. */
+export function nextEvolutionLine(level: number) {
+  const next = nextEvolution(level);
+  return next ? `Next: ${next.name} at level ${evolutionLevel(next)}, with ${next.gain}.` : 'Every evolution reached.';
 }
 
-export function lookAt(stage: number): Look {
-  return {
-    scarf: stage >= 1,
-    medal: stage >= 8 ? 'gold' : stage >= 6 ? 'silver' : stage >= 2 ? 'bronze' : null,
-    cape: stage >= 3,
-    capeStars: stage >= 7,
-    crown: stage >= 4,
-    jewel: stage >= 5,
-    laurel: stage >= 9,
-    sparkles: stage >= 10,
-    glow: stage >= 11,
-  };
-}
-
-/** The next rank and what it adds, or null at the top. */
-export function nextLook(level: number) {
-  const stage = stageFor(level);
-  const next = RANKS[stage + 1];
-  if (!next) return null;
-  return { stage: stage + 1, rank: next.name, level: next.from, gain: LOOK_GAINS[stage + 1]! };
-}
-
-/** What the look gained on the way from level `from` to `level`, so the level-up card can say what's new. */
-export function newLookAt(level: number, from: number) {
-  const stage = stageFor(level);
-  return stage > stageFor(from) ? LOOK_GAINS[stage] : null;
+/** The ranks an evolution spans, for the ladder: "Pawn and Knight", "Rook, Queen and King". */
+export function evolutionRanks(e: Evolution) {
+  const end = EVOLUTIONS[e.stage + 1]?.rank ?? RANKS.length;
+  const names = RANKS.slice(e.rank, end).map((r) => r.name);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
 }
 
 /** A short friendly line for each rank, shown on the ladder. */
@@ -185,24 +99,59 @@ export const RANK_LINES: string[] = [
   'Nobody left to beat. Keep going anyway.',
 ];
 
-/* ---------- lines ---------- */
+/* ---------- what he says ---------- */
 
-/**
- * The mascot's line for a moment, or null on the screens it stays quiet: it speaks on about every
- * other end screen, so it stays a treat. `seed` is anything stable for the screen (a count, a
- * level), so a re-render never swaps the words. A level-up always gets a line.
- */
-export function mascotLine(id: MascotId, mood: Mood, seed: number) {
-  const def = mascotById(id);
-  if (!def) return null;
-  const n = Math.abs(Math.floor(seed));
-  if (mood !== 'level' && n % 2 === 1) return null;
-  const lines = def.lines[mood];
-  return lines[Math.floor(n / 2) % lines.length];
+/** Something an end screen knows that Hop may remark on. */
+export type HopFact =
+  | { kind: 'crown'; level: CrownLevel; chapter: number; course: string }
+  /** A checkpoint passed: its title ("Foundation checkpoint") and its part ("Part 2 of 3"), if in parts. */
+  | { kind: 'checkpoint'; title: string; part: string | null }
+  | { kind: 'best'; score: number }
+  | { kind: 'streak'; days: number }
+  /** A move Recall found again, `days` learner days after it was last graded. */
+  | { kind: 'gap'; move: string; days: number }
+  /** The session's longest run of first tries. */
+  | { kind: 'run'; moves: number };
+
+/** A run worth a word: the one that sets his mane alight. */
+export const RUN_WORTH_SAYING = 10;
+/** A gap worth a word: a week or more since the move was last graded. */
+const GAP_WORTH_SAYING = 7;
+
+const ORDER: HopFact['kind'][] = ['crown', 'checkpoint', 'best', 'streak', 'gap', 'run'];
+
+/** The move a Recall round found after the longest time away, as a fact, if any was found after a gap. */
+export function longestGap(answers: { move: string; hit: boolean; since: number | null }[]): HopFact[] {
+  const found = answers.filter((a) => a.hit && a.since);
+  if (!found.length) return [];
+  const top = found.reduce((a, b) => (b.since! > a.since! ? b : a));
+  return [{ kind: 'gap', move: top.move, days: top.since! }];
 }
 
-/** "Reach Rook at level 7 and Pip gets a cape." */
-export function nextLookLine(name: string, level: number) {
-  const next = nextLook(level);
-  return next ? `Reach ${next.rank} at level ${next.level} and ${name} gets ${next.gain}.` : `${name} has every look there is.`;
+/** The line for one fact, or null when it isn't worth saying. */
+export function factLine(f: HopFact): string | null {
+  switch (f.kind) {
+    case 'crown':
+      return f.level ? `${crownName(f.level)} for chapter ${f.chapter} of ${theCourse(f.course)}.` : null;
+    case 'checkpoint':
+      return `The ${f.title.replace(/^the /i, '')}${f.part ? `, ${f.part.toLowerCase()}` : ''}: passed from memory.`;
+    case 'best':
+      return `${f.score} points. Your best Rush yet.`;
+    case 'streak':
+      return `Day ${f.days} in a row.`;
+    case 'gap':
+      return f.days >= GAP_WORTH_SAYING ? `${f.move} found again, ${f.days} days after its last review.` : null;
+    case 'run':
+      return f.moves >= RUN_WORTH_SAYING ? `${f.moves} in a row without a slip.` : null;
+  }
+}
+
+/** Hop's line for an end screen: the most notable fact worth saying, or null, and he keeps quiet. */
+export function hopLine(facts: HopFact[]): string | null {
+  const ranked = [...facts].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+  for (const f of ranked) {
+    const line = factLine(f);
+    if (line) return line;
+  }
+  return null;
 }

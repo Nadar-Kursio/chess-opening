@@ -306,25 +306,7 @@
   color: var(--blue-ink);
 }
 
-/* The companion stands in the screen's flow here, not over the footer. */
-.moment .mascot-cheer {
-  position: static;
-  z-index: auto;
-  flex-direction: row;
-  align-self: flex-start;
-  pointer-events: auto;
-}
-.moment .mascot-cheer .mascot-say__line {
-  margin-bottom: var(--space-4);
-}
-.moment .mascot-cheer .mascot-say__line::before {
-  left: calc(var(--space-2) * -1);
-  right: auto;
-  border: var(--space-1) solid transparent;
-  border-right: var(--space-2) solid var(--line);
-}
-
-/* Beside the board the panel is full, so the companion stands just below it, in the room the
+/* Beside the board the panel is full, so Hop stands just below it, in the room the
    session's footer leaves, rather than scrolled away under the buttons. It escapes the panel's
    scrolling by taking the side column as its containing block, which a sliding panel would break. */
 @media (min-width: 961px), (orientation: landscape) {
@@ -335,7 +317,7 @@
     position: static;
     animation-name: fade-in;
   }
-  .moment .mascot-cheer {
+  .moment .hop-say {
     position: absolute;
     inset: 100% auto auto 0;
     margin-top: var(--space-3);

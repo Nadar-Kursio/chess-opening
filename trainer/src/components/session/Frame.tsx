@@ -1,16 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Feedback from '@/components/feedback/Feedback';
 import Burst from '@/components/fun/Burst';
-import Mascot from '@/components/mascot/Mascot';
-import MascotCheer from '@/components/mascot/MascotCheer';
-import { useMascot } from '@/components/mascot/store';
+import Hop from '@/components/mascot/Hop';
+import HopCheer from '@/components/mascot/HopCheer';
+import { useHopStore } from '@/components/mascot/store';
 import { Speaker, SpeakerOff } from '@/components/ui/icons';
 import type { Grade } from '@/lib/engineView';
-import { stageFor } from '@/lib/mascots';
-import { ComboMeter, type ComboCount } from './Combo';
+import { evolutionFor, sessionHopState } from '@/lib/mascots';
+import { ComboMeter, isMilestone, type ComboCount } from './Combo';
 import { Moment, type Ending } from './Moment';
 import '@/app/session-feel.css';
 
@@ -58,6 +58,15 @@ export interface Handoff {
   /** Goes on by itself after a beat; the button only goes sooner. */
   isAutoAdvance?: boolean;
 }
+
+/** What the session is doing, for Hop beside the coach's words. */
+interface HopFeel {
+  tone: Tone;
+  grade?: Grade | null;
+  run: number;
+}
+
+const HopFeelContext = createContext<HopFeel>({ tone: 'info', run: 0 });
 
 /** How long a handoff that goes on by itself stays: long enough to read its title. Its button's fill runs as long. */
 const HANDOFF_BEAT_MS = 1400;
@@ -126,7 +135,7 @@ export function SessionFrame({
   tone: Tone;
   /** How the move just tried was graded, while the footer is about it. */
   grade?: Grade | null;
-  /** How the learner's companion takes the session, once it's over, when it has no end screen. */
+  /** How Hop takes the session, once it's over, when it has no end screen. */
   cheer?: 'good' | 'mixed';
   /** The session is over: its end screen takes the side panel, or the whole screen on a phone. */
   end?: Ending;
@@ -149,6 +158,7 @@ export function SessionFrame({
   const [looking, setLooking] = useState(false);
   const ended = !!end && !looking;
   return (
+    <HopFeelContext value={{ tone, grade, run: combo?.now ?? 0 }}>
     <div
       className={`session session--${tone}${end || cheer || tone === 'done' ? ' session--over' : ''}${ended ? ' session--ended' : ''}${end && looking ? ' session--looking' : ''}${reading ? ' session--reading' : ''}`}
     >
@@ -187,7 +197,7 @@ export function SessionFrame({
       {celebrate ? <Burst /> : null}
       {ended ? null : (
         <footer className={`session__foot session__foot--${tone}`} data-grade={grade ?? undefined} aria-live="polite">
-          {cheer && !end ? <MascotCheer result={cheer} /> : null}
+          {cheer && !end ? <HopCheer result={cheer} /> : null}
           <div key={beat.n} className="session__foot-inner">
             {end ? (
               <>
@@ -206,10 +216,11 @@ export function SessionFrame({
         </footer>
       )}
     </div>
+    </HopFeelContext>
   );
 }
 
-/** The coach's messages: the newest one large beside the learner's companion, the earlier ones small
+/** The coach's messages: the newest one large beside Hop, the earlier ones small
     above it. Learn's prompt for the coming move, when there is one, is the newest. */
 export function Coach({
   msgs,
@@ -240,7 +251,6 @@ export function Coach({
     if (opening) box.scrollTo({ top: Math.max(0, Math.min(top, top + rect.height - box.clientHeight)) });
     else box.scrollTo({ top, behavior: 'smooth' });
   }, [count, prompt?.clip]);
-  const happy = !prompt && (now?.grade === 'correct' || now?.kind === 'done');
   return (
     <section className="coach" aria-label="Coach">
       <div className="coach__feed" ref={feed}>
@@ -249,7 +259,7 @@ export function Coach({
         ))}
         {now ? (
           <div className="coach__now">
-            <CoachFace key={happy ? count : 'face'} happy={happy} speaking={!!voice?.speaking} />
+            <CoachFace speaking={!!voice?.speaking} />
             <Message msg={now} kind={prompt ? 'prompt' : now.kind} voice={voice} />
           </div>
         ) : null}
@@ -332,17 +342,23 @@ function Wave() {
   );
 }
 
-/** The learner's companion beside the coach's words, or the coach's knight before one is chosen. It
-    hops when a move is right and pulses while the recorded coach speaks. */
-function CoachFace({ happy, speaking }: { happy: boolean; speaking: boolean }) {
-  const mascot = useMascot();
-  const id = mascot?.id;
+/** Hop beside the coach's words, catching fire as the run of first tries grows, once the level says which gear he wears. The tile pulses while the recorded coach speaks. */
+function CoachFace({ speaking }: { speaking: boolean }) {
+  const hop = useHopStore();
+  const feel = useContext(HopFeelContext);
+  const state = sessionHopState(feel);
   return (
-    <span
-      className={`coach__face${id ? ` mascot-disc mascot-disc--${id}` : ''}${happy ? ' coach__face--happy' : ''}${speaking ? ' coach__face--speaking' : ''}`}
-      aria-hidden="true"
-    >
-      {id ? <Mascot id={id} stage={stageFor(mascot?.level ?? 1)} size="sm" face={happy ? 'happy' : 'idle'} /> : <img src="/pieces/wN.svg" alt="" />}
+    <span className={`coach__face${speaking ? ' coach__face--speaking' : ''}`} aria-hidden="true">
+      {hop ? (
+        <Hop
+          stage={evolutionFor(hop.level).stage}
+          state={state}
+          heat={feel.run}
+          size="sm"
+          live
+          className={state === 'found' && isMilestone(feel.run) ? 'hop--big' : undefined}
+        />
+      ) : null}
     </span>
   );
 }

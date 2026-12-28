@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayBounds, dayName, dayOffset, dayStart, dueByDay, nextDue } from '../src/lib/dueDays.ts';
+import { dayBounds, dayIn, dayName, dayOffset, daysBetween, dayStart, dueByDay, nextDue } from '../src/lib/dueDays.ts';
 
 const END = new Date('2026-11-26T00:00:00Z');
 const at = (iso: string) => new Date(iso);
@@ -73,4 +73,16 @@ test('a learner’s day starts at their midnight and ends at the next, on the da
   assert.deepEqual(bounds('Europe/Berlin', '2026-03-29T08:00:00Z'), ['2026-03-28T23:00:00.000Z', '2026-03-29T22:00:00.000Z']);
   assert.deepEqual(bounds('America/New_York', '2026-11-01T12:00:00Z'), ['2026-11-01T04:00:00.000Z', '2026-11-02T05:00:00.000Z']);
   assert.equal(dayStart('2026-03-08', 'America/New_York').toISOString(), '2026-03-08T05:00:00.000Z');
+});
+
+test('days between two learner days count the calendar, not 24-hour blocks', () => {
+  assert.equal(daysBetween('2026-12-01', '2026-12-08'), 7);
+  assert.equal(daysBetween('2026-12-08', '2026-12-08'), 0);
+  assert.equal(daysBetween('2026-12-28', '2027-01-04'), 7);
+  assert.equal(daysBetween('2026-03-25', '2026-04-01'), 7);
+  // Late on the 1st to early on the 8th in Berlin is 6.4 days on the clock, and a week to the learner.
+  const tz = 'Europe/Berlin';
+  assert.equal(daysBetween(dayIn(tz, at('2026-12-01T22:30:00Z')), dayIn(tz, at('2026-12-08T07:00:00Z'))), 7);
+  // 11:30 pm on 30 November to 12:30 am on 8 December in New York: seven days and an hour, eight learner days.
+  assert.equal(daysBetween(dayIn('America/New_York', at('2026-12-01T04:30:00Z')), dayIn('America/New_York', at('2026-12-08T05:30:00Z'))), 8);
 });

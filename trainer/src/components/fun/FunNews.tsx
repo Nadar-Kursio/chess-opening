@@ -7,8 +7,8 @@ import { createPortal } from 'react-dom';
 import { claimNews } from '@/app/fun-actions';
 import type { News } from '@/lib/fun';
 import { savedSessions, subscribeOutbox } from '@/lib/outbox';
-import MascotLevelUp, { ShareLevel } from '@/components/mascot/MascotLevelUp';
-import { updateMascot, useMascot } from '@/components/mascot/store';
+import HopLevelUp, { ShareLevel } from '@/components/mascot/HopLevelUp';
+import { updateHop } from '@/components/mascot/store';
 import Badge from './Badge';
 import Burst from './Burst';
 import '@/app/fun.css';
@@ -241,12 +241,11 @@ function Toast({ item, onClose }: { item: Shown; onClose: () => void }) {
 
 /** A modal of its own: it takes focus and gives it back, Escape closes it, and it stays until the learner closes it. */
 function LevelUp({ item, onClose }: { item: Extract<Shown, { kind: 'level' }>; onClose: () => void }) {
-  const mascot = useMascot();
   const dialog = useRef<HTMLDialogElement>(null);
   const nice = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    updateMascot({ levelCard: true, level: item.level });
-    return () => updateMascot({ levelCard: false });
+    updateHop({ levelCard: true, level: item.level });
+    return () => updateHop({ levelCard: false });
   }, [item.level]);
   useEffect(() => {
     const el = dialog.current!;
@@ -270,28 +269,9 @@ function LevelUp({ item, onClose }: { item: Extract<Shown, { kind: 'level' }>; o
     <dialog ref={dialog} className="level-up" aria-modal="true" aria-labelledby="level-up-title" onClose={closed}>
       <Burst big />
       <div className="level-up__card">
-        {mascot?.id ? (
-          <MascotLevelUp id={mascot.id} level={item.level} from={item.from} name={item.name} />
-        ) : (
-          <>
-            <span className="level-up__ring" aria-hidden="true">
-              {item.level}
-            </span>
-            <span className="toast__eyebrow">Level up</span>
-            <h2 id="level-up-title">
-              Level {item.level}: {item.name}
-            </h2>
-            <p className="muted">Keep finding moves to reach the next one.</p>
-          </>
-        )}
+        <HopLevelUp level={item.level} from={item.from} name={item.name} />
         <div className="level-up__actions">
-          {mascot?.id ? (
-            <ShareLevel />
-          ) : (
-            <Link href="/achievements" className="btn btn--secondary" onClick={onClose}>
-              See badges
-            </Link>
-          )}
+          <ShareLevel />
           <button ref={nice} type="button" className="btn btn--primary" onClick={onClose}>
             Nice
           </button>

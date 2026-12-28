@@ -1,5 +1,5 @@
 /* The Clubhouse header: a felt-green bar with the logo, the sections, the streak, the level and
-   the companion; on a phone the sections move to a tab bar along the bottom. */
+   Hop; on a phone the sections move to a tab bar along the bottom. */
 
 .topbar {
   position: sticky;
@@ -164,10 +164,6 @@
 .level-chip__xp {
   color: var(--brand-muted);
   font-size: var(--text-sm);
-}
-.topbar .avatar:not(.mascot-disc) {
-  background: var(--brand-pill);
-  color: var(--brand-pill-ink);
 }
 
 .tabbar {

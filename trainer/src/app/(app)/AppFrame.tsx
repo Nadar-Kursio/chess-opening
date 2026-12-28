@@ -2,7 +2,7 @@ import Link from 'next/link';
 import OutboxSync from '@/components/OutboxSync';
 import Feedback from '@/components/feedback/Feedback';
 import LevelChip from '@/components/fun/LevelChip';
-import HeaderMascot from '@/components/mascot/HeaderMascot';
+import HeaderHop from '@/components/mascot/HeaderHop';
 import { Flame } from '@/components/ui/icons';
 import { getRecallDay } from '@/lib/daily';
 import { getPulse } from '@/lib/progress';
@@ -46,7 +46,7 @@ export default async function AppFrame({ user, children }: { user: { id: string;
               )}
             </span>
             <LevelChip userId={user.id} />
-            <HeaderMascot userId={user.id} initial={(user.name || user.email).slice(0, 1).toUpperCase()} />
+            <HeaderHop userId={user.id} />
           </div>
         </div>
       </header>

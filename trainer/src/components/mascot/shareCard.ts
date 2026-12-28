@@ -1,6 +1,6 @@
 'use client';
 
-/* The level-up card as a square PNG to share or keep. The mascot's colours live in CSS classes,
+/* The level-up card as a square PNG to share or keep. Hop's colours live in CSS classes,
    which an SVG drawn into a canvas can't see, so each part's computed paint is written onto a copy
    first. Colours and the image's size come from tokens.css. */
 
@@ -42,7 +42,7 @@ export async function levelCardPng(
 ) {
   const root = getComputedStyle(document.documentElement);
   const token = (name: string) => root.getPropertyValue(name).trim();
-  const S = parseFloat(token('--mascot-share'));
+  const S = parseFloat(token('--hop-share'));
   const canvas = document.createElement('canvas');
   canvas.width = S;
   canvas.height = S;

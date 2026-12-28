@@ -45,17 +45,6 @@
   stroke-linecap: round;
   transition: stroke-dasharray var(--slow) var(--ease);
 }
-.level-ring--big {
-  width: var(--level-ring-big);
-  height: var(--level-ring-big);
-}
-.level-ring--big b {
-  font-size: var(--text-4xl);
-}
-.level-ring--big .level-ring__track,
-.level-ring--big .level-ring__fill {
-  stroke-width: 3.2;
-}
 .level-chip__name {
   font-size: var(--text-sm);
   padding-right: var(--space-1);
@@ -316,22 +305,6 @@
 }
 .level-up__card h2 {
   font-size: var(--text-2xl);
-}
-.level-up__ring {
-  width: var(--level-ring-big);
-  height: var(--level-ring-big);
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--purple);
-  color: var(--surface);
-  font-family: var(--font-display);
-  font-size: var(--text-4xl);
-  font-weight: 700;
-  box-shadow:
-    0 0 0 var(--space-2) var(--purple-soft),
-    0 var(--press) 0 var(--space-2) color-mix(in srgb, var(--purple) 40%, transparent);
-  margin-bottom: var(--space-2);
 }
 .level-up__actions {
   display: flex;
@@ -728,10 +701,10 @@
 }
 .rank {
   display: grid;
-  grid-template-columns: var(--space-8) minmax(0, 1fr) auto;
+  grid-template-columns: var(--hop-sm) var(--space-6) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   color: var(--muted);

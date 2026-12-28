@@ -4,7 +4,7 @@ import { courses } from './catalog';
 import { crownOf, type CrownLevel, type MoveHistory } from './crowns';
 import { getOpening, hasOpening } from './content';
 import { query, transaction } from './db';
-import { dayBounds, type DueCard } from './dueDays';
+import { dayBounds, daysBetween, type DueCard } from './dueDays';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type Strength } from './memory';
 import { chapterDue, courseCards, isCard, lineCards, type Due } from './recall';
 import { dueByCourse, roundCards, type DeckCard } from './round';
@@ -58,6 +58,8 @@ export interface Graded {
   mastered: boolean;
   /** Already graded today: this attempt was practice and the schedule didn't move. */
   repeat: boolean;
+  /** Learner days since the card was last graded, before this answer; null for a new card, one graded before days were kept, or a repeat today. */
+  since: number | null;
 }
 
 /**
@@ -84,7 +86,7 @@ export async function gradeCards(
     );
     const card = rows[0] ?? { ...newCard(now), last_day: null };
     if (card.last_day === day) {
-      out.push({ key: a.key, days: daysUntil(card, now), strength: strengthOf(card), mastered: false, repeat: true });
+      out.push({ key: a.key, days: daysUntil(card, now), strength: strengthOf(card), mastered: false, repeat: true, since: null });
       continue;
     }
     const rating = ratingFor(a.hit, a.ms);
@@ -111,6 +113,7 @@ export async function gradeCards(
       strength: strengthOf(next),
       mastered: card.stability < MASTERED_DAYS && next.stability >= MASTERED_DAYS,
       repeat: false,
+      since: card.last_day ? Math.max(0, daysBetween(card.last_day, day)) : null,
     });
   }
   return out;

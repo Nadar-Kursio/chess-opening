@@ -19,13 +19,13 @@ export function useCombo() {
 }
 
 /** 5, 10, 20, 30…: the runs that earn a pulse. */
-const isMilestone = (n: number) => n === 5 || (n >= 10 && n % 10 === 0);
+export const isMilestone = (n: number) => n === 5 || (n >= 10 && n % 10 === 0);
 
 export function ComboMeter({ now }: { now: number }) {
   const heat = now >= 10 ? 'blazing' : now >= 5 ? 'hot' : now > 0 ? 'on' : 'off';
   return (
     <span className={`combo-meter combo-meter--${heat}`} role="img" aria-label={`${now} right in a row`}>
-      {isMilestone(now) ? <span key={now} className="combo-meter__pulse" aria-hidden="true" /> : null}
+      {isMilestone(now) ? <span key={`pulse${now}`} className="combo-meter__pulse" aria-hidden="true" /> : null}
       <Flame size={18} />
       <b key={now} className="combo-meter__n">
         {now}

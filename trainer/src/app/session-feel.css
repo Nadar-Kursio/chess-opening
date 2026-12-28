@@ -1,4 +1,4 @@
-/* How a session answers a move: the coach's current message beside the learner's companion, the
+/* How a session answers a move: the coach's current message beside Hop, the
    combo meter in the header, and the footer that grades the move (a sheet on a phone). The footer
    names the grade; a message about a graded move only takes its colour. The board's own motion
    lives with the board in globals.css. */
@@ -17,30 +17,15 @@
   border-radius: var(--radius-lg);
   background: var(--brand);
   display: grid;
-  place-items: center;
-  overflow: hidden;
+  place-items: end center;
 }
-.coach__face img {
-  width: 70%;
-  height: 70%;
-}
-.coach__face .mascot {
-  width: 88%;
-  height: 88%;
-}
-.coach__face--happy {
-  animation: coach-hop var(--slow) var(--ease);
+/* He stands on the tile and may leap or flare past its edge. */
+.coach__face .hop {
+  width: 100%;
+  height: 100%;
 }
 .coach__face--speaking {
   animation: coach-speak 1.2s var(--ease) infinite;
-}
-@keyframes coach-hop {
-  35% {
-    transform: translateY(calc(var(--space-2) * -1)) scale(1.04);
-  }
-  70% {
-    transform: translateY(0) scale(0.97);
-  }
 }
 @keyframes coach-speak {
   50% {

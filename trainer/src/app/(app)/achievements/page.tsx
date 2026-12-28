@@ -7,9 +7,8 @@ import { Trap } from '@/components/ui/icons';
 import { trapCourses } from '@/lib/catalog';
 import { syncFun } from '@/lib/fun';
 import { getPlayRecord } from '@/lib/playRecord';
-import Mascot from '@/components/mascot/Mascot';
-import { getMascot } from '@/lib/mascotChoice';
-import { LOOK_GAINS, RANK_LINES, mascotById, nextLook, nextLookLine, stageFor } from '@/lib/mascots';
+import Hop from '@/components/mascot/Hop';
+import { EVOLUTIONS, HOP, RANK_LINES, evolutionFor, nextEvolution, nextEvolutionLine } from '@/lib/mascots';
 import { requirePageUser } from '@/lib/session';
 import { GAME_MOVES_CAP, RANKS, XP, levelStart } from '@/lib/xp';
 import '@/app/fun.css';
@@ -25,15 +24,13 @@ const n = (x: number) => x.toLocaleString('en-GB');
 
 export default async function AchievementsPage() {
   const user = await requirePageUser('/achievements');
-  const [fun, play, mascotId] = await Promise.all([syncFun(user.id), getPlayRecord(user.id), getMascot(user.id).catch(() => null)]);
-  const mascot = mascotById(mascotId);
+  const [fun, play] = await Promise.all([syncFun(user.id), getPlayRecord(user.id)]);
   const traps = trapCourses().length;
   const { level, badges, parts } = fun;
   const earned = badges.reduce((k, b) => k + b.tiers.filter((t) => t.unlocked).length, 0);
   const possible = badges.reduce((k, b) => k + b.tiers.length, 0);
-  const nextRank = RANKS.find((r) => r.from > level.level);
-  const stage = stageFor(level.level);
-  const next = nextLook(level.level);
+  const evolution = evolutionFor(level.level);
+  const next = nextEvolution(level.level);
   const topXp = Math.max(1, ...parts.map((p) => p.xp));
 
   return (
@@ -42,19 +39,14 @@ export default async function AchievementsPage() {
         title={level.name}
         lead={
           <>
-            Level {level.level}. <b>{n(level.xp)} XP</b>, {n(level.span - level.into)} to level {level.level + 1}
-            {nextRank && !mascot ? `. ${nextRank.name} at level ${nextRank.from}` : ''}.
+            Level {level.level}. <b>{n(level.xp)} XP</b>, {n(level.span - level.into)} to level {level.level + 1}.
           </>
         }
         aside={
-          mascot ? (
-            <span className="level-hero__mascot">
-              <Mascot id={mascot.id} stage={stage} size="xl" label={`${mascot.name} in the ${level.name} look`} />
-              <LevelRing level={level.level} share={level.share} />
-            </span>
-          ) : (
-            <LevelRing level={level.level} share={level.share} big />
-          )
+          <span className="level-hero__hop">
+            <Hop stage={evolution.stage} size="xl" label={`${HOP}, ${evolution.name.toLowerCase()}`} />
+            <LevelRing level={level.level} share={level.share} />
+          </span>
         }
       >
         <div
@@ -67,18 +59,10 @@ export default async function AchievementsPage() {
         >
           <span style={{ width: `${Math.max(2, level.share * 100)}%` }} />
         </div>
-        {mascot ? (
-          <Link href="/mascot" className="next-look">
-            {next ? <Mascot id={mascot.id} stage={next.stage} size="sm" shadow /> : null}
-            <p className="small">{nextLookLine(mascot.name, level.level)}</p>
-          </Link>
-        ) : (
-          <Link href="/mascot" className="next-look">
-            <p className="small">
-              <b>Pick a companion.</b> It dresses up as you climb the ranks.
-            </p>
-          </Link>
-        )}
+        <Link href="/mascot" className="next-look">
+          {next ? <Hop stage={next.stage} size="sm" shadow /> : null}
+          <p className="small">{nextEvolutionLine(level.level)}</p>
+        </Link>
       </PageHead>
 
       <div className="page">
@@ -179,18 +163,19 @@ export default async function AchievementsPage() {
 
             <section className="ranks" aria-labelledby="ranks-title">
               <h3 id="ranks-title">The ranks</h3>
-              <ol className={`ranks__list${mascot ? ' ranks__list--looks' : ''}`}>
+              <ol className="ranks__list">
                 {RANKS.map((r, i) => {
                   const reached = level.level >= r.from;
                   const current = reached && (RANKS[i + 1]?.from ?? Infinity) > level.level;
+                  const evolves = EVOLUTIONS.find((e) => e.rank === i);
                   return (
                     <li key={r.name} className={`rank${reached ? ' rank--on' : ''}${current ? ' rank--now' : ''}`}>
-                      {mascot ? <Mascot id={mascot.id} stage={i} size="sm" shadow={!reached} className="rank__look" /> : null}
+                      <span className="rank__look">{evolves ? <Hop stage={evolves.stage} size="sm" shadow={!reached} /> : null}</span>
                       <span className="rank__lvl">{r.from}</span>
                       <span className="rank__name">
                         {r.name}
                         <span className="rank__line">{RANK_LINES[i]}</span>
-                        {mascot && LOOK_GAINS[i] ? <span className="rank__gain">{`${mascot.name} gets ${LOOK_GAINS[i]}`}</span> : null}
+                        {evolves?.gain ? <span className="rank__gain">{`${HOP} becomes a ${evolves.name.toLowerCase()}: ${evolves.gain}`}</span> : null}
                       </span>
                       <span className="rank__xp">{n(levelStart(r.from))} XP</span>
                     </li>
