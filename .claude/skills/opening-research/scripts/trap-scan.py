@@ -44,19 +44,32 @@ IT`, which is a bug in the course.
 Engine searches share .engine/sideline-cache.json with sidelines.py and exits.py. The list of
 known traps (from Wikipedia and Wikibooks) is still yours to make; this only adds the ones the
 games prove. The report is also written to .engine/trapscan/<id>.txt, which check.py reads.
+
+A scan stopped part way (SIGTERM, as `timeout` sends, or Ctrl-C) still leaves a report: the
+candidates of the moves it scored, under a PARTIAL line that says how many of how many. One is
+also written every 100 moves, so even a scan killed outright leaves the last of those. A rerun
+finishes the rest from the cache.
 """
 import argparse
+import contextlib
 import os
+import signal
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
+import chess.engine                                     # noqa: E402
 from _course import Tree, club_counts, every_opening, move_label, numbered, opening  # noqa: E402
 from _engine import ROOT                                # noqa: E402
 from sidelines import SEARCH, Search                    # noqa: E402
 
 SCREEN = 16
+EVERY = 100         # moves scored between giving up the lock and writing a partial report
+
+
+class Stopped(Exception):
+    """SIGTERM, raised where the scan is so the moves scored so far still make a report."""
 
 
 def region(tree, counts, moves, min_games):
@@ -141,85 +154,13 @@ def hanging(after, reply):
     return victim.piece_type != chess.PAWN and not after.attackers(victim.color, reply.to_square)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("opening")
-    ap.add_argument("--moves", type=int, default=8, help="scan the first N moves")
-    ap.add_argument("--min-games", type=int, default=200, help="club games a position needs to be scanned")
-    ap.add_argument("--share", type=float, default=3, help="score moves chosen this often (%%)...")
-    ap.add_argument("--games", type=int, default=300, help="...or in this many games")
-    ap.add_argument("--bar", type=float, default=0.05, help="score only moves met in this share (%%) of the "
-                    "course's games, or chosen in --games games: the bar a NEW trap must clear")
-    ap.add_argument("--course-bar", type=float, default=0.5, help="a NEW trap met in this share (%%) of the "
-                    "course's games, or one of a sequence of candidates, is one for a trap course of its own")
-    ap.add_argument("--all", action="store_true", help="score every move --share picks, whatever its reach")
-    ap.add_argument("--drop", type=int, default=200, help="centipawns a move must cost its player")
-    ap.add_argument("--lost", type=int, default=150, help="...leaving them at least this far behind")
-    ap.add_argument("--threads", type=int, default=1)
-    ap.add_argument("--lock", help="a lock file to hold while the engine searches, given up every 100 moves and "
-                    "before any Lichess request")
-    args = ap.parse_args()
+def report(candidates, tree, traps, args, cut=False):
+    """The report's lines on the candidates found so far, from CANDIDATES to the trap courses reached.
 
-    op = opening(args.opening)
-    tree = Tree(op)
-    counts, source = club_counts(args.opening, "design")
-    found = region(tree, counts, args.moves, args.min_games)
-    traps = trap_positions()
-    jobs, below, out = [], 0, []
-
-    def say(text=""):
-        print(text, flush=True)
-        out.append(text)
-
-    for epd, (reach, path) in found.items():
-        club = counts.get(epd)
-        total = sum(club.values()) if club else 0
-        if total < args.min_games:
-            continue
-        for san, n in club.items():
-            if not (100 * n / total >= args.share or n >= args.games):
-                continue
-            if not args.all and 100 * reach * n / total < args.bar and n < args.games:
-                below += 1
-                continue
-            jobs.append((epd, path, reach, san, n, total))
-    started = time.time()
-    say(f"{op['name']}: {len(found)} positions in the first {args.moves} moves, "
-        f"{len(jobs)} club moves to score ({source})"
-        + (f"; {below} more below the trap-course bar left out (--all scores them)" if below else ""))
-
-    # The lock is taken only for searches the cache cannot answer, and given up every 100 moves so
-    # a short engine job elsewhere on the box gets in between (Search.hold, Search.release).
-    search = Search(args.threads, args.lock)
-    candidates = []
-    try:
-        for i, (epd, path, reach, san, n, total) in enumerate(jobs, 1):
-            board = chess.Board(epd + " 0 1")
-            board.fullmove_number = len(path) // 2 + 1
-            sign = 1 if board.turn == chess.WHITE else -1
-            after = board.copy()
-            after.push_san(san)
-            if after.is_game_over():
-                continue
-            for depth in (SCREEN, SEARCH):
-                best = search.score(board, depth)[0]
-                ev, pv = search.score(after, depth)
-                drop = sign * (best - ev)
-                if drop < args.drop or -sign * ev < args.lost:
-                    break
-            else:
-                candidates.append({"epd": epd, "path": path, "reach": reach, "san": san, "n": n, "total": total,
-                                   "best": best, "ev": ev, "drop": drop,
-                                   "hanging": hanging(after, pv[0] if pv else None),
-                                   "punish": after.variation_san(pv[:5]),
-                                   "reply": after.san(pv[0]) if pv else None,
-                                   "after": after.epd(), "mover": board.turn})
-            if i % 100 == 0:
-                search.release()
-                print(f"  {i}/{len(jobs)} scored, {len(candidates)} candidates", flush=True)
-    finally:
-        search.quit()
-
+    `cut`, for a scan stopped part way: its summary line starts `PARTIAL`, so a check.py from before
+    partial reports reads it as an old report to rerun, never as a finished one."""
+    lines = []
+    say = lines.append
     sequence = sequences(candidates)
     learner = tree.side
     own, unanswered, extends = [], 0, 0
@@ -268,8 +209,9 @@ def main():
     if not candidates:
         say("  none")
     new = sum(1 for c in candidates if not traps.get(c["after"]) and not c["hanging"])
-    say(f"\n{new} NEW, {len(own)} of them clear the own-course bar (met in {args.course_bar:g}%+ of the course's games, "
-        f"or one of a sequence), {sum(1 for c in own if not c['punished'])} of those not punished by the course yet; "
+    say(f"\n{'PARTIAL ' if cut else ''}{new} NEW, {len(own)} of them clear the own-course bar "
+        f"(met in {args.course_bar:g}%+ of the course's games, or one of a sequence), "
+        f"{sum(1 for c in own if not c['punished'])} of those not punished by the course yet; "
         f"{extends} extend a trap course; {unanswered} of the rest the course does not punish with the engine's move")
 
     say("\nTRAP COURSES THIS COURSE REACHES (by position, deepest shared ply):")
@@ -280,11 +222,127 @@ def main():
     from build import TRAP_REACH
     for trap, depth in sorted(reached.items(), key=lambda kv: -kv[1]):
         say(f"  {trap:<20} {depth} plies{'  (linked by the build)' if depth >= TRAP_REACH else ''}")
-    say(f"\n{int(time.time() - started) // 60} min")
+    return lines
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("opening")
+    ap.add_argument("--moves", type=int, default=8, help="scan the first N moves")
+    ap.add_argument("--min-games", type=int, default=200, help="club games a position needs to be scanned")
+    ap.add_argument("--share", type=float, default=3, help="score moves chosen this often (%%)...")
+    ap.add_argument("--games", type=int, default=300, help="...or in this many games")
+    ap.add_argument("--bar", type=float, default=0.05, help="score only moves met in this share (%%) of the "
+                    "course's games, or chosen in --games games: the bar a NEW trap must clear")
+    ap.add_argument("--course-bar", type=float, default=0.5, help="a NEW trap met in this share (%%) of the "
+                    "course's games, or one of a sequence of candidates, is one for a trap course of its own")
+    ap.add_argument("--all", action="store_true", help="score every move --share picks, whatever its reach")
+    ap.add_argument("--drop", type=int, default=200, help="centipawns a move must cost its player")
+    ap.add_argument("--lost", type=int, default=150, help="...leaving them at least this far behind")
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--lock", help="a lock file to hold while the engine searches, given up every 100 moves and "
+                    "before any Lichess request")
+    args = ap.parse_args()
+
+    op = opening(args.opening)
+    tree = Tree(op)
+    counts, source = club_counts(args.opening, "design")
+    found = region(tree, counts, args.moves, args.min_games)
+    traps = trap_positions()
+    jobs, below = [], 0
+    for epd, (reach, path) in found.items():
+        club = counts.get(epd)
+        total = sum(club.values()) if club else 0
+        if total < args.min_games:
+            continue
+        for san, n in club.items():
+            if not (100 * n / total >= args.share or n >= args.games):
+                continue
+            if not args.all and 100 * reach * n / total < args.bar and n < args.games:
+                below += 1
+                continue
+            jobs.append((epd, path, reach, san, n, total))
+    started = time.time()
+    header = (f"{op['name']}: {len(found)} positions in the first {args.moves} moves, "
+              f"{len(jobs)} club moves to score ({source})"
+              + (f"; {below} more below the trap-course bar left out (--all scores them)" if below else ""))
+    print(header, flush=True)
+
+    # The lock is taken only for searches the cache cannot answer, and given up every 100 moves so
+    # a short engine job elsewhere on the box gets in between (Search.hold, Search.release).
+    search = Search(args.threads, args.lock)
+    candidates = []
+    scored = 0
+
+    def partial(why):
+        write(args.opening, [header, f"\nPARTIAL: {why} after {scored} of {len(jobs)} club moves scored, "
+                             f"{int(time.time() - started) // 60} min in. The candidates below are from those "
+                             f"moves only; a rerun scores the rest and reuses every search made."]
+              + report(candidates, tree, traps, args, cut=True))
+
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        for i, (epd, path, reach, san, n, total) in enumerate(jobs, 1):
+            scored = i - 1
+            board = chess.Board(epd + " 0 1")
+            board.fullmove_number = len(path) // 2 + 1
+            sign = 1 if board.turn == chess.WHITE else -1
+            after = board.copy()
+            after.push_san(san)
+            if after.is_game_over():
+                continue
+            for depth in (SCREEN, SEARCH):
+                best = search.score(board, depth)[0]
+                ev, pv = search.score(after, depth)
+                drop = sign * (best - ev)
+                if drop < args.drop or -sign * ev < args.lost:
+                    break
+            else:
+                candidates.append({"epd": epd, "path": path, "reach": reach, "san": san, "n": n, "total": total,
+                                   "best": best, "ev": ev, "drop": drop,
+                                   "hanging": hanging(after, pv[0] if pv else None),
+                                   "punish": after.variation_san(pv[:5]),
+                                   "reply": after.san(pv[0]) if pv else None,
+                                   "after": after.epd(), "mover": board.turn})
+            scored = i
+            if i % EVERY == 0:
+                search.release()
+                print(f"  {i}/{len(jobs)} scored, {len(candidates)} candidates", flush=True)
+                partial("written mid-scan (if no scan is running now, it was killed)")
+    except (Stopped, KeyboardInterrupt) as stopped:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        why = str(stopped) or "SIGINT"
+        partial(f"stopped by {why}")
+        print(f"stopped by {why} after {scored} of {len(jobs)} club moves scored: partial report in "
+              f".engine/trapscan/{args.opening}.txt", file=sys.stderr, flush=True)
+        raise SystemExit(128 + getattr(signal, why))
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        # `timeout`, `kill -- -<pid>` and Ctrl-C signal the whole process group, Stockfish included,
+        # so on a stop the engine is usually dead already.
+        with contextlib.suppress(chess.engine.EngineError):
+            search.quit()
+        search.release()
+
+    lines = report(candidates, tree, traps, args) + [f"\n{int(time.time() - started) // 60} min"]
+    for line in lines:
+        print(line, flush=True)
+    write(args.opening, [header] + lines)
+
+
+def write(op_id, lines):
     folder = os.path.join(ROOT, ".engine", "trapscan")
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, f"{args.opening}.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(out) + "\n")
+    path = os.path.join(folder, f"{op_id}.txt")
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(tmp, path)
+
+
+def stop(signum, frame):
+    raise Stopped(signal.Signals(signum).name)
 
 
 if __name__ == "__main__":

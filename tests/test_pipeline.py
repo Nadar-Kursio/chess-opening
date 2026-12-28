@@ -13,6 +13,7 @@ import unittest
 from collections import Counter
 
 import chess
+import chess.engine
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        ".claude", "skills", "opening-research", "scripts")
@@ -29,6 +30,8 @@ def script(name):
 import _course  # noqa: E402
 
 bands = script("bands")
+check = script("check")
+generate = script("generate")
 shares = script("shares")
 sidelines = script("sidelines")
 trap_scan = script("trap-scan")
@@ -289,3 +292,221 @@ class SharedCache(unittest.TestCase):
             save_cache(path, mine)
             with open(path, encoding="utf-8") as f:
                 self.assertEqual(json.load(f), {"a|20": {"v": -30}, "b|20": {"v": 12}})
+
+
+class TrapScanStopped(unittest.TestCase):
+    """A trap scan cut short by `timeout` (SIGTERM) or killed outright still leaves the candidates of
+    the moves it scored, under a PARTIAL line that says how far it got; a full run has no such line."""
+
+    BAD = ("f6", "g5")
+
+    def setUp(self):
+        import io
+        import signal
+        import tempfile
+        from unittest import mock
+        op = course("e4 e5 Nf3")
+        op["lines"].append({"name": "other", "slug": "other", "moves": "e4 c5 Nf3", "notes": {}})
+        op["name"] = "Test"
+        del op["deep"]
+        counts = {chess.Board().epd(): Counter(e4=1000),
+                  board("e4").epd(): Counter(e5=500, c5=300, f6=200, g5=100)}
+        self.bad = {board(f"e4 {san}").epd() for san in self.BAD}
+        self.calls, self.on_call, self.dead = 0, {}, False
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.report = os.path.join(tmp.name, ".engine", "trapscan", "test.txt")
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            self.addCleanup(signal.signal, signum, signal.getsignal(signum))
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        for name, value in (("opening", lambda _: op), ("club_counts", lambda *_: (counts, "made-up games")),
+                            ("trap_positions", dict), ("Search", lambda *_: self), ("ROOT", tmp.name)):
+            patch = mock.patch.object(trap_scan, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        for name, value in (("argv", ["trap-scan.py", "test"]), ("stdout", io.StringIO()), ("stderr", io.StringIO())):
+            patch = mock.patch.object(sys, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def score(self, position, depth):
+        """The fake engine: 1...f6 and 1...g5 hand White four pawns, everything else is level."""
+        self.calls += 1
+        self.on_call.get(self.calls, lambda: None)()
+        return (400 if position.epd() in self.bad else 30), [next(iter(position.legal_moves))]
+
+    def release(self):
+        pass
+
+    def quit(self):
+        if self.dead:
+            raise chess.engine.EngineTerminatedError("engine event loop dead")
+
+    def die(self, signum):
+        """`timeout`, `kill -- -<pid>` and Ctrl-C signal the process group: Stockfish dies with the scan."""
+        self.dead = True
+        os.kill(os.getpid(), signum)
+
+    def text(self):
+        with open(self.report, encoding="utf-8") as f:
+            return f.read()
+
+    def test_a_scan_stopped_by_sigterm_writes_what_it_found(self):
+        import signal
+        # Searches 1-6 score 1.e4, 1...e5 and 1...c5, 7-10 find 1...f6; the signal lands in 1...g5's.
+        self.on_call[11] = lambda: self.die(signal.SIGTERM)
+        with self.assertRaises(SystemExit) as stopped:
+            trap_scan.main()
+        self.assertEqual(stopped.exception.code, 128 + signal.SIGTERM)
+        text = self.text()
+        self.assertIn("\nPARTIAL: stopped by SIGTERM after 4 of 5 club moves scored", text)
+        self.assertIn("1...f6", text)
+        self.assertNotIn("1...g5", text)
+        # A check.py from before partial reports must not read the summary as a finished scan's.
+        self.assertIn("\nPARTIAL 1 NEW, ", text)
+        self.assertNotRegex(text, r"(?m)^\d+ NEW, ")
+        self.assertEqual(check.traps_row(text)[1][:40], "PARTIAL scan, 4 of 5 club moves scored: ")
+        self.assertIn("1 NEW clear the own-course bar", check.traps_row(text)[1])
+        self.assertEqual(check.traps_row(text)[2], "look")
+
+    def test_ctrl_c_writes_the_same_partial_report(self):
+        import signal
+        self.on_call[11] = lambda: self.die(signal.SIGINT)
+        with self.assertRaises(SystemExit) as stopped:
+            trap_scan.main()
+        self.assertEqual(stopped.exception.code, 128 + signal.SIGINT)
+        self.assertIn("\nPARTIAL: stopped by SIGINT after 4 of 5 club moves scored", self.text())
+
+    def test_a_second_signal_while_the_report_is_written_is_ignored(self):
+        import signal
+        from unittest import mock
+        write = trap_scan.write
+
+        def interrupted(op_id, lines):
+            os.kill(os.getpid(), signal.SIGTERM)
+            os.kill(os.getpid(), signal.SIGINT)
+            write(op_id, lines)
+
+        self.on_call[11] = lambda: self.die(signal.SIGTERM)
+        with mock.patch.object(trap_scan, "write", interrupted), self.assertRaises(SystemExit) as stopped:
+            trap_scan.main()
+        self.assertEqual(stopped.exception.code, 128 + signal.SIGTERM)
+        self.assertIn("\nPARTIAL: stopped by SIGTERM after 4 of 5 club moves scored", self.text())
+        self.assertEqual(os.listdir(os.path.dirname(self.report)), ["test.txt"])
+
+    def test_a_scan_killed_outright_leaves_its_last_checkpoint(self):
+        from unittest import mock
+        seen = {}
+        self.on_call[7] = lambda: seen.setdefault("text", self.text())
+        with mock.patch.object(trap_scan, "EVERY", 2):
+            trap_scan.main()
+        self.assertIn("\nPARTIAL: written mid-scan (if no scan is running now, it was killed) after 2 of 5",
+                      seen["text"])
+        text = self.text()
+        self.assertNotIn("PARTIAL", text)
+        self.assertIn("1...f6", text)
+        self.assertIn("1...g5", text)
+        self.assertTrue(text.startswith("Test: 6 positions in the first 8 moves, 5 club moves to score "
+                                        "(made-up games)\n\nCANDIDATES"))
+        self.assertTrue(text.endswith("\n0 min\n"))
+        self.assertNotIn("PARTIAL", check.traps_row(text)[1])
+
+
+class GeneratedStatus(unittest.TestCase):
+    """check.py's `generated` row asks generate.py whether anything a step read changed since it
+    ran, whatever --threads it ran with: a course made at --threads 1 is not stale at the default,
+    and one whose inputs changed is stale at any thread count."""
+
+    def setUp(self):
+        import tempfile
+        from unittest import mock
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        # The box's locks live in .worktrees/, which a CI checkout does not have.
+        for name in ("LOCK", "SHARED_LOCK"):
+            patch = mock.patch.object(generate, name, os.path.join(tmp.name, ".heavy.lock"))
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.code = os.path.join(tmp.name, "step.py")
+        with open(self.code, "w") as f:
+            f.write("print('made')\n")
+
+    def step(self, threads):
+        return ("evals", ["python3", self.code, "test", "--threads", str(threads), "--lock", generate.LOCK],
+                [], [], self.code, False)
+
+    def test_a_step_judged_by_the_arguments_it_ran_with(self):
+        state = {"evals": generate.fingerprint("content", self.step(1)),
+                 "args": {"evals": generate.arguments_of(self.step(1))}}
+        self.assertNotEqual(generate.fingerprint("content", self.step(2)), state["evals"])
+        self.assertTrue(generate.ran_as_recorded("content", self.step(2), state))
+        self.assertFalse(generate.ran_as_recorded("edited content", self.step(2), state))
+
+    def test_a_state_from_before_arguments_were_recorded_matches_any_thread_count(self):
+        state = {"evals": generate.fingerprint("content", self.step(1))}
+        self.assertTrue(generate.ran_as_recorded("content", self.step(2), state))
+        self.assertFalse(generate.ran_as_recorded("edited content", self.step(2), state))
+        with open(self.code, "a") as f:
+            f.write("print('again')\n")
+        self.assertFalse(generate.ran_as_recorded("content", self.step(2), state))
+
+    def test_every_steps_thread_count_is_swapped_verdicts_workers_included(self):
+        import argparse
+        made = lambda threads: generate.steps("london", argparse.Namespace(  # noqa: E731
+            threads=threads, reach=1.0, share=5, moves=6, exit_games=10, skip=""), False)
+        for one, two in zip(made(1), made(2)):
+            self.assertEqual(generate.with_threads(generate.arguments_of(one), 2), generate.arguments_of(two), one[0])
+
+    def main(self, *argv):
+        """generate.py's main() on one made-up trapscan step, in a scratch root: (its log, the state file)."""
+        import io
+        from unittest import mock
+        step = lambda threads: ("trapscan", ["python3", self.code, "test", "--threads", str(threads),  # noqa: E731
+                                             "--lock", generate.LOCK], ["report.txt"], [], self.code, False)
+        out = io.StringIO()
+        with mock.patch.object(generate, "ROOT", self.root), mock.patch.object(generate, "STATE", self.root), \
+                mock.patch.object(generate, "content_digest", lambda _: ("content", {})), \
+                mock.patch.object(generate, "steps", lambda op_id, args, trap: [step(args.threads)]), \
+                mock.patch.object(generate.subprocess, "Popen", side_effect=AssertionError("a step ran")), \
+                mock.patch.object(sys, "argv", ["generate.py", "test", *argv]), mock.patch.object(sys, "stdout", out):
+            generate.main()
+        with open(os.path.join(self.root, "test.json"), "rb") as f:
+            return out.getvalue(), f.read()
+
+    def made_at_threads_1(self, report="Test: 5 club moves to score\n"):
+        import json
+        self.root = os.path.dirname(self.code)
+        with open(os.path.join(self.root, "report.txt"), "w") as f:
+            f.write(report)
+        made = ("trapscan", ["python3", self.code, "test", "--threads", "1", "--lock", generate.LOCK],
+                ["report.txt"], [], self.code, False)
+        with open(os.path.join(self.root, "test.json"), "w") as f:
+            json.dump({"trapscan": generate.fingerprint("content", made)}, f)
+        return generate.arguments_of(made)
+
+    def test_status_writes_nothing_and_recorded_reads_a_threads_1_course_as_it_is(self):
+        self.made_at_threads_1()
+        with open(os.path.join(self.root, "test.json"), "rb") as f:
+            before = f.read()
+        log, after = self.main("--status")
+        self.assertIn("trapscan: would run (its inputs changed)", log)
+        self.assertEqual(after, before)
+        log, after = self.main("--status", "--recorded")
+        self.assertIn("trapscan: up to date", log)
+        self.assertEqual(after, before)
+
+    def test_a_run_records_the_arguments_of_a_step_it_finds_up_to_date(self):
+        import json
+        ran_with = self.made_at_threads_1()
+        log, state = self.main("--threads", "1")
+        self.assertIn("trapscan: up to date", log)
+        self.assertEqual(json.loads(state)["args"], {"trapscan": ran_with})
+        self.assertIn("trapscan: up to date", self.main("--status", "--recorded")[0])
+
+    def test_a_partial_trap_scan_report_is_never_up_to_date(self):
+        self.made_at_threads_1("Test: 5 club moves to score\n\nPARTIAL: stopped by SIGTERM after 4 of 5 club moves "
+                               "scored, 0 min in.\n")
+        for argv in (("--status", "--threads", "1"), ("--status", "--recorded")):
+            self.assertIn("trapscan: would run (its report was cut short)", self.main(*argv)[0])
+        with self.assertRaisesRegex(AssertionError, "a step ran"):
+            self.main("--threads", "1")

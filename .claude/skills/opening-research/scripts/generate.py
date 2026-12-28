@@ -35,7 +35,10 @@ still running past it says so in the log, once, so the PR can name the step that
 Each step is skipped when nothing it reads has changed since it last succeeded: the course's
 content (the OPENING data itself, so reformatting the module costs nothing), the generated files
 before it in the chain, and its own script. .engine/generate/<id>.json keeps those fingerprints;
---force reruns every step anyway, --only runs the ones named. Engine steps take the box-wide
+--force reruns every step anyway, --only runs the ones named. The state also keeps the arguments
+each step last ran with: `--status --recorded` fingerprints every step with those rather than the
+ones given, so a course generated at --threads 1 reads up to date there (check.py asks it that way)
+while a content, script or input change still reads stale. Engine steps take the box-wide
 lock (.worktrees/.heavy.lock) one at a time, at nice 10, so a second course generating at the same
 time waits instead of halving both.
 
@@ -146,13 +149,36 @@ def content_digest(op_id):
     return digest(out.stdout), json.loads(out.stdout)
 
 
-def fingerprint(content, step):
-    _, argv, _, reads, script, _ = step
+def fingerprint(content, step, argv=None):
+    """`argv`, a step's arguments as arguments_of gives them, in place of the ones it has now."""
+    _, _, _, reads, script, _ = step
     with open(script, "rb") as f:
         code = f.read()
+    argv = arguments_of(step) if argv is None else argv
+    return digest(content, " ".join(argv), digest(code), *[file_digest(r) for r in reads])
+
+
+def arguments_of(step):
     # The slot a step ran in does not change what it writes, so fingerprints name the shared one.
-    args = [SHARED_LOCK if a == LOCK else a for a in argv[2:]]
-    return digest(content, " ".join(args), digest(code), *[file_digest(r) for r in reads])
+    return [SHARED_LOCK if a == LOCK else a for a in step[1][2:]]
+
+
+def with_threads(argv, threads):
+    return [str(threads) if i and argv[i - 1] in ("--threads", "--workers") else a for i, a in enumerate(argv)]
+
+
+def ran_as_recorded(content, step, state):
+    """Whether a step's inputs are unchanged since it last succeeded, whatever arguments it ran with.
+
+    A state from before arguments were recorded holds only the fingerprint: then any thread count
+    up to 4 that reproduces it will do, since a hash that matches proves the same content, script
+    and inputs."""
+    name = step[0]
+    ran = state.get("args", {}).get(name)
+    if ran is not None:
+        return fingerprint(content, step, ran) == state.get(name)
+    return any(fingerprint(content, step, with_threads(arguments_of(step), n)) == state.get(name)
+               for n in range(1, 5))
 
 
 def load_state(op_id):
@@ -165,8 +191,19 @@ def load_state(op_id):
 
 def save_state(op_id, state):
     os.makedirs(STATE, exist_ok=True)
-    with open(os.path.join(STATE, f"{op_id}.json"), "w", encoding="utf-8") as f:
+    path = os.path.join(STATE, f"{op_id}.json")
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=1)
+    os.replace(tmp, path)
+
+
+def cut_short(rel):
+    """Whether a report is one trap-scan.py left PARTIAL when it was stopped: no step's real output."""
+    if not rel.endswith(".txt"):
+        return False
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return re.search(r"^PARTIAL:", f.read(), re.M) is not None
 
 
 def unchecked_count(op_id):
@@ -201,6 +238,8 @@ def main():
     ap.add_argument("--only", help="run only these steps, comma-separated")
     ap.add_argument("--force", action="store_true", help="rerun steps even when nothing they read changed")
     ap.add_argument("--status", action="store_true", help="say what would run, and stop")
+    ap.add_argument("--recorded", action="store_true", help="with --status: judge each step by the arguments it "
+                    "last ran with, not these (what check.py asks: is anything generated older than its inputs)")
     ap.add_argument("--background", action="store_true", help="detach, print the pid and log path, return")
     args = ap.parse_args()
 
@@ -232,12 +271,19 @@ def main():
     for step in chain:
         name, argv, writes, _, _, locked = step
         mark = fingerprint(content, step)
-        fresh = all(os.path.exists(os.path.join(ROOT, w)) for w in writes) and state.get(name) == mark
+        partial = any(os.path.exists(os.path.join(ROOT, w)) and cut_short(w) for w in writes)
+        exists = all(os.path.exists(os.path.join(ROOT, w)) for w in writes) and not partial
+        fresh = exists and state.get(name) == mark
+        if args.status and args.recorded:
+            fresh = exists and ran_as_recorded(content, step, state)
+        elif fresh and not args.status:
+            state.setdefault("args", {})[name] = arguments_of(step)
         if (only and name not in only) or (fresh and not args.force and not only):
             log(f"{name}: {'not asked for' if only and name not in only else 'up to date'}")
             continue
         if args.status:
-            log(f"{name}: would run ({'never run' if name not in state else 'its inputs changed'})")
+            why = "never run" if name not in state else "its report was cut short" if partial else "its inputs changed"
+            log(f"{name}: would run ({why})")
             continue
         waited = 0.0
         with open(LOCK, "a") as lock:
@@ -267,9 +313,11 @@ def main():
             sys.exit(returncode)
         # Fingerprinted after the run: a step's own output may be an input of a later one.
         state[name] = fingerprint(content, step)
+        state.setdefault("args", {})[name] = arguments_of(step)
         save_state(args.opening, state)
         log(f"{name}: done in {(time.time() - began) / 60:.1f} min of work")
     if not args.status:
+        save_state(args.opening, state)
         log(f"done: {args.opening} in {(time.time() - started) / 60:.1f} min{incomplete}")
 
 

@@ -18,10 +18,12 @@ so nothing is left to remember at the end:
   overlap        overlap.py: unexplained conflicts with other courses
   coverage       coverage.py --reach 1: GAPS, replies covered, book end
   mistakes       learner-mistakes.py: common club mistakes on the learner's side, unanswered
-  generated      generate.py --status: a generated file older than the content
+  generated      generate.py --status --recorded: a generated file older than the content, whatever
+                 arguments (--threads 1) it was made with
   crosscheck     .engine/crosscheck/<id>.txt: CONFIRMED rows to read, positions left unchecked
   traps          .engine/trapscan/<id>.txt: NEW candidates that clear the own-course bar or
-                 that the course does not punish yet; ones that extend a trap course are counted
+                 that the course does not punish yet; ones that extend a trap course are counted;
+                 a scan stopped part way (PARTIAL) says how far it got
   narration      n/a: recording is off (trainer/scripts/narrate.ts), so it never holds an edit back
 
 A row is `ok`, `look` (something to read and answer in the PR, not necessarily to change) or
@@ -74,6 +76,23 @@ def script(name, *argv):
 def number(pattern, text, default=None):
     found = re.search(pattern, text, re.M)
     return int(found.group(1).replace(",", "")) if found else default
+
+
+def traps_row(text):
+    """The traps row from a trap-scan.py report; one cut short says how far it got, and is never `ok`."""
+    loose = len(re.findall(r"\[hanging", text))
+    partial = re.search(r"^PARTIAL: .*? after (\d+ of \d+) club moves scored", text, re.M)
+    cut = f"PARTIAL scan, {partial.group(1)} club moves scored: " if partial else ""
+    bar = re.search(r"^(?:PARTIAL )?(\d+) NEW, (\d+) of them clear the own-course bar.*?, "
+                    r"(\d+) of those not punished.*?; (\d+) extend a trap course; (\d+) of the rest", text, re.M)
+    if bar:
+        new, own, bare, extends, unanswered = map(int, bar.groups())
+        return ("traps", f"{cut}{own} NEW clear the own-course bar ({bare} not punished by the course yet), "
+                f"{extends} extend a trap course, {new - own - extends} below the bar ({unanswered} not "
+                f"punished with the engine's move), {loose} hanging pieces",
+                "look" if partial or bare or unanswered else "ok")
+    return ("traps", f"{text.count('[NEW')} NEW trap candidates (a report from before the "
+            "own-course bar: rerun trap-scan.py)", "look")
 
 
 def gates(op_id, trap):
@@ -152,7 +171,7 @@ def gates(op_id, trap):
                      + "".join(f"; {ln[3:].split(':')[0]}" for ln in text.splitlines() if ln.startswith("!!"))[:200],
                      "FAIL" if thin else "look" if unchecked else "ok"))
 
-    text, code = script("generate.py", op_id, "--status")
+    text, code = script("generate.py", op_id, "--status", "--recorded")
     stale = [ln.split()[1].rstrip(":") for ln in text.splitlines() if "would run" in ln]
     evals = os.path.join(ROOT, "src", "content", "evals", f"{op_id}.json")
     if os.path.exists(evals):
@@ -182,19 +201,7 @@ def gates(op_id, trap):
         path = os.path.join(ROOT, ".engine", "trapscan", f"{op_id}.txt")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
-                text = f.read()
-            loose = len(re.findall(r"\[hanging", text))
-            bar = re.search(r"^(\d+) NEW, (\d+) of them clear the own-course bar.*?, (\d+) of those not punished.*?; "
-                            r"(\d+) extend a trap course; (\d+) of the rest", text, re.M)
-            if bar:
-                new, own, bare, extends, unanswered = map(int, bar.groups())
-                rows.append(("traps", f"{own} NEW clear the own-course bar ({bare} not punished by the course yet), "
-                             f"{extends} extend a trap course, {new - own - extends} below the bar ({unanswered} not "
-                             f"punished with the engine's move), {loose} hanging pieces",
-                             "look" if bare or unanswered else "ok"))
-            else:
-                rows.append(("traps", f"{text.count('[NEW')} NEW trap candidates (a report from before the "
-                             "own-course bar: rerun trap-scan.py)", "look"))
+                rows.append(traps_row(f.read()))
         else:
             rows.append(("traps", "no report: generate.py runs trap-scan last", "FAIL"))
 
