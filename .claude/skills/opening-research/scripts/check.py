@@ -83,8 +83,8 @@ def traps_row(text):
     loose = len(re.findall(r"\[hanging", text))
     partial = re.search(r"^PARTIAL: .*? after (\d+ of \d+) club moves scored", text, re.M)
     cut = f"PARTIAL scan, {partial.group(1)} club moves scored: " if partial else ""
-    bar = re.search(r"^(\d+) NEW, (\d+) of them clear the own-course bar.*?, (\d+) of those not punished.*?; "
-                    r"(\d+) extend a trap course; (\d+) of the rest", text, re.M)
+    bar = re.search(r"^(?:PARTIAL )?(\d+) NEW, (\d+) of them clear the own-course bar.*?, "
+                    r"(\d+) of those not punished.*?; (\d+) extend a trap course; (\d+) of the rest", text, re.M)
     if bar:
         new, own, bare, extends, unanswered = map(int, bar.groups())
         return ("traps", f"{cut}{own} NEW clear the own-course bar ({bare} not punished by the course yet), "

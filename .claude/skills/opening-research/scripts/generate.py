@@ -191,8 +191,19 @@ def load_state(op_id):
 
 def save_state(op_id, state):
     os.makedirs(STATE, exist_ok=True)
-    with open(os.path.join(STATE, f"{op_id}.json"), "w", encoding="utf-8") as f:
+    path = os.path.join(STATE, f"{op_id}.json")
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=1)
+    os.replace(tmp, path)
+
+
+def cut_short(rel):
+    """Whether a report is one trap-scan.py left PARTIAL when it was stopped: no step's real output."""
+    if not rel.endswith(".txt"):
+        return False
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return re.search(r"^PARTIAL:", f.read(), re.M) is not None
 
 
 def unchecked_count(op_id):
@@ -260,18 +271,19 @@ def main():
     for step in chain:
         name, argv, writes, _, _, locked = step
         mark = fingerprint(content, step)
-        exists = all(os.path.exists(os.path.join(ROOT, w)) for w in writes)
+        partial = any(os.path.exists(os.path.join(ROOT, w)) and cut_short(w) for w in writes)
+        exists = all(os.path.exists(os.path.join(ROOT, w)) for w in writes) and not partial
         fresh = exists and state.get(name) == mark
         if args.status and args.recorded:
             fresh = exists and ran_as_recorded(content, step, state)
-        elif fresh and not args.status and state.get("args", {}).get(name) != arguments_of(step):
+        elif fresh and not args.status:
             state.setdefault("args", {})[name] = arguments_of(step)
-            save_state(args.opening, state)
         if (only and name not in only) or (fresh and not args.force and not only):
             log(f"{name}: {'not asked for' if only and name not in only else 'up to date'}")
             continue
         if args.status:
-            log(f"{name}: would run ({'never run' if name not in state else 'its inputs changed'})")
+            why = "never run" if name not in state else "its report was cut short" if partial else "its inputs changed"
+            log(f"{name}: would run ({why})")
             continue
         waited = 0.0
         with open(LOCK, "a") as lock:
@@ -305,6 +317,7 @@ def main():
         save_state(args.opening, state)
         log(f"{name}: done in {(time.time() - began) / 60:.1f} min of work")
     if not args.status:
+        save_state(args.opening, state)
         log(f"done: {args.opening} in {(time.time() - started) / 60:.1f} min{incomplete}")
 
 

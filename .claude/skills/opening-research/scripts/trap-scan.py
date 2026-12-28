@@ -51,6 +51,7 @@ also written every 100 moves, so even a scan killed outright leaves the last of 
 finishes the rest from the cache.
 """
 import argparse
+import contextlib
 import os
 import signal
 import sys
@@ -58,6 +59,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess                                            # noqa: E402
+import chess.engine                                     # noqa: E402
 from _course import Tree, club_counts, every_opening, move_label, numbered, opening  # noqa: E402
 from _engine import ROOT                                # noqa: E402
 from sidelines import SEARCH, Search                    # noqa: E402
@@ -152,8 +154,11 @@ def hanging(after, reply):
     return victim.piece_type != chess.PAWN and not after.attackers(victim.color, reply.to_square)
 
 
-def report(candidates, tree, traps, args):
-    """The report's lines on the candidates found so far, from CANDIDATES to the trap courses reached."""
+def report(candidates, tree, traps, args, cut=False):
+    """The report's lines on the candidates found so far, from CANDIDATES to the trap courses reached.
+
+    `cut`, for a scan stopped part way: its summary line starts `PARTIAL`, so a check.py from before
+    partial reports reads it as an old report to rerun, never as a finished one."""
     lines = []
     say = lines.append
     sequence = sequences(candidates)
@@ -204,8 +209,9 @@ def report(candidates, tree, traps, args):
     if not candidates:
         say("  none")
     new = sum(1 for c in candidates if not traps.get(c["after"]) and not c["hanging"])
-    say(f"\n{new} NEW, {len(own)} of them clear the own-course bar (met in {args.course_bar:g}%+ of the course's games, "
-        f"or one of a sequence), {sum(1 for c in own if not c['punished'])} of those not punished by the course yet; "
+    say(f"\n{'PARTIAL ' if cut else ''}{new} NEW, {len(own)} of them clear the own-course bar "
+        f"(met in {args.course_bar:g}%+ of the course's games, or one of a sequence), "
+        f"{sum(1 for c in own if not c['punished'])} of those not punished by the course yet; "
         f"{extends} extend a trap course; {unanswered} of the rest the course does not punish with the engine's move")
 
     say("\nTRAP COURSES THIS COURSE REACHES (by position, deepest shared ply):")
@@ -272,7 +278,7 @@ def main():
         write(args.opening, [header, f"\nPARTIAL: {why} after {scored} of {len(jobs)} club moves scored, "
                              f"{int(time.time() - started) // 60} min in. The candidates below are from those "
                              f"moves only; a rerun scores the rest and reuses every search made."]
-              + report(candidates, tree, traps, args))
+              + report(candidates, tree, traps, args, cut=True))
 
     signal.signal(signal.SIGTERM, stop)
     try:
@@ -298,19 +304,26 @@ def main():
                                    "punish": after.variation_san(pv[:5]),
                                    "reply": after.san(pv[0]) if pv else None,
                                    "after": after.epd(), "mover": board.turn})
+            scored = i
             if i % EVERY == 0:
                 search.release()
                 print(f"  {i}/{len(jobs)} scored, {len(candidates)} candidates", flush=True)
-                scored = i
                 partial("written mid-scan (if no scan is running now, it was killed)")
     except (Stopped, KeyboardInterrupt) as stopped:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         why = str(stopped) or "SIGINT"
         partial(f"stopped by {why}")
         print(f"stopped by {why} after {scored} of {len(jobs)} club moves scored: partial report in "
               f".engine/trapscan/{args.opening}.txt", file=sys.stderr, flush=True)
         raise SystemExit(128 + getattr(signal, why))
     finally:
-        search.quit()
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        # `timeout`, `kill -- -<pid>` and Ctrl-C signal the whole process group, Stockfish included,
+        # so on a stop the engine is usually dead already.
+        with contextlib.suppress(chess.engine.EngineError):
+            search.quit()
+        search.release()
 
     lines = report(candidates, tree, traps, args) + [f"\n{int(time.time() - started) // 60} min"]
     for line in lines:
@@ -321,8 +334,11 @@ def main():
 def write(op_id, lines):
     folder = os.path.join(ROOT, ".engine", "trapscan")
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, f"{op_id}.txt"), "w", encoding="utf-8") as f:
+    path = os.path.join(folder, f"{op_id}.txt")
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    os.replace(tmp, path)
 
 
 def stop(signum, frame):
