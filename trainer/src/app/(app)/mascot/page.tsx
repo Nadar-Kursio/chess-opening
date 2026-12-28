@@ -10,7 +10,7 @@ export const metadata = { title: 'Hop' };
 /** What sets each state off, as the gallery captions it. */
 const STATES: { state: HopState; heat?: number; title: string; when: string }[] = [
   { state: 'watching', title: 'Watching', when: 'Your move. He keeps an eye on the board.' },
-  { state: 'found', title: 'Found it', when: 'A move the course teaches. He leaps at 5 and 10 in a row.' },
+  { state: 'found', title: 'Found it', when: 'A move the course teaches. He leaps at 5 in a row, at 10 and every ten after.' },
   { state: 'wince', title: 'A miss', when: 'Ears back, then on to the next try.' },
   { state: 'idle', heat: RUN_WORTH_SAYING, title: 'On a run', when: 'Sparks at 3 in a row, a glowing mane at 5, fire at 10.' },
   { state: 'crown', title: 'A crown rises', when: 'He lifts it, in the metal the chapter reached.' },
@@ -31,7 +31,7 @@ export default async function HopPage() {
         lead="Your knight. He watches your moves, winces at a miss, catches fire on a run and grows up as you level."
         aside={
           <span className="hop-stage">
-            <Hop stage={now.stage} state="ready" size="xl" label={`${HOP}, ${now.name.toLowerCase()}`} />
+            <Hop stage={now.stage} state="ready" size="xl" live label={`${HOP}, ${now.name.toLowerCase()}`} />
           </span>
         }
       >

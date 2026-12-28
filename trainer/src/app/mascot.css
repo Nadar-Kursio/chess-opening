@@ -77,6 +77,15 @@
 .hop-strap {
   stroke: var(--hop-felt);
 }
+.hop-trim--thin {
+  stroke-width: var(--hop-line-thin);
+}
+.hop-felt-fold {
+  fill: none;
+  stroke: var(--hop-felt-shade);
+  stroke-width: var(--hop-line);
+  stroke-linecap: round;
+}
 .hop-steel {
   fill: var(--hop-steel);
 }
@@ -273,17 +282,14 @@
 /* ---------- motion ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .hop--idle .hop__neck,
-  .hop--ready .hop__neck,
-  .hop--watching .hop__neck {
+  /* Loops only where Hop is the subject (the live ones), and in the gallery under the pointer. */
+  :is(.hop--live, .hop-states__item:hover .hop):is(.hop--idle, .hop--ready, .hop--watching) .hop__neck {
     animation: hop-breathe 4s ease-in-out infinite;
   }
-  .hop--drowsy .hop__neck {
+  :is(.hop--live, .hop-states__item:hover .hop).hop--drowsy .hop__neck {
     animation: hop-breathe 6s ease-in-out infinite;
   }
-  .hop--idle .hop__eye,
-  .hop--ready .hop__eye,
-  .hop--watching .hop__eye {
+  :is(.hop--live, .hop-states__item:hover .hop):is(.hop--idle, .hop--ready, .hop--watching) .hop__eye {
     animation: hop-blink 5.5s infinite;
   }
   .hop--found .hop__fig {
@@ -301,25 +307,25 @@
   .hop--crown .hop__prize {
     animation: hop-lift calc(var(--slow) * 2) var(--ease) both;
   }
-  .hop--drowsy .hop__zs {
+  :is(.hop--live, .hop-states__item:hover .hop).hop--drowsy .hop__zs {
     animation: hop-float 3s ease-in-out infinite;
   }
-  .hop__sparks path {
+  :is(.hop--live, .hop-states__item:hover .hop) .hop__sparks path {
     animation: hop-twinkle 1.4s ease-in-out infinite;
   }
-  .hop__sparks path:nth-child(2) {
+  :is(.hop--live, .hop-states__item:hover .hop) .hop__sparks path:nth-child(2) {
     animation-delay: -0.5s;
   }
-  .hop__sparks path:nth-child(3) {
+  :is(.hop--live, .hop-states__item:hover .hop) .hop__sparks path:nth-child(3) {
     animation-delay: -0.9s;
   }
-  .hop__tongue {
+  :is(.hop--live, .hop-states__item:hover .hop) .hop__tongue {
     animation: hop-flicker 0.45s ease-in-out infinite alternate;
   }
-  .hop__tongue:nth-child(even) {
+  :is(.hop--live, .hop-states__item:hover .hop) .hop__tongue:nth-child(even) {
     animation-delay: -0.22s;
   }
-  .hop__flag {
+  :is(.hop--live, .hop-states__item:hover .hop) .hop__flag {
     animation: hop-wave 2.4s ease-in-out infinite;
   }
   .hop--levelup .hop__fig {
@@ -640,6 +646,10 @@
   place-items: center;
   padding: var(--space-2) 0;
 }
+/* The gallery holds each pose still until the pointer rests on it. */
+.hop-states__item:not(:hover) .hop * {
+  animation: none;
+}
 .hop-states__item b {
   font-family: var(--font-display);
 }
@@ -699,11 +709,6 @@
   color: var(--gold-ink);
   font-size: var(--text-xs);
   font-weight: 700;
-}
-.ranks__list--looks .rank {
-  grid-template-columns: var(--hop-sm) var(--space-6) minmax(0, 1fr) auto;
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-2);
 }
 @media (max-width: 640px) {
   .level-hero__hop {

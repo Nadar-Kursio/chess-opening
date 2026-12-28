@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import type { Graded } from '@/lib/cards';
-import { colourName, otherTurn } from '@/lib/course';
+import { colourName, otherTurn, theCourse } from '@/lib/course';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { longestGap } from '@/lib/mascots';
 import { saveGrade, saveSession } from '@/lib/outbox';
@@ -93,8 +93,6 @@ function badgeFor(g: Graded | null) {
   return `Next ${interval(g.days)}`;
 }
 
-/** "the London System", and "the Elephant Trap" rather than "the The Elephant Trap". */
-const theCourse = (name: string) => (name.startsWith('The ') ? `the ${name.slice(4)}` : `the ${name}`);
 
 /** Each run opens with the course it comes from, and the variation it replays as of its first question. */
 function opening(run: Queued): Omit<Msg, 'id'> {
@@ -476,7 +474,7 @@ export default function RecallSession({
             ...(longTerm ? [{ value: String(longTerm), label: 'into long-term memory' }] : []),
           ],
           cheer: answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed',
-          facts: longestGap(answers.map((a) => ({ move: a.num, hit: a.hit, since: a.graded?.repeat ? null : (a.graded?.since ?? null) }))),
+          facts: longestGap(answers.map((a) => ({ move: a.num, hit: a.hit, since: a.graded?.since ?? null }))),
           moment: moment.state,
           primary,
           secondary,

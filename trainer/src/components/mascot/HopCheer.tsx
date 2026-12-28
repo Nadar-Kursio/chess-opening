@@ -14,7 +14,7 @@ export default function HopCheer({ result, facts = [], crown }: { result: 'good'
   if (!hop) return null;
   const line = hop.levelCard ? null : hopLine(facts);
   return (
-    <div className="hop-say" role={line ? 'status' : undefined}>
+    <div className="hop-say" role="status">
       <Hop stage={evolutionFor(hop.level).stage} state={crown ? 'crown' : result === 'good' ? 'found' : 'idle'} crown={crown} size="md" />
       {line ? <p className="hop-say__line">{line}</p> : null}
     </div>

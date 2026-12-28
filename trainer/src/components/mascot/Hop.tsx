@@ -7,7 +7,7 @@ import '@/app/mascot.css';
    pose (a class on the svg) plus, where motion is allowed, an animation of that pose; the colours
    are classes in mascot.css. No hooks, so a server page and a client card draw the same. */
 
-export type HopSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+type HopSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const SMALL: HopSize[] = ['xs', 'sm'];
 
@@ -95,20 +95,28 @@ function Sparks() {
   );
 }
 
-/** The squire's cloth and every stage after: felt from the club's own tables, trimmed in gold. */
+/** The squire's cloth and every stage after: felt from the club's own tables, trimmed in gold,
+    draped over the base in two soft folds with a tassel at the front. */
 function Blanket({ stage }: { stage: number }) {
   const chequer = stage >= 3;
   return (
     <g className="hop__blanket">
-      <path className="hop-felt" d="M32 98 C38 91 70 86 92 92 L93.5 108 L86 104.5 L78 109.5 L70 104.5 L62 109.5 L54 104.5 L46 109.5 L38 104.5 L30.5 108 Z" />
+      <path
+        className="hop-felt"
+        d="M33 97.5 C37 90 66 86 91 91 C93 94 94 98 94.5 102 C94 106 89 109 82 108.5 C76 108 72 105 65 105.5 C58 106 55 110 48 110 C41 110 36 106.5 31.5 102.5 Z"
+      />
       {chequer ? (
         <path
           className="hop-gold hop-detail"
-          d="M43 94 h6 v5 h-6 Z M55 93 h6 v5 h-6 Z M67 93 h6 v5 h-6 Z M79 94 h6 v5 h-6 Z M49 99 h6 v4.5 h-6 Z M61 98 h6 v5 h-6 Z M73 99 h6 v4.5 h-6 Z"
+          d="M42 95 h5.5 v5 h-5.5 Z M53 93.5 h5.5 v5 h-5.5 Z M64 92.5 h5.5 v5 h-5.5 Z M75 92.5 h5.5 v5 h-5.5 Z M47.5 100 h5.5 v5 h-5.5 Z M58.5 98.5 h5.5 v5 h-5.5 Z M69.5 97.5 h5.5 v5 h-5.5 Z M80.5 97.5 h5.5 v5 h-5.5 Z"
         />
-      ) : null}
-      <path className="hop-trim" d="M30.5 108 L38 104.5 L46 109.5 L54 104.5 L62 109.5 L70 104.5 L78 109.5 L86 104.5 L93.5 108" />
-      <path className="hop-trim" d="M33.5 96.5 C40 90 70 86.5 91 92.5" />
+      ) : (
+        <path className="hop-felt-fold hop-detail" d="M52 93 C51.5 98 51 104 50 109.5 M71 90 C71.5 95.5 72 100.5 73 105.6" />
+      )}
+      <path className="hop-trim" d="M31.5 102.5 C36 106.5 41 110 48 110 C55 110 58 106 65 105.5 C72 105 76 108 82 108.5 C89 109 94 106 94.5 102" />
+      <path className="hop-trim" d="M33 97.5 C37 90 66 86 91 91" />
+      <path className="hop-trim hop-detail" d="M32.5 102 L30.5 109" />
+      <circle className="hop-gold hop-detail" cx="30.3" cy="110.2" r="2" />
     </g>
   );
 }
@@ -123,13 +131,19 @@ function Bridle() {
   );
 }
 
-/** The armoured knight's face plate: down the front of the face, the eye and muzzle left clear. */
+/** The armoured knight's chanfron: a shaped plate from the brow down the nose, cut round the eye,
+    with a ridge, a gold edge and a boss on the forehead. */
 function Chanfron() {
   return (
     <g className="hop__chanfron">
-      <path className="hop-steel" d="M49 13 C41 14 35.5 18.5 31.5 24 C28.5 28 25.5 32.5 23.5 37 L32 41.5 C34 36.5 37.5 31.5 41.5 28 C44 25.5 47 23 52 21 Z" />
-      <path className="hop-steel-shade hop-detail" d="M47 15.5 C40 19.5 33.5 28 28 39" />
-      <circle className="hop-gold hop-detail" cx="40" cy="22.5" r="1.6" />
+      <path
+        className="hop-steel"
+        d="M53 12 C45 12 38 15.5 33 21 C28.5 26 24.5 32 22.5 38 C25.5 41.5 30 43 34.5 42.5 L40.5 41.5 C41.5 37 42 32.5 43.5 28.5 C45 24 48.5 19.5 53.5 16.5 Z"
+      />
+      <path className="hop-steel-shade hop-detail" d="M48 14.5 C40.5 19 34 27.5 29.5 40" />
+      <path className="hop-trim hop-trim--thin" d="M34.5 42.5 L40.5 41.5 C41.5 37 42 32.5 43.5 28.5 C45 24 48.5 19.5 53.5 16.5" />
+      <circle className="hop-gold" cx="40" cy="22.5" r="2.4" />
+      <circle className="hop-steel-dot hop-detail" cx="31" cy="36.5" r="1.1" />
     </g>
   );
 }
@@ -179,7 +193,7 @@ function Banner() {
       <g className="hop__flag">
         <path className="hop-felt" d="M105.5 19 L121 21 L114.5 30 L121 39 L105.5 38 Z" />
         <path className="hop-trim hop-detail" d="M105.5 19 L121 21 L114.5 30 L121 39 L105.5 38" />
-        <path className="hop-gold hop-detail" d="M107.5 22.5 h3.5 v3.5 h-3.5 Z M111 26 h3.5 v3.5 h-3.5 Z M107.5 29.5 h3.5 v3.5 h-3.5 Z" />
+        <path className="hop-gold hop-detail" d="M107.5 22.5 h3.5 v3.5 h-3.5 Z M111 26 h3.5 v3.5 h-3.5 Z M107.5 29.5 h3.5 v3.5 h-3.5 Z M111 33 h3.5 v3.5 h-3.5 Z" />
       </g>
     </g>
   );
@@ -201,6 +215,7 @@ export default function Hop({
   heat = 0,
   crown,
   shadow = false,
+  live = false,
   label,
   className,
 }: {
@@ -214,6 +229,8 @@ export default function Hop({
   crown?: CrownLevel;
   /** A dark silhouette: an evolution the learner hasn't reached yet. */
   shadow?: boolean;
+  /** He breathes, blinks and flickers: only where he is the subject, since every looping frame repaints. */
+  live?: boolean;
   /** Spoken name; without one the drawing is decoration beside its own text. */
   label?: string;
   className?: string;
@@ -228,6 +245,7 @@ export default function Hop({
     SMALL.includes(size) ? 'hop--small' : '',
     fire ? `hop--${fire}` : '',
     shadow ? 'hop--shadow' : '',
+    live ? 'hop--live' : '',
     className ?? '',
   ]
     .filter(Boolean)

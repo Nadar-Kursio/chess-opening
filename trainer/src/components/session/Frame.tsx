@@ -135,7 +135,7 @@ export function SessionFrame({
   tone: Tone;
   /** How the move just tried was graded, while the footer is about it. */
   grade?: Grade | null;
-  /** How the learner's companion takes the session, once it's over, when it has no end screen. */
+  /** How Hop takes the session, once it's over, when it has no end screen. */
   cheer?: 'good' | 'mixed';
   /** The session is over: its end screen takes the side panel, or the whole screen on a phone. */
   end?: Ending;
@@ -342,20 +342,23 @@ function Wave() {
   );
 }
 
-/** Hop beside the coach's words, catching fire as the run of first tries grows. He pulses while the recorded coach speaks. */
+/** Hop beside the coach's words, catching fire as the run of first tries grows, once the level says which gear he wears. The tile pulses while the recorded coach speaks. */
 function CoachFace({ speaking }: { speaking: boolean }) {
   const hop = useHopStore();
   const feel = useContext(HopFeelContext);
   const state = sessionHopState(feel);
   return (
     <span className={`coach__face${speaking ? ' coach__face--speaking' : ''}`} aria-hidden="true">
-      <Hop
-        stage={evolutionFor(hop?.level ?? 1).stage}
-        state={state}
-        heat={feel.run}
-        size="sm"
-        className={state === 'found' && isMilestone(feel.run) ? 'hop--big' : undefined}
-      />
+      {hop ? (
+        <Hop
+          stage={evolutionFor(hop.level).stage}
+          state={state}
+          heat={feel.run}
+          size="sm"
+          live
+          className={state === 'found' && isMilestone(feel.run) ? 'hop--big' : undefined}
+        />
+      ) : null}
     </span>
   );
 }

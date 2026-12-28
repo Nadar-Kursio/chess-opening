@@ -14,6 +14,7 @@ import {
   quizFor,
   sidesTaught,
   stepPassed,
+  theCourse,
   toMove,
   turnOf,
   type LineProgress,
@@ -189,4 +190,12 @@ test('a course starts from the position every chapter shares, before any chapter
     const nexts = new Set<string | undefined>(op.lines.map((l) => l.plies[k + 1]?.san));
     assert.ok(nexts.size > 1 || op.lines.length === 1 || nexts.has(undefined), op.id);
   }
+});
+
+test('a course named in a sentence takes "the", except a possessive name', () => {
+  assert.equal(theCourse('London System'), 'the London System');
+  assert.equal(theCourse('The Elephant Trap'), 'the Elephant Trap');
+  assert.equal(theCourse("Legal's Mate"), "Legal's Mate");
+  assert.equal(theCourse('Scholar’s Mate'), 'Scholar’s Mate');
+  for (const op of openings) assert.ok(!/the the /i.test(theCourse(op.name)), op.name);
 });

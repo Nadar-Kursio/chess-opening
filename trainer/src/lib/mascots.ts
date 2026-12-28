@@ -1,3 +1,4 @@
+import { theCourse } from './course.ts';
 import { crownName, type CrownLevel } from './crowns.ts';
 import type { Grade } from './engineView.ts';
 import { RANKS } from './xp.ts';
@@ -48,7 +49,6 @@ export const EVOLUTIONS: Evolution[] = [
   { id: 'champion', stage: 3, name: 'Champion', rank: 8, gain: 'a crown, a chequered cloth and his own banner' },
 ];
 
-/** The level an evolution starts at. */
 export const evolutionLevel = (e: Evolution) => RANKS[e.rank].from;
 
 export function evolutionFor(level: number): Evolution {
@@ -70,7 +70,7 @@ export function evolvedAt(level: number, from: number): Evolution | null {
   return now.stage > evolutionFor(from).stage ? now : null;
 }
 
-/** "Squire at level 5: a felt saddle cloth and a bridle." The level-up card and Hop's page say what's next with it. */
+/** "Next: Squire at level 5, with a felt saddle cloth and a bridle." The level-up card and Hop's page say what's next with it. */
 export function nextEvolutionLine(level: number) {
   const next = nextEvolution(level);
   return next ? `Next: ${next.name} at level ${evolutionLevel(next)}, with ${next.gain}.` : 'Every evolution reached.';
@@ -108,7 +108,7 @@ export type HopFact =
   | { kind: 'checkpoint'; title: string; part: string | null }
   | { kind: 'best'; score: number }
   | { kind: 'streak'; days: number }
-  /** A move Recall found again after `days` without seeing it. */
+  /** A move Recall found again, `days` learner days after it was last graded. */
   | { kind: 'gap'; move: string; days: number }
   /** The session's longest run of first tries. */
   | { kind: 'run'; moves: number };
@@ -116,12 +116,9 @@ export type HopFact =
 /** A run worth a word: the one that sets his mane alight. */
 export const RUN_WORTH_SAYING = 10;
 /** A gap worth a word: a week or more since Recall last showed the move. */
-export const GAP_WORTH_SAYING = 7;
+const GAP_WORTH_SAYING = 7;
 
 const ORDER: HopFact['kind'][] = ['crown', 'checkpoint', 'best', 'streak', 'gap', 'run'];
-
-/** "the London System", and "the Elephant Trap" rather than "the The Elephant Trap". */
-const theCourse = (name: string) => `the ${name.replace(/^the /i, '')}`;
 
 /** The move a Recall round found after the longest time away, as a fact, if any was found after a gap. */
 export function longestGap(answers: { move: string; hit: boolean; since: number | null }[]): HopFact[] {
@@ -143,7 +140,7 @@ export function factLine(f: HopFact): string | null {
     case 'streak':
       return `Day ${f.days} in a row.`;
     case 'gap':
-      return f.days >= GAP_WORTH_SAYING ? `${f.move} found again after ${f.days} days away.` : null;
+      return f.days >= GAP_WORTH_SAYING ? `${f.move} found again, ${f.days} days after it was last asked.` : null;
     case 'run':
       return f.moves >= RUN_WORTH_SAYING ? `${f.moves} in a row without a slip.` : null;
   }

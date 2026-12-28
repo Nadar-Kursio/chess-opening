@@ -163,7 +163,7 @@ export default async function AchievementsPage() {
 
             <section className="ranks" aria-labelledby="ranks-title">
               <h3 id="ranks-title">The ranks</h3>
-              <ol className="ranks__list ranks__list--looks">
+              <ol className="ranks__list">
                 {RANKS.map((r, i) => {
                   const reached = level.level >= r.from;
                   const current = reached && (RANKS[i + 1]?.from ?? Infinity) > level.level;

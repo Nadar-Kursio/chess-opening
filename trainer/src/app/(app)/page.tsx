@@ -140,7 +140,7 @@ function YourDay({
               {headline(input)}
             </h1>
           </div>
-          <Hop stage={evolutionFor(level).stage} state={homeHopState(input.round)} className="day__hop" />
+          <Hop stage={evolutionFor(level).stage} state={homeHopState(input.round)} className="day__hop" live />
         </div>
         {backlog ? <p className="day__lead">{backlog}</p> : null}
         <DayPlan done={input.done} plan={plan} />

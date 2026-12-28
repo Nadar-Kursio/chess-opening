@@ -218,7 +218,6 @@
   --badge-lg: 76px;
   --badge-lock: 18px;
   --level-ring: 30px;
-  --level-ring-big: 112px;
   --level-ring-stroke: 4px;
   --tier-dot: 12px;
   --toast-width: 380px;
@@ -257,6 +256,7 @@
   --hop-ink: #22140a;
   --hop-glint: #ffffff;
   --hop-felt: #0e3b2e;
+  --hop-felt-shade: #06231a;
   --hop-gold: #f2bd2c;
   --hop-gold-deep: #b8860b;
   --hop-steel: #d2d8e0;
@@ -337,6 +337,7 @@
   --hop-coat: #d77a34;
   --hop-shade: #8a4719;
   --hop-felt: #1f6049;
+  --hop-felt-shade: #154535;
   --hop-z: #8f97a3;
   --hop-shadow: #2a2e35;
 }

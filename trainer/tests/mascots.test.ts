@@ -73,6 +73,8 @@ test('a level-up names the evolution it reached, and what comes next', () => {
 test('Hop says what happened, built from the event', () => {
   assert.equal(factLine({ kind: 'crown', level: 2, chapter: 3, course: 'Caro-Kann Defence' }), 'Silver for chapter 3 of the Caro-Kann Defence.');
   assert.equal(factLine({ kind: 'crown', level: 1, chapter: 1, course: 'The Elephant Trap' }), 'Bronze for chapter 1 of the Elephant Trap.');
+  assert.equal(factLine({ kind: 'crown', level: 1, chapter: 1, course: "Legal's Mate" }), "Bronze for chapter 1 of Legal's Mate.");
+  assert.equal(factLine({ kind: 'crown', level: 3, chapter: 2, course: 'Scholar’s Mate' }), 'Gold for chapter 2 of Scholar’s Mate.');
   assert.equal(
     factLine({ kind: 'checkpoint', title: 'Foundation checkpoint', part: 'Part\u00a02\u00a0of\u00a03' }),
     'The Foundation checkpoint, part\u00a02\u00a0of\u00a03: passed from memory.',
@@ -80,7 +82,7 @@ test('Hop says what happened, built from the event', () => {
   assert.equal(factLine({ kind: 'checkpoint', title: 'Foundation checkpoint', part: null }), 'The Foundation checkpoint: passed from memory.');
   assert.equal(factLine({ kind: 'streak', days: 30 }), 'Day 30 in a row.');
   assert.equal(factLine({ kind: 'best', score: 42 }), '42 points. Your best Rush yet.');
-  assert.equal(factLine({ kind: 'gap', move: '5...Nf6', days: 23 }), '5...Nf6 found again after 23 days away.');
+  assert.equal(factLine({ kind: 'gap', move: '5...Nf6', days: 23 }), '5...Nf6 found again, 23 days after it was last asked.');
   assert.equal(factLine({ kind: 'run', moves: 12 }), '12 in a row without a slip.');
 });
 
@@ -104,7 +106,7 @@ test('the most notable fact wins, whatever order the screen lists them in', () =
     { kind: 'crown', level: 3, chapter: 2, course: 'London System' },
   ];
   assert.equal(hopLine(facts), 'Gold for chapter 2 of the London System.');
-  assert.equal(hopLine(facts.slice(0, 2)), '7.Bd3 found again after 30 days away.');
+  assert.equal(hopLine(facts.slice(0, 2)), '7.Bd3 found again, 30 days after it was last asked.');
   assert.equal(hopLine([{ kind: 'gap', move: '7.Bd3', days: 3 }, facts[0]]), '14 in a row without a slip.');
 });
 

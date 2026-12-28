@@ -124,7 +124,6 @@ async function main() {
 
   async function view(width, height, scheme) {
     const ctx = await browser.newContext({ storageState: state, viewport: { width, height }, colorScheme: scheme, baseURL: base });
-    await ctx.addInitScript(() => localStorage.setItem('chesslab.mascot.later', '1'));
     const page = await ctx.newPage();
     const tag = `${width}-${scheme}`;
     page.on('console', (m) => m.type() === 'error' && problems.push(`${tag} ${page.url()}: console: ${m.text()}`));

@@ -20,6 +20,11 @@ export function dayIn(tz: string, at = new Date()) {
   return fmt.format(at);
 }
 
+/** Learner days from `from` to `to`, both YYYY-MM-DD. */
+export function daysBetween(from: string, to: string) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+}
+
 const CLOCK = new Map<string, Intl.DateTimeFormat>();
 
 /** How far `tz`'s clock is ahead of UTC at the instant `t`, in milliseconds. */

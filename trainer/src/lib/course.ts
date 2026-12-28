@@ -15,6 +15,9 @@ export const STEP_INFO: Record<StepKind, { label: string; blurb: string }> = {
   quiz: { label: 'Quiz', blurb: 'Your opponent leaves the book. Find the right answer.' },
 };
 
+/** A course's name inside a sentence: "the London System", "the Elephant Trap" from "The Elephant Trap", and a possessive name such as "Legal's Mate" with no article. */
+export const theCourse = (name: string) => (/^\S+['’]s /.test(name) ? name : `the ${name.replace(/^the /i, '')}`);
+
 export const turnOf = (c: Colour): Turn => (c === 'white' ? 'w' : 'b');
 export const colourOf = (t: Turn): Colour => (t === 'w' ? 'white' : 'black');
 export const otherTurn = (t: Turn): Turn => (t === 'w' ? 'b' : 'w');
