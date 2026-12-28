@@ -82,7 +82,7 @@ test('Hop says what happened, built from the event', () => {
   assert.equal(factLine({ kind: 'checkpoint', title: 'Foundation checkpoint', part: null }), 'The Foundation checkpoint: passed from memory.');
   assert.equal(factLine({ kind: 'streak', days: 30 }), 'Day 30 in a row.');
   assert.equal(factLine({ kind: 'best', score: 42 }), '42 points. Your best Rush yet.');
-  assert.equal(factLine({ kind: 'gap', move: '5...Nf6', days: 23 }), '5...Nf6 found again, 23 days after it was last asked.');
+  assert.equal(factLine({ kind: 'gap', move: '5...Nf6', days: 23 }), '5...Nf6 found again, 23 days after its last review.');
   assert.equal(factLine({ kind: 'run', moves: 12 }), '12 in a row without a slip.');
 });
 
@@ -106,7 +106,7 @@ test('the most notable fact wins, whatever order the screen lists them in', () =
     { kind: 'crown', level: 3, chapter: 2, course: 'London System' },
   ];
   assert.equal(hopLine(facts), 'Gold for chapter 2 of the London System.');
-  assert.equal(hopLine(facts.slice(0, 2)), '7.Bd3 found again, 30 days after it was last asked.');
+  assert.equal(hopLine(facts.slice(0, 2)), '7.Bd3 found again, 30 days after its last review.');
   assert.equal(hopLine([{ kind: 'gap', move: '7.Bd3', days: 3 }, facts[0]]), '14 in a row without a slip.');
 });
 

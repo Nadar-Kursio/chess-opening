@@ -197,5 +197,8 @@ test('a course named in a sentence takes "the", except a possessive name', () =>
   assert.equal(theCourse('The Elephant Trap'), 'the Elephant Trap');
   assert.equal(theCourse("Legal's Mate"), "Legal's Mate");
   assert.equal(theCourse('Scholar’s Mate'), 'Scholar’s Mate');
+  assert.equal(theCourse("King's Indian Defence"), "the King's Indian Defence");
+  assert.equal(theCourse("Queen's Gambit"), "the Queen's Gambit");
+  assert.equal(theCourse("Noah's Ark Trap"), "the Noah's Ark Trap");
   for (const op of openings) assert.ok(!/the the /i.test(theCourse(op.name)), op.name);
 });

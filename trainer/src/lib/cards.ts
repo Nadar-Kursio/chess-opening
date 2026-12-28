@@ -113,7 +113,7 @@ export async function gradeCards(
       strength: strengthOf(next),
       mastered: card.stability < MASTERED_DAYS && next.stability >= MASTERED_DAYS,
       repeat: false,
-      since: card.last_day ? daysBetween(card.last_day, day) : null,
+      since: card.last_day ? Math.max(0, daysBetween(card.last_day, day)) : null,
     });
   }
   return out;

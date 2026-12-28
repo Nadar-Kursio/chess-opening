@@ -93,7 +93,6 @@ function badgeFor(g: Graded | null) {
   return `Next ${interval(g.days)}`;
 }
 
-
 /** Each run opens with the course it comes from, and the variation it replays as of its first question. */
 function opening(run: Queued): Omit<Msg, 'id'> {
   if (run.retry) {

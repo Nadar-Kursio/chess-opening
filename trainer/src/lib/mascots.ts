@@ -115,7 +115,7 @@ export type HopFact =
 
 /** A run worth a word: the one that sets his mane alight. */
 export const RUN_WORTH_SAYING = 10;
-/** A gap worth a word: a week or more since Recall last showed the move. */
+/** A gap worth a word: a week or more since the move was last graded. */
 const GAP_WORTH_SAYING = 7;
 
 const ORDER: HopFact['kind'][] = ['crown', 'checkpoint', 'best', 'streak', 'gap', 'run'];
@@ -140,7 +140,7 @@ export function factLine(f: HopFact): string | null {
     case 'streak':
       return `Day ${f.days} in a row.`;
     case 'gap':
-      return f.days >= GAP_WORTH_SAYING ? `${f.move} found again, ${f.days} days after it was last asked.` : null;
+      return f.days >= GAP_WORTH_SAYING ? `${f.move} found again, ${f.days} days after its last review.` : null;
     case 'run':
       return f.moves >= RUN_WORTH_SAYING ? `${f.moves} in a row without a slip.` : null;
   }

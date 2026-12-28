@@ -13,7 +13,7 @@ export default function HopLevelUp({ level, from, name }: { level: number; from:
   return (
     <div className="level-up__body" data-eyebrow={`Level ${level}`} data-title={name} data-line={evolved ? evolvedLine(evolved) : next}>
       <span className="level-up__hop">
-        <Hop stage={now.stage} state={evolved ? 'levelup' : 'found'} size="xl" label={`${HOP}, ${now.name.toLowerCase()}`} />
+        <Hop stage={now.stage} state={evolved ? 'levelup' : 'found'} size="xl" live label={`${HOP}, ${now.name.toLowerCase()}`} />
       </span>
       <span className="toast__eyebrow">Level up</span>
       <h2 id="level-up-title">
