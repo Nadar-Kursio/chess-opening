@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { courseDoors, type QuestCourse } from '../src/lib/quests.ts';
+import { courseDoors, questsAfter, questsFor, type DayShape, type QuestCourse } from '../src/lib/quests.ts';
 import { courseCards, lineCards } from '../src/lib/recall.ts';
 import { dueByCourse, heldCards, roundCards, type DeckCard } from '../src/lib/round.ts';
-import { dayLesson, headline, isDayRecord, pathDone, planDay, replanForPause, todayRound, type DayRecord, type NextStep } from '../src/lib/today.ts';
+import { dayLesson, headline, isDayBegun, isDayRecord, pathDone, planDay, replanForPause, todayRound, type DayRecord, type NextStep } from '../src/lib/today.ts';
 import type { Opening } from '../src/lib/types.ts';
 
 const ROOT = process.env.CONTENT_DIR ?? path.join(import.meta.dirname, '..', 'content');
@@ -116,11 +116,39 @@ const next = (courseId: string, key: string): NextStep => ({
   minutes: 3,
 });
 const positions = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
-const record: DayRecord = { morning: ['p0', 'p1'], rounds: [2], lesson: { courseId: 'london', kind: 'lesson', key: 'jobava' }, isHeldBack: false, quests: ['recall', 'lesson', 'rush-15'] };
+const USER = 'learner-1';
+const DAY = '2026-12-28';
+const picked = (shape: DayShape) => questsFor(USER, DAY, shape).map((q) => q.id);
+const record: DayRecord = {
+  morning: ['p0', 'p1'],
+  rounds: [2],
+  lesson: { courseId: 'london', kind: 'lesson', key: 'jobava' },
+  isHeldBack: false,
+  quests: picked({ hasRound: true, hasLesson: true }),
+};
+/** The day recorded again from scratch, as daily.ts's recordDay would, with its quests picked for its shape. */
+const recorded = (morning: string[], next: NextStep | null): DayRecord => {
+  const plan = planDay({ morning, size: 20, next, finished: null });
+  return { ...plan, quests: picked({ hasRound: plan.rounds.length > 0, hasLesson: !!plan.lesson }) };
+};
 
-/** A day toggled the way daily.ts does it: `begun` days keep their record, others are recorded again as `fresh`. */
-const toggle = (day: DayRecord, paused: string[], { next, fresh = null, done = [] }: { next: NextStep | null; fresh?: DayRecord | null; done?: string[] }) =>
-  replanForPause(day, { fresh, next, isPaused: (id) => paused.includes(id), isDone: (l) => done.includes(`${l.courseId}/${l.key}`) });
+/** A day toggled the way daily.ts does it: a begun day keeps its record, one not begun is recorded again as `fresh`. */
+const toggle = (
+  day: DayRecord,
+  paused: string[],
+  { next, fresh = null, done = [], cleared = [], reset = null }: { next: NextStep | null; fresh?: DayRecord | null; done?: string[]; cleared?: string[]; reset?: string | null },
+) =>
+  replanForPause(day, {
+    fresh,
+    next,
+    reset,
+    isPaused: (id) => paused.includes(id),
+    isDone: (l) => done.includes(`${l.courseId}/${l.key}`),
+    quests: (shape) => questsAfter(USER, DAY, shape, day.quests, new Set(cleared)),
+  });
+/** Whether the day's quests can all be cleared: a round quest needs a round, a lesson quest a lesson, unless already cleared. */
+const isClearable = (day: DayRecord, cleared: string[] = []) =>
+  day.quests.every((q) => cleared.includes(q) || (q === 'recall' ? day.rounds.length > 0 : q === 'lesson' ? !!day.lesson : true));
 
 test('a begun day: pausing the lesson’s course lends the slot to a course still in daily practice, and resuming gives it back', () => {
   const paused = toggle(record, ['london'], { next: next('vienna', 'nc6') });
@@ -157,12 +185,80 @@ test('a begun backlog day: a new lesson can’t stand in for the paused one, as 
   assert.deepEqual(toggle(backlog, ['london'], { next: checkpoint }).lesson, { courseId: 'vienna', kind: 'checkpoint', key: 'foundation' }, 'a checkpoint isn’t held back');
 });
 
-test('before the day is begun it is recorded again, and its quests stay', () => {
-  const fresh: DayRecord = { morning: ['p0'], rounds: [1], lesson: null, isHeldBack: false, quests: ['recall', 'plan', 'rush-combo'] };
+test('a day begins with its first Recall answer, or a morning position answered another way', () => {
+  assert.equal(isDayBegun({ recallAnswers: 0, morningAnswered: 0 }), false);
+  assert.equal(isDayBegun({ recallAnswers: 1, morningAnswered: 0 }), true, 'a Recall answer, even of a move learned today');
+  assert.equal(isDayBegun({ recallAnswers: 0, morningAnswered: 2 }), true, 'a Drill that answered morning positions');
+});
+
+test('before the day is begun it is recorded again; a day of the same shape keeps its quests exactly', () => {
+  const fresh = recorded(['p0'], next('vienna', 'nc6'));
+  const paused = toggle(record, ['london'], { next: next('vienna', 'nc6'), fresh: { ...fresh, quests: ['recall', 'plan', 'rush-combo'] } });
+  assert.deepEqual(paused, { ...fresh, quests: record.quests });
+  const resumed = toggle(paused, [], { next: next('london', 'jobava'), fresh: recorded(record.morning, next('london', 'jobava')) });
+  assert.deepEqual(resumed, record, 'pause then resume: the day as it was');
+});
+
+test('R2-1: pausing the only course with moves due leaves no round, so "Finish your Recall round" gives way', () => {
+  const fresh = recorded([], next('vienna', 'nc6'));
+  assert.deepEqual(fresh.rounds, []);
+  const paused = toggle(record, ['london'], { next: next('vienna', 'nc6'), fresh });
+  assert.ok(!paused.quests.includes('recall'), `no round, no round quest: ${paused.quests}`);
+  assert.ok(isClearable(paused));
+  assert.ok(paused.quests.includes('lesson'), 'the lesson quest still applies, so it stays');
+  assert.equal(paused.quests.filter((q) => record.quests.includes(q)).length, 2, 'only the quest that no longer applies moves');
+  const keptCleared = toggle(record, ['london'], { next: next('vienna', 'nc6'), fresh, cleared: ['recall'] });
+  assert.ok(keptCleared.quests.includes('recall'), 'cleared already, it stays cleared');
+  assert.equal(new Set(keptCleared.quests).size, 3);
+  const resumed = toggle(paused, [], { next: next('london', 'jobava'), fresh: recorded(record.morning, next('london', 'jobava')) });
+  assert.deepEqual(resumed.quests, record.quests, 'resumed: the quests as they were');
+});
+
+test('R2-2: before the day is begun, pausing the lesson’s course with no stand-in swaps "Finish today’s lesson" for the plan', () => {
+  const fresh = recorded(record.morning, null);
   const paused = toggle(record, ['london'], { next: null, fresh });
-  assert.deepEqual(paused, { ...fresh, quests: record.quests }, 'quests never change during the day');
-  const resumed = toggle(paused, [], { next: next('london', 'jobava'), fresh: { ...record, quests: ['recall', 'lesson', 'rush-15'] } });
-  assert.deepEqual(resumed, record);
+  assert.equal(paused.lesson, null);
+  assert.ok(!paused.quests.includes('lesson') && paused.quests.includes('plan'), `${paused.quests}`);
+  assert.ok(isClearable(paused));
+  assert.ok(toggle(record, ['london'], { next: null, fresh, cleared: ['lesson'] }).quests.includes('lesson'), 'a cleared lesson quest stays');
+  const resumed = toggle(paused, [], { next: next('london', 'jobava'), fresh: recorded(record.morning, next('london', 'jobava')) });
+  assert.deepEqual(resumed, record, 'resumed: lesson and quests as they were');
+});
+
+test('R2-3: a course started over leaves today’s record, the lesson kept aside included', () => {
+  const paused = toggle(record, ['london'], { next: next('vienna', 'nc6') });
+  const reset = toggle(paused, [], { next: next('vienna', 'nc6'), reset: 'london' });
+  assert.deepEqual(reset.lesson, { courseId: 'vienna', kind: 'lesson', key: 'nc6' }, 'the stand-in stays the day’s lesson');
+  assert.equal(reset.pausedLesson, undefined, 'the old London lesson is not brought back');
+  assert.ok(isDayRecord(reset));
+  // The day's own lesson in the reset course: the next thing stands in, or the day loses its lesson and the quest gives way.
+  assert.deepEqual(toggle(record, [], { next: next('vienna', 'nc6'), reset: 'london' }).lesson, { courseId: 'vienna', kind: 'lesson', key: 'nc6' });
+  const bare = toggle(record, [], { next: null, reset: 'london' });
+  assert.equal(bare.lesson, null);
+  assert.ok(isClearable(bare), `${bare.quests}`);
+  // Hidden while paused, then reset: the same.
+  assert.equal(toggle(record, [], { next: null, reset: 'london' }).lesson, null);
+  assert.equal(toggle(record, [], { next: next('vienna', 'nc6'), reset: 'carokann' }), record, 'another course reset: nothing changes');
+});
+
+test('quests for a new shape: every one clearable, none twice, the cleared ones kept, for many learners', () => {
+  const shapes: DayShape[] = [true, false].flatMap((hasRound) => [true, false].map((hasLesson) => ({ hasRound, hasLesson })));
+  for (let u = 0; u < 200; u++) {
+    const user = `learner-${u}`;
+    for (const from of shapes) {
+      const before = questsFor(user, DAY, from).map((q) => q.id);
+      for (const to of shapes) {
+        for (const cleared of [[], [before[0]], before]) {
+          const after = questsAfter(user, DAY, to, before, new Set(cleared));
+          assert.equal(new Set(after).size, 3, `${user}: three different quests`);
+          for (const q of cleared) assert.ok(after.includes(q), `${user}: cleared ${q} kept`);
+          const day = { ...record, rounds: to.hasRound ? [2] : [], lesson: to.hasLesson ? record.lesson : null, quests: after };
+          assert.ok(isClearable(day, cleared), `${user} ${JSON.stringify(from)} → ${JSON.stringify(to)}: ${after}`);
+          if (from.hasRound === to.hasRound && from.hasLesson === to.hasLesson) assert.deepEqual(after, before, 'the same shape keeps them');
+        }
+      }
+    }
+  }
 });
 
 test('with nothing to do, Home says so without claiming every chapter is done', () => {

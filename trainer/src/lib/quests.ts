@@ -95,6 +95,31 @@ export function questsFor(userId: string, day: string, shape: DayShape): QuestDe
   return picked;
 }
 
+/**
+ * The day's quests once a pause, resume or reset gives the day another shape, moved as little as
+ * possible: each slot of the new shape keeps a recorded quest that fits it (one cleared today first,
+ * then the shape's own pick, then the one already in that slot), else takes the shape's own pick, so
+ * a resume brings back the quests a pause moved. A recorded quest already cleared
+ * today that fits nowhere comes back in place of a new pick, so nothing cleared is lost; everything
+ * else fits the new shape, so nothing is left the day can't clear.
+ */
+export function questsAfter(userId: string, day: string, shape: DayShape, recorded: string[], cleared: ReadonlySet<string>): string[] {
+  const picks = questsFor(userId, day, shape).map((q) => q.id);
+  const out: string[] = [];
+  for (const [s, pool] of slotsFor(shape).entries()) {
+    const fits = (id: string | undefined) => !!id && pool.some((q) => q.id === id) && !out.includes(id);
+    const ownPick = recorded.includes(picks[s]) && fits(picks[s]) ? picks[s] : undefined;
+    const kept = recorded.find((id) => fits(id) && cleared.has(id)) ?? ownPick ?? (fits(recorded[s]) ? recorded[s] : recorded.find(fits));
+    out.push(kept ?? (fits(picks[s]) ? picks[s] : pool.find((q) => fits(q.id))!.id));
+  }
+  for (const id of recorded.filter((q) => cleared.has(q) && !out.includes(q))) {
+    const isNew = (q: string) => !recorded.includes(q);
+    const at = out.findLastIndex(isNew);
+    out[at >= 0 ? at : out.findLastIndex((q) => !cleared.has(q))] = id;
+  }
+  return out;
+}
+
 export interface QuestState extends QuestDef {
   value: number;
   done: boolean;

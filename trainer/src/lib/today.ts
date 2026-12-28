@@ -1,4 +1,5 @@
 import { STEP_INFO, type Chapter, type LineProgress, type StepKind } from './course.ts';
+import type { DayShape } from './quests.ts';
 import type { RoundSize } from './recall.ts';
 import type { Line } from './types.ts';
 import { CHECKPOINT_QUIZ, checkpointAsks, nextKey, partPhrase, type CheckpointPart, type LessonDays, type PathFinish, type PathNext } from './units.ts';
@@ -105,27 +106,66 @@ export function replanDay(record: DayRecord, { size, next, finished, isBegun }: 
 }
 
 /**
- * The day after a course is paused or resumed. Before any of it is begun the day is `fresh`, recorded
- * again from the courses now in daily practice, with the quests it already had: quests never change
- * during the day. Once begun, the rounds stay. A lesson of a course now paused and not yet done gives
- * way to `next`, the next thing of a course still in daily practice, unless the backlog would hold
- * that back (planDay's rule); the recorded lesson is kept aside and comes back when its course
- * resumes, as long as its stand-in isn't done. With no stand-in the recorded lesson stays: Home hides
- * it while its course is paused (`dayLesson`).
+ * A day is begun once a Recall answer is given today or one of its morning's positions is answered
+ * another way (a lesson's Drill, say). From then on its rounds stay as recorded.
+ */
+export const isDayBegun = ({ recallAnswers, morningAnswered }: { recallAnswers: number; morningAnswered: number }) => recallAnswers > 0 || morningAnswered > 0;
+
+const shapeOf = (record: DayRecord): DayShape => ({ hasRound: record.rounds.length > 0, hasLesson: !!record.lesson });
+
+/**
+ * The day after a course is paused, resumed or started over (`reset`). Before it is begun the day is
+ * `fresh`, recorded again from the courses now in daily practice. Once begun, the rounds stay: a
+ * lesson of a course now paused and not yet done gives way to `next`, the next thing of a course still
+ * in daily practice, unless the backlog would hold that back (planDay's rule), and is kept aside to
+ * come back when its course resumes, as long as its stand-in isn't done. With no stand-in the recorded
+ * lesson stays, hidden while its course is paused (`dayLesson`). A reset course's lessons leave the
+ * record, kept-aside one included. The quests stay as they are while the day keeps its shape (a round
+ * or not, a lesson or not); a day of a new shape gets `quests(shape)` (questsAfter).
  */
 export function replanForPause(
   record: DayRecord,
-  { fresh, next, isPaused, isDone }: { fresh: DayRecord | null; next: NextStep | null; isPaused: (courseId: string) => boolean; isDone: (lesson: PlanKey) => boolean },
+  {
+    fresh,
+    next,
+    isPaused,
+    isDone,
+    reset = null,
+    quests,
+  }: {
+    fresh: DayRecord | null;
+    next: NextStep | null;
+    isPaused: (courseId: string) => boolean;
+    isDone: (lesson: PlanKey) => boolean;
+    reset?: string | null;
+    quests: (shape: DayShape) => string[];
+  },
 ): DayRecord {
-  if (fresh) return { ...fresh, quests: record.quests };
-  const { lesson, pausedLesson } = record;
+  const planned = fresh ?? begunDay(record, { next, isPaused, isDone, reset });
+  if (planned === record) return record;
+  const [was, now] = [shapeOf(record), shapeOf(planned)];
+  return { ...planned, quests: was.hasRound === now.hasRound && was.hasLesson === now.hasLesson ? record.quests : quests(now) };
+}
+
+function begunDay(
+  record: DayRecord,
+  { next, isPaused, isDone, reset }: { next: NextStep | null; isPaused: (courseId: string) => boolean; isDone: (lesson: PlanKey) => boolean; reset: string | null },
+): DayRecord {
+  const standIn = next && !holdsBack(record.rounds, next) ? planKey(next) : null;
+  let day = record;
+  if (reset && day.pausedLesson?.courseId === reset) {
+    day = { ...day };
+    delete day.pausedLesson;
+  }
+  if (reset && day.lesson?.courseId === reset) day = { ...day, lesson: standIn, isHeldBack: !standIn && holdsBack(day.rounds, next) };
+  const { lesson, pausedLesson } = day;
   if (pausedLesson && !isPaused(pausedLesson.courseId) && !(lesson && isDone(lesson))) {
-    const restored = { ...record, lesson: pausedLesson };
+    const restored = { ...day, lesson: pausedLesson };
     delete restored.pausedLesson;
     return restored;
   }
-  if (!lesson || !isPaused(lesson.courseId) || isDone(lesson) || !next || holdsBack(record.rounds, next)) return record;
-  return { ...record, lesson: planKey(next), pausedLesson: pausedLesson ?? lesson };
+  if (!lesson || !isPaused(lesson.courseId) || isDone(lesson) || !standIn) return day;
+  return { ...day, lesson: standIn, pausedLesson: pausedLesson ?? lesson };
 }
 
 /**

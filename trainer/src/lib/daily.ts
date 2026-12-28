@@ -7,7 +7,7 @@ import { sparHref, type LineProgress } from './course';
 import { query, queryOne } from './db';
 import { dayBounds } from './dueDays';
 import { cookieTimezone, dayIn, getPausedCourses, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
-import { questsFor } from './quests';
+import { questsAfter, questsFor } from './quests';
 import { isCard, type RoundSize } from './recall';
 import {
   afterLesson,
@@ -23,6 +23,7 @@ import {
   todayRound,
   replanForPause,
   dayLesson,
+  isDayBegun,
   type DayRecord,
   type NextStep,
   type PlanKey,
@@ -220,31 +221,39 @@ export async function resizeToday(userId: string, size: RoundSize) {
   await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(await learnerTimezone()), record]);
 }
 
-/** Today's plan after a course is paused or resumed (replanForPause): recorded again while none of it is begun. */
-export async function replanToday(userId: string) {
+/** Today's plan after a course is paused, resumed or started over (`reset`): replanForPause. */
+export async function replanToday(userId: string, reset: string | null = null) {
   const day = await getRecallDay(userId);
   if (!day.isKept) return;
   const tz = await learnerTimezone();
   const bounds = dayBounds(tz);
-  const morningAnswered = await queryOne<{ n: number }>(
-    `select count(*)::int as n from review_log where user_id = $1 and reviewed_at >= $2 and position_key = any($3::text[])`,
-    [userId, bounds.start, day.record.morning],
-  );
-  const isBegun = day.answeredAt.length > 0 || !!morningAnswered?.n;
+  const today = dayIn(tz);
+  const [morningAnswered, clears] = await Promise.all([
+    queryOne<{ n: number }>(`select count(*)::int as n from review_log where user_id = $1 and reviewed_at >= $2 and position_key = any($3::text[])`, [
+      userId,
+      bounds.start,
+      day.record.morning,
+    ]),
+    query<{ quest: string }>(`select quest from quest_clears where user_id = $1 and day = $2`, [userId, today]),
+  ]);
+  const isBegun = isDayBegun({ recallAnswers: day.answeredAt.length, morningAnswered: morningAnswered?.n ?? 0 });
   const state = await getCourses(userId);
   const isDone = (lesson: PlanKey) => {
     const card = state.cards.find((c) => c.summary.id === lesson.courseId);
     const item = card ? pathItem(card.summary.id, card.progress.path, state.linesOf(card), lesson, state.days) : null;
     return !!item && 'finish' in item;
   };
+  const cleared = new Set(clears.map((c) => c.quest));
   const record = replanForPause(day.record, {
-    fresh: isBegun ? null : await recordDay(userId, dayIn(tz), bounds),
+    fresh: isBegun ? null : await recordDay(userId, today, bounds),
     next: state.next,
     isPaused: (id) => state.paused.has(id),
     isDone,
+    reset,
+    quests: (shape) => questsAfter(userId, today, shape, day.record.quests, cleared),
   });
   if (record === day.record) return;
-  await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(tz), record]);
+  await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, today, record]);
 }
 
 /** Home's Today: the course to pick up, the day's record ticked off, and the numbers behind it. */

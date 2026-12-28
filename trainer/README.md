@@ -123,11 +123,13 @@ every count of what is due and every suggestion of what to do next (the day's le
 quests) skip it; a position it shares with a course still in daily practice is asked through that
 course. What it has waiting is `heldCards`: its page counts them, and its own round and its chapters'
 Recall still ask them, as anything the learner opens on purpose plays and grades as normal. Pausing
-or resuming before any of the morning is answered records the day again, keeping its quests; after
-that the rounds stay, and a lesson of the paused course lends its slot to the next thing of a course
-still in daily practice (unless the backlog would hold that back) and gets it back on resume. With no
-stand-in it stays recorded but hidden, and the first lesson finished today counts as the day's
-(`replanForPause`, `dayLesson` in `today.ts`).
+or resuming before the day is begun (`isDayBegun`) records the day again; after that the rounds stay,
+and a lesson of the paused course lends its slot to the next thing of a course still in daily practice
+(unless the backlog would hold that back) and gets it back on resume. With no stand-in it stays
+recorded but hidden, and the first lesson finished today counts as the day's (`replanForPause`,
+`dayLesson` in `today.ts`). Starting a course over drops its lessons from today's record. The quests
+stay while the day keeps its shape (a round or not, a lesson or not); a new shape gets quests that fit
+it, keeping every quest cleared today and as many of the others as still apply (`questsAfter`).
 
 Lines learned before Recall existed get their cards on the learner's next visit (`syncDeck`),
 seeded from `position_misses`. Every answer that moves a card (a card's first graded attempt of the learner's day) is kept in `review_log`,

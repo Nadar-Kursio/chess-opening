@@ -47,6 +47,7 @@ export async function resetCourse(openingId: string) {
   const user = await requireUser();
   if (!hasOpening(openingId)) throw new Error('No such opening.');
   await resetOpening(user.id, openingId);
+  await replanToday(user.id, openingId);
   revalidatePath('/', 'layout');
 }
 
