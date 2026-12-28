@@ -28,7 +28,7 @@ OPENING = {
             "In the Burn after 1.e4 e6 2.d4 d5 3.Nc3 Nf6 4.Bg5 dxe4 5.Nxe4 Be7, the natural 6.Nf3? drops the knight on e4: 6...Nxe4 7.Bxe7 Qxe7, and you are a piece up.",
             "In the Exchange after 1.e4 e6 2.Nf3 d5 3.exd5 exd5 4.d4 Nf6 5.Nc3 Bd6 6.Bg5, castling at once loses the d5-pawn: 6...O-O? 7.Nxd5, and the knight on f6 cannot take back because it is pinned to your queen. 6...c6 first.",
         ],
-        "who": "Play it if you like a clear plan from move three and do not mind a little less space. The French has been a world championship weapon for Botvinnik, Korchnoi and Petrosian, and Carlsen and Caruana still play it today. At club level it has a practical edge: a third of White players take on d5 and hand you an equal position with nothing to learn, and the rest walk into pawn chains this course teaches you to attack.",
+        "who": "Play it if you like a clear plan from move three and do not mind a little less space. Carlsen and Caruana have both played it against the best players in the world. At club level it has a practical edge: about a third of White players take on d5 and hand you a symmetrical position with nothing to fear, and most of the rest walk into the pawn chains this course teaches you to attack.",
     },
     "lines": [
         {
@@ -41,7 +41,7 @@ OPENING = {
             "record": {"at": 5, "games": 8542, "white": 20, "draw": 56, "black": 24},
             "plan": {
                 "tier": "Foundation",
-                "point": "Still symmetrical. Both sides have castled, both bishops pin a knight, and both queens stand behind a bishop on the diagonal to the other king's h-pawn. Material is level. What decides these games is who takes the open e-file first, and who trades the right minor piece.",
+                "point": "Still symmetrical. Both sides have castled, both bishops on the kingside face a knight, and both queens stand behind a bishop on the diagonal to the other king's h-pawn. The queens have left the back rank, so neither knight is pinned any more. Material is level. What decides these games is who takes the open e-file first, and who trades the right minor piece.",
                 "next": [
                     "...Rfe8 and ...Rae8: both rooks to the open e-file before White's get there.",
                     "If White plays h3, retreat with ...Bh5 and bring the bishop to g6, where it offers a trade for White's bishop on d3, the piece aimed at your king.",
@@ -87,7 +87,7 @@ OPENING = {
                 "next": [
                     "...Nf5: the knight's best square. It hits d4 a second time, so White has to defend it again with Be3 or a rook on d1.",
                     "...Be7 and castle short. The bishop that pointed at h7 is gone, so the kingside is a safe home.",
-                    "If White plays a3 and b4 for space, the c-file is still yours: double the rooks on it with ...Rc7 and ...Rhc8 once you have castled.",
+                    "If White plays a3 and b4 for space, the c-file is still yours: double your rooks on it once you have castled.",
                 ],
                 "endgame": "Every trade helps you. White's pawn on e5 is far from home and needs guarding, and your bishop has no opponent on the light squares, so an ending with the c-file and that bishop is the one you want.",
             },
@@ -100,7 +100,7 @@ OPENING = {
                 6: "At once. A pawn chain is attacked at its base, and d4 is the base of White's chain.",
                 7: "White props up d4 with a pawn, six club players in ten.",
                 8: "The second attacker on d4.",
-                9: "The knight is d4's second defender, and the most common move here.",
+                9: "The knight is d4's third defender, after the pawn on c3 and the queen, and the most common move here.",
                 10: "The third attacker on d4, and the queen also eyes b2, which only the bishop on c1 guards.",
                 11: "White develops the bishop to d3, the club's favourite move here. It blocks the queen's view of d4, so d4 is now held by the knight alone.",
                 12: "Take now, before White can play dxc5 or b4. The c-file opens for your rook.",
@@ -117,22 +117,23 @@ OPENING = {
             },
         },
         {
-            "name": "Classical, 5.f4: trade the dark-squared bishops",
+            "name": "Classical, 5.f4: ...a6 and ...b5",
             "slug": "classical",
-            "note": "Against 3.Nc3 the course plays 3...Nf6, and most club players push 4.e5. The knight goes to d7, and the game becomes the same chain as the Advance, with the same ...c5 break. White's 5.f4 props up e5 with a second pawn; you take on d4, trade the dark-squared bishops with ...Bc5, and offer the queens with ...Qb6.",
-            "moves": "e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6 Be3 cxd4 Nxd4 Bc5 Qd2 Nxd4 Bxd4 Bxd4 Qxd4 Qb6",
+            "note": "Against 3.Nc3 the course plays 3...Nf6, and most club players push 4.e5. The knight goes to d7, and the game becomes the same chain as the Advance, with the same ...c5 break. White's 5.f4 props up e5 with a second pawn and the bishop comes to e3. You answer on the queenside: ...a6 and ...b5, and when White takes on c5, your bishop trades itself for White's dark-squared bishop and your knight lands on c5.",
+            "moves": "e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6 Be3 a6 Qd2 b5 dxc5 Bxc5 Bxc5 Nxc5 Qf2 Qb6",
             "tier": "Foundation",
             "drill": True,
+            "record": {"at": 14, "games": 5194, "white": 32, "draw": 52, "black": 16},
             "plan": {
                 "structure": "french-chain",
                 "tier": "Foundation",
-                "point": "The dark-squared bishops are off, and White's pawns on e5 and f4 stand on dark squares, so the piece that would have supported them is gone. White still has more space on the kingside. Your queen offers a trade on b6: without queens, White's attack is over before it starts, and your knight on d7 has good squares on b6, c5 and c4.",
+                "point": "The dark-squared bishops are off, and White's pawns on e5 and f4 stand on dark squares, so the piece that would have supported them is gone. Your knight on c5 is your best piece, and your queenside pawns on a6 and b5 are ready to move. White has more space on the kingside but no pawn left on d4.",
                 "next": [
-                    "If White trades on b6, take back with the knight. It heads for c4, where it hits b2 and e3.",
-                    "If White keeps the queens, castle and bring the knight to c5 and the bishop to d7. From c5 the knight eyes e4 and d3, the squares in front of White's pieces.",
-                    "The pawn break is ...f6, once your king is safe. It hits e5, and every recapture opens a line for your rooks.",
+                    "...b4 drives the knight from c3, the piece that guards e4 and d5.",
+                    "...a5 and ...Ba6: your light-squared bishop, the French's problem piece, comes out and offers itself for White's.",
+                    "Castle short once the queenside moves are in. Your king is safe there, because White's pawns have gone past it to e5 and f4.",
                 ],
-                "endgame": "The ending is level. White's space on the kingside counts for less without queens, and a knight on c4 or c5 against White's light-squared bishop is a fair trade for you.",
+                "endgame": "Even. Without the dark-squared bishops, White's pawns on e5 and f4 need pieces to guard them, and your knight on c5 or d5 is the better minor piece.",
             },
             "notes": {
                 1: "The king's pawn. The French is your answer to it.",
@@ -148,15 +149,15 @@ OPENING = {
                 11: "White develops the knight and defends d4.",
                 12: "The second attacker on d4.",
                 13: "The bishop defends d4 a third time, two club players in three.",
-                14: "Release the tension now. After 8.Nxd4, your bishop gets a square on c5.",
-                15: "White takes back with the knight.",
-                16: "The bishop comes out and attacks the knight on d4, and it offers to trade itself for White's dark-squared bishop.",
-                17: "White adds the queen. It defends d4 and prepares castling long.",
-                18: "Trade the knights first, so White has to recapture with the bishop.",
-                19: "The bishop takes back, and the two dark-squared bishops face each other.",
-                20: "Trade them. White's dark-squared bishop was the piece that guarded the squares around e5 and f4.",
-                21: "The queen takes back.",
-                22: "Offer the queens. Your queen faces White's and also hits b2, and if White trades, your knight recaptures and heads for c4.",
+                14: "The masters' and the engine's first choice. ...a6 prepares ...b5, so your queenside pawns move before White's kingside ones.",
+                15: "The queen connects White's rooks and supports the bishop on e3.",
+                16: "Gain space. The pawn on b5 is heading for b4, where it hits the knight on c3.",
+                17: "White gives up the pawn on d4 to open the position, the most common move here.",
+                18: "Take back with the bishop. It develops and offers to trade itself for White's dark-squared bishop.",
+                19: "White trades the dark-squared bishops.",
+                20: "The knight takes back and stands on c5, where it eyes e4 and d3.",
+                21: "The queen steps off the d-file and watches c5 and the kingside.",
+                22: "The queen comes out to b6. It supports ...b4, and it faces White's queen on f2 down the diagonal, with your knight on c5 in between.",
             },
         },
         {
@@ -166,6 +167,7 @@ OPENING = {
             "moves": "e4 e6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6 Nxc6 bxc6 Bd3 Ne7 O-O Ng6",
             "tier": "Structure",
             "drill": True,
+            "record": {"at": 8, "games": 152, "white": 30, "draw": 35, "black": 35},
             "plan": {
                 "tier": "Structure",
                 "point": "White has no pawn left to support e5: the d-pawn is gone and the f-pawn is still on f2. Your knight on g6 attacks it, and nothing defends it yet. You have the centre pawns on c6, d5 and e6 and the half-open b-file. White has the lead in development, so finish yours before you grab anything.",
@@ -188,7 +190,7 @@ OPENING = {
                 9: "White takes back with the knight, two club players in three. The queen recapture has its own entry in the deviation panel.",
                 10: "Develop with a threat: the knight attacks the knight on d4.",
                 11: "White trades, the engine's choice here.",
-                12: "Take back towards the centre. Your pawns on c6, d5 and e6 cover every square in front of them, and the b-file is half open for your rook.",
+                12: "Take back towards the centre. The pawn on c6 supports d5 and can go to c5 later, and the b-file is half open for your rook.",
                 13: "The bishop develops towards your king.",
                 14: "The knight heads for g6, where it hits e5.",
                 15: "White castles.",
@@ -240,6 +242,7 @@ OPENING = {
             "moves": "e4 e6 d4 d5 Nc3 Nf6 Bg5 dxe4 Nxe4 Be7 Bxf6 Bxf6 Nf3 O-O Qd2 Nd7 O-O-O Be7 Bd3 c5",
             "tier": "Structure",
             "drill": True,
+            "record": {"at": 8, "games": 6693, "white": 28, "draw": 50, "black": 22},
             "plan": {
                 "tier": "Structure",
                 "point": "Opposite sides. White's king is on c1, yours on g8, and your pawn on c5 is already hitting d4 in front of White's king. You have the two bishops, and the centre is half open: White keeps the pawn on d4, you keep the one on e6. The faster attack wins, and yours has started.",
@@ -280,6 +283,7 @@ OPENING = {
             "moves": "e4 e6 d4 d5 Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6 Ne2 cxd4 cxd4 f6 exf6 Nxf6 Nf3 Bd6 O-O O-O",
             "tier": "Structure",
             "drill": True,
+            "record": {"at": 6, "games": 13705, "white": 41, "draw": 36, "black": 23},
             "plan": {
                 "tier": "Structure",
                 "point": "The chain is gone. Your pieces are out: two knights, a bishop on d6 aimed at h2, and a rook on the half-open f-file. The price is the pawn on e6, which no other pawn can defend, and the e5-square in front of it. Your break is ...e5: the knights on c6 and f6 and the bishop on d6 all support it, and once it lands, your bishop on c8 is free.",
@@ -322,6 +326,7 @@ OPENING = {
             "moves": "e4 e6 d4 d5 exd5 exd5 c4 Nf6 Nc3 Bb4 Bd3 dxc4 Bxc4 O-O Nf3 Bg4 O-O Nc6",
             "tier": "Plans",
             "drill": True,
+            "record": {"at": 7, "games": 1400, "white": 33, "draw": 42, "black": 25},
             "plan": {
                 "tier": "Plans",
                 "point": "White's pawn on d4 is isolated: no pawn on the c- or e-file can ever defend it. In return White has active pieces and the open e- and c-files. The knight on f3 is d4's best defender, and your bishop on g4 pins it to the queen.",
@@ -357,7 +362,7 @@ OPENING = {
     "deep": {
         "name": "Deep dive: the Exchange, how the symmetry ends",
         "slug": "exchange-deep",
-        "note": "The first chapter carried on the way the masters play it. Both sides put a rook on the e-file, both offer to trade the bishops that pin, and the trades come one after another. This is the Exchange French at its most typical, and the lesson is that you never have to be worse in it: every white piece that takes on the e-file or on g6 is met by one of yours.",
+        "note": "The first chapter carried on the way the masters play it. Both sides put a rook on the e-file, both offer to trade the bishops that face the knights, and the trades come one after another. This is the Exchange French at its most typical, and the lesson is that you never have to be worse in it: every white piece that takes on the e-file or on g6 is met by one of yours.",
         "moves": "e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6 O-O O-O Bg5 Bg4 Nbd2 Nbd7 c3 c6 Qc2 Qc7 Rfe1 Rfe8 Bh4 Bh5 Bg3 Bg6 Bxg6 hxg6 Rxe8+ Rxe8 Re1 Rxe1+ Nxe1 Bxg3",
         "tier": "Plans",
         "drill": True,
@@ -366,7 +371,7 @@ OPENING = {
             "point": "The rooks and the light-squared bishops are off, and White is about to take back on g3. Then queens and two knights each remain, material is level, and so is the engine's view of the position. The pawn on g6 is no weakness: it covers f5 and h5, and the open h-file is a road for your queen.",
             "next": [
                 "After hxg3, bring the knight from d7 to f8 and e6, or to b6 and c4. Knights decide this kind of position, so give yours the best squares.",
-                "...Kf8 or ...Kg7 early. With so few pieces left, the king is a fighting piece.",
+                "...Kf8 and ...Ke7 early. With so few pieces left, the king is a fighting piece.",
                 "Keep the queens on if you want to play for a win: an ending with knights and symmetrical pawns is very drawish.",
             ],
             "endgame": "A knight ending is the likeliest result, and it is level. Your pawns on g6 and g7 cost you nothing while the king stands next to them.",
@@ -374,8 +379,8 @@ OPENING = {
         "notes": {
             21: "White's rook takes the open e-file, the masters' favourite here.",
             22: "Copy it. Your rook meets White's on the e-file, so neither side can use it alone.",
-            23: "The bishop steps back to h4 and keeps the pin on your knight.",
-            24: "Do the same with yours. The bishop on h5 keeps the knight on f3 pinned.",
+            23: "The bishop steps back to h4 and keeps its eye on your knight.",
+            24: "Do the same with yours. The bishop on h5 keeps its eye on the knight on f3.",
             25: "White offers to trade the dark-squared bishops.",
             26: "Offer the other trade. The bishop on g6 faces White's on d3, the piece aimed at your king.",
             27: "White trades the light-squared bishops.",
@@ -388,6 +393,58 @@ OPENING = {
             34: "And the dark-squared bishops come off too. After hxg3, queens and two knights each remain, with level material and level chances.",
         },
     },
+    "games": [
+        {
+            "id": "paichadze-kuzubov-2014",
+            "name": "Paichadze vs Kuzubov, Al Ain 2014: how the Exchange symmetry breaks",
+            "tier": "Structure",
+            "note": "The first chapter's setup, reached by the 2.Nf3 road. Both sides copy each other for nine moves; then White's queen goes after b7, and Kuzubov answers in the centre with ...c5 and ...c4. He wins back the pawn, gives up the exchange to wreck White's pawns, and the attack on White's king decides.",
+            "moves": (
+                "e4 e6 Nf3 d5 exd5 exd5 d4 Nf6 Bd3 Bd6 O-O O-O Bg5 Bg4 Nbd2 Re8 c3 Nbd7 Qb3 c5 "
+                "Qxb7 c4 Bb1 Rb8 Qa6 Re6 Qa4 h6 Be3 Rxb2 h3 Bxf3 Nxf3 Rxe3 fxe3 Qe7 Re1 Bg3 "
+                "Bf5 Nb6 Qc6 g6 Bxg6 fxg6 Ne5 Bxe5 dxe5 Qxe5 Rf1 Nbd7 Rf3 Kg7 Raf1 h5 Qa6 Qg5 "
+                "g3 Kh6 Qd6 Ne4 Qc7 h4 Qc8 Nef6 g4 Qe5 R1f2 Rxf2 Kxf2 Ne4+ Kg1 Ng5"
+            ),
+            "notes": {
+                7: "4.d4 Nf6 reaches the first chapter's position by the club's most common road.",
+                14: "The pin back, as the chapter plays it.",
+                16: "Kuzubov puts the rook on the open e-file first. The chapter plays 8...Nbd7 here, and the ideas are the same.",
+                20: "The symmetry ends. White's queen on b3 attacks b7, and ...c5 lets the pawn go for time in the centre.",
+                22: "The pawn hits the bishop on d3 and takes away its diagonal. White's queen is far away on b7, and the engine already rates Black better by a pawn and a half.",
+                24: "The rook chases the queen and takes the b-file.",
+                30: "The pawn comes back. Material is level, and your rook stands on White's second rank.",
+                34: "The exchange sacrifice: a rook for the bishop. White's pawns on c3 and e3 are now weak, and the knight on f6 has e4.",
+                38: "The bishop joins with a threat: it attacks the rook on e1.",
+                44: "White gave up the bishop for a pawn to open the black king. Take it: the king is safer than it looks.",
+                48: "The pawn on e5 has fallen. Black has two knights for a rook, the pawns are level, and White's king has lost its cover.",
+                72: "The knight hits the rook on f3 and the pawn on h3, and the queen is ready for the checks. The engine rates Black more than seven pawns up.",
+            },
+        },
+        {
+            "id": "topalov-caruana-2016",
+            "name": "Topalov vs Caruana, London 2016: the chain in the Advance",
+            "tier": "Plans",
+            "note": "The Advance by a different move order: 5...Bd7 and ...Qb6 a move later. White grabs space on the kingside with h4 and h5; Caruana trades on d4, castles long, and breaks the chain at its head with ...f6 and ...e5. The pawns that reach e4 and d4 decide the game.",
+            "moves": (
+                "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Bd7 Be2 Nge7 h4 Qb6 Na3 cxd4 cxd4 Nb4 h5 h6 "
+                "Bd2 a6 Bc3 Nec6 Rh3 O-O-O Kf1 Kb8 Qd2 f6 exf6 gxf6 Rg3 Be8 Nh4 Bd6 Rg7 e5 "
+                "dxe5 fxe5 Ng6 Bxg6 hxg6 e4 Rf7 Rhg8 g7 Ka7 Qxh6 Nd3 Bxd3 exd3 Re1 Bc5 Re6 Rc8 "
+                "Qg5 Bd4 Re1 Bxc3 bxc3 Qb2 Nb1 Rce8 Qd2 Rxe1+ Qxe1 d4 Nd2 dxc3 Nc4 Re8 Rxb7+ Qxb7 "
+                "Qxe8 Qb1+"
+            ),
+            "notes": {
+                14: "The queen hits d4 and b2, as in the Advance chapter, a move later.",
+                16: "Take on d4 before White can support it with Nc2. The c-file is open.",
+                18: "The knight jumps to b4, eyeing c2 and d3, the same idea as in the Advance chapter.",
+                26: "Castle long. White's pawns are on the kingside, so your king goes the other way.",
+                30: "The break at the head of the chain, once the king is safe.",
+                38: "And the second break, this time against d4.",
+                44: "The e-pawn runs on to e4 and takes d3 and f3 from White's pieces.",
+                52: "A pawn on d3, deep in White's position. It ties White down for the rest of the game.",
+                76: "The queen checks, and the pawn on c3 is one step from queening. The engine rates Black sixteen pawns up.",
+            },
+        },
+    ],
     "progression": {
         "arc": "One answer for each thing White can do with the centre: learn the Exchange and the Advance first, then the 3...Nf6 chapters, then the side roads and the isolated pawn.",
         "stages": [
@@ -452,7 +509,7 @@ OPENING = {
         # ── White's second move ────────────────────────────────────────────
         "e4 e6": [
             {"san": "Nf3", "severity": "playable", "tier": "Foundation",
-             "why": "The knight first, three club games in ten. Play 2...d5 anyway. After 3.exd5 exd5 4.d4 Nf6 you are in the Exchange chapters, and after 3.e5 c5 4.d4 cxd4 in the Advance with 4.Nf3.",
+             "why": "The knight first, three club games in ten. Play 2...d5 anyway. After 3.exd5 exd5 4.d4 Nf6 you are in the Exchange chapters, and after 3.e5 c5 4.d4 cxd4 in the second Advance chapter.",
              "line": "d5 exd5 exd5 d4 Nf6",
              "see": "french#exchange-nc3"},
             {"san": "Nc3", "severity": "playable", "tier": "Structure",
@@ -472,14 +529,6 @@ OPENING = {
             {"san": "e5", "severity": "playable", "tier": "Plans",
              "why": "White pushes before d4, so the pawn on e5 has no support. 2...d6 hits it at once, and after 3.exd6 Bxd6 your bishop is developed with a free game.",
              "line": "d6 exd6 Bxd6 d4 Nf6"},
-            {"san": "Qe2", "severity": "playable", "tier": "Plans",
-             "name": "Chigorin Variation",
-             "why": "The queen stands on the e-file, so after 2...d5 3.exd5 you could not take back with the pawn. Play 2...c5 instead, and a Sicilian with the queen on e2 is a comfortable game for you.",
-             "line": "c5 Nf3 Nc6 g3 g6"},
-            {"san": "c4", "severity": "playable", "tier": "Plans",
-             "name": "Steiner Variation",
-             "why": "White adds a pawn to the fight for d5. 2...d5 anyway: after 3.exd5 exd5 4.cxd5 Nf6 you win the pawn back on d5 with a lead in development.",
-             "line": "d5 exd5 exd5 cxd5 Nf6"},
         ],
 
         # ── White's third move after 2.d4 d5 ───────────────────────────────
@@ -503,16 +552,6 @@ OPENING = {
              "name": "Schlechter Variation",
              "why": "The bishop defends e4, but it stands where it can be hit. 3...dxe4 4.Bxe4 Nf6: the bishop has to move again, and ...c5 follows.",
              "line": "dxe4 Bxe4 Nf6 Bd3 c5"},
-            {"san": "f3", "severity": "playable", "tier": "Plans",
-             "why": "White props up e4 with the f-pawn, a Blackmar-Diemer idea. 3...c5 hits d4 before White's pieces are out, and the pawn on f3 takes the best square from White's knight.",
-             "line": "c5 exd5 exd5 Bb5+ Nc6"},
-            {"san": "Be3", "severity": "playable", "tier": "Plans",
-             "name": "Alapin Gambit",
-             "why": "White offers the e-pawn. Take it, 3...dxe4, and after 4.Nd2 Nf6 5.c3 develop calmly. The pawn is a bonus; give it back rather than spend moves holding it.",
-             "line": "dxe4 Nd2 Nf6 c3 Nbd7"},
-            {"san": "Nf3", "severity": "inaccuracy", "tier": "Plans",
-             "why": "The knight leaves e4 without a defender. Take it: 3...dxe4 4.Ng5 Nf6, and White has to spend moves winning the pawn back.",
-             "line": "dxe4 Ng5 Nf6 Nc3 Bb4"},
         ],
 
         # ══ ADVANCE ═══════════════════════════════════════════════════════
@@ -526,34 +565,25 @@ OPENING = {
             {"san": "Bb5+", "severity": "playable", "tier": "Structure",
              "why": "The bishop checks, hoping to trade itself. 4...Bd7 offers the trade of your problem bishop, and after 5.Bxd7+ Qxd7 your queen is developed and ...Nc6 hits d4.",
              "line": "Bd7 Bxd7+ Qxd7 Nf3 Nc6"},
-            {"san": "dxc5", "severity": "playable", "tier": "Structure",
+            {"san": "dxc5", "severity": "inaccuracy", "tier": "Structure",
              "why": "White gives up the base of the chain to grab a pawn. Take it back with the bishop, 4...Bxc5: it develops with gain of time, and the pawn on e5 has no pawn behind it.",
              "line": "Nc6 Nf3 Bxc5 Bd3 f6"},
-            {"san": "Be3", "severity": "playable", "tier": "Plans",
-             "why": "The bishop defends d4, but it leaves b2 with no defender. 4...Qb6 hits b2 at once, and 5.b3 cxd4 6.Bxd4 Nc6 gains time on the bishop.",
-             "line": "Qb6 b3 cxd4 Bxd4 Nc6"},
-            {"san": "f4", "severity": "playable", "tier": "Plans",
-             "why": "White props up e5 but leaves d4 alone. 4...Nc6 5.Nf3 Qb6: d4 is attacked three times.",
-             "line": "Nc6 Nf3 Qb6 c3 Nh6"},
-            {"san": "c4", "severity": "playable", "tier": "Plans",
-             "why": "White opens the centre while the pawn on e5 stands alone. 4...cxd4 and 5...Nc6: d4 and e5 both need defending, and White's development is behind.",
-             "line": "cxd4 Nf3 Nc6 cxd5 exd5"},
-            {"san": "Qg4", "severity": "inaccuracy", "tier": "Mastery",
-             "why": "The queen comes out early and hits g7. 4...cxd4 5.Nf3 Nc6: d4 falls, and the queen on g4 will be a target for your knights.",
-             "line": "cxd4 Nf3 Nc6 Bd3 Nge7"},
+            {"san": "Be3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The bishop defends d4 from in front of the c-pawn. Take on d4 at once: after 4...cxd4 5.Bxd4 Nc6 the knight hits the bishop, and the pawn on e5 has lost its support.",
+             "line": "cxd4 Bxd4 Nc6 c3 Bd7"},
         ],
 
         # ── White's fifth move after 4.c3 Nc6 ──────────────────────────────
         "e4 e6 d4 d5 e5 c5 c3 Nc6": [
             {"san": "Bb5", "severity": "playable", "tier": "Structure",
-             "why": "The bishop pins the knight, three club players in twenty. Answer 5...Bd7: if White takes on c6, the bishop recaptures and your problem piece becomes a good one.",
-             "line": "Bd7 Nf3 Qb6 Bxc6 Bxc6"},
+             "why": "The bishop pins the knight, three club players in twenty. Unpin with a threat: 5...Qa5 hits the bishop and asks White to take on c6 at once. Eight club players in ten do, 6.Bxc6+ bxc6, and after 7.dxc5 Qxc5 you have the pawn back, the two bishops and a pawn centre.",
+             "line": "Qa5 Bxc6+ bxc6 dxc5 Qxc5"},
             {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop holds d4 but blocks nothing on b2. 5...Qb6 hits b2, and 6.Qb3 c4 drives the queen back with a gain of space.",
-             "line": "Qb6 Qb3 c4 Qxb6 axb6"},
-            {"san": "f4", "severity": "playable", "tier": "Plans",
+             "why": "The bishop holds d4 but leaves b2 with no defender. 5...Nh6 first: the knight heads for f5 to hit d4 and the bishop on e3, and after 6.Bd3 Qb6 7.Ne2 Qxb2 the pawn on b2 is yours.",
+             "line": "Nh6 Bd3 Qb6 Ne2 Qxb2"},
+            {"san": "f4", "severity": "inaccuracy", "tier": "Plans",
              "why": "The f-pawn props up e5, but White's kingside development waits. 5...Qb6 6.Nf3 Nh6: the knight goes to f5, and d4 is under fire.",
-             "line": "Qb6 Nf3 Nh6 a3 Nf5"},
+             "line": "Qb6 Nf3 Nh6 Nbd2 cxd4"},
         ],
 
         # ── White's sixth move after 5.Nf3 Qb6 ─────────────────────────────
@@ -564,18 +594,18 @@ OPENING = {
             {"san": "a3", "severity": "playable", "tier": "Structure",
              "why": "White prepares b4. Close the queenside with 6...c4: the b4 push loses its point, and White's queenside pieces have no squares.",
              "line": "c4 Nbd2 Na5"},
-            {"san": "b3", "severity": "playable", "tier": "Plans",
-             "why": "White protects c4 and prepares Bb2. Take 6...cxd4 7.cxd4: the bishop on c1 cannot defend d4 from b2 at once, and 7...Bb4+ forces a concession.",
+            {"san": "b3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "White protects c4 and prepares Bb2, but the long diagonal is still shut. 6...cxd4, and after 7.cxd4 Bb4+ the bishop on c1 has to block.",
              "line": "cxd4 cxd4 Bb4+ Bd2 Bxd2+"},
-            {"san": "Be3", "severity": "playable", "tier": "Plans",
-             "why": "The bishop defends d4 and leaves b2 bare. 6...Qxb2 grabs it: 7.Nbd2 cxd4 8.cxd4 Bb4 and your queen gets out.",
-             "line": "Qxb2 Nbd2 cxd4 cxd4 Bb4"},
+            {"san": "Be3", "severity": "inaccuracy", "tier": "Plans",
+             "why": "The bishop defends d4 and leaves b2 bare. Take it: 6...Qxb2. White's best is 7.dxc5, and 7...Qxa1 8.Qb3 Nge7 leaves you a rook up while White tries to trap your queen.",
+             "line": "Qxb2 dxc5 Qxa1 Qb3 Nge7"},
             {"san": "Qb3", "severity": "playable", "tier": "Plans",
-             "why": "White offers the queens. 6...c4 hits the queen and gains space, and after 7.Qxb6 axb6 the a-file is half open for your rook.",
-             "line": "c4 Qxb6 axb6 Na3 Bd7"},
+             "why": "White offers the queens. Take them, 6...Qxb3 7.axb3: White's doubled b-pawns are a target, and after 7...cxd4 8.cxd4 Nb4 your knight eyes c2 and d3.",
+             "line": "Qxb3 axb3 cxd4 cxd4 Nb4"},
             {"san": "Na3", "severity": "playable", "tier": "Plans",
-             "why": "The knight heads for c2 to defend d4 a third time. 6...cxd4 7.cxd4 Bxa3 8.bxa3 Nge7: White has the bishop pair but a broken queenside.",
-             "line": "cxd4 cxd4 Bxa3 bxa3 Nge7"},
+             "why": "The knight heads for c2 to defend d4 a third time. 6...cxd4 7.cxd4 Bb4+ gets in first: after 8.Bd2 Nge7 the knight is going to f5.",
+             "line": "cxd4 cxd4 Bb4+ Bd2 Nge7"},
         ],
 
         # ── White's seventh move after 6.Bd3 cxd4 ──────────────────────────
@@ -591,7 +621,7 @@ OPENING = {
              "name": "Milner-Barry Gambit",
              "why": "Nearly four club players in ten. White gives up d4 for an attack. Take it: 8...Nxd4 9.Nxd4 Qxd4 10.Nc3, and now 10...a6, which stops Nb5. The engine rates you more than half a pawn up.",
              "line": "Nxd4 Nxd4 Qxd4 Nc3 a6"},
-            {"san": "Nc3", "severity": "playable", "tier": "Plans",
+            {"san": "Nc3", "severity": "inaccuracy", "tier": "Plans",
              "why": "The knight develops, but d4 still has one defender against your two attackers. 8...Nxd4 9.Nxd4 Qxd4 wins the pawn.",
              "line": "Nxd4 Nxd4 Qxd4"},
             {"san": "Be2", "severity": "playable", "tier": "Structure",
@@ -604,9 +634,6 @@ OPENING = {
             {"san": "Qxd4", "severity": "playable", "tier": "Structure",
              "why": "The queen recaptures, almost three club players in ten. 5...Nc6 gains a tempo, and after 6.Qf4 hit e5 with 6...f6: the queen in front of it is in the way of every white piece.",
              "line": "Nc6 Qf4 f6 Bb5 Bd7"},
-            {"san": "Bd3", "severity": "playable", "tier": "Plans",
-             "why": "White gives up d4 for development. Keep the pawn: 5...Nc6 6.O-O Nge7, and the knight heads for g6 to hit e5.",
-             "line": "Nc6 O-O Nge7 Re1 Ng6"},
         ],
 
         # ── White's sixth move after 5.Nxd4 Nc6 ────────────────────────────
@@ -627,7 +654,7 @@ OPENING = {
         # ── White's fourth move after 3.exd5 exd5 ──────────────────────────
         "e4 e6 d4 d5 exd5 exd5": [
             {"san": "Nc3", "severity": "playable", "tier": "Structure",
-             "why": "One club player in five. The knight hits d5. 4...Nf6 defends it, and after 5.Nf3 Bd6 6.Bg5 c6 you are in the 5.Nc3 chapter. Against 5.Bg5, unpin with 5...Be7.",
+             "why": "One club player in five. The knight hits d5. 4...Nf6 defends it, and after 5.Nf3 Bd6 6.Bg5 c6 you are in the Exchange chapter with the knight on c3. Against 5.Bg5, unpin with 5...Be7.",
              "line": "Nf6 Bg5 Be7 Nf3 O-O",
              "see": "french#exchange-nc3"},
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
@@ -637,15 +664,9 @@ OPENING = {
              "why": "White hits d5 and plays for an isolated pawn. The chapter shows how to aim at it.",
              "line": "Nf6 Nc3 Bb4 Bd3 dxc4",
              "see": "french#exchange-c4"},
-            {"san": "c3", "severity": "playable", "tier": "Structure",
-             "why": "White supports d4 before developing. 4...Bd6 and 5...Ne7: your knight goes to e7 so the f-pawn and the bishop on c8 stay free.",
-             "line": "Bd6 Bd3 Ne7 Nf3 Bf5"},
             {"san": "Qe2+", "severity": "playable", "tier": "Plans",
              "why": "The queen checks, hoping to trade queens. Block with the bishop, 4...Be7: develop your pieces and let White's queen stand in front of the bishop on f1.",
              "line": "Be7 Nf3 Nf6 Bg5 O-O"},
-            {"san": "Bf4", "severity": "playable", "tier": "Structure",
-             "why": "The London bishop. 4...Bd6 offers the trade on the squares where White's bishop wants to live.",
-             "line": "Bd6 Bxd6 Qxd6 Nf3 Nf6"},
         ],
 
         # ── White's fifth move after 4.Nf3 Nf6 ─────────────────────────────
@@ -664,15 +685,9 @@ OPENING = {
              "why": "The isolated pawn again, with the knight already on f3. 5...Bb4+ 6.Nc3 O-O: pin the knight and castle, as in the 4.c4 chapter.",
              "line": "Bb4+ Nc3 O-O Be2 dxc4",
              "see": "french#exchange-c4"},
-            {"san": "c3", "severity": "playable", "tier": "Structure",
-             "why": "White supports d4 first. 5...Bd6 6.Bd3 O-O and the usual setup; c3 also takes the knight's best square.",
-             "line": "Bd6 Bd3 O-O O-O Bg4"},
             {"san": "h3", "severity": "playable", "tier": "Plans",
              "why": "White stops ...Bg4 before it comes. 5...Bd6 and 6...O-O; your bishop goes to f5 or e6 instead.",
              "line": "Bd6 Bd3 O-O O-O Re8"},
-            {"san": "Bb5+", "severity": "playable", "tier": "Plans",
-             "why": "The bishop checks. 5...c6 drives it back at once, and the pawn on c6 also supports d5.",
-             "line": "c6 Bd3 Bd6 O-O O-O"},
         ],
 
         # ── White's sixth move after 5.Bd3 Bd6 ─────────────────────────────
@@ -681,8 +696,8 @@ OPENING = {
              "why": "The queen checks on the open file. Block with 6...Be6: after 7.Ng5 Qe7 the knight can take on e6, but you recapture with the f-pawn and get the half-open f-file.",
              "line": "Be6 Ng5 Qe7 Nxe6 fxe6"},
             {"san": "Bg5", "severity": "playable", "tier": "Structure",
-             "why": "The pin before castling. Castle anyway, 6...O-O, and pin back with ...Bg4 next.",
-             "line": "O-O O-O Bg4 Nbd2 Nbd7"},
+             "why": "The pin before White has castled. 6...Qe7+ takes advantage: the check breaks the pin, and after 7.Qe2 Qxe2+ 8.Bxe2 Ne4 your knight hits the bishop on g5.",
+             "line": "Qe7+ Qe2 Qxe2+ Bxe2 Ne4"},
             {"san": "h3", "severity": "playable", "tier": "Structure",
              "why": "White stops the pin. Castle, and put the rook on e8 before White does.",
              "line": "O-O O-O Re8 Bg5 h6"},
@@ -718,9 +733,6 @@ OPENING = {
             {"san": "Bb5+", "severity": "playable", "tier": "Plans",
              "why": "The check gains nothing. 6...c6 drives the bishop back and supports d5.",
              "line": "c6 Bd3 O-O O-O Bg4"},
-            {"san": "Be3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop defends d4. Castle, and the pin with ...Bg4 comes next.",
-             "line": "O-O Bd3 Bg4 O-O c6"},
         ],
 
         # ── White's fourth move after 2.Nf3 d5 3.exd5 exd5 ─────────────────
@@ -742,17 +754,13 @@ OPENING = {
         # ── White's third move after 2.Nf3 d5 ──────────────────────────────
         "e4 e6 Nf3 d5": [
             {"san": "e5", "severity": "playable", "tier": "Structure",
-             "why": "The Advance without d4, one club player in five here. 3...c5: against 4.d4 cxd4 you are in the 4.Nf3 chapter, and against 4.c3 Nc6 5.d4 Qb6 in the Advance.",
+             "why": "The Advance without d4, one club player in five here. 3...c5: against 4.d4 cxd4 you are in the second Advance chapter, and against 4.c3 Nc6 5.d4 Qb6 in the Advance.",
              "line": "c5 d4 cxd4 Nxd4 Nc6",
              "see": "french#advance-nf3"},
             {"san": "Nc3", "severity": "playable", "tier": "Structure",
              "name": "Two Knights Variation",
              "why": "The knight defends e4. 3...Nf6 as against 3.Nc3 in the main lines: after 4.e5 Nfd7 5.d4 c5 you have the chain and the ...c5 break.",
              "line": "Nf6 e5 Nfd7 d4 c5"},
-            {"san": "d3", "severity": "playable", "tier": "Plans",
-             "name": "King's Indian Attack",
-             "why": "White builds the King's Indian Attack. 3...Nf6, and against 4.Nbd2, 4...c5: take space on the queenside and expand there.",
-             "line": "Nf6 Nbd2 c5 g3 Nc6"},
         ],
 
         # ══ CLASSICAL ═════════════════════════════════════════════════════
@@ -774,18 +782,15 @@ OPENING = {
              "line": "dxe4 Nxe4 Be7 Bxf6 Bxf6",
              "see": "french#burn"},
             {"san": "exd5", "severity": "playable", "tier": "Structure",
-             "why": "The Exchange by another road: 4...exd5 5.Nf3 Bd6, and you are in the 5.Nc3 chapter's setup.",
+             "why": "The Exchange by another road: 4...exd5 5.Nf3 Bd6, and you have the setup of the Exchange chapter with the knight on c3.",
              "line": "exd5 Nf3 Bd6 Bd3 O-O",
              "see": "french#exchange-nc3"},
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "The bishop defends e4. 4...c5 hits d4 at once, and after 5.Nf3 c4 the bishop has to move again.",
              "line": "c5 Nf3 c4 Be2 Bb4"},
-            {"san": "f3", "severity": "playable", "tier": "Plans",
+            {"san": "f3", "severity": "inaccuracy", "tier": "Plans",
              "why": "A pawn props up e4. 4...c5 hits the other centre pawn, and White's knight has lost f3.",
              "line": "c5 exd5 exd5 Bb5+ Nc6"},
-            {"san": "Be3", "severity": "playable", "tier": "Plans",
-             "why": "The bishop defends d4 but not e4. 4...dxe4 takes the pawn, and 5.f3 exf3 6.Nxf3 leaves White a pawn down for some development.",
-             "line": "dxe4 f3 exf3 Nxf3 Be7"},
         ],
 
         # ── White's fifth move after 4.e5 Nfd7 ─────────────────────────────
@@ -799,29 +804,33 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Plans",
              "why": "The bishop develops, but d4 is left with less support. 5...c5 6.Nf3 Nc6, and the pawn on d4 is the target.",
              "line": "c5 Nf3 Nc6 dxc5 Bxc5"},
-            {"san": "Qg4", "severity": "playable", "tier": "Plans",
-             "why": "The queen hits g7. 5...c5 6.Nf3 Nc6: d4 is already under fire, and the queen on g4 is a target.",
-             "line": "c5 Nf3 Nc6 dxc5 Nxc5"},
         ],
 
         # ── White's seventh move after 5.f4 c5 6.Nf3 Nc6 ───────────────────
         "e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6": [
-            {"san": "Bb5", "severity": "playable", "tier": "Structure",
-             "why": "The pin, one club player in six. 7...a6 asks the bishop, and after 8.Bxc6 bxc6 your pawns are ready for ...c5 again.",
-             "line": "a6 Bxc6 bxc6 O-O Qb6"},
+            {"san": "Bb5", "severity": "inaccuracy", "tier": "Structure",
+             "why": "The bishop hits the knight on c6, one club player in six. 7...a6 asks it at once: after 8.Bd3 cxd4 9.Ne2 Bc5 your bishop is out, and the pawn on d4 is yours for now.",
+             "line": "a6 Bd3 cxd4 Ne2 Bc5"},
             {"san": "Ne2", "severity": "playable", "tier": "Plans",
              "why": "The knight goes back to defend d4 again with c3. 7...Qb6 and 8...cxd4: the c-file opens before White's pieces are in place.",
              "line": "Qb6 c3 f6 a3 Be7"},
-            {"san": "dxc5", "severity": "playable", "tier": "Plans",
+            {"san": "dxc5", "severity": "inaccuracy", "tier": "Plans",
              "why": "White gives up the base of the chain. 7...Bxc5 develops and hits g1, so White cannot castle short easily.",
-             "line": "Bxc5 Bd3 f6 exf6 Nxf6"},
+             "line": "Bxc5 Bd3 a6 Qe2 Qc7"},
         ],
 
-        # ── White's ninth move after 8...Bc5 ───────────────────────────────
-        "e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6 Be3 cxd4 Nxd4 Bc5": [
-            {"san": "Nxc6", "severity": "playable", "tier": "Structure",
-             "why": "Three club players in ten trade the knights first. Take back towards the centre with 9...bxc6: the bishop trade follows, and your pawns on c6 and d5 cover every square in front of them.",
-             "line": "bxc6 Bxc5 Nxc5 Qd4 Qb6"},
+        # ── White's eighth move after 7...a6 ───────────────────────────────
+        "e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6 Be3 a6": [
+            {"san": "Be2", "severity": "playable", "tier": "Structure",
+             "why": "Three club players in ten develop the bishop instead of the queen. Carry on with the queenside plan: 8...b5 and ...Qb6, and the pawn on d4 comes under fire again.",
+             "line": "b5 O-O Qb6"},
+        ],
+
+        # ── White's ninth move after 8.Qd2 b5 ──────────────────────────────
+        "e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6 Be3 a6 Qd2 b5": [
+            {"san": "a3", "severity": "playable", "tier": "Structure",
+             "why": "The masters' favourite: a3 stops ...b4 from hitting the knight for free. 9...Qa5 pins the a-pawn to the rook behind it, so ...b4 comes anyway, and after 10.dxc5 Bxc5 the dark-squared bishops come off as in the chapter.",
+             "line": "Qa5 dxc5 Bxc5 Bxc5 Nxc5"},
         ],
 
         # ── Your fourth move after 4.Bg5 ───────────────────────────────────
@@ -839,10 +848,10 @@ OPENING = {
             {"san": "Nf3", "severity": "blunder", "tier": "Foundation",
              "why": "The knight on e4 now has no defender. 6...Nxe4 takes it, and 7.Bxe7 Qxe7 leaves you a piece up.",
              "line": "Nxe4 Bxe7 Qxe7"},
-            {"san": "Bd3", "severity": "playable", "tier": "Structure",
-             "why": "The bishop defends the knight. 6...Nbd7 develops and supports the knight on f6, and ...c5 follows.",
-             "line": "Nbd7 Nf3 c5 O-O cxd4"},
-            {"san": "Ng3", "severity": "playable", "tier": "Plans",
+            {"san": "Bd3", "severity": "inaccuracy", "tier": "Structure",
+             "why": "The bishop defends the knight, but it can be traded off with a check to follow. 6...Nxe4 7.Bxe7 Qxe7 8.Bxe4 Qb4+: the queen checks and hits b2.",
+             "line": "Nxe4 Bxe7 Qxe7 Bxe4 Qb4+"},
+            {"san": "Ng3", "severity": "inaccuracy", "tier": "Plans",
              "why": "The knight steps back. 6...c5 hits d4 at once, and White's pieces are not yet ready to hold it.",
              "line": "c5 Nf3 cxd4 Nxd4 O-O"},
         ],
@@ -852,9 +861,6 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "White develops and keeps the king in the middle a move longer. 8...Nd7 and ...c5, the same plan.",
              "line": "Nd7 O-O c5 c3 cxd4"},
-            {"san": "c3", "severity": "playable", "tier": "Plans",
-             "why": "A quiet move that supports d4. 8...Nd7 and ...e5 or ...c5: either break frees your game.",
-             "line": "Nd7 Bd3 e5 O-O exd4"},
         ],
 
         # ══ TARRASCH ══════════════════════════════════════════════════════
@@ -870,9 +876,6 @@ OPENING = {
             {"san": "Bd3", "severity": "playable", "tier": "Structure",
              "why": "One club player in ten. 4...c5 hits d4 before White's knight on g1 is out, and after 5.e5 Nfd7 6.c3 Nc6 you are back in the chapter's structure.",
              "line": "c5 e5 Nfd7 c3 Nc6"},
-            {"san": "exd5", "severity": "playable", "tier": "Structure",
-             "why": "An Exchange with the knight on d2. 4...exd5 and the usual setup: ...Bd6, castling and ...Bg4.",
-             "line": "exd5 Ngf3 Bd6 Bd3 O-O"},
         ],
 
         # ── White's fifth move after 4.e5 Nfd7 ─────────────────────────────
@@ -894,8 +897,8 @@ OPENING = {
              "why": "The knight goes to f3 instead of e2, nearly one club player in five. 7...Qb6 hits d4 and b2, and 8.O-O cxd4 9.cxd4 Nxd4 wins a pawn.",
              "line": "Qb6 O-O cxd4 cxd4 Nxd4"},
             {"san": "Ndf3", "severity": "playable", "tier": "Plans",
-             "why": "The other knight goes to f3. 7...Qb6 8.Ne2 cxd4 9.cxd4 f6: the same strike at the head.",
-             "line": "Qb6 Ne2 cxd4 cxd4 f6"},
+             "why": "The other knight goes to f3. 7...cxd4 8.cxd4 f6: the same strike at the head, and after 9.exf6 Bb4+ the bishop comes out with check.",
+             "line": "cxd4 cxd4 f6 exf6 Bb4+"},
         ],
 
         # ══ EXCHANGE, 4.c4 ════════════════════════════════════════════════
@@ -912,8 +915,8 @@ OPENING = {
              "why": "White closes the queenside and gives up the fight for e5. 5...b6 hits the pawn on c5 at once, and after 6.cxb6 axb6 your rook has the a-file.",
              "line": "b6 cxb6 axb6 Nc3 Bd6"},
             {"san": "Bg5", "severity": "playable", "tier": "Plans",
-             "why": "The pin. 5...Be7 unpins, and after 6.Nc3 O-O the knight on f6 is free again.",
-             "line": "Be7 Nc3 O-O Nf3 dxc4"},
+             "why": "The pin. 5...Bb4+ first: after 6.Nc3 O-O your knight is no longer pinned to anything that matters, and 7.cxd5 Re8+ gains a tempo.",
+             "line": "Bb4+ Nc3 O-O cxd5 Re8+"},
         ],
 
         # ── White's sixth move after 5.Nc3 Bb4 ─────────────────────────────
