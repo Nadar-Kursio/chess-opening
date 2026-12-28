@@ -50,7 +50,7 @@ export interface Ask {
   /** Every move the course teaches from here, as from+to. */
   accept: string[];
   /** The taught moves the run doesn't go on with: right answers, after which the line still plays its own. */
-  also: { move: string; num: string }[];
+  also: Taught[];
   /** The authored moves the course chose against, with why. */
   alternatives: YourAlternative[];
   /** The learner's own game that left the course here, newest first. */
@@ -75,6 +75,16 @@ export interface Run {
   /** Where the run's replay begins. */
   start: number;
   asks: Ask[];
+  /** Every move the course teaches at each of the learner's positions on the line, by ply: what a replay of it takes. */
+  taught: Record<number, Taught[]>;
+  /** A replay of the line up to a move missed earlier in the round: nothing in it is graded. */
+  isReplay?: boolean;
+}
+
+export interface Taught {
+  /** from+to */
+  move: string;
+  num: string;
 }
 
 export interface Due {
@@ -332,16 +342,19 @@ function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[], ch
 
   // A card met in several chapters is named by the one this run replays, where it can be.
   const runLine = chapter ?? p.where.get(stops.at(-1)!.key)?.[0]?.slug;
+  const you = turnOf(side);
+  const taught: Run['taught'] = {};
+  path.forEach((key, at) => {
+    const node = p.tree.nodes[key];
+    if (node.toMove === you) taught[at] = node.moves.map((e) => ({ move: e.from + e.to, num: e.num }));
+  });
   const asks = stops.map((s): Ask => {
     const at = s.path.length - 1;
-    const next = plies[at + 1];
     const met = p.where.get(s.key) ?? [];
-    const taught = p.tree.nodes[s.key].moves;
     return {
       at,
       key: s.key,
-      accept: taught.map((e) => e.from + e.to),
-      also: taught.filter((e) => e.from + e.to !== next.from! + next.to!).map((e) => ({ move: e.from + e.to, num: e.num })),
+      ...takes(taught[at], plies[at + 1]),
       alternatives: p.alternatives.get(s.key) ?? [],
       where: met.find((w) => w.slug === runLine) ?? met[0] ?? null,
       isLearned: false,
@@ -361,7 +374,13 @@ function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[], ch
     plies,
     start: Math.max(0, asks[0].at - CONTEXT_PLIES),
     asks,
+    taught,
   };
+}
+
+/** What a question accepts: every taught move, and which of them the line doesn't go on with. */
+function takes(taught: Taught[], next: Ply): Pick<Ask, 'accept' | 'also'> {
+  return { accept: taught.map((t) => t.move), also: taught.filter((t) => t.move !== next.from! + next.to!) };
 }
 
 /** Mixes courses so neighbouring runs differ where they can: telling similar positions apart is part of remembering them. */
@@ -376,9 +395,29 @@ function interleave(runs: Run[]) {
   return out;
 }
 
-/** A single question again, for a move missed earlier in the round. */
+/**
+ * A move missed earlier in the round, met again the way it comes over the board: the line replayed
+ * from its first move, the learner playing each of their own moves on the way, up to and including
+ * the missed one. Only the missed move is the card; the moves on the way are asked under its name.
+ */
 export function retryRun(run: Run, ask: Ask): Run {
-  return { ...run, plies: run.plies.slice(0, ask.at + 2), start: Math.max(0, ask.at - 2), asks: [ask] };
+  const plies = run.plies.slice(0, ask.at + 2);
+  const onTheWay = Object.keys(run.taught)
+    .map(Number)
+    .filter((at) => at < ask.at)
+    .sort((a, b) => a - b)
+    .map(
+      (at): Ask => ({
+        at,
+        key: positionKey(plies[at]),
+        ...takes(run.taught[at], plies[at + 1]),
+        alternatives: [],
+        where: ask.where,
+        isLearned: ask.isLearned,
+        variation: ask.variation,
+      }),
+    );
+  return { ...run, plies, start: 0, asks: [...onTheWay, ask], isReplay: true };
 }
 
 /** Wrong tries at one question before the move is shown. */

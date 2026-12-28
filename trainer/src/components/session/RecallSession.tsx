@@ -25,8 +25,8 @@ import '@/app/recall.css';
    finds the move from memory. A right answer is graded and the round flows on. A wrong one is
    played out, crossed, scored where the course ships a score, and taken back for a second try; a
    second miss shows the move and makes the learner play it. Only the first try grades the card,
-   and a missed position comes back a few runs later until it's found — the correction is part of
-   the learning, not just the score. */
+   and a missed position comes back a few runs later until it's found, as a replay of its line from
+   the first move: the correction is part of the learning, not just the score. */
 
 interface Props {
   runs: Run[];
@@ -51,7 +51,6 @@ interface Props {
 }
 
 type Phase = 'replay' | 'ask' | 'tried' | 'reveal' | 'answered' | 'done';
-type Queued = Run & { retry?: boolean };
 
 interface Answer {
   openingId: string;
@@ -75,6 +74,8 @@ interface Tried {
 const REPLAY_MS = 380;
 const ANSWERED_MS = 1200;
 const TRIED_MS = 1100;
+/** The beat after a move on the way to a missed one, before the line plays on. */
+const STEP_MS = 250;
 /** Runs later that a missed move is asked again. */
 const RETRY_GAP = 2;
 
@@ -96,13 +97,13 @@ function badgeFor(g: Graded | null) {
 const theCourse = (name: string) => (name.startsWith('The ') ? `the ${name.slice(4)}` : `the ${name}`);
 
 /** Each run opens with the course it comes from, and the variation it replays as of its first question. */
-function opening(run: Queued): Omit<Msg, 'id'> {
-  if (run.retry) {
-    const where = run.asks[0].where;
+function opening(run: Run): Omit<Msg, 'id'> {
+  if (run.isReplay) {
+    const where = run.asks.at(-1)!.where;
     return {
       kind: 'hint',
-      title: 'One more look',
-      text: `The move you missed in ${theCourse(run.course)}${where ? `, in ${where.chapter ? `chapter ${where.chapter}, ` : 'the sideline '}“${where.name}”` : ''}.`,
+      title: 'Play the line again',
+      text: `From the first move up to the one you missed in ${theCourse(run.course)}${where ? `, in ${where.chapter ? `chapter ${where.chapter}, ` : 'the sideline '}“${where.name}”` : ''}. You play your moves and the other side plays itself. Nothing here is graded.`,
     };
   }
   const { variation, where } = run.asks[0];
@@ -134,12 +135,12 @@ export default function RecallSession({
   isRound = false,
 }: Props) {
   // Saving the round revalidates the page with a fresh one: hold the round this one started with.
-  const [queue, setQueue] = useState<Queued[]>(runs);
+  const [queue, setQueue] = useState<Run[]>(runs);
   const [remaining] = useState(left);
   const [daily] = useState(dailyNow);
   const [total] = useState(() => runs.reduce((n, run) => n + run.asks.length, 0));
   const [r, setR] = useState(0);
-  const run = queue[r] as Queued | undefined;
+  const run = queue[r] as Run | undefined;
   const [ply, setPly] = useState(run?.start ?? 0);
   const [k, setK] = useState(0);
   const [phase, setPhase] = useState<Phase>('replay');
@@ -149,7 +150,8 @@ export default function RecallSession({
   const [undo, setUndo] = useState<{ from: string; to: string } | null>(null);
   /** A try at this question has moved the bar, so it no longer hides the position's score. */
   const [barShown, setBarShown] = useState(false);
-  const [auto, setAuto] = useState(false);
+  /** How long the answered move stays before the round moves on by itself; null waits for Continue. */
+  const [advanceIn, setAdvanceIn] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [tone, setTone] = useState<Tone>('idle');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
@@ -171,6 +173,8 @@ export default function RecallSession({
 
   const ask = run?.asks[k];
   const expected = ask && run ? run.plies[ask.at + 1] : undefined;
+  /** A move of the learner's on the replay to a missed one, before it: ungraded, and shown when it's wrong. */
+  const isOnTheWay = !!run?.isReplay && k < run.asks.length - 1;
   const played: BoardStep[] = run ? run.plies.slice(0, ply + 1) : [];
   const review = useMoveReview(
     tried && run
@@ -250,7 +254,7 @@ export default function RecallSession({
 
   const advance = useCallback(() => {
     if (!run) return;
-    setAuto(false);
+    setAdvanceIn(null);
     setFlash(null);
     setGrade(null);
     setTone('idle');
@@ -274,10 +278,10 @@ export default function RecallSession({
   }, [run, k, r, queue, finish, answers]);
 
   useEffect(() => {
-    if (phase !== 'answered' || !auto || review.isReviewing) return;
-    const t = setTimeout(advance, ANSWERED_MS);
+    if (phase !== 'answered' || advanceIn === null || review.isReviewing) return;
+    const t = setTimeout(advance, advanceIn);
     return () => clearTimeout(t);
-  }, [phase, auto, advance, review.isReviewing]);
+  }, [phase, advanceIn, advance, review.isReviewing]);
 
   // The wrong move stays a beat, then slides back for the next try or the answer.
   useEffect(() => {
@@ -323,14 +327,15 @@ export default function RecallSession({
     });
   };
 
-  /** The first miss at a question: graded unless this is already a retry, and asked again later. */
+  /** The first miss at a question: graded unless this is already a replay, and replayed later. */
   const missed = (msgId: number) => {
     if (!run || !ask) return;
-    if (judgeTry(misses, false, !!run.retry).grade !== null) gradeCard(false, msgId);
+    if (judgeTry(misses, false, !!run.isReplay).grade !== null) gradeCard(false, msgId);
     if (misses > 0) return;
-    combo.miss();
+    // The combo counts graded first tries, so a replay neither adds to it nor ends it.
+    if (!run.isReplay) combo.miss();
     // Found again later in the round, a miss is relearned while the correction is fresh.
-    const again: Queued = { ...retryRun(run, ask), retry: true };
+    const again = retryRun(run, ask);
     setQueue((q) => {
       const at = Math.min(q.length, r + 1 + RETRY_GAP);
       return [...q.slice(0, at), again, ...q.slice(at)];
@@ -339,7 +344,7 @@ export default function RecallSession({
 
   const wrongTry = (from: string, to: string, capture: boolean) => {
     if (!run || !ask || !expected) return;
-    const { reveal } = judgeTry(misses, false, !!run.retry);
+    const { reveal } = judgeTry(misses, false, !!run.isReplay);
     const position = run.plies[ask.at];
     const alt = ask.alternatives.find((a) => a.from === from && a.to === to);
     const verdict = verdictOf(position, from, to, alt?.sev);
@@ -373,11 +378,44 @@ export default function RecallSession({
     }
   };
 
+  /** The line's move, or another taught one, on the way to a missed move: the line plays on. */
+  const stepOn = (move: string, capture: boolean) => {
+    if (!ask || !expected) return;
+    play(capture ? 'capture' : 'move', sound);
+    setUndo(null);
+    setFlash({ sq: expected.to!, from: expected.from!, kind: 'good' });
+    setTone('idle');
+    setPly(ask.at + 1);
+    const also = ask.also.find((a) => a.move === move);
+    if (also) say({ kind: 'yours', title: `${also.num} ✓`, text: `Also in your repertoire. This line goes on with ${expected.num}.` });
+    setAdvanceIn(also ? ANSWERED_MS : STEP_MS);
+    setPhase('answered');
+  };
+
+  /** A wrong move on the way to a missed one costs nothing: the line's move is shown to play. */
+  const showOnTheWay = () => {
+    if (!expected) return;
+    setTone('info');
+    say({ kind: 'hint', title: `The line goes ${expected.num}`, text: 'Play the arrow to carry on.' });
+    setPhase('reveal');
+  };
+
   const onMove = (from: string, to: string) => {
     if (!run || !ask || !expected) return;
     const capture = run.plies[ask.at].fen[squareIndex(to)] !== '.';
+    if (isOnTheWay && ((phase === 'ask' && ask.accept.includes(from + to)) || (phase === 'reveal' && from === expected.from && to === expected.to))) {
+      stepOn(from + to, capture);
+      return;
+    }
+    if (isOnTheWay && phase === 'ask') {
+      play('bad', sound);
+      setUndo(null);
+      setFlash({ sq: to, from, kind: 'bad', bounce: true });
+      showOnTheWay();
+      return;
+    }
     if (phase === 'ask' && ask.accept.includes(from + to)) {
-      const { grade: first } = judgeTry(misses, true, !!run.retry);
+      const { grade: first } = judgeTry(misses, true, !!run.isReplay);
       play(capture ? 'capture' : 'move', sound);
       play('good', sound);
       setUndo(null);
@@ -402,7 +440,7 @@ export default function RecallSession({
         const id = say({ kind: 'yours', grade: 'correct', title, ...(also ? { text: aside } : { html: expected.note }), badge: 'Saving…' });
         gradeCard(true, id);
       }
-      setAuto(true);
+      setAdvanceIn(ANSWERED_MS);
       setPhase('answered');
       return;
     }
@@ -413,7 +451,7 @@ export default function RecallSession({
       setTone('info');
       setPly(ask.at + 1);
       say({ kind: 'yours', title: expected.num, html: expected.note ?? undefined, text: expected.note ? undefined : 'It comes back in a moment.' });
-      setAuto(false);
+      setAdvanceIn(null);
       setPhase('answered');
       return;
     }
@@ -429,6 +467,12 @@ export default function RecallSession({
 
   const showMe = () => {
     if (phase !== 'ask' || !expected) return;
+    if (isOnTheWay) {
+      setUndo(null);
+      setFlash(null);
+      showOnTheWay();
+      return;
+    }
     play('bad', sound);
     setTone('bad');
     setUndo(null);
@@ -445,7 +489,7 @@ export default function RecallSession({
   const orientation = flipped ? otherTurn(run.side) : run.side;
   const arrows: BoardArrow[] =
     phase === 'reveal' && expected?.from && expected.to ? [{ from: expected.from, to: expected.to, kind: 'hint' }] : [];
-  const barOn = barShown || phase === 'reveal' || phase === 'answered' || phase === 'done';
+  const barOn = !isOnTheWay && (barShown || phase === 'reveal' || phase === 'answered' || phase === 'done');
   // A wrong move the course has no score for leaves the bar where it was.
   const engine = run.engineView ? { hidden: !barOn, upTo: tried && tried.move.ev === undefined ? ask?.at : undefined } : null;
 
@@ -503,8 +547,28 @@ export default function RecallSession({
         }
       : undefined;
 
+  const onTheWayFoot =
+    run.isReplay && (isOnTheWay || phase === 'replay')
+      ? phase === 'reveal'
+        ? ['Play the arrow', `The line goes ${expected?.num}.`]
+        : phase === 'replay'
+          ? ['Play the line again', 'Up to the move you missed.']
+          : [phase === 'answered' ? 'On the way' : 'Your move', `Move ${k + 1} of ${run.asks.length}, up to the one you missed.`]
+      : null;
   const footer =
-    phase === 'done' ? null : (
+    phase === 'done' ? null : onTheWayFoot ? (
+      <>
+        <div className="foot__text">
+          <strong>{onTheWayFoot[0]}</strong>
+          <span>{onTheWayFoot[1]}</span>
+        </div>
+        {phase === 'ask' ? (
+          <button type="button" className="btn btn--ghost" onClick={showMe}>
+            Show me
+          </button>
+        ) : null}
+      </>
+    ) : (
       <>
         <div className="foot__text">
           <strong>
@@ -523,7 +587,9 @@ export default function RecallSession({
                   : phase === 'ask'
                     ? misses
                       ? 'One more try'
-                      : 'Your move'
+                      : run.isReplay
+                        ? 'The move you missed'
+                        : 'Your move'
                     : 'Watch the line'}
           </strong>
           <span>
@@ -582,6 +648,7 @@ export default function RecallSession({
           <Coach msgs={msgs} />
         ) : (
           <>
+            {run.isReplay ? <p className="recall-replay">Play the line again, up to the move you missed</p> : null}
             <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
