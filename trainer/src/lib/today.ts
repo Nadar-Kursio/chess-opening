@@ -56,6 +56,8 @@ export interface DayRecord {
   isHeldBack: boolean;
   /** The day's three quests, chosen with the plan. */
   quests: string[];
+  /** The recorded lesson a course's pause moved aside for `lesson`, put back when that course resumes (replanForPause). */
+  pausedLesson?: PlanKey;
 }
 
 /**
@@ -78,10 +80,15 @@ export interface PlanKey {
  */
 export function planDay({ morning, size, next, finished }: { morning: string[]; size: RoundSize; next: NextStep | null; finished: PlanKey | null }) {
   const rounds = roundsFor(morning.length, size);
-  const isHeldBack = !finished && rounds.length > 1 && next?.kind === 'lesson' && (next.step === 'learn' || isHalfDone(next));
-  const lesson = finished ?? (next && !isHeldBack ? { courseId: next.courseId, kind: next.kind, key: next.key } : null);
+  const isHeldBack = !finished && holdsBack(rounds, next);
+  const lesson = finished ?? (next && !isHeldBack ? planKey(next) : null);
   return { morning, rounds, lesson, isHeldBack };
 }
+
+/** A backlog (a second round today) holds a new lesson back, and a Drill left from today's Learn with it. */
+const holdsBack = (rounds: number[], next: NextStep | null) => rounds.length > 1 && next?.kind === 'lesson' && (next.step === 'learn' || isHalfDone(next));
+
+const planKey = (next: NextStep): PlanKey => ({ courseId: next.courseId, kind: next.kind, key: next.key });
 
 /**
  * The day after a change of round size. Before any round is begun (no Recall answer yet, and the
@@ -98,15 +105,37 @@ export function replanDay(record: DayRecord, { size, next, finished, isBegun }: 
 }
 
 /**
- * A begun day after a course is paused: the rounds and quests stay as recorded, and a lesson of the
- * paused course not yet done gives way to `next`, the next thing of a course still in daily
- * practice, or to none. A lesson already done today stays the day's, ticked.
+ * The day after a course is paused or resumed. Before any of it is begun the day is `fresh`, recorded
+ * again from the courses now in daily practice, with the quests it already had: quests never change
+ * during the day. Once begun, the rounds stay. A lesson of a course now paused and not yet done gives
+ * way to `next`, the next thing of a course still in daily practice, unless the backlog would hold
+ * that back (planDay's rule); the recorded lesson is kept aside and comes back when its course
+ * resumes, as long as its stand-in isn't done. With no stand-in the recorded lesson stays: Home hides
+ * it while its course is paused (`dayLesson`).
  */
-export function withoutPausedLesson(record: DayRecord, { next, isPaused, isLessonDone }: { next: NextStep | null; isPaused: (courseId: string) => boolean; isLessonDone: boolean }): DayRecord {
-  const { lesson } = record;
-  if (!lesson || !isPaused(lesson.courseId) || isLessonDone) return record;
-  return { ...record, lesson: next ? { courseId: next.courseId, kind: next.kind, key: next.key } : null };
+export function replanForPause(
+  record: DayRecord,
+  { fresh, next, isPaused, isDone }: { fresh: DayRecord | null; next: NextStep | null; isPaused: (courseId: string) => boolean; isDone: (lesson: PlanKey) => boolean },
+): DayRecord {
+  if (fresh) return { ...fresh, quests: record.quests };
+  const { lesson, pausedLesson } = record;
+  if (pausedLesson && !isPaused(pausedLesson.courseId) && !(lesson && isDone(lesson))) {
+    const restored = { ...record, lesson: pausedLesson };
+    delete restored.pausedLesson;
+    return restored;
+  }
+  if (!lesson || !isPaused(lesson.courseId) || isDone(lesson) || !next || holdsBack(record.rounds, next)) return record;
+  return { ...record, lesson: planKey(next), pausedLesson: pausedLesson ?? lesson };
 }
+
+/**
+ * The lesson today's ticks count as the plan's: the recorded one, or, while a pause hides it from the
+ * plan, the first lesson or checkpoint finished today, so "Finish today's lesson" can still be done.
+ */
+export const dayLesson = (recorded: PlanKey | null, { isHidden, firstFinish }: { isHidden: boolean; firstFinish: PlanKey | null }) =>
+  isHidden ? firstFinish : recorded;
+
+const isPlanKey = (k: PlanKey | undefined) => typeof k?.courseId === 'string' && (k.kind === 'lesson' || k.kind === 'checkpoint') && typeof k.key === 'string';
 
 /** A stored record as this code reads it; a row in another shape is made again. */
 export function isDayRecord(x: unknown): x is DayRecord {
@@ -120,7 +149,8 @@ export function isDayRecord(x: unknown): x is DayRecord {
     r.rounds.every((n) => Number.isInteger(n) && n > 0) &&
     typeof r.isHeldBack === 'boolean' &&
     strings(r.quests) &&
-    (lesson === null || (typeof lesson?.courseId === 'string' && (lesson.kind === 'lesson' || lesson.kind === 'checkpoint') && typeof lesson.key === 'string'))
+    (lesson === null || isPlanKey(lesson)) &&
+    (r.pausedLesson === undefined || isPlanKey(r.pausedLesson))
   );
 }
 
@@ -293,7 +323,7 @@ export interface TodayInput {
   /** What was finished today, in the order it was done: the record's items, and anything else as an extra. */
   done: Tick[];
   /** How many courses the learner has paused out of daily practice. */
-  paused: number;
+  pausedCount: number;
 }
 
 /** Something finished today: Home's list keeps it, ticked. */
@@ -382,7 +412,7 @@ export function headline(input: TodayInput) {
   if (round.second) return 'One more Recall round before anything new.';
   if (planned) return `Up next: ${stepPhrase(planned)}.`;
   if (round.isDone || next || input.done.length) return 'Done for today.';
-  return input.paused ? 'Nothing is due in the courses you practise daily.' : 'Every chapter is done and nothing is due.';
+  return input.pausedCount ? 'Nothing is due in the courses you practise daily.' : 'Every chapter is done and nothing is due.';
 }
 
 /** Course names inside a sentence: two, then how many more. */

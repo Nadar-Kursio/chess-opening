@@ -9,7 +9,7 @@ export default function CoursePause({ openingId, isPaused }: { openingId: string
   const [pending, start] = useTransition();
   if (isPaused) {
     return (
-      <button type="button" className="btn btn--sm course-pause__resume" disabled={pending} onClick={() => start(() => setCoursePaused(openingId, false))}>
+      <button type="button" className="btn btn--sm course-pause__act" disabled={pending} onClick={() => start(() => setCoursePaused(openingId, false))}>
         {pending ? 'Resuming…' : 'Resume'}
       </button>
     );
@@ -24,7 +24,7 @@ export default function CoursePause({ openingId, isPaused }: { openingId: string
   return (
     <div className="confirm course-pause__confirm">
       <span>Its moves leave your daily Recall and Home stops suggesting its lessons. Your progress and crowns stay.</span>
-      <button type="button" className="btn btn--sm course-pause__resume" disabled={pending} onClick={() => start(() => setCoursePaused(openingId, true))}>
+      <button type="button" className="btn btn--sm course-pause__act" disabled={pending} onClick={() => start(() => setCoursePaused(openingId, true))}>
         {pending ? 'Pausing…' : 'Pause'}
       </button>
       <button type="button" className="btn btn--ghost btn--sm course-pause__cancel" disabled={pending} onClick={() => setAsking(false)}>

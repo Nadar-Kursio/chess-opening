@@ -524,7 +524,13 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
               <div className="course-pause">
                 <p>
                   <b>Daily practice paused.</b>{' '}
-                  {heldMoves ? `${heldMoves} of its moves ${heldMoves === 1 ? 'is' : 'are'} waiting.` : 'None of its moves is due yet.'}
+                  {heldMoves ? (
+                    <Link href={recallHref} className="tap-link">
+                      {heldMoves} of its moves {heldMoves === 1 ? 'is' : 'are'} waiting.
+                    </Link>
+                  ) : (
+                    'None of its moves is due yet.'
+                  )}
                 </p>
                 <CoursePause openingId={id} isPaused />
               </div>

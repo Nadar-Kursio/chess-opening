@@ -194,13 +194,6 @@ export async function dueCards(userId: string, before: Date, today: string, paus
   return { due: roundCards(cards, at), held: paused.size ? heldCards(cards, at) : [] };
 }
 
-/** The courses with cards in the learner's deck: the ones they have started, in catalog order. */
-export async function deckCourses(userId: string) {
-  const rows = await query<{ opening_id: string }>(`select distinct opening_id from review_cards where user_id = $1`, [userId]);
-  const inDeck = new Set(rows.map((r) => r.opening_id));
-  return courses().filter((o) => inDeck.has(o.id));
-}
-
 export interface CourseMemory {
   id: string;
   name: string;

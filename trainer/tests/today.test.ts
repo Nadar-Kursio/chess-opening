@@ -108,7 +108,7 @@ const input = (d: Day, next: TodayInput['next'] = lesson, done: Tick[] = [], mor
     next,
     tomorrow: null,
     done,
-    paused: 0,
+    pausedCount: 0,
   };
 };
 

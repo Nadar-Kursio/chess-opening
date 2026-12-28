@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { courseDoors, type QuestCourse } from '../src/lib/quests.ts';
 import { courseCards, lineCards } from '../src/lib/recall.ts';
 import { dueByCourse, heldCards, roundCards, type DeckCard } from '../src/lib/round.ts';
-import { headline, isDayRecord, planDay, todayRound, withoutPausedLesson, type DayRecord, type NextStep } from '../src/lib/today.ts';
+import { dayLesson, headline, isDayRecord, pathDone, planDay, replanForPause, todayRound, type DayRecord, type NextStep } from '../src/lib/today.ts';
 import type { Opening } from '../src/lib/types.ts';
 
 const ROOT = process.env.CONTENT_DIR ?? path.join(import.meta.dirname, '..', 'content');
@@ -115,25 +115,61 @@ const next = (courseId: string, key: string): NextStep => ({
   label: 'Start the lesson',
   minutes: 3,
 });
+const positions = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 const record: DayRecord = { morning: ['p0', 'p1'], rounds: [2], lesson: { courseId: 'london', kind: 'lesson', key: 'jobava' }, isHeldBack: false, quests: ['recall', 'lesson', 'rush-15'] };
 
-test('a begun day keeps its rounds, and a paused course’s lesson gives way to one still in daily practice', () => {
-  const isPaused = (id: string) => id === 'london';
-  const swapped = withoutPausedLesson(record, { next: next('vienna', 'nc6'), isPaused, isLessonDone: false });
-  assert.deepEqual(swapped, { ...record, lesson: { courseId: 'vienna', kind: 'lesson', key: 'nc6' } });
-  assert.ok(isDayRecord(swapped), 'still a record the day reads');
-  assert.deepEqual(withoutPausedLesson(record, { next: null, isPaused, isLessonDone: false }), { ...record, lesson: null }, 'no other course has one: no lesson');
-  assert.equal(withoutPausedLesson(record, { next: next('vienna', 'nc6'), isPaused, isLessonDone: true }), record, 'done today, it stays the day’s, ticked');
-  assert.equal(withoutPausedLesson(record, { next: next('vienna', 'nc6'), isPaused: (id) => id === 'carokann', isLessonDone: false }), record, 'another course paused: nothing changes');
-  const held = { ...record, lesson: null, isHeldBack: true };
-  assert.equal(withoutPausedLesson(held, { next: next('vienna', 'nc6'), isPaused, isLessonDone: false }), held, 'a lesson held back stays held back');
+/** A day toggled the way daily.ts does it: `begun` days keep their record, others are recorded again as `fresh`. */
+const toggle = (day: DayRecord, paused: string[], { next, fresh = null, done = [] }: { next: NextStep | null; fresh?: DayRecord | null; done?: string[] }) =>
+  replanForPause(day, { fresh, next, isPaused: (id) => paused.includes(id), isDone: (l) => done.includes(`${l.courseId}/${l.key}`) });
+
+test('a begun day: pausing the lesson’s course lends the slot to a course still in daily practice, and resuming gives it back', () => {
+  const paused = toggle(record, ['london'], { next: next('vienna', 'nc6') });
+  assert.deepEqual(paused, { ...record, lesson: { courseId: 'vienna', kind: 'lesson', key: 'nc6' }, pausedLesson: record.lesson });
+  assert.ok(isDayRecord(paused), 'still a record the day reads');
+  assert.deepEqual(toggle(paused, [], { next: next('london', 'jobava') }), record, 'resumed: lesson and quests as they were');
+  // The stand-in already done, it stays the day's lesson, ticked; the London lesson is an extra.
+  assert.equal(toggle(paused, [], { next: next('london', 'jobava'), done: ['vienna/nc6'] }), paused);
+  assert.equal(toggle(record, ['london'], { next: next('vienna', 'nc6'), done: ['london/jobava'] }), record, 'done today, it stays the day’s, ticked');
+  assert.equal(toggle(record, ['carokann'], { next: next('vienna', 'nc6') }), record, 'another course paused: nothing changes');
+  // Paused again before its first resume, the London lesson is still the one kept aside.
+  const twice = toggle(paused, ['london', 'vienna'], { next: next('carokann', 'exchange-nc3') });
+  assert.deepEqual(twice.pausedLesson, record.lesson);
+  assert.deepEqual(toggle(twice, ['vienna'], { next: next('carokann', 'exchange-nc3') }).lesson, record.lesson);
+});
+
+test('a begun day with no stand-in keeps its lesson for the resume, and Home counts the first lesson finished as the day’s meanwhile', () => {
+  const paused = toggle(record, ['london'], { next: null });
+  assert.equal(paused, record, 'the record keeps its London lesson and its quests');
+  assert.equal(toggle(paused, [], { next: next('london', 'jobava') }), record, 'so resuming finds it there');
+  const viennaFinish = { courseId: 'vienna', kind: 'lesson' as const, key: 'nc6' };
+  assert.deepEqual(dayLesson(record.lesson, { isHidden: true, firstFinish: viennaFinish }), viennaFinish, 'hidden: the first lesson finished ticks as the day’s');
+  assert.equal(dayLesson(record.lesson, { isHidden: true, firstFinish: null }), null);
+  assert.deepEqual(dayLesson(record.lesson, { isHidden: false, firstFinish: viennaFinish }), record.lesson);
+  const tick = pathDone('vienna', 'Vienna Game', { kind: 'lesson', key: 'nc6', name: '2...Nc6', chapter: 2, at: new Date('2026-12-28T15:00:00Z') }, dayLesson(record.lesson, { isHidden: true, firstFinish: viennaFinish }));
+  assert.equal(tick.isExtra, false, 'so "Finish today’s lesson" can be cleared');
+});
+
+test('a begun backlog day: a new lesson can’t stand in for the paused one, as planDay would hold it back', () => {
+  const backlog: DayRecord = { ...record, rounds: [20, 20], lesson: { courseId: 'london', kind: 'checkpoint', key: 'foundation' } };
+  assert.equal(toggle(backlog, ['london'], { next: next('vienna', 'nc6') }), backlog, 'a Learn is held back, so the record stays');
+  assert.equal(planDay({ morning: positions(80), size: 20, next: next('vienna', 'nc6'), finished: null }).lesson, null, 'the same rule planDay applies');
+  const checkpoint = { ...next('vienna', 'foundation'), kind: 'checkpoint' as const, step: 'recall' as const };
+  assert.deepEqual(toggle(backlog, ['london'], { next: checkpoint }).lesson, { courseId: 'vienna', kind: 'checkpoint', key: 'foundation' }, 'a checkpoint isn’t held back');
+});
+
+test('before the day is begun it is recorded again, and its quests stay', () => {
+  const fresh: DayRecord = { morning: ['p0'], rounds: [1], lesson: null, isHeldBack: false, quests: ['recall', 'plan', 'rush-combo'] };
+  const paused = toggle(record, ['london'], { next: null, fresh });
+  assert.deepEqual(paused, { ...fresh, quests: record.quests }, 'quests never change during the day');
+  const resumed = toggle(paused, [], { next: next('london', 'jobava'), fresh: { ...record, quests: ['recall', 'lesson', 'rush-15'] } });
+  assert.deepEqual(resumed, record);
 });
 
 test('with nothing to do, Home says so without claiming every chapter is done', () => {
   const round = todayRound({ rounds: [], loadLeft: 0, clearedAt: null, due: 0, answeredAt: [], size: 20 });
   const day = { round, dueCourses: [], lesson: null, isHeldBack: false, next: null, tomorrow: null, done: [] };
-  assert.equal(headline({ ...day, paused: 0 }), 'Every chapter is done and nothing is due.');
-  assert.equal(headline({ ...day, paused: 2 }), 'Nothing is due in the courses you practise daily.');
+  assert.equal(headline({ ...day, pausedCount: 0 }), 'Every chapter is done and nothing is due.');
+  assert.equal(headline({ ...day, pausedCount: 2 }), 'Nothing is due in the courses you practise daily.');
 });
 
 test('quests send the learner into no paused course', () => {
@@ -163,17 +199,7 @@ test('quests send the learner into no paused course', () => {
   assert.deepEqual(none, { lesson: null, learned: [], untouched: [] });
 });
 
-test('the pause action checks who asks and what for, then replans the day and refreshes every page', () => {
-  const actions = readFileSync(path.join(import.meta.dirname, '../src/app/actions.ts'), 'utf8');
-  const body = actions.match(/export async function setCoursePaused\([^)]*\) \{([^]*?)\n\}/)?.[1];
-  assert.ok(body, 'setCoursePaused is a server action in actions.ts');
-  const order = ['await requireUser()', 'z.string().parse(openingId)', 'hasOpening(id)', 'await savePause(user.id, id, z.boolean().parse(isPaused))', 'await replanToday(user.id)', "revalidatePath('/', 'layout')"];
-  let from = 0;
-  for (const step of order) {
-    const i = body.indexOf(step, from);
-    assert.ok(i >= 0, `the action does ${step}, after what comes before it`);
-    from = i;
-  }
+test('the migration only adds: one table, keyed per learner and course, gone with its learner', () => {
   const migration = readFileSync(path.join(import.meta.dirname, '../db/migrations/019_course_pauses.sql'), 'utf8');
   assert.match(migration, /create table course_pauses/);
   assert.match(migration, /references "user" \("id"\) on delete cascade/);

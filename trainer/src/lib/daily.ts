@@ -21,7 +21,8 @@ import {
   roundsDone,
   todayPlan,
   todayRound,
-  withoutPausedLesson,
+  replanForPause,
+  dayLesson,
   type DayRecord,
   type NextStep,
   type PlanKey,
@@ -219,12 +220,7 @@ export async function resizeToday(userId: string, size: RoundSize) {
   await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(await learnerTimezone()), record]);
 }
 
-/**
- * Today's plan after a course is paused or resumed. While none of the morning is answered the day is
- * recorded again, as at its first read, from the courses now in daily practice. Once it is begun the
- * rounds and quests stay as recorded, and only a lesson of a course now paused gives way to the next
- * thing of one still in daily practice, so Home stops suggesting it.
- */
+/** Today's plan after a course is paused or resumed (replanForPause): recorded again while none of it is begun. */
 export async function replanToday(userId: string) {
   const day = await getRecallDay(userId);
   if (!day.isKept) return;
@@ -234,14 +230,19 @@ export async function replanToday(userId: string) {
     `select count(*)::int as n from review_log where user_id = $1 and reviewed_at >= $2 and position_key = any($3::text[])`,
     [userId, bounds.start, day.record.morning],
   );
+  const isBegun = day.answeredAt.length > 0 || !!morningAnswered?.n;
   const state = await getCourses(userId);
-  const { lesson } = day.record;
-  const lessonCard = lesson ? state.cards.find((c) => c.summary.id === lesson.courseId) : undefined;
-  const item = lessonCard && lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, state.linesOf(lessonCard), lesson, state.days) : null;
-  const record =
-    day.answeredAt.length || morningAnswered?.n
-      ? withoutPausedLesson(day.record, { next: state.next, isPaused: (id) => state.paused.has(id), isLessonDone: !!item && 'finish' in item })
-      : await recordDay(userId, dayIn(tz), bounds);
+  const isDone = (lesson: PlanKey) => {
+    const card = state.cards.find((c) => c.summary.id === lesson.courseId);
+    const item = card ? pathItem(card.summary.id, card.progress.path, state.linesOf(card), lesson, state.days) : null;
+    return !!item && 'finish' in item;
+  };
+  const record = replanForPause(day.record, {
+    fresh: isBegun ? null : await recordDay(userId, dayIn(tz), bounds),
+    next: state.next,
+    isPaused: (id) => state.paused.has(id),
+    isDone,
+  });
   if (record === day.record) return;
   await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(tz), record]);
 }
@@ -254,21 +255,21 @@ export const getToday = cache(async (userId: string) => {
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
   const lessonCard = record.lesson ? cards.find((c) => c.summary.id === record.lesson!.courseId) : undefined;
   const item = lessonCard && record.lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, linesOf(lessonCard), record.lesson, days) : null;
+  const isHidden = !!item && 'next' in item && paused.has(lessonCard!.summary.id);
   // A record from before checkpoints had parts names a unit: the part it stands for is the day's.
-  const planned = item && record.lesson ? { ...record.lesson, key: itemKey(item) } : record.lesson;
+  const planned = dayLesson(item && record.lesson ? { ...record.lesson, key: itemKey(item) } : record.lesson, { isHidden, firstFinish: firstFinish(state) });
   const lessonsDone = finishes.map(({ card, finish }) => pathDone(card.summary.id, card.summary.name, finish, planned));
   // The day's lesson done another way (a test-out) still ticks.
   if (item && 'finish' in item && lessonsDone.every((t) => t.isExtra)) lessonsDone.push(pathDone(lessonCard!.summary.id, lessonCard!.summary.name, item.finish, planned));
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
-    // A paused course's lesson leaves the plan even before a replan drops it from the record.
-    lesson: item && 'next' in item && !paused.has(lessonCard!.summary.id) ? stepOf(lessonCard!, item.next, linesOf(lessonCard!), days) : null,
+    lesson: item && 'next' in item && !isHidden ? stepOf(lessonCard!, item.next, linesOf(lessonCard!), days) : null,
     isHeldBack: record.isHeldBack,
     next,
     tomorrow,
     done: dayDone(roundsDone(day), lessonsDone),
-    paused: paused.size,
+    pausedCount: paused.size,
   };
   const sparCourse = resume ?? cards.find((c) => c.summary.id === recent && !paused.has(recent)) ?? null;
   const spar =

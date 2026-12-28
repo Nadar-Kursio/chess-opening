@@ -13,7 +13,7 @@
   font-size: var(--text-sm);
 }
 .course-pause p {
-  flex: 1 1 12em;
+  flex: 1 1 var(--pause-note-min);
 }
 .course-band .course-pause__ask {
   color: var(--cover-ink-soft);
@@ -21,7 +21,7 @@
 .course-band .course-pause__confirm {
   color: var(--cover-ink);
 }
-.course-band .course-pause__resume {
+.course-band .course-pause__act {
   --btn-bg: var(--btn-cover-bg);
   --btn-ink: var(--cover);
   --btn-lip: var(--btn-cover-lip);

@@ -153,9 +153,9 @@ function YourDay({
           <b>{pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}</b>
           <WeekStrip week={pulse.week} size={12} className="day__week week--felt" />
         </div>
-        {input.paused ? (
+        {input.pausedCount ? (
           <Link href="/profile#daily-courses" className="day__paused tap-link">
-            {input.paused} {input.paused === 1 ? 'course' : 'courses'} paused
+            {input.pausedCount} {input.pausedCount === 1 ? 'course' : 'courses'} paused
           </Link>
         ) : null}
       </article>

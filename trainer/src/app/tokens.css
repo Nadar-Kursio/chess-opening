@@ -674,8 +674,10 @@
   --feedback-message: 70ch;
 }
 
-/* course pauses (stream: course-pause): the switch per course in the daily round, and the paused band. */
+/* course pauses (stream: course-pause): the switch per course in the daily round, and the width the
+   paused band's note keeps before its Resume button wraps under it (pause.css). */
 :root {
+  --pause-note-min: 12em;
   --switch-w: 46px;
   --switch-h: 28px;
   --switch-knob: 22px;
