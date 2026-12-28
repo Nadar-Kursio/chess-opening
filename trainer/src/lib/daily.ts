@@ -205,6 +205,16 @@ export const getRecallDay = cache(async (userId: string) => {
   return { ...day, record, isKept, dueList: due, morning, round: todayRound(day) };
 });
 
+/** Whether today is begun (isDayBegun), as every replan of it judges: a change of round size and a pause alike. */
+async function isBegunToday(userId: string, day: { answeredAt: number[]; record: DayRecord }, { start }: { start: Date }) {
+  const row = await queryOne<{ n: number }>(`select count(*)::int as n from review_log where user_id = $1 and reviewed_at >= $2 and position_key = any($3::text[])`, [
+    userId,
+    start,
+    day.record.morning,
+  ]);
+  return isDayBegun({ recallAnswers: day.answeredAt.length, morningAnswered: row?.n ?? 0 });
+}
+
 /** The quests the learner has cleared on `day`, which a replan of the day never takes away. */
 async function clearedToday(userId: string, day: string) {
   const rows = await query<{ quest: string }>(`select quest from quest_clears where user_id = $1 and day = $2`, [userId, day]);
@@ -222,13 +232,14 @@ export async function resizeToday(userId: string, size: RoundSize) {
   const recorded = day.record.lesson;
   const recordedCard = recorded ? state.cards.find((c) => c.summary.id === recorded.courseId) : undefined;
   const next = recordedCard ? nextStep(recordedCard, state.linesOf(recordedCard), state.days) : recorded ? null : state.next;
-  const today = dayIn(await learnerTimezone());
-  const cleared = await clearedToday(userId, today);
+  const tz = await learnerTimezone();
+  const today = dayIn(tz);
+  const [isBegun, cleared] = await Promise.all([isBegunToday(userId, day, dayBounds(tz)), clearedToday(userId, today)]);
   const record = replanDay(day.record, {
     size,
     next,
     finished: firstFinish(state),
-    isBegun: day.answeredAt.length > 0 || (day.rounds.length > 0 && !day.loadLeft),
+    isBegun,
     quests: (shape) => questsAfter(userId, today, shape, day.record.quests, cleared),
   });
   if (record === day.record) return;
@@ -242,15 +253,7 @@ export async function replanToday(userId: string, reset: string | null = null) {
   const tz = await learnerTimezone();
   const bounds = dayBounds(tz);
   const today = dayIn(tz);
-  const [morningAnswered, cleared] = await Promise.all([
-    queryOne<{ n: number }>(`select count(*)::int as n from review_log where user_id = $1 and reviewed_at >= $2 and position_key = any($3::text[])`, [
-      userId,
-      bounds.start,
-      day.record.morning,
-    ]),
-    clearedToday(userId, today),
-  ]);
-  const isBegun = isDayBegun({ recallAnswers: day.answeredAt.length, morningAnswered: morningAnswered?.n ?? 0 });
+  const [isBegun, cleared] = await Promise.all([isBegunToday(userId, day, bounds), clearedToday(userId, today)]);
   const state = await getCourses(userId);
   const isDone = (lesson: PlanKey) => {
     const card = state.cards.find((c) => c.summary.id === lesson.courseId);

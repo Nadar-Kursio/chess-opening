@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { courseDoors, questsAfter, questsFor, type DayShape, type QuestCourse } from '../src/lib/quests.ts';
 import { courseCards, lineCards } from '../src/lib/recall.ts';
 import { dueByCourse, heldCards, roundCards, type DeckCard } from '../src/lib/round.ts';
-import { dayLesson, headline, isDayBegun, isDayRecord, pathDone, planDay, replanForPause, todayRound, type DayRecord, type NextStep } from '../src/lib/today.ts';
+import { dayLesson, headline, isDayBegun, isDayRecord, pathDone, planDay, replanDay, replanForPause, todayRound, type DayRecord, type NextStep } from '../src/lib/today.ts';
 import type { Opening } from '../src/lib/types.ts';
 
 const ROOT = process.env.CONTENT_DIR ?? path.join(import.meta.dirname, '..', 'content');
@@ -239,6 +239,19 @@ test('R2-3: a course started over leaves today’s record, the lesson kept aside
   // Hidden while paused, then reset: the same.
   assert.equal(toggle(record, [], { next: null, reset: 'london' }).lesson, null);
   assert.equal(toggle(record, [], { next: next('vienna', 'nc6'), reset: 'carokann' }), record, 'another course reset: nothing changes');
+});
+
+test('R4-1: a change of round size between a pause and its resume keeps the lesson set aside', () => {
+  const day: DayRecord = { ...record, morning: positions(30), rounds: [20] };
+  const paused = toggle(day, ['london'], { next: next('vienna', 'nc6') });
+  assert.deepEqual(paused.pausedLesson, day.lesson);
+  const resized = replanDay(paused, { size: 40, next: next('vienna', 'nc6'), finished: null, isBegun: false, quests: (shape) => questsAfter(USER, DAY, shape, paused.quests, new Set()) });
+  assert.deepEqual(resized.rounds, [30]);
+  assert.deepEqual(resized.pausedLesson, day.lesson, 'the rebuilt record still holds the London lesson');
+  const resumed = toggle(resized, [], { next: next('london', 'jobava') });
+  assert.deepEqual(resumed.lesson, day.lesson, 'resumed: the London lesson is back');
+  assert.equal(resumed.pausedLesson, undefined);
+  assert.deepEqual(resumed.quests, day.quests);
 });
 
 test('R3-1: a day of stretch quests only gets its own quests back after a resume and a pause', () => {

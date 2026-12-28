@@ -92,9 +92,9 @@ const holdsBack = (rounds: number[], next: NextStep | null) => rounds.length > 1
 const planKey = (next: NextStep): PlanKey => ({ courseId: next.courseId, kind: next.kind, key: next.key });
 
 /**
- * The day after a change of round size. Before any round is begun (no Recall answer yet, and the
- * morning still due), the day is planned again at the new size: a backlog may start or stop
- * holding the lesson back. `next` must be the recorded lesson's current step; when it no longer
+ * The day after a change of round size. Before the day is begun (isDayBegun: no Recall answer yet,
+ * and none of the morning answered another way), it is planned again at the new size: a backlog may
+ * start or stop holding the lesson back. A lesson kept aside by a pause (`pausedLesson`) stays kept. `next` must be the recorded lesson's current step; when it no longer
  * describes that lesson, only the rounds change, so the day's lesson is never swapped for another.
  * Once a round is begun the record stays as it is, so a clear day never reopens. The quests stay the
  * day's while it keeps its shape; a lesson held back or let in by the new size gets `quests(shape)`.
@@ -106,7 +106,7 @@ export function replanDay(
   if (isBegun) return record;
   const { lesson } = record;
   if (lesson && !(next?.courseId === lesson.courseId && next.key === lesson.key)) return { ...record, rounds: roundsFor(record.morning.length, size) };
-  return reshaped(record, { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests }, quests);
+  return reshaped(record, { ...record, ...planDay({ morning: record.morning, size, next, finished }) }, quests);
 }
 
 /** `planned` with the quests of `record` while the day keeps its shape (a round or not, a lesson or not), else `quests(shape)`. */
