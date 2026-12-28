@@ -419,8 +419,14 @@ class GeneratedStatus(unittest.TestCase):
 
     def setUp(self):
         import tempfile
+        from unittest import mock
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        # The box's locks live in .worktrees/, which a CI checkout does not have.
+        for name in ("LOCK", "SHARED_LOCK"):
+            patch = mock.patch.object(generate, name, os.path.join(tmp.name, ".heavy.lock"))
+            patch.start()
+            self.addCleanup(patch.stop)
         self.code = os.path.join(tmp.name, "step.py")
         with open(self.code, "w") as f:
             f.write("print('made')\n")
