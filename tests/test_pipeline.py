@@ -29,6 +29,8 @@ def script(name):
 import _course  # noqa: E402
 
 bands = script("bands")
+check = script("check")
+generate = script("generate")
 shares = script("shares")
 sidelines = script("sidelines")
 trap_scan = script("trap-scan")
@@ -289,3 +291,124 @@ class SharedCache(unittest.TestCase):
             save_cache(path, mine)
             with open(path, encoding="utf-8") as f:
                 self.assertEqual(json.load(f), {"a|20": {"v": -30}, "b|20": {"v": 12}})
+
+
+class TrapScanStopped(unittest.TestCase):
+    """A trap scan cut short by `timeout` (SIGTERM) or killed outright still leaves the candidates of
+    the moves it scored, under a PARTIAL line that says how far it got; a full run has no such line."""
+
+    BAD = ("f6", "g5")
+
+    def setUp(self):
+        import io
+        import signal
+        import tempfile
+        from unittest import mock
+        op = course("e4 e5 Nf3")
+        op["lines"].append({"name": "other", "slug": "other", "moves": "e4 c5 Nf3", "notes": {}})
+        op["name"] = "Test"
+        del op["deep"]
+        counts = {chess.Board().epd(): Counter(e4=1000),
+                  board("e4").epd(): Counter(e5=500, c5=300, f6=200, g5=100)}
+        self.bad = {board(f"e4 {san}").epd() for san in self.BAD}
+        self.calls, self.on_call = 0, {}
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.report = os.path.join(tmp.name, ".engine", "trapscan", "test.txt")
+        self.addCleanup(signal.signal, signal.SIGTERM, signal.getsignal(signal.SIGTERM))
+        for name, value in (("opening", lambda _: op), ("club_counts", lambda *_: (counts, "made-up games")),
+                            ("trap_positions", dict), ("Search", lambda *_: self), ("ROOT", tmp.name)):
+            patch = mock.patch.object(trap_scan, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        for name, value in (("argv", ["trap-scan.py", "test"]), ("stdout", io.StringIO()), ("stderr", io.StringIO())):
+            patch = mock.patch.object(sys, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def score(self, position, depth):
+        """The fake engine: 1...f6 and 1...g5 hand White four pawns, everything else is level."""
+        self.calls += 1
+        self.on_call.get(self.calls, lambda: None)()
+        return (400 if position.epd() in self.bad else 30), [next(iter(position.legal_moves))]
+
+    def release(self):
+        pass
+
+    def quit(self):
+        pass
+
+    def text(self):
+        with open(self.report, encoding="utf-8") as f:
+            return f.read()
+
+    def test_a_scan_stopped_by_sigterm_writes_what_it_found(self):
+        import signal
+        # Searches 1-6 score 1.e4, 1...e5 and 1...c5, 7-10 find 1...f6; the signal lands in 1...g5's.
+        self.on_call[11] = lambda: os.kill(os.getpid(), signal.SIGTERM)
+        with self.assertRaises(SystemExit) as stopped:
+            trap_scan.main()
+        self.assertEqual(stopped.exception.code, 128 + signal.SIGTERM)
+        text = self.text()
+        self.assertIn("\nPARTIAL: stopped by SIGTERM after 4 of 5 club moves scored", text)
+        self.assertIn("1...f6", text)
+        self.assertNotIn("1...g5", text)
+        self.assertEqual(check.traps_row(text)[1][:40], "PARTIAL scan, 4 of 5 club moves scored: ")
+        self.assertEqual(check.traps_row(text)[2], "look")
+
+    def test_a_scan_killed_outright_leaves_its_last_checkpoint(self):
+        from unittest import mock
+        seen = {}
+        self.on_call[7] = lambda: seen.setdefault("text", self.text())
+        with mock.patch.object(trap_scan, "EVERY", 2):
+            trap_scan.main()
+        self.assertIn("\nPARTIAL: written mid-scan (if no scan is running now, it was killed) after 2 of 5",
+                      seen["text"])
+        text = self.text()
+        self.assertNotIn("PARTIAL", text)
+        self.assertIn("1...f6", text)
+        self.assertIn("1...g5", text)
+        self.assertTrue(text.startswith("Test: 6 positions in the first 8 moves, 5 club moves to score "
+                                        "(made-up games)\n\nCANDIDATES"))
+        self.assertTrue(text.endswith("\n0 min\n"))
+        self.assertNotIn("PARTIAL", check.traps_row(text)[1])
+
+
+class GeneratedStatus(unittest.TestCase):
+    """check.py's `generated` row asks generate.py whether anything a step read changed since it
+    ran, whatever --threads it ran with: a course made at --threads 1 is not stale at the default,
+    and one whose inputs changed is stale at any thread count."""
+
+    def setUp(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.code = os.path.join(tmp.name, "step.py")
+        with open(self.code, "w") as f:
+            f.write("print('made')\n")
+
+    def step(self, threads):
+        return ("evals", ["python3", self.code, "test", "--threads", str(threads), "--lock", generate.LOCK],
+                [], [], self.code, False)
+
+    def test_a_step_judged_by_the_arguments_it_ran_with(self):
+        state = {"evals": generate.fingerprint("content", self.step(1)),
+                 "args": {"evals": generate.arguments_of(self.step(1))}}
+        self.assertNotEqual(generate.fingerprint("content", self.step(2)), state["evals"])
+        self.assertTrue(generate.ran_as_recorded("content", self.step(2), state))
+        self.assertFalse(generate.ran_as_recorded("edited content", self.step(2), state))
+
+    def test_a_state_from_before_arguments_were_recorded_matches_any_thread_count(self):
+        state = {"evals": generate.fingerprint("content", self.step(1))}
+        self.assertTrue(generate.ran_as_recorded("content", self.step(2), state))
+        self.assertFalse(generate.ran_as_recorded("edited content", self.step(2), state))
+        with open(self.code, "a") as f:
+            f.write("print('again')\n")
+        self.assertFalse(generate.ran_as_recorded("content", self.step(2), state))
+
+    def test_every_steps_thread_count_is_swapped_verdicts_workers_included(self):
+        import argparse
+        made = lambda threads: generate.steps("london", argparse.Namespace(  # noqa: E731
+            threads=threads, reach=1.0, share=5, moves=6, exit_games=10, skip=""), False)
+        for one, two in zip(made(1), made(2)):
+            self.assertEqual(generate.with_threads(generate.arguments_of(one), 2), generate.arguments_of(two), one[0])
