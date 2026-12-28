@@ -128,8 +128,9 @@ and a lesson of the paused course lends its slot to the next thing of a course s
 (unless the backlog would hold that back) and gets it back on resume. With no stand-in it stays
 recorded but hidden, and the first lesson finished today counts as the day's (`replanForPause`,
 `dayLesson` in `today.ts`). Starting a course over drops its lessons from today's record. The quests
-stay while the day keeps its shape (a round or not, a lesson or not); a new shape gets quests that fit
-it, keeping every quest cleared today and as many of the others as still apply (`questsAfter`).
+stay while the day keeps its shape (a round or not, a lesson or not); a new shape, from a pause, a
+reset or a new round size, gets quests that fit it, keeping every quest cleared today and as many of
+the others as still apply, so undoing the change brings the same quests back (`questsAfter`).
 
 Lines learned before Recall existed get their cards on the learner's next visit (`syncDeck`),
 seeded from `position_misses`. Every answer that moves a card (a card's first graded attempt of the learner's day) is kept in `review_log`,

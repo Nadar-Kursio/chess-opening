@@ -96,28 +96,29 @@ export function questsFor(userId: string, day: string, shape: DayShape): QuestDe
 }
 
 /**
- * The day's quests once a pause, resume or reset gives the day another shape, moved as little as
- * possible: each slot of the new shape keeps a recorded quest that fits it (one cleared today first,
- * then the shape's own pick, then the one already in that slot), else takes the shape's own pick, so
- * a resume brings back the quests a pause moved. A recorded quest already cleared
- * today that fits nowhere comes back in place of a new pick, so nothing cleared is lost; everything
- * else fits the new shape, so nothing is left the day can't clear.
+ * The day's quests once a change of plan gives the day another shape (a pause, a resume, a reset, a
+ * new round size), moved as little as possible. The shape's own picks that the day already has go
+ * back in their own slots, so a change and its undoing bring the day back where it was. Each other
+ * slot keeps a recorded quest that fits it (one cleared today first, then the one already in that
+ * slot), else takes the shape's own pick. A recorded quest already cleared today that fits nowhere
+ * comes back in place of a new pick, so nothing cleared is lost; everything else fits the new shape,
+ * so nothing is left the day can't clear.
  */
 export function questsAfter(userId: string, day: string, shape: DayShape, recorded: string[], cleared: ReadonlySet<string>): string[] {
   const picks = questsFor(userId, day, shape).map((q) => q.id);
-  const out: string[] = [];
+  const out = picks.map((id) => (recorded.includes(id) ? id : undefined));
   for (const [s, pool] of slotsFor(shape).entries()) {
-    const fits = (id: string | undefined) => !!id && pool.some((q) => q.id === id) && !out.includes(id);
-    const ownPick = recorded.includes(picks[s]) && fits(picks[s]) ? picks[s] : undefined;
-    const kept = recorded.find((id) => fits(id) && cleared.has(id)) ?? ownPick ?? (fits(recorded[s]) ? recorded[s] : recorded.find(fits));
-    out.push(kept ?? (fits(picks[s]) ? picks[s] : pool.find((q) => fits(q.id))!.id));
+    if (out[s]) continue;
+    const fits = (id: string | undefined): id is string => !!id && pool.some((q) => q.id === id) && !out.includes(id);
+    const kept = recorded.find((id) => fits(id) && cleared.has(id)) ?? (fits(recorded[s]) ? recorded[s] : recorded.find(fits));
+    out[s] = kept ?? [picks[s], ...picks].find(fits) ?? pool.find((q) => fits(q.id))!.id;
   }
-  for (const id of recorded.filter((q) => cleared.has(q) && !out.includes(q))) {
-    const isNew = (q: string) => !recorded.includes(q);
-    const at = out.findLastIndex(isNew);
-    out[at >= 0 ? at : out.findLastIndex((q) => !cleared.has(q))] = id;
+  const quests = out as string[];
+  for (const id of recorded.filter((q) => cleared.has(q) && !quests.includes(q))) {
+    const at = quests.findLastIndex((q) => !recorded.includes(q));
+    quests[at >= 0 ? at : quests.findLastIndex((q) => !cleared.has(q))] = id;
   }
-  return out;
+  return quests;
 }
 
 export interface QuestState extends QuestDef {

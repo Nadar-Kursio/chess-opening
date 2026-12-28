@@ -96,13 +96,23 @@ const planKey = (next: NextStep): PlanKey => ({ courseId: next.courseId, kind: n
  * morning still due), the day is planned again at the new size: a backlog may start or stop
  * holding the lesson back. `next` must be the recorded lesson's current step; when it no longer
  * describes that lesson, only the rounds change, so the day's lesson is never swapped for another.
- * Once a round is begun the record stays as it is, so a clear day never reopens. The quests stay the day's.
+ * Once a round is begun the record stays as it is, so a clear day never reopens. The quests stay the
+ * day's while it keeps its shape; a lesson held back or let in by the new size gets `quests(shape)`.
  */
-export function replanDay(record: DayRecord, { size, next, finished, isBegun }: { size: RoundSize; next: NextStep | null; finished: PlanKey | null; isBegun: boolean }): DayRecord {
+export function replanDay(
+  record: DayRecord,
+  { size, next, finished, isBegun, quests }: { size: RoundSize; next: NextStep | null; finished: PlanKey | null; isBegun: boolean; quests: (shape: DayShape) => string[] },
+): DayRecord {
   if (isBegun) return record;
   const { lesson } = record;
   if (lesson && !(next?.courseId === lesson.courseId && next.key === lesson.key)) return { ...record, rounds: roundsFor(record.morning.length, size) };
-  return { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests };
+  return reshaped(record, { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests }, quests);
+}
+
+/** `planned` with the quests of `record` while the day keeps its shape (a round or not, a lesson or not), else `quests(shape)`. */
+function reshaped(record: DayRecord, planned: DayRecord, quests: (shape: DayShape) => string[]): DayRecord {
+  const [was, now] = [shapeOf(record), shapeOf(planned)];
+  return { ...planned, quests: was.hasRound === now.hasRound && was.hasLesson === now.hasLesson ? record.quests : quests(now) };
 }
 
 /**
@@ -142,9 +152,7 @@ export function replanForPause(
   },
 ): DayRecord {
   const planned = fresh ?? begunDay(record, { next, isPaused, isDone, reset });
-  if (planned === record) return record;
-  const [was, now] = [shapeOf(record), shapeOf(planned)];
-  return { ...planned, quests: was.hasRound === now.hasRound && was.hasLesson === now.hasLesson ? record.quests : quests(now) };
+  return planned === record ? record : reshaped(record, planned, quests);
 }
 
 function begunDay(

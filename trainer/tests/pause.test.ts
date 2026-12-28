@@ -241,6 +241,14 @@ test('R2-3: a course started over leaves today’s record, the lesson kept aside
   assert.equal(toggle(record, [], { next: next('vienna', 'nc6'), reset: 'carokann' }), record, 'another course reset: nothing changes');
 });
 
+test('R3-1: a day of stretch quests only gets its own quests back after a resume and a pause', () => {
+  const stretch = { hasRound: false, hasLesson: false };
+  const before = picked(stretch);
+  assert.ok(before.every((q) => !['recall', 'lesson', 'plan', 'clean-drill'].includes(q)), `${before}`);
+  const resumed = questsAfter(USER, DAY, { hasRound: true, hasLesson: true }, before, new Set());
+  assert.deepEqual(questsAfter(USER, DAY, stretch, resumed, new Set()), before, 'each quest back in its own slot');
+});
+
 test('quests for a new shape: every one clearable, none twice, the cleared ones kept, for many learners', () => {
   const shapes: DayShape[] = [true, false].flatMap((hasRound) => [true, false].map((hasLesson) => ({ hasRound, hasLesson })));
   for (let u = 0; u < 200; u++) {
@@ -255,6 +263,7 @@ test('quests for a new shape: every one clearable, none twice, the cleared ones 
           const day = { ...record, rounds: to.hasRound ? [2] : [], lesson: to.hasLesson ? record.lesson : null, quests: after };
           assert.ok(isClearable(day, cleared), `${user} ${JSON.stringify(from)} → ${JSON.stringify(to)}: ${after}`);
           if (from.hasRound === to.hasRound && from.hasLesson === to.hasLesson) assert.deepEqual(after, before, 'the same shape keeps them');
+          if (!cleared.length) assert.deepEqual(questsAfter(user, DAY, from, after, new Set()), before, `${user} ${JSON.stringify(from)} → ${JSON.stringify(to)} and back`);
         }
       }
     }
