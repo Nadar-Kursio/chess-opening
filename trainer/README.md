@@ -116,6 +116,16 @@ found. The browser can't play a move it has no position for, so the page has the
 a missed one links to that chapter's Learn, opened just before the move (`/openings/<id>/<chapter>/learn?ply=<ply>`). A
 card counts as long-term memory once its stability reaches 21 days.
 
+A learner can pause a course (`course_pauses`, `019_course_pauses.sql`): from its page, or with the
+switches of "Courses in your daily round" in Profile's settings, beside the round size. Its cards stay
+in the deck untouched, with its progress and crowns, but `roundCards` leaves it out, so the daily round,
+every count of what is due and every suggestion of what to do next (the day's lesson, tomorrow's,
+quests) skip it; a position it shares with a course still in daily practice is asked through that
+course. What it has waiting is `heldCards`: its page counts them, and its own round and its chapters'
+Recall still ask them, as anything the learner opens on purpose plays and grades as normal. Pausing
+or resuming before any of the morning is answered records the day again; after that only a lesson of
+the paused course leaves the day's plan, for the next thing of a course still in daily practice.
+
 Lines learned before Recall existed get their cards on the learner's next visit (`syncDeck`),
 seeded from `position_misses`. Every answer that moves a card (a card's first graded attempt of the learner's day) is kept in `review_log`,
 so FSRS's parameters can be fitted to these learners later, and crowns read it.

@@ -39,11 +39,12 @@ export async function deckStability(userId: string) {
   return stabilityCounts(rows);
 }
 
-/** Cards falling due on each of the next `days` learner days; overdue cards count today. */
+/** Cards falling due on each of the next `days` learner days, paused courses left out; overdue cards count today. */
 export async function dueForecast(userId: string, tz: string, today: string, before: Date, days = 7) {
   const rows = await query<{ offset: number; n: number }>(
     `select ((due at time zone $2)::date - $3::date)::int as "offset", count(*)::int as n
        from review_cards where user_id = $1 and due < $4
+        and opening_id not in (select opening_id from course_pauses where user_id = $1)
       group by 1`,
     [userId, tz, today, before],
   );

@@ -4,7 +4,7 @@ import { getToday, nextStep } from './daily';
 import { query } from './db';
 import { getFun } from './fun';
 import { dayIn, learnerTimezone } from './progress';
-import { questDoor, type Door, type LearnedChapter, type QuestContext } from './quests';
+import { courseDoors, questDoor, type Door, type LearnedChapter, type QuestContext } from './quests';
 import { nextWhere, stepWhere } from './today';
 import { chapterHref } from './units';
 
@@ -23,7 +23,7 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
     ),
     query<{ opening_id: string }>(`select distinct opening_id from practice_sessions where user_id = $1 and day = $2`, [userId, dayIn(tz)]),
   ]);
-  const { cards, repertoire, progress, linesOf, days, resume, plan, day } = today;
+  const { cards, repertoire, progress, linesOf, days, paused, resume, plan, day } = today;
   const drilledClean = new Set(cleanDrills.map((r) => `${r.opening_id}/${r.line_slug}`));
 
   const learned: (LearnedChapter & { at: number })[] = cards.flatMap((c) =>
@@ -56,19 +56,26 @@ export async function questDoors(userId: string): Promise<Map<string, Door | nul
   };
 
   const practisedToday = new Set(touched.map((t) => t.opening_id));
-  const started = (c: Card) => progress.has(c.summary.id);
-  const untouched = [...cards.filter(started), ...repertoire.filter((c) => !started(c))]
-    .filter((c) => !practisedToday.has(c.summary.id))
-    .flatMap((c) => stepOf(c) ?? []);
+  const repertoireIds = new Set(repertoire.map((c) => c.summary.id));
+  const doors = courseDoors(
+    cards.map((c) => ({
+      courseId: c.summary.id,
+      isStarted: progress.has(c.summary.id),
+      isRepertoire: repertoireIds.has(c.summary.id),
+      isPractisedToday: practisedToday.has(c.summary.id),
+      lesson: lessonOf(c),
+      step: stepOf(c),
+    })),
+    learned,
+    { resume: resume?.summary.id ?? null, paused },
+  );
 
   const plannedItem = plan.find((p) => p.kind !== 'round');
   const ctx: QuestContext = {
     first: plan[0] ? { href: plan[0].href, where: plan[0].where } : null,
     planned: plannedItem ? { href: plannedItem.href, where: plannedItem.where, kind: plannedItem.kind === 'checkpoint' ? 'checkpoint' : 'lesson' } : null,
-    lesson: [resume, ...repertoire].flatMap((c) => (c ? (lessonOf(c) ?? []) : []))[0] ?? null,
-    learned,
+    ...doors,
     recall: day.round,
-    untouched,
   };
   return new Map(fun.quests.map((q) => [q.id, questDoor(q, ctx)]));
 }

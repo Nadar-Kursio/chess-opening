@@ -6,7 +6,7 @@ import { getClub, getOpening, hasOpening } from './content';
 import { sparHref, type LineProgress } from './course';
 import { query, queryOne } from './db';
 import { dayBounds } from './dueDays';
-import { cookieTimezone, dayIn, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
+import { cookieTimezone, dayIn, getPausedCourses, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
 import { questsFor } from './quests';
 import { isCard, type RoundSize } from './recall';
 import {
@@ -21,6 +21,7 @@ import {
   roundsDone,
   todayPlan,
   todayRound,
+  withoutPausedLesson,
   type DayRecord,
   type NextStep,
   type PlanKey,
@@ -36,12 +37,16 @@ import { finishedToday, forToday, itemKey, lessonDays, pathItem, type LessonDays
 
 type Card = ReturnType<typeof courseCard>;
 
+const getDeckToday = cache(async (userId: string) => {
+  const tz = await learnerTimezone();
+  return dueCards(userId, endOfDay(tz), dayIn(tz), await getPausedCourses(userId));
+});
 
 /** The due cards today's Recall can ask, most likely forgotten first: the round's count and its session read the same list. */
-export const getDueToday = cache(async (userId: string) => {
-  const tz = await learnerTimezone();
-  return dueCards(userId, endOfDay(tz), dayIn(tz));
-});
+export const getDueToday = async (userId: string) => (await getDeckToday(userId)).due;
+
+/** What the paused courses have waiting: their due cards that no course in daily practice asks. */
+export const getHeldToday = async (userId: string) => (await getDeckToday(userId)).held;
 
 const isTrap = (c: Card) => c.summary.section === 'traps';
 
@@ -58,22 +63,26 @@ export function nextStep(card: Card, byLine: Map<string, LineProgress>, days: Le
   return next ? stepOf(card, next, byLine, days) : null;
 }
 
-/** The learner's courses as they stand: progress, the course to pick up, and what each path finished today. */
+/**
+ * The learner's courses as they stand: progress, the course to pick up, and what each path finished
+ * today. A paused course is never the one picked up, today or tomorrow.
+ */
 const getCourses = cache(async (userId: string) => {
   await syncDeck(userId);
   const tz = await learnerTimezone();
-  const [progress, recent] = await Promise.all([getProgress(userId), lastOpening(userId)]);
+  const [progress, recent, paused] = await Promise.all([getProgress(userId), lastOpening(userId), getPausedCourses(userId)]);
   const days = lessonDays(tz);
   const cards = courses().map((o) => courseCard(o, progress.get(o.id), days));
   const repertoire = cards.filter((c) => !isTrap(c));
   const linesOf = (c: Card): Map<string, LineProgress> => progress.get(c.summary.id) ?? new Map();
   const order = { isRecent: (c: Card) => c.summary.id === recent, isStarted: (c: Card) => progress.has(c.summary.id), isRepertoire: (c: Card) => !isTrap(c) };
-  const resume = pickCourse(cards, order, (c) => !!forToday(c.progress.next));
+  const isDaily = (c: Card) => !paused.has(c.summary.id);
+  const resume = pickCourse(cards, order, (c) => isDaily(c) && !!forToday(c.progress.next));
   const finishes = cards
     .flatMap((c) => finishedToday(c.progress.path, linesOf(c), days).map((finish) => ({ card: c, finish })))
     .sort((a, b) => a.finish.at.getTime() - b.finish.at.getTime());
   // Tomorrow's plan picks its course the same way, once tonight's waiting parts are open.
-  const later = pickCourse(cards, order, (c) => !!c.progress.tomorrow);
+  const later = pickCourse(cards, order, (c) => isDaily(c) && !!c.progress.tomorrow);
   const waiting = later?.progress.tomorrow;
   return {
     cards,
@@ -82,6 +91,7 @@ const getCourses = cache(async (userId: string) => {
     linesOf,
     days,
     recent,
+    paused,
     resume,
     finishes,
     next: resume ? nextStep(resume, linesOf(resume), days) : null,
@@ -118,7 +128,9 @@ async function recordDay(userId: string, day: string, { start, end }: { start: D
   const newCards = new Set(learnedToday.map((c) => `${c.opening_id}|${c.position_key}`));
   const morning = new Set([
     ...due.filter((d) => !newCards.has(`${d.openingId}|${d.key}`)).map((d) => d.key),
-    ...answered.filter((c) => hasOpening(c.opening_id) && isCard(getOpening(c.opening_id), c.position_key)).map((c) => c.position_key),
+    ...answered
+      .filter((c) => hasOpening(c.opening_id) && !state.paused.has(c.opening_id) && isCard(getOpening(c.opening_id), c.position_key))
+      .map((c) => c.position_key),
   ]);
   const plan = planDay({ morning: [...morning], size: settings.recall_round, next: state.next, finished: firstFinish(state) });
   const quests = questsFor(userId, day, { hasRound: plan.rounds.length > 0, hasLesson: !!plan.lesson });
@@ -207,11 +219,38 @@ export async function resizeToday(userId: string, size: RoundSize) {
   await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(await learnerTimezone()), record]);
 }
 
+/**
+ * Today's plan after a course is paused or resumed. While none of the morning is answered the day is
+ * recorded again, as at its first read, from the courses now in daily practice. Once it is begun the
+ * rounds and quests stay as recorded, and only a lesson of a course now paused gives way to the next
+ * thing of one still in daily practice, so Home stops suggesting it.
+ */
+export async function replanToday(userId: string) {
+  const day = await getRecallDay(userId);
+  if (!day.isKept) return;
+  const tz = await learnerTimezone();
+  const bounds = dayBounds(tz);
+  const morningAnswered = await queryOne<{ n: number }>(
+    `select count(*)::int as n from review_log where user_id = $1 and reviewed_at >= $2 and position_key = any($3::text[])`,
+    [userId, bounds.start, day.record.morning],
+  );
+  const state = await getCourses(userId);
+  const { lesson } = day.record;
+  const lessonCard = lesson ? state.cards.find((c) => c.summary.id === lesson.courseId) : undefined;
+  const item = lessonCard && lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, state.linesOf(lessonCard), lesson, state.days) : null;
+  const record =
+    day.answeredAt.length || morningAnswered?.n
+      ? withoutPausedLesson(day.record, { next: state.next, isPaused: (id) => state.paused.has(id), isLessonDone: !!item && 'finish' in item })
+      : await recordDay(userId, dayIn(tz), bounds);
+  if (record === day.record) return;
+  await query(`update day_plans set plan = $3 where user_id = $1 and day = $2`, [userId, dayIn(tz), record]);
+}
+
 /** Home's Today: the course to pick up, the day's record ticked off, and the numbers behind it. */
 export const getToday = cache(async (userId: string) => {
   const [state, day] = await Promise.all([getCourses(userId), getRecallDay(userId)]);
   const { record, dueList: due } = day;
-  const { cards, linesOf, days, recent, resume, finishes, next, tomorrow } = state;
+  const { cards, linesOf, days, recent, paused, resume, finishes, next, tomorrow } = state;
   const names = new Map(cards.map((c) => [c.summary.id, c.summary.name]));
   const lessonCard = record.lesson ? cards.find((c) => c.summary.id === record.lesson!.courseId) : undefined;
   const item = lessonCard && record.lesson ? pathItem(lessonCard.summary.id, lessonCard.progress.path, linesOf(lessonCard), record.lesson, days) : null;
@@ -223,13 +262,15 @@ export const getToday = cache(async (userId: string) => {
   const input: TodayInput = {
     round: day.round,
     dueCourses: [...new Set(due.map((d) => d.openingId))].map((id) => names.get(id)!),
-    lesson: item && 'next' in item ? stepOf(lessonCard!, item.next, linesOf(lessonCard!), days) : null,
+    // A paused course's lesson leaves the plan even before a replan drops it from the record.
+    lesson: item && 'next' in item && !paused.has(lessonCard!.summary.id) ? stepOf(lessonCard!, item.next, linesOf(lessonCard!), days) : null,
     isHeldBack: record.isHeldBack,
     next,
     tomorrow,
     done: dayDone(roundsDone(day), lessonsDone),
+    paused: paused.size,
   };
-  const sparCourse = resume ?? cards.find((c) => c.summary.id === recent) ?? null;
+  const sparCourse = resume ?? cards.find((c) => c.summary.id === recent && !paused.has(recent)) ?? null;
   const spar =
     sparCourse && [...linesOf(sparCourse).values()].some((l) => l.learned_at) && getClub(sparCourse.summary.id)
       ? { href: sparHref(getOpening(sparCourse.summary.id), sparCourse.summary.orientation), courseName: sparCourse.summary.name }

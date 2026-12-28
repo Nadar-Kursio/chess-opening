@@ -1,11 +1,11 @@
 import RecallSession from '@/components/session/RecallSession';
 import { getOpening, hasOpening } from '@/lib/content';
 import { chapterOnMap } from '@/lib/courseMap';
-import { getDueToday, getToday } from '@/lib/daily';
+import { getDueToday, getHeldToday, getToday } from '@/lib/daily';
 import { gameCards } from '@/lib/gameImport';
 import { withGames } from '@/lib/gamePrep';
 import { chapterNumber } from '@/lib/course';
-import { getProgress, getSettings, learnedIn } from '@/lib/progress';
+import { getPausedCourses, getProgress, getSettings, learnedIn } from '@/lib/progress';
 import { buildRuns, byLearned, chapterDue } from '@/lib/recall';
 import { withWrongMoves } from '@/lib/recallMoves';
 import { requirePageUser } from '@/lib/session';
@@ -29,14 +29,17 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   const user = await requirePageUser(here);
   // A chapter that isn't there (renamed by a rebuild, or a stale tab) goes back to its course, not into another round.
   if (typeof chapter === 'string' && !line) return <ToRecall href={op ? `/openings/${op.id}` : '/recall'} />;
-  const [settings, progress, fromGames, today, all] = await Promise.all([
+  const [settings, progress, fromGames, today, all, held, paused] = await Promise.all([
     getSettings(user.id),
     getProgress(user.id),
     gameCards(user.id),
     getToday(user.id),
     getDueToday(user.id),
+    getHeldToday(user.id),
+    getPausedCourses(user.id),
   ]);
-  const ofCourse = courseId ? all.filter((d) => d.openingId === courseId) : all;
+  // A paused course's own round, opened from its page, asks what it has waiting: the learner chose it.
+  const ofCourse = courseId ? (paused.has(courseId) ? held : all).filter((d) => d.openingId === courseId) : all;
   // A chapter's round asks every move of it that is due: a chapter is short enough for one round.
   const due = op && line ? chapterDue(ofCourse, op, line.slug) : ofCourse;
   const { round, size } = today.day;

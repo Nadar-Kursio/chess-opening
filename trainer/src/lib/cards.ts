@@ -7,7 +7,7 @@ import { query, transaction } from './db';
 import { dayBounds, type DueCard } from './dueDays';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, recallOdds, review, strengthOf, type Strength } from './memory';
 import { chapterDue, courseCards, isCard, lineCards, type Due } from './recall';
-import { dueByCourse, roundCards, type DeckCard } from './round';
+import { dueByCourse, heldCards, roundCards, type DeckCard } from './round';
 
 /* The learner's deck: reading and writing review_cards. What a card is and how it's scheduled live
    in recall.ts and memory.ts; this file only stores them. */
@@ -187,9 +187,18 @@ async function cardsOf(userId: string, openingId?: string) {
   );
 }
 
-/** The cards today's Recall round can ask (roundCards in recall.ts). */
-export async function dueCards(userId: string, before: Date, today: string, now = new Date()): Promise<Due[]> {
-  return roundCards(await cardsOf(userId), { before, today, now, opening: (id) => (hasOpening(id) ? getOpening(id) : null) });
+/** The cards today's Recall round can ask (`due`, roundCards in round.ts), and those the `paused` courses hold back (`held`). */
+export async function dueCards(userId: string, before: Date, today: string, paused: ReadonlySet<string>, now = new Date()): Promise<{ due: Due[]; held: Due[] }> {
+  const cards = await cardsOf(userId);
+  const at = { before, today, now, paused, opening: (id: string) => (hasOpening(id) ? getOpening(id) : null) };
+  return { due: roundCards(cards, at), held: paused.size ? heldCards(cards, at) : [] };
+}
+
+/** The courses with cards in the learner's deck: the ones they have started, in catalog order. */
+export async function deckCourses(userId: string) {
+  const rows = await query<{ opening_id: string }>(`select distinct opening_id from review_cards where user_id = $1`, [userId]);
+  const inDeck = new Set(rows.map((r) => r.opening_id));
+  return courses().filter((o) => inDeck.has(o.id));
 }
 
 export interface CourseMemory {

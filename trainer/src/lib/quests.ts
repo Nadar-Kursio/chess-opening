@@ -158,6 +158,39 @@ export interface QuestContext {
   untouched: Door[];
 }
 
+/** A course as the quests can send the learner into it. */
+export interface QuestCourse {
+  courseId: string;
+  isStarted: boolean;
+  isRepertoire: boolean;
+  isPractisedToday: boolean;
+  /** Its first chapter not yet learned, in path order. */
+  lesson: Door | null;
+  /** Its next thing on the path, if it is something for today. */
+  step: Door | null;
+}
+
+/**
+ * The context's ways into the courses, from every course in catalog order: the next lesson of the
+ * course picked up (`resume`) or else of the first repertoire course with one, each course's next
+ * thing not practised today (the started ones first), and the learned chapters. A course paused out
+ * of daily practice is offered nowhere.
+ */
+export function courseDoors(
+  courses: QuestCourse[],
+  learned: LearnedChapter[],
+  { resume, paused }: { resume: string | null; paused: ReadonlySet<string> },
+): Pick<QuestContext, 'lesson' | 'learned' | 'untouched'> {
+  const daily = courses.filter((c) => !paused.has(c.courseId));
+  const repertoire = daily.filter((c) => c.isRepertoire);
+  const picked = daily.find((c) => c.courseId === resume);
+  return {
+    lesson: [...(picked ? [picked] : []), ...repertoire].find((c) => c.lesson)?.lesson ?? null,
+    learned: learned.filter((c) => !paused.has(c.courseId)),
+    untouched: [...daily.filter((c) => c.isStarted), ...repertoire.filter((c) => !c.isStarted)].filter((c) => !c.isPractisedToday).flatMap((c) => c.step ?? []),
+  };
+}
+
 /** Rush quests skip the lobby: a run over every course started. */
 const RUSH_RUN = '/play/rush/run?course=all';
 

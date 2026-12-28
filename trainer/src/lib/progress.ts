@@ -77,6 +77,12 @@ export async function lastOpening(userId: string) {
   return row?.opening_id ?? null;
 }
 
+/** The courses the learner has paused out of daily practice (course_pauses), read once per request. */
+export const getPausedCourses = cache(async (userId: string): Promise<ReadonlySet<string>> => {
+  const rows = await query<{ opening_id: string }>(`select opening_id from course_pauses where user_id = $1`, [userId]);
+  return new Set(rows.map((r) => r.opening_id));
+});
+
 export interface Settings {
   sound: SoundSet;
   coordinates: boolean;
@@ -257,6 +263,15 @@ export async function saveNarration(userId: string, on: boolean) {
   await saveSettings(userId, s);
 }
 
+export async function savePause(userId: string, openingId: string, isPaused: boolean) {
+  await query(
+    isPaused
+      ? `insert into course_pauses (user_id, opening_id) values ($1, $2) on conflict do nothing`
+      : `delete from course_pauses where user_id = $1 and opening_id = $2`,
+    [userId, openingId],
+  );
+}
+
 export async function resetOpening(userId: string, openingId: string) {
   await transaction(async (client) => {
     await client.query('delete from line_progress where user_id = $1 and opening_id = $2', [
@@ -271,5 +286,7 @@ export async function resetOpening(userId: string, openingId: string) {
       userId,
       openingId,
     ]);
+    // A course started over starts in daily practice, so its first lessons aren't kept from Home.
+    await client.query('delete from course_pauses where user_id = $1 and opening_id = $2', [userId, openingId]);
   });
 }

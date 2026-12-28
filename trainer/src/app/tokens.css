@@ -673,3 +673,19 @@
   --feedback-board: 280px;
   --feedback-message: 70ch;
 }
+
+/* course pauses (stream: course-pause): the switch per course in the daily round, and the paused band. */
+:root {
+  --switch-w: 46px;
+  --switch-h: 28px;
+  --switch-knob: 22px;
+  --switch-track: var(--line-strong);
+  --switch-track-on: var(--green);
+  --switch-knob-fill: var(--on-accent);
+  --switch-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+:root[data-theme='dark'] {
+  --switch-track: #4a505b;
+  --switch-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}

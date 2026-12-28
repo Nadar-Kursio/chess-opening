@@ -97,6 +97,17 @@ export function replanDay(record: DayRecord, { size, next, finished, isBegun }: 
   return { ...planDay({ morning: record.morning, size, next, finished }), quests: record.quests };
 }
 
+/**
+ * A begun day after a course is paused: the rounds and quests stay as recorded, and a lesson of the
+ * paused course not yet done gives way to `next`, the next thing of a course still in daily
+ * practice, or to none. A lesson already done today stays the day's, ticked.
+ */
+export function withoutPausedLesson(record: DayRecord, { next, isPaused, isLessonDone }: { next: NextStep | null; isPaused: (courseId: string) => boolean; isLessonDone: boolean }): DayRecord {
+  const { lesson } = record;
+  if (!lesson || !isPaused(lesson.courseId) || isLessonDone) return record;
+  return { ...record, lesson: next ? { courseId: next.courseId, kind: next.kind, key: next.key } : null };
+}
+
 /** A stored record as this code reads it; a row in another shape is made again. */
 export function isDayRecord(x: unknown): x is DayRecord {
   const r = x as DayRecord | null;
@@ -281,6 +292,8 @@ export interface TodayInput {
   tomorrow: NextStep | null;
   /** What was finished today, in the order it was done: the record's items, and anything else as an extra. */
   done: Tick[];
+  /** How many courses the learner has paused out of daily practice. */
+  paused: number;
 }
 
 /** Something finished today: Home's list keeps it, ticked. */
@@ -369,7 +382,7 @@ export function headline(input: TodayInput) {
   if (round.second) return 'One more Recall round before anything new.';
   if (planned) return `Up next: ${stepPhrase(planned)}.`;
   if (round.isDone || next || input.done.length) return 'Done for today.';
-  return 'Every chapter is done and nothing is due.';
+  return input.paused ? 'Nothing is due in the courses you practise daily.' : 'Every chapter is done and nothing is due.';
 }
 
 /** Course names inside a sentence: two, then how many more. */

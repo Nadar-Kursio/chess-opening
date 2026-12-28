@@ -7,8 +7,8 @@ import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variatio
 import { chapterOnMap, chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
-import { getDueToday, getRecallDay } from '@/lib/daily';
-import { getProgress, learnerTimezone } from '@/lib/progress';
+import { getDueToday, getHeldToday, getRecallDay } from '@/lib/daily';
+import { getPausedCourses, getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
 import { movedPiece, partMinutes } from '@/lib/today';
@@ -37,6 +37,7 @@ import {
 } from '@/lib/units';
 import '@/app/crowns.css';
 import CourseMap, { type ChapterView } from './CourseMap';
+import CoursePause from './CoursePause';
 import Path, { type KeepGoing, type PathPart, type PathUnit, type UpNext } from './Path';
 import ResetCourse from './ResetCourse';
 import { SectionNav, SectionPanels, type SectionTab } from './Sections';
@@ -45,6 +46,7 @@ import Traps from './Traps';
 import '@/app/traps.css';
 import '@/app/sidelines.css';
 import '@/app/course.css';
+import '@/app/pause.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,12 +65,22 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const summary = getCatalog().openings.find((o) => o.id === id)!;
   const tz = await learnerTimezone();
   await syncDeck(user.id);
-  const [progress, { round }, dueToday] = await Promise.all([getProgress(user.id), getRecallDay(user.id), getDueToday(user.id)]);
+  const [progress, { round }, dueToday, held, paused] = await Promise.all([
+    getProgress(user.id),
+    getRecallDay(user.id),
+    getDueToday(user.id),
+    getHeldToday(user.id),
+    getPausedCourses(user.id),
+  ]);
+  const isPaused = paused.has(id);
   const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
-  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, dueToday, now);
+  // A paused course's chapters count what it has waiting, so each chapter's own Recall still finds them.
+  const { due: courseDue, chapters: memory } = await courseMemory(user.id, id, tz, learned, isPaused ? held : dueToday, now);
+  const due = isPaused ? 0 : courseDue;
+  const heldMoves = isPaused ? courseDue : 0;
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
@@ -129,7 +141,13 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ),
     ),
     lines: [
-      due ? `${due} move${due === 1 ? '' : 's'} due.` : Number.isFinite(nextCheck) ? `Next check ${dayName(nextCheck, tz, now).phrase}.` : null,
+      isPaused
+        ? 'Paused: out of your daily Recall.'
+        : due
+          ? `${due} move${due === 1 ? '' : 's'} due.`
+          : Number.isFinite(nextCheck)
+            ? `Next check ${dayName(nextCheck, tz, now).phrase}.`
+            : null,
     ].filter((s): s is string => !!s),
   };
   const bestCrown = Math.max(...crowns.map((c) => c.level)) as CrownLevel;
@@ -502,6 +520,17 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                 </div>
               ) : null}
             </div>
+            {isPaused ? (
+              <div className="course-pause">
+                <p>
+                  <b>Daily practice paused.</b>{' '}
+                  {heldMoves ? `${heldMoves} of its moves ${heldMoves === 1 ? 'is' : 'are'} waiting.` : 'None of its moves is due yet.'}
+                </p>
+                <CoursePause openingId={id} isPaused />
+              </div>
+            ) : learned.size ? (
+              <CoursePause openingId={id} isPaused={false} />
+            ) : null}
             {!p.next ? (
               <span className="course-band__done">
                 <Check size={18} /> Course complete

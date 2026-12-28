@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { hasOpening } from '@/lib/content';
-import { resizeToday } from '@/lib/daily';
-import { getSettings, resetOpening, saveNarration, saveSettings } from '@/lib/progress';
+import { replanToday, resizeToday } from '@/lib/daily';
+import { getSettings, resetOpening, saveNarration, savePause, saveSettings } from '@/lib/progress';
 import { ROUND_SIZES } from '@/lib/recall';
 import { requireUser } from '@/lib/session';
 import { SOUND_SETS } from '@/lib/sound';
@@ -47,5 +47,15 @@ export async function resetCourse(openingId: string) {
   const user = await requireUser();
   if (!hasOpening(openingId)) throw new Error('No such opening.');
   await resetOpening(user.id, openingId);
+  revalidatePath('/', 'layout');
+}
+
+/** Takes a course out of daily practice or puts it back. Its cards, progress and crowns are left as they are. */
+export async function setCoursePaused(openingId: string, isPaused: boolean) {
+  const user = await requireUser();
+  const id = z.string().parse(openingId);
+  if (!hasOpening(id)) throw new Error('No such opening.');
+  await savePause(user.id, id, z.boolean().parse(isPaused));
+  await replanToday(user.id);
   revalidatePath('/', 'layout');
 }

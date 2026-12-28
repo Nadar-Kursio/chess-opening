@@ -39,6 +39,7 @@ import type { Ply } from '@/lib/types';
 import { XP } from '@/lib/xp';
 import '../home.css';
 import '../daily.css';
+import '../pause.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Learn' };
@@ -57,7 +58,7 @@ export default async function Home() {
     questDoors(user.id),
   ]);
 
-  const { cards, repertoire, progress } = today;
+  const { cards, repertoire, progress, paused } = today;
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
 
@@ -87,7 +88,7 @@ export default async function Home() {
                 <h3 className="home__sub">{side === 'white' ? 'As White' : 'As Black'}</h3>
                 <div className="covers">
                   {group.map((c) => (
-                    <CourseCard key={c.summary.id} card={c} />
+                    <CourseCard key={c.summary.id} card={c} isPaused={paused.has(c.summary.id)} />
                   ))}
                 </div>
               </div>
@@ -152,6 +153,11 @@ function YourDay({
           <b>{pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}</b>
           <WeekStrip week={pulse.week} size={12} className="day__week week--felt" />
         </div>
+        {input.paused ? (
+          <Link href="/profile#daily-courses" className="day__paused tap-link">
+            {input.paused} {input.paused === 1 ? 'course' : 'courses'} paused
+          </Link>
+        ) : null}
       </article>
       {board ? <DayBoard {...board} /> : null}
     </div>

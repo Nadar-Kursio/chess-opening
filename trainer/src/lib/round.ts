@@ -14,18 +14,27 @@ export interface DeckCard extends CardState {
   last_day: string | null;
 }
 
+interface RoundAt {
+  before: Date;
+  today: string;
+  now: Date;
+  opening: (id: string) => Opening | null;
+  paused?: ReadonlySet<string>;
+}
+
 /**
  * The cards a Recall round can ask before `before`, most urgent first: reviews by how likely they
  * are to be forgotten by `now`, then cards never yet answered, in the order they were learned. Only
  * what an answer can clear: a position its course (`opening`, null once it is gone) still asks;
  * each position once, as a position two courses share is one question; and no position graded on
  * the learner's `today` in any course, which a game's missed move or the other course's copy can
- * make due again but no answer moves until tomorrow.
+ * make due again but no answer moves until tomorrow. A course in `paused` is out of daily practice:
+ * its cards wait, and a position it shares is asked through another course's copy if that is due.
  */
-export function roundCards(cards: DeckCard[], { before, today, now, opening }: { before: Date; today: string; now: Date; opening: (id: string) => Opening | null }): Due[] {
+export function roundCards(cards: DeckCard[], { before, today, now, opening, paused = new Set() }: RoundAt): Due[] {
   const gradedToday = new Set(cards.filter((c) => c.last_day === today).map((c) => c.position_key));
   const rows = cards.filter((c) => {
-    const op = c.due < before && !gradedToday.has(c.position_key) ? opening(c.opening_id) : null;
+    const op = c.due < before && !gradedToday.has(c.position_key) && !paused.has(c.opening_id) ? opening(c.opening_id) : null;
     return !!op && isCard(op, c.position_key);
   });
   const odds = new Map(rows.map((c) => [c, recallOdds(c, now)]));
@@ -37,6 +46,16 @@ export function roundCards(cards: DeckCard[], { before, today, now, opening }: {
     })
     .filter((c) => (seen.has(c.position_key) ? false : (seen.add(c.position_key), true)))
     .map((c) => ({ openingId: c.opening_id, key: c.position_key }));
+}
+
+/**
+ * What the paused courses would add to today's round: their due positions that no course still in
+ * daily practice asks, most urgent first. It is what a paused course's page counts as waiting, and
+ * what a round of that course alone asks.
+ */
+export function heldCards(cards: DeckCard[], { paused = new Set(), ...at }: RoundAt): Due[] {
+  const asked = new Set(roundCards(cards, { ...at, paused }).map((d) => d.key));
+  return roundCards(cards, { ...at, opening: (id) => (paused.has(id) ? at.opening(id) : null) }).filter((d) => !asked.has(d.key));
 }
 
 /** How many of `due` each course holds. */

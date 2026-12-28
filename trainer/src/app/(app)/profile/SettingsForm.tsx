@@ -57,12 +57,15 @@ export default function SettingsForm({
   initial,
   samples,
   brianOnly,
+  dailyCourses,
 }: {
   initial: FormSettings;
   /** Each voice's recorded sample, when it has been recorded. */
   samples: Record<Voice, string | null>;
   /** The titles of the narrated courses recorded in Brian's voice alone. */
   brianOnly: string[];
+  /** The list of courses in the daily round, which saves each switch on its own. */
+  dailyCourses: React.ReactNode;
 }) {
   const [s, setS] = useState(initial);
   const { appearance, setAppearance } = useAppearance();
@@ -93,6 +96,7 @@ export default function SettingsForm({
         <p className="muted small">Your Recall round each day. With one lesson, that is your day. When a lot is due, a second round comes first.</p>
         <RoundPicker initial={s.recall_round} onPick={(n) => save({ ...s, recall_round: n })} />
       </fieldset>
+      {dailyCourses}
       <fieldset>
         <legend>Move sounds</legend>
         <div className="goal-options">
