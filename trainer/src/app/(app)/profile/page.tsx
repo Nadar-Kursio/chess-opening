@@ -1,6 +1,6 @@
 import { signOut } from '@/app/auth-actions';
 import Link from 'next/link';
-import Mascot from '@/components/mascot/Mascot';
+import Hop from '@/components/mascot/Hop';
 import CourseMark from '@/components/ui/CourseMark';
 import PageHead from '@/components/ui/PageHead';
 import ActivityList from '@/components/stats/ActivityList';
@@ -9,8 +9,7 @@ import { Board, Book, Flame, Target } from '@/components/ui/icons';
 import { courseCard, courses } from '@/lib/catalog';
 import { getToday } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
-import { getMascot } from '@/lib/mascotChoice';
-import { mascotById, stageFor } from '@/lib/mascots';
+import { HOP, evolutionFor } from '@/lib/mascots';
 import { sampleClips } from '@/lib/narration';
 import { brianOnly } from '@/lib/speech';
 import { dayIn, getProgress, getPulse, getSettings, getTotals, learnerTimezone } from '@/lib/progress';
@@ -27,25 +26,22 @@ export const metadata = { title: 'Profile' };
 export default async function ProfilePage() {
   const user = await requirePageUser('/profile');
   const today = dayIn(await learnerTimezone());
-  const [totals, pulse, settings, progress, mascotId, fun, todayRows, { input }] = await Promise.all([
+  const [totals, pulse, settings, progress, fun, todayRows, { input }] = await Promise.all([
     getTotals(user.id),
     getPulse(user.id),
     getSettings(user.id),
     getProgress(user.id),
-    getMascot(user.id).catch(() => null),
     getFun(user.id),
     practiceByMode(user.id, today, 1),
     getToday(user.id),
   ]);
   const planProgress = dayProgress(input);
   const activity = dayActivity(todayRows)[0] ?? emptyActivity(today);
-  const mascot = mascotById(mascotId);
+  const evolution = evolutionFor(fun.level.level);
   const started = courses()
     .map((o) => courseCard(o, progress.get(o.id)))
     .filter((c) => c.progress.done > 0);
   const accuracy = totals.moves + totals.mistakes ? Math.round((totals.moves / (totals.moves + totals.mistakes)) * 100) : null;
-
-  const initial = (user.name || user.email).slice(0, 1).toUpperCase();
 
   return (
     <main className="pg">
@@ -54,24 +50,14 @@ export default async function ProfilePage() {
         lead={user.email}
         narrow
         aside={
-          mascot ? (
-            <Link
-              href="/mascot"
-              className={`profile-mascot mascot-disc mascot-disc--${mascot.id}`}
-              aria-label={`${mascot.name}, your companion`}
-            >
-              <Mascot id={mascot.id} stage={stageFor(fun.level.level)} size="lg" />
-            </Link>
-          ) : (
-            <span className="profile-mascot profile-mascot--initial" aria-hidden="true">
-              {initial}
-            </span>
-          )
+          <Link href="/mascot" className="profile-hop hop-disc" aria-label={`${HOP}, your knight`}>
+            <Hop stage={evolution.stage} size="lg" />
+          </Link>
         }
         actions={
           <>
             <Link href="/mascot" className="btn btn--ghost">
-              {mascot ? `${mascot.name}, ${mascot.kind}: change` : 'Pick a companion'}
+              {`${HOP}, ${evolution.name.toLowerCase()}`}
             </Link>
             <form action={signOut}>
               <button className="btn btn--ghost" type="submit">

@@ -240,41 +240,6 @@
   background: var(--surface-2);
 }
 
-/* the companion, asked in the page */
-.companion {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.companion__head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.companion__actions {
-  display: flex;
-  gap: var(--space-2);
-}
-.companion--chosen {
-  flex-direction: row;
-  align-items: center;
-}
-.companion--chosen p {
-  font-size: var(--text-md);
-}
-.companion__note {
-  color: var(--muted);
-}
-.companion .mascot-pick .mascot {
-  width: var(--mascot-md);
-  height: var(--mascot-md);
-}
-.companion .mascot-pick__blurb {
-  display: none;
-}
-
 /* ---------- course covers ---------- */
 
 .covers {
@@ -477,11 +442,5 @@
   }
   .covers {
     gap: var(--space-4);
-  }
-  .companion__actions {
-    width: 100%;
-  }
-  .companion__actions .btn {
-    flex: 1;
   }
 }

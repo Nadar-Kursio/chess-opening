@@ -101,3 +101,8 @@ export function recallOdds(c: CardState, now: Date) {
 export function daysUntil(c: Pick<CardState, 'due'>, now: Date) {
   return Math.max(1, Math.round((c.due.getTime() - now.getTime()) / DAY_MS));
 }
+
+/** Whole days since the card was last reviewed, or null for a card never reviewed. */
+export function daysSince(c: Pick<CardState, 'last_review'>, now: Date) {
+  return c.last_review ? Math.max(0, Math.floor((now.getTime() - c.last_review.getTime()) / DAY_MS)) : null;
+}

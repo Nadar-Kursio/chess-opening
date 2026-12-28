@@ -6,6 +6,7 @@ import type { BoardArrow, BoardFlash } from '@/components/Board';
 import type { Graded } from '@/lib/cards';
 import { colourName, otherTurn } from '@/lib/course';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
+import { longestGap } from '@/lib/mascots';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { comesBack, interval } from '@/lib/moments';
 import { judgeTry, learnHref, retryRun, type Run, type Where, type WrongMove } from '@/lib/recall';
@@ -475,6 +476,7 @@ export default function RecallSession({
             ...(longTerm ? [{ value: String(longTerm), label: 'into long-term memory' }] : []),
           ],
           cheer: answers.filter((a) => !a.hit).length * 5 <= answers.length ? 'good' : 'mixed',
+          facts: longestGap(answers.map((a) => ({ move: a.num, hit: a.hit, since: a.graded?.repeat ? null : (a.graded?.since ?? null) }))),
           moment: moment.state,
           primary,
           secondary,

@@ -243,6 +243,7 @@ function Result({
     // The checkpoint says what it finished itself; a chapter finished along the way isn't news here.
     ignore: ['chapter'],
     isMiss: missed.length > 0,
+    facts: missed.length ? [] : [{ kind: 'checkpoint', title, part: partLabel }],
     primary: missed.length ? fix(missed[0]) : { href: next.href, label: next.label, reload: next.reload },
     secondary: missed.length ? back : (nextPart?.action ?? next.also ?? back),
     detail:

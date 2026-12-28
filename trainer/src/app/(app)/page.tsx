@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import MascotWelcome from '@/components/mascot/MascotWelcome';
+import Hop from '@/components/mascot/Hop';
 import CourseCard from '@/components/ui/CourseCard';
 import DayRing from '@/components/ui/DayRing';
 import MiniBoard from '@/components/ui/MiniBoard';
@@ -11,7 +11,7 @@ import { coverIndex } from '@/lib/cover';
 import { colourName, lineBySlug, toMove } from '@/lib/course';
 import { getToday } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
-import { getMascot } from '@/lib/mascotChoice';
+import { evolutionFor, homeHopState } from '@/lib/mascots';
 import { getPlayRecord } from '@/lib/playRecord';
 import { getPulse, learnerTimezone } from '@/lib/progress';
 import { questDoors } from '@/lib/questDoors';
@@ -47,12 +47,11 @@ type Card = ReturnType<typeof courseCard>;
 
 export default async function Home() {
   const user = await requirePageUser('/');
-  const [today, pulse, tz, fun, mascot, record, doors] = await Promise.all([
+  const [today, pulse, tz, fun, record, doors] = await Promise.all([
     getToday(user.id),
     getPulse(user.id),
     learnerTimezone(),
     getFun(user.id),
-    getMascot(user.id).catch(() => null),
     getPlayRecord(user.id),
     questDoors(user.id),
   ]);
@@ -68,14 +67,18 @@ export default async function Home() {
           {firstRun ? (
             <FirstRun name={firstName} featured={repertoire.filter((c) => isFeatured(c.summary.id))} />
           ) : (
-            <YourDay today={today} tz={tz} pulse={pulse} bonus={<Bonus quests={fun.quests} isCleared={fun.questsDone} doors={doors} />} />
+            <YourDay
+              today={today}
+              tz={tz}
+              pulse={pulse}
+              level={fun.level.level}
+              bonus={<Bonus quests={fun.quests} isCleared={fun.questsDone} doors={doors} />}
+            />
           )}
         </div>
       </section>
 
       <div className="home__body">
-        {mascot ? null : <MascotWelcome level={fun.level.level} />}
-
         <section className="home__section" aria-labelledby="rep-title">
           <h2 id="rep-title" className="home__title">
             {firstRun ? 'Every course' : 'Your repertoire'}
@@ -106,11 +109,13 @@ function YourDay({
   today,
   tz,
   pulse,
+  level,
   bonus,
 }: {
   today: Awaited<ReturnType<typeof getToday>>;
   tz: string;
   pulse: Awaited<ReturnType<typeof getPulse>>;
+  level: number;
   bonus: React.ReactNode;
 }) {
   const { input, plan, spar } = today;
@@ -135,6 +140,7 @@ function YourDay({
               {headline(input)}
             </h1>
           </div>
+          <Hop stage={evolutionFor(level).stage} state={homeHopState(input.round)} className="day__hop" />
         </div>
         {backlog ? <p className="day__lead">{backlog}</p> : null}
         <DayPlan done={input.done} plan={plan} />

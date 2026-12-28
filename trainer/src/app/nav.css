@@ -165,10 +165,6 @@
   color: var(--brand-muted);
   font-size: var(--text-sm);
 }
-.topbar .avatar:not(.mascot-disc) {
-  background: var(--brand-pill);
-  color: var(--brand-pill-ink);
-}
 
 .tabbar {
   display: none;

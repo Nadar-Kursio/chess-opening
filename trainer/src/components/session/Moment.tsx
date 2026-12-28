@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { crownedChapter, momentSnapshot } from '@/app/fun-actions';
 import Burst from '@/components/fun/Burst';
 import { NewsDock } from '@/components/fun/FunNews';
-import MascotCheer from '@/components/mascot/MascotCheer';
+import HopCheer from '@/components/mascot/HopCheer';
 import Crown from '@/components/ui/Crown';
 import { Board, Bolt, Check, Flame } from '@/components/ui/icons';
 import { crownName } from '@/lib/crowns';
+import type { HopFact } from '@/lib/mascots';
 import { levelTravel, milestoneOf, type CrownedChapter, type Milestone, type Snapshot } from '@/lib/moments';
 import { QUEUED_NOTE } from '@/lib/outbox';
 import { usePrimaryKey } from './Frame';
@@ -100,6 +101,8 @@ export interface Ending {
   secondary?: EndAction;
   /** What comes back in Recall, or what's worth another look. */
   detail?: ReactNode;
+  /** What the session knows that Hop may remark on, beside the milestone and the best run. */
+  facts?: HopFact[];
 }
 
 const COUNT_MS = 1100;
@@ -119,6 +122,14 @@ function milestoneWords(m: Milestone) {
     case 'best':
       return 'New personal best';
   }
+}
+
+/** What a milestone gives Hop to say: the crown's chapter, a streak, a Rush best. */
+function milestoneFacts(m: Milestone | null, crowned: CrownedChapter | null): HopFact[] {
+  if (m?.kind === 'crown' && crowned) return [{ kind: 'crown', level: m.level, chapter: crowned.number, course: crowned.course }];
+  if (m?.kind === 'streak') return [{ kind: 'streak', days: m.days }];
+  if (m?.kind === 'best') return [{ kind: 'best', score: m.score }];
+  return [];
 }
 
 function MilestoneIcon({ m }: { m: Milestone | null }) {
@@ -293,7 +304,11 @@ export function Moment({
 
       {end.detail}
 
-      <MascotCheer result={end.cheer} />
+      <HopCheer
+        result={end.isMiss ? 'mixed' : end.cheer}
+        crown={milestone?.kind === 'crown' ? milestone.level : undefined}
+        facts={[...(end.facts ?? []), ...milestoneFacts(milestone, ready?.crowned ?? null), ...(bestRun ? [{ kind: 'run' as const, moves: bestRun }] : [])]}
+      />
 
       <div className="moment__actions">
         <Action action={end.primary} className="btn btn--gold moment__primary" act={act} waiting={saving} />
