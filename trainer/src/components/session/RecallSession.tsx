@@ -569,10 +569,10 @@ export default function RecallSession({
               ? isOnTheWay
                 ? onTheWayCount
                 : tone === 'good'
-                ? misses
-                  ? 'Got there'
-                  : PRAISE[answers.length % PRAISE.length]
-                : 'Locked in'
+                  ? misses
+                    ? 'Got there'
+                    : PRAISE[answers.length % PRAISE.length]
+                  : 'Locked in'
               : phase === 'tried'
                 ? grade
                   ? GRADE_LABEL[grade]
