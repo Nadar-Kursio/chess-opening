@@ -145,7 +145,7 @@ const inWindow = (day: string, w: Window) => {
 };
 
 /** Whether today falls in a seasonal piece's window. */
-export const inSeason = (item: Item, today: string) => !!item.season && inWindow(today, item.season.days);
+const inSeason = (item: Item, today: string) => !!item.season && inWindow(today, item.season.days);
 
 /** The day a badge tier was earned, if it has been: the stored date, or today when it is only just met. */
 function badgeDay(badges: BadgeState[], id: string, tier: number, today: string) {

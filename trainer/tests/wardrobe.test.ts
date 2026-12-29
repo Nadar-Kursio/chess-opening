@@ -169,6 +169,8 @@ test('a piece in season today is worn before anything newer', () => {
 test('the party hat shows in its window, and after it only while it is the newest piece', () => {
   const earned: Earned = { santa: '2026-12-01', party: '2026-12-31', mortarboard: '2026-12-20' };
   assert.equal(outfitFor(earned, NO_PICKS, '2026-12-31').head, 'party');
+  // Both hats in season on 31 December, the Santa hat the newer: the later-listed party hat wins.
+  assert.equal(outfitFor({ party: '2025-12-31', santa: '2026-12-05' }, NO_PICKS, '2026-12-31').head, 'party');
   assert.equal(outfitFor(earned, NO_PICKS, '2027-01-07').head, 'party');
   // Out of its window the party hat is still the most recently earned.
   assert.equal(outfitFor(earned, NO_PICKS, '2027-01-08').head, 'party');

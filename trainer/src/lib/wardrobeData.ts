@@ -10,8 +10,12 @@ import { newlyEarned, outfitFor, unlockedItems, unseenItems, type Earned, type P
 export const getWardrobe = cache(async (userId: string) => {
   const [fun, row] = await Promise.all([
     getFun(userId),
-    queryOne<{ head: Pick; neck: Pick; back: Pick; earned: Earned; seen: string[] }>(
-      `select head, neck, back, earned, seen from hop_outfits where user_id = $1`,
+    // level_seen is the highest level ever reached: a course reset can lower today's level.
+    queryOne<{ head: Pick; neck: Pick; back: Pick; earned: Earned | null; seen: string[] | null; level_seen: number | null }>(
+      `select o.head, o.neck, o.back, o.earned, o.seen, f.level_seen
+       from (select $1::text as user_id) u
+       left join hop_outfits o using (user_id)
+       left join fun_state f using (user_id)`,
       [userId],
     ),
   ]);
@@ -19,7 +23,7 @@ export const getWardrobe = cache(async (userId: string) => {
   const earned = unlockedItems({
     today: fun.day,
     playedDays: fun.playedDays,
-    level: fun.level.level,
+    level: Math.max(fun.level.level, row?.level_seen ?? 0),
     crowned: Object.values(fun.crowns).filter((level) => level > 0).length,
     badges: fun.badges,
     earned: recorded,
