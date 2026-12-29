@@ -282,7 +282,7 @@ export function prepReport(op: Opening, w: Walk, game: Pick<ImportedGame, 'moves
               found: !!played,
             }
           : null,
-        sideline: sideline ? { slug: sideline.slug, name: sidelineName(sideline), short: sideline.short } : null,
+        sideline: sideline ? { slug: sideline.slug, name: sidelineName(op, sideline), short: sideline.short } : null,
         engine: null,
       },
       practice: null,

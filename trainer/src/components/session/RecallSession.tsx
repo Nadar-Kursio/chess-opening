@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import type { Graded } from '@/lib/cards';
 import { colourName, otherTurn } from '@/lib/course';
-import { lessonOnPage } from '@/lib/courseMap';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { comesBack, interval } from '@/lib/moments';
@@ -108,7 +107,7 @@ function opening(run: Queued): Omit<Msg, 'id'> {
   }
   const { variation, where } = run.asks[0];
   const place = variation
-    ? `${variation.name} (${variation.eco})${where ? `, ${where.chapter ? `chapter ${where.chapter}` : 'a sideline'}` : ''}. `
+    ? `${variation.name} (${variation.eco})${where ? `, ${where.chapter ? `chapter ${where.chapter}` : `the sideline “${where.name}”`}` : ''}. `
     : '';
   return {
     kind: 'intro',
@@ -587,7 +586,8 @@ export default function RecallSession({
               course={run.course}
               variation={ask?.variation ?? null}
               where={ask?.where ?? null}
-              href={ask?.where && ask.isLearned ? lessonOnPage(run.openingId, ask.where) : undefined}
+              // The lesson's page shows the move: it links only once the question is answered or shown.
+              href={phase === 'answered' || phase === 'reveal' ? ask?.lessonHref : undefined}
               learnedOn={ask?.isLearned ? ask.learnedOn : undefined}
             />
             {ask?.game ? (

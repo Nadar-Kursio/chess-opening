@@ -8,7 +8,7 @@ import { DueColumns, PracticeCharts, StabilityBars, YearCalendar } from '@/compo
 import { DayCard, DayProvider } from '@/components/stats/DayPick';
 import { endOfDay, syncDeck } from '@/lib/cards';
 import { courseCard, courses, sideLabel } from '@/lib/catalog';
-import { getDueToday, getLessonsOut } from '@/lib/daily';
+import { getDueToday, getLessonHold } from '@/lib/daily';
 import { LEVEL_LABEL, tallyTotal } from '@/lib/mastery';
 import { dayIn, getProgress, getPulse, learnerTimezone } from '@/lib/progress';
 import { courseTallies, deckFacts } from '@/lib/repertoireData';
@@ -38,7 +38,7 @@ export default async function StatsPage() {
     practiceByMode(user.id, today, DAYS_SHOWN),
     getPulse(user.id),
     deckStability(user.id),
-    getLessonsOut(user.id).then((isLessonOut) => dueForecast(user.id, tz, today, new Date(end.getTime() + 6 * DAY_MS), isLessonOut)),
+    getLessonHold(user.id).then((isLessonOut) => dueForecast(user.id, tz, today, new Date(end.getTime() + 6 * DAY_MS), isLessonOut)),
     retention(user.id),
     deckFacts(user.id, end),
     getProgress(user.id),

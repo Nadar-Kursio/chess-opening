@@ -266,7 +266,7 @@ test('a sideline card the learner never learned still names its lesson', () => {
   assert.equal(atC5.where?.slug, learnedOne.slug);
   assert.equal(atC5.isLearned, true);
   assert.equal(atNf6.where?.slug, sideline.slug);
-  assert.equal(atNf6.where?.name, sidelineName(sideline), 'by the name its row gives it');
+  assert.equal(atNf6.where?.name, sidelineName(op, sideline), 'by the name its row gives it');
   assert.equal(atNf6.where?.chapter, null);
   assert.equal(atNf6.isLearned, false, 'no Rewind into the sideline they have not learned');
   assert.equal(retryRun(run, atNf6).asks[0].where?.slug, sideline.slug, 'the retry names the same lesson');

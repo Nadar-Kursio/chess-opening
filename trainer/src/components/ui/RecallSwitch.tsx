@@ -6,8 +6,9 @@ import { setCoursePaused, setLessonPaused } from '@/app/actions';
 import { recallNote } from '@/lib/inRecall';
 
 /**
- * `due` is the count in the current state: in Recall, what today's round asks of the course or the
- * lesson; out of Recall, its due moves that nothing in Recall asks.
+ * `due` for a course is the count in its current state: in Recall, what today's round asks of it;
+ * out of Recall, its due moves that nothing in Recall asks. For a lesson it is every due move it
+ * teaches, what its own round asks, either way.
  */
 type Placement =
   /** On the course band, where the course is the page. */

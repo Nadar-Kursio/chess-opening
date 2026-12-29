@@ -9,7 +9,7 @@ import { dayBounds } from './dueDays';
 import { cookieTimezone, dayIn, getPausedCourses, getPausedLessons, getProgress, getSettings, lastOpening, learnedIn, learnerTimezone } from './progress';
 import { questsAfter, questsFor } from './quests';
 import { isCard, type RoundSize } from './recall';
-import { lessonsOut } from './round';
+import { lessonHold } from './round';
 import {
   afterLesson,
   dayDone,
@@ -40,16 +40,16 @@ import { finishedToday, forToday, itemKey, lessonDays, pathItem, type LessonDays
 
 type Card = ReturnType<typeof courseCard>;
 
-/** Whether the learner's lessons out of Recall hold a course's card back (lessonsOut); null while none is out. */
-export const getLessonsOut = cache(async (userId: string) => {
+/** Whether the learner's lessons out of Recall hold a course's card back (lessonHold); null while none is out. */
+export const getLessonHold = cache(async (userId: string) => {
   const paused = await getPausedLessons(userId);
   if (!paused.size) return null;
-  return lessonsOut((id) => (hasOpening(id) ? getOpening(id) : null), learnedIn(await getProgress(userId)), paused);
+  return lessonHold((id) => (hasOpening(id) ? getOpening(id) : null), learnedIn(await getProgress(userId)), paused);
 });
 
 const getDeckToday = cache(async (userId: string) => {
   const tz = await learnerTimezone();
-  const [paused, isLessonOut] = await Promise.all([getPausedCourses(userId), getLessonsOut(userId)]);
+  const [paused, isLessonOut] = await Promise.all([getPausedCourses(userId), getLessonHold(userId)]);
   return dueCards(userId, endOfDay(tz), dayIn(tz), paused, isLessonOut);
 });
 
@@ -120,7 +120,7 @@ async function recordDay(userId: string, day: string, { start, end }: { start: D
   const [settings, due, isLessonOut, learnedToday, answered] = await Promise.all([
     getSettings(userId),
     getDueToday(userId),
-    getLessonsOut(userId),
+    getLessonHold(userId),
     query<{ opening_id: string; position_key: string }>(`select opening_id, position_key from review_cards where user_id = $1 and created_at >= $2`, [
       userId,
       start,

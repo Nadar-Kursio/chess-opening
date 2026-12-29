@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { Book, Check, Shuffle, Swords, Target, Trap } from '@/components/ui/icons';
 import { courseCard, sideLabel } from '@/lib/catalog';
 import { getCatalog, getClub, getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, punishQuestions, sidelineName, sidesTaught, stepDone, variationOf } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, lessonTitle, punishQuestions, sidelineName, sidesTaught, stepDone, variationOf } from '@/lib/course';
 import { chapterOnMap, chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
@@ -75,7 +75,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     getPausedLessons(user.id),
   ]);
   const isPaused = paused.has(id);
-  const lessonsOut = pausedLessons.get(id) ?? new Set<string>();
+  const pausedSlugs = pausedLessons.get(id) ?? new Set<string>();
   const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
@@ -131,7 +131,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       traps: traps.filter((t) => t.trap.chapter === ch.slug).map((t) => ({ id: t.trap.id, label: trapChip(t.trap), group: t.trap.group })),
       point: line.plan?.point ?? null,
       record: line.record ?? null,
-      recall: learned.has(ch.slug) || lessonsOut.has(ch.slug) ? { openingId: id, slug: ch.slug, isInRecall: !lessonsOut.has(ch.slug), isCourseOut: isPaused } : null,
+      recall: learned.has(ch.slug) ? { openingId: id, slug: ch.slug, name: lessonTitle(op, ch.slug)!, isInRecall: !pausedSlugs.has(ch.slug), isCourseOut: isPaused } : null,
     };
   });
   const nextCheck = Math.min(...crowns.flatMap((c) => (c.next === null ? [] : [c.next])));
@@ -444,15 +444,15 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
           .sort((a, b) => b.games - a.games)
           .map((s) => {
             const { line, ...row } = s;
-            return { ...row, lessonName: sidelineName(s), variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null };
+            return { ...row, lessonName: sidelineName(op, s), variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null };
           })}
         chapters={[...chs].sort((a, b) => a.number - b.number).map((ch) => ({ slug: ch.slug, name: ch.name, number: ch.number }))}
         learned={[...learned]}
         drilled={[...byLine.values()].filter((l) => l.drilled_at).map((l) => l.line_slug)}
         recall={Object.fromEntries(
           sidelines.items
-            .filter((s) => learned.has(s.slug) || lessonsOut.has(s.slug))
-            .map((s) => [s.slug, { isInRecall: !lessonsOut.has(s.slug), due: chapterDue([...dueToday, ...held], op, s.slug).length }]),
+            .filter((s) => learned.has(s.slug))
+            .map((s) => [s.slug, { isInRecall: !pausedSlugs.has(s.slug), due: chapterDue([...dueToday, ...held], op, s.slug, (slug) => learned.has(slug)).length }]),
         )}
         isCourseOut={isPaused}
         traps={Object.fromEntries((op.traps ?? []).map((t) => [t.id, { name: t.name, group: t.group }]))}

@@ -21,7 +21,7 @@ function resolve(id: string, slug: string, step: string) {
   const line = lineBySlug(op, slug);
   const sideline = sidelineOf(op, slug);
   if (!line || (sideline && step !== 'learn' && step !== 'drill')) return null;
-  return { op, line, step: step as StepKind, name: sideline ? sidelineName(sideline) : line.name, isSideline: !!sideline };
+  return { op, line, step: step as StepKind, name: sideline ? sidelineName(op, sideline) : line.name, isSideline: !!sideline };
 }
 
 export async function generateMetadata({ params }: Params) {
@@ -85,7 +85,7 @@ export default async function StepPage({ params, searchParams }: Params) {
     <LineSession
       {...common}
       mode={found.step}
-      line={line}
+      line={isSideline ? { ...line, name } : line}
       alternatives={alternatives}
       repertoire={repertoire}
       startAt={startAt}

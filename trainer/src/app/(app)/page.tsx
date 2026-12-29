@@ -64,13 +64,13 @@ export default async function Home() {
   const { cards, repertoire, progress, paused } = today;
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
-  const lessonsOut = [...pausedLessons].reduce((n, [id, slugs]) => n + (paused.has(id) ? 0 : slugs.size), 0);
+  const lessonsOutCount = [...pausedLessons].reduce((n, [id, slugs]) => n + (paused.has(id) ? 0 : slugs.size), 0);
   const outOfRecall =
-    paused.size || lessonsOut
+    paused.size || lessonsOutCount
       ? outOfRecallLine(
           cards.filter((c) => paused.has(c.summary.id)).map((c) => c.summary.name),
           held.length,
-          lessonsOut,
+          lessonsOutCount,
         )
       : null;
 

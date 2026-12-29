@@ -101,19 +101,39 @@ export function lessonTitle(op: Opening, slug: string) {
   const index = op.lines.findIndex((l) => l.slug === slug);
   if (index >= 0) return `Chapter ${chapterNumber(op, index)}: ${op.lines[index].name}`;
   const sideline = sidelineOf(op, slug);
-  return sideline ? `Sideline: ${sidelineName(sideline)}` : null;
+  return sideline ? `Sideline: ${sidelineName(op, sideline)}` : null;
 }
 
 /** A sideline's row in its course's "When they leave" section, opened. */
 export const sidelineHref = (courseId: string, slug: string) => `/openings/${courseId}?tab=leave&line=${encodeURIComponent(slug)}`;
 
+const SHARED_NAMES = new WeakMap<Opening, Set<string>>();
+
+/** The sidelines' own names that more than one sideline of the course carries. */
+function sharedNames(op: Opening) {
+  let shared = SHARED_NAMES.get(op);
+  if (!shared) {
+    const seen = new Set<string>();
+    shared = new Set();
+    for (const { name } of op.sidelines?.items ?? []) if (name) (seen.has(name) ? shared : seen).add(name);
+    SHARED_NAMES.set(op, shared);
+  }
+  return shared;
+}
+
 /**
  * What the app calls a sideline everywhere (its row, its detail, a Recall card it taught, a game
- * that went down it): its own name where the data gives one ("Benoni move order"), else its lesson's,
- * which is its move and the moves just before ("1...c5 after 1.d4"). The opening variation is no
- * name for it: dozens of sidelines share one.
+ * that went down it, the explorer): its own name where the data gives one ("Benoni move order"),
+ * else its lesson's, which is its move and the moves just before ("1...c5 after 1.d4"), or with no
+ * lesson its move and every move before it. An own name two sidelines of the course share gets the
+ * lesson's after it, as their moves can be the same too (the Sicilian's two "Delayed Alapin" are both
+ * 3.c3). The opening variation is no name for it: dozens of sidelines share one.
  */
-export const sidelineName = (s: Pick<Sideline, 'name' | 'num' | 'line'>) => s.name ?? s.line?.name ?? s.num;
+export function sidelineName(op: Opening, s: Pick<Sideline, 'name' | 'num' | 'after' | 'line'>) {
+  const own = s.line?.name ?? `${s.num} after ${s.after}`;
+  if (!s.name) return own;
+  return sharedNames(op).has(s.name) ? `${s.name} (${own})` : s.name;
+}
 
 /** Ply indexes (1-based into `plies`) of the moves the learner plays in a line. */
 export function yourMoveIndexes(line: Line, side: Colour) {

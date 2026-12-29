@@ -133,22 +133,27 @@ stay while the day keeps its shape (a round or not, a lesson or not); a new shap
 reset or a new round size, gets quests that fit it, keeping every quest cleared today and as many of
 the others as still apply, so undoing the change brings the same quests back (`questsAfter`).
 
-One lesson can go out of daily Recall too (`lesson_pauses`, `021_lesson_pauses.sql`), with the same
-switch on a learned chapter's Memory block and on a learned sideline's detail in When they leave. A
-card leaves the daily round when every learned lesson of its course that teaches it is switched off
-(`lessonsOut` in `round.ts`), so a move another learned chapter also teaches stays in; it then counts
-nowhere a due move counts, and waits in `heldCards`, where the lesson's own round
-(`/recall/session?course=<id>&chapter=<slug>`, a sideline's slug included) still asks it. The Recall
-page lists each lesson out under its course, and Home's out-of-Recall line counts them. A lesson's
-switch is about Recall only: the path, the day's lesson and the quests don't read it.
+One learned lesson can go out of daily Recall too (`lesson_pauses`, `021_lesson_pauses.sql`), with the
+same switch on a learned chapter's Memory block and on a learned sideline's detail in When they leave.
+A lesson teaches the cards its Learn put in the deck; a card no learned lesson's Learn teaches (a
+deviation met in a Drill) is taught by the learned chapters Recall names it by (`teachersOf` in
+`recall.ts`). A card leaves the daily round when every learned lesson of its course that teaches it is
+switched off (`lessonHold` in `round.ts`), so a move another learned chapter in Recall also teaches
+stays in; it then counts nowhere a due move counts, and waits in `heldCards`, where the lesson's own
+round (`/recall/session?course=<id>&chapter=<slug>`, a sideline's slug included) still asks it. A
+lesson's due count is every due move it teaches, what that round asks, in Recall or not. The Recall
+page lists each lesson out under its course (one switched back on stays listed for the visit), and
+Home's out-of-Recall line counts them. A lesson's switch is about Recall only: the path, the day's
+lesson and the quests don't read it.
 
-When more is due than a round asks, the round takes the cards a learned chapter teaches first, and the
-places left go to cards only a sideline or a deviation teaches, each group most urgent first
-(`chaptersFirst`). Every card's header names the learned lesson that put it in the deck, links to it
-on the course page (a chapter opened in the Full map, a sideline's row opened at
-`?tab=leave&line=<slug>`) and says when it was learned. A sideline goes by one name everywhere,
-`sidelineName`: its own where the data has one, else its lesson's ("1...c5 after 1.d4"). Its rows list
-most common first by the club games that reach the move, not by its share at that point.
+When more is due than a round asks, the round takes the cards a learned chapter's Learn put in the deck
+first, and the places left go to cards only a sideline or a deviation teaches, each group most urgent
+first (`chaptersFirst`). Every card's header names a learned lesson that teaches it and the day the
+first of them was learned; once the question is answered or shown, it links to that lesson on the
+course page (a chapter opened in the Full map, a sideline's row opened at `?tab=leave&line=<slug>`). A
+sideline goes by one name everywhere, `sidelineName`: its own where the data has one, else its
+lesson's ("1...c5 after 1.d4"); an own name two sidelines of a course share gets the lesson's after it.
+Its rows list most common first by the club games that reach the move, not by its share at that point.
 
 Lines learned before Recall existed get their cards on the learner's next visit (`syncDeck`),
 seeded from `position_misses`. Every answer that moves a card (a card's first graded attempt of the learner's day) is kept in `review_log`,

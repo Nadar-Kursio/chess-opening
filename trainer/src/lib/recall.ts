@@ -59,8 +59,10 @@ export interface Ask {
   where: Where | null;
   /** Whether the learner has learned `where`: Rewind only ever opens a lesson they have. */
   isLearned: boolean;
-  /** The day the learner learned `where`, as the card's header names it ("24 Nov"). */
+  /** The day the learner learned the first of the lessons that teach it, as the card's header names it ("24 Nov"). */
   learnedOn?: string;
+  /** `where` on its course page, for a lesson the learner has learned; filled in by the page (lessonOnPage). */
+  lessonHref?: string;
   /** The opening variation the position is in, named before the move so it never gives the answer away. */
   variation: Variation | null;
   /** Every other legal move from here, by from+to; filled in by the page (recallMoves.ts). */
@@ -176,7 +178,7 @@ export function pathsFor(op: Opening, side: Colour): Paths {
     if (!s.line || lineSide(op, s.line) !== side) continue;
     const start = s.line.start ?? 0;
     s.line.plies.forEach((p, i) => {
-      if (i > start && toMove(p) === you) place(positionKey(p), { slug: s.slug, name: sidelineName(s), chapter: null, ply: Math.max(start, i - 1) });
+      if (i > start && toMove(p) === you) place(positionKey(p), { slug: s.slug, name: sidelineName(op, s), chapter: null, ply: Math.max(start, i - 1) });
     });
   }
   for (const { line, chapter } of chapters) {
@@ -227,10 +229,40 @@ export function lineCards(op: Opening, slug: string) {
     .filter((key) => sideOf(op, key) === side);
 }
 
-/** The due cards a chapter's Learn put in the deck: a round of that chapter alone. */
-export function chapterDue(due: Due[], op: Opening, slug: string) {
+const LEARN_CARDS = new WeakMap<Opening, Map<string, string[]>>();
+
+/** Every lesson whose Learn puts each card in the deck (lineCards), chapters then sidelines, built once per course. */
+function learnCards(op: Opening) {
+  let byKey = LEARN_CARDS.get(op);
+  if (byKey) return byKey;
+  byKey = new Map();
+  for (const slug of [...op.lines.map((l) => l.slug), ...(op.sidelines?.items ?? []).flatMap((s) => (s.line ? [s.slug] : []))]) {
+    for (const key of lineCards(op, slug)) byKey.set(key, [...(byKey.get(key) ?? []), slug]);
+  }
+  LEARN_CARDS.set(op, byKey);
+  return byKey;
+}
+
+/**
+ * The learned lessons that teach a card: those whose Learn put it in the deck (lineCards). A card no
+ * learned lesson's Learn teaches, a deviation met in a Drill, is taught by the learned chapters Recall
+ * names it by (`where`). A lesson's Recall switch holds back the cards it teaches with no other
+ * learned lesson in Recall, and its own round asks them.
+ */
+export function teachersOf(op: Opening, key: string, isLearned: (slug: string) => boolean): string[] {
+  const byLearn = (learnCards(op).get(key) ?? []).filter(isLearned);
+  if (byLearn.length) return byLearn;
+  const side = sideOf(op, key);
+  return side ? [...new Set((pathsFor(op, side).where.get(key) ?? []).map((w) => w.slug).filter(isLearned))] : [];
+}
+
+/**
+ * The due cards a chapter's or a sideline's Learn put in the deck: a round of that lesson alone. With
+ * `isLearned`, the deviations it teaches (teachersOf) too, which its Recall switch can hold back.
+ */
+export function chapterDue(due: Due[], op: Opening, slug: string, isLearned?: (slug: string) => boolean) {
   const keys = new Set(lineCards(op, slug));
-  return due.filter((d) => d.openingId === op.id && keys.has(d.key));
+  return due.filter((d) => d.openingId === op.id && (keys.has(d.key) || (!!isLearned && teachersOf(op, d.key, isLearned).includes(slug))));
 }
 
 /** Every position a course could ask — what "mastered" is counted against. */
@@ -325,7 +357,7 @@ function runAlong(op: Opening, side: Colour, path: string[], stops: Placed[], ch
   const plies = path.map((key, i) => plyAt(p.tree, key, i ? p.parent.get(key)! : null));
   // The last question's answer isn't on the path yet: add the chapter's move from there, else the course's main move.
   const lastNode = p.tree.nodes[path.at(-1)!];
-  const own = chapter ? (op.lines.find((l) => l.slug === chapter)?.plies ?? []) : [];
+  const own = chapter ? (lineBySlug(op, chapter)?.plies ?? []) : [];
   const i = own.findIndex((q) => positionKey(q) === path.at(-1));
   const answer =
     (i >= 0 && own[i + 1] ? lastNode.moves.find((e) => e.next === positionKey(own[i + 1])) : undefined) ??
@@ -396,17 +428,18 @@ export function judgeTry(misses: number, hit: boolean, retry: boolean): { grade:
 }
 
 /**
- * Names each card by a lesson the learner has learned, the one that put it in their deck, with the
- * day they learned it where `learnedOn` knows it. Finishing Learn adds every move of its chapter to
- * Recall, so Rewind must never open a chapter they haven't learned, even when that chapter meets the
- * position first. With none learned (the sideline that taught it has since been regenerated to teach
- * another move), the closest lesson still names the card, without a way in.
+ * Names each card by a lesson the learner has learned, one that teaches it. Finishing Learn adds
+ * every move of its chapter to Recall, so Rewind must never open a chapter they haven't learned, even
+ * when that chapter meets the position first. With none learned (the sideline that taught it has since
+ * been regenerated to teach another move), the closest lesson still names the card, without a way in.
+ * `learnedOn` dates the card by every learned lesson that teaches it (teachersOf), as the first of
+ * them is the one that put it in the deck, whichever names it.
  */
 export function byLearned(
   runs: Run[],
   opening: (id: string) => Opening,
   learned: (openingId: string, slug: string) => boolean,
-  learnedOn?: (openingId: string, slug: string) => string | null,
+  learnedOn?: (openingId: string, slugs: string[]) => string | null,
 ): Run[] {
   return runs.map((run) => {
     const { where } = pathsFor(opening(run.openingId), run.side === 'w' ? 'white' : 'black');
@@ -416,7 +449,8 @@ export function byLearned(
       asks: run.asks.map((a) => {
         const learnedWhere = a.where && isLearned(a.where) ? a.where : where.get(a.key)?.find(isLearned);
         if (!learnedWhere) return { ...a, isLearned: false };
-        const on = learnedOn?.(run.openingId, learnedWhere.slug);
+        const op = opening(run.openingId);
+        const on = learnedOn?.(run.openingId, [...new Set([learnedWhere.slug, ...teachersOf(op, a.key, (slug) => learned(op.id, slug))])]);
         return { ...a, where: learnedWhere, isLearned: true, ...(on ? { learnedOn: on } : {}) };
       }),
     };

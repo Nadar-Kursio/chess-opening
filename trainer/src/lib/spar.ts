@@ -241,7 +241,7 @@ export function sparBook(op: Opening, side: Colour, club: ClubBook): SparBook {
   }
   for (const s of op.sidelines?.items ?? []) {
     // From the reply on: the position it leaves from belongs to whatever taught the way there.
-    if (s.line && lineSide(op, s.line) === side) own(s.line.plies.slice((s.line.start ?? 0) + 1), { slug: s.slug, name: sidelineName(s), sideline: true });
+    if (s.line && lineSide(op, s.line) === side) own(s.line.plies.slice((s.line.start ?? 0) + 1), { slug: s.slug, name: sidelineName(op, s), sideline: true });
   }
   for (const line of op.lines) {
     if (lineSide(op, line) !== side) continue;

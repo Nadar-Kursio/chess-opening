@@ -1,5 +1,5 @@
 import { recallOdds, type CardState } from './memory.ts';
-import { isCard, lineCards, type Due } from './recall.ts';
+import { isCard, lineCards, teachersOf, type Due } from './recall.ts';
 import type { Opening } from './types.ts';
 
 /* Which due cards today's Recall round can ask. Every count of what is due (the badge, Home, the
@@ -20,32 +20,27 @@ interface RoundAt {
   now: Date;
   opening: (id: string) => Opening | null;
   paused?: ReadonlySet<string>;
-  /** A course's card that its lessons out of Recall hold back (lessonsOut). */
+  /** A course's card that its lessons out of Recall hold back (lessonHold). */
   isLessonOut?: (openingId: string, key: string) => boolean;
 }
 
 /** Whether a learner has learned a lesson (a chapter or a sideline) of a course. */
 type Learned = (openingId: string, slug: string) => boolean;
 
-/** Every lesson of a course that can put cards in the deck: its chapters, then its sidelines. */
-const lessonSlugs = (op: Opening) => [...op.lines.map((l) => l.slug), ...(op.sidelines?.items ?? []).flatMap((s) => (s.line ? [s.slug] : []))];
-
 /**
- * The cards the learner's lesson switches take out of daily Recall: a card is out when every
- * learned lesson of its course that teaches it (whose Learn put it in the deck, lineCards) is in
- * `paused`. A card no learned lesson teaches (a deviation met in a Drill) is never out this way, and
- * a position another course asks is still asked through that course.
+ * Whether the learner's lesson switches take a card out of daily Recall (`isLessonOut`): a card is
+ * out when every learned lesson of its course that teaches it (teachersOf) is in `paused`. A card no
+ * learned lesson teaches is never out this way, and a position another course asks is still asked
+ * through that course.
  */
-export function lessonsOut(opening: (id: string) => Opening | null, learned: Learned, paused: ReadonlyMap<string, ReadonlySet<string>>) {
-  const out = new Map<string, Set<string>>();
-  for (const [id, slugs] of paused) {
-    const op = opening(id);
-    if (!op) continue;
-    const lessons = lessonSlugs(op).filter((slug) => learned(id, slug));
-    const kept = new Set(lessons.filter((slug) => !slugs.has(slug)).flatMap((slug) => lineCards(op, slug)));
-    out.set(id, new Set(lessons.filter((slug) => slugs.has(slug)).flatMap((slug) => lineCards(op, slug).filter((key) => !kept.has(key)))));
-  }
-  return (openingId: string, key: string) => out.get(openingId)?.has(key) ?? false;
+export function lessonHold(opening: (id: string) => Opening | null, learned: Learned, paused: ReadonlyMap<string, ReadonlySet<string>>) {
+  return (openingId: string, key: string) => {
+    const pausedSlugs = paused.get(openingId);
+    const op = pausedSlugs?.size ? opening(openingId) : null;
+    if (!op) return false;
+    const teachers = teachersOf(op, key, (slug) => learned(openingId, slug));
+    return teachers.length > 0 && teachers.every((slug) => pausedSlugs!.has(slug));
+  };
 }
 
 /**
@@ -94,8 +89,15 @@ export function heldCards(cards: DeckCard[], { paused, isLessonOut, ...at }: Rou
  */
 export function chaptersFirst(due: Due[], limit: number, opening: (id: string) => Opening, learned: Learned): Due[] {
   if (due.length <= limit) return due;
+  const isChapterCard = chapterCard(opening, learned);
+  const picked = new Set([...due.filter(isChapterCard), ...due.filter((d) => !isChapterCard(d))].slice(0, limit));
+  return due.filter((d) => picked.has(d));
+}
+
+/** Whether a learned chapter's Learn put a card in the deck: what chaptersFirst asks first. */
+export function chapterCard(opening: (id: string) => Opening, learned: Learned) {
   const taught = new Map<string, Set<string>>();
-  const isChapterCard = (d: Due) => {
+  return (d: Due) => {
     let keys = taught.get(d.openingId);
     if (!keys) {
       const op = opening(d.openingId);
@@ -103,8 +105,6 @@ export function chaptersFirst(due: Due[], limit: number, opening: (id: string) =
     }
     return keys.has(d.key);
   };
-  const picked = new Set([...due.filter(isChapterCard), ...due.filter((d) => !isChapterCard(d))].slice(0, limit));
-  return due.filter((d) => picked.has(d));
 }
 
 /** How many of `due` each course holds. */

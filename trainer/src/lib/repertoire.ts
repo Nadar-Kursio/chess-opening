@@ -1,4 +1,4 @@
-import { alternativesAt, chapterNumber, lineSide, positionKey, toMove, turnOf } from './course.ts';
+import { alternativesAt, chapterNumber, lineSide, positionKey, sidelineName, toMove, turnOf } from './course.ts';
 import { addTally, emptyTally, type PositionMemory, type Tally } from './mastery.ts';
 import { recallOdds, strengthOf, type CardState } from './memory.ts';
 import { pathsFor, type YourAlternative } from './recall.ts';
@@ -168,7 +168,7 @@ export function courseShape(op: Opening, side: Colour): Shape {
     const index = s.chapter ? op.lines.findIndex((l) => l.slug === s.chapter) : -1;
     const lesson: Teach = {
       slug: s.slug,
-      name: s.name ?? s.num,
+      name: sidelineName(op, s),
       kind: 'sideline',
       index: index < 0 ? null : index,
       number: index < 0 ? null : chapterNumber(op, index),

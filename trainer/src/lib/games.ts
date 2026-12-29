@@ -137,7 +137,7 @@ function courseFor(op: Opening, side: Colour): Course {
     if (!line || lineSide(op, line) !== side) continue;
     const start = line.start ?? 0;
     if (line.plies[start + 1]) sidelineAt.set(edgeId(positionKey(line.plies[start]), positionKey(line.plies[start + 1])), s.slug);
-    teach(line.plies, start, { slug: s.slug, name: sidelineName(s), sideline: true });
+    teach(line.plies, start, { slug: s.slug, name: sidelineName(op, s), sideline: true });
   }
   course = { op, side, tree: treeFor(op, side), chapter, authored, sidelineAt, teaches };
   bySide.set(side, course);

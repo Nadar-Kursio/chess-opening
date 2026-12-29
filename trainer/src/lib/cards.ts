@@ -321,7 +321,7 @@ export async function courseMemory(userId: string, openingId: string, tz: string
   const asked = new Set(ofCourse.map((d) => d.key));
   const withHeld = [...ofCourse, ...held.filter((d) => d.openingId === openingId && !asked.has(d.key))];
   const chapters = new Map(
-    op.lines.map((l) => [l.slug, { ...crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now), due: chapterDue(withHeld, op, l.slug).length }]),
+    op.lines.map((l) => [l.slug, { ...crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now), due: chapterDue(withHeld, op, l.slug, (slug) => learned.has(slug)).length }]),
   );
   return { due: ofCourse.length, chapters };
 }

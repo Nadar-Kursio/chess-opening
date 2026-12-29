@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getOpening, hasOpening } from '@/lib/content';
 import { lineBySlug } from '@/lib/course';
 import { replanToday, resizeToday } from '@/lib/daily';
-import { getSettings, resetOpening, saveLessonPause, saveNarration, savePause, saveSettings } from '@/lib/progress';
+import { getProgress, getSettings, learnedIn, resetOpening, saveLessonPause, saveNarration, savePause, saveSettings } from '@/lib/progress';
 import { ROUND_SIZES } from '@/lib/recall';
 import { requireUser } from '@/lib/session';
 import { SOUND_SETS } from '@/lib/sound';
@@ -66,13 +66,18 @@ export async function setCoursePaused(openingId: string, isPaused: boolean) {
   }
 }
 
-/** Takes one lesson (a chapter or a sideline) out of daily Recall or puts it back; the rest of the course is left as it is. */
+/**
+ * Takes one learned lesson (a chapter or a sideline) out of daily Recall or puts it back; the rest of
+ * the course is left as it is. Putting one back needs no check, so a switch whose lesson is gone can
+ * always be cleared.
+ */
 export async function setLessonPaused(openingId: string, slug: string, isPaused: boolean) {
   const user = await requireUser();
   const id = z.string().parse(openingId);
   const line = z.string().parse(slug);
-  if (!hasOpening(id) || !lineBySlug(getOpening(id), line)) throw new Error('No such lesson.');
-  await saveLessonPause(user.id, id, line, z.boolean().parse(isPaused));
+  const pause = z.boolean().parse(isPaused);
+  if (pause && !(hasOpening(id) && lineBySlug(getOpening(id), line) && learnedIn(await getProgress(user.id, id))(id, line))) throw new Error('No such learned lesson.');
+  await saveLessonPause(user.id, id, line, pause);
   try {
     await replanToday(user.id);
   } finally {

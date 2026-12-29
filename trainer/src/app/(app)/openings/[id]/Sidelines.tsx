@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Board from '@/components/Board';
 import RecallSwitch from '@/components/ui/RecallSwitch';
 import { Check, Trap } from '@/components/ui/icons';
@@ -68,8 +68,8 @@ export default function Sidelines({
   traps: TrapNames;
 }) {
   // A link to one sideline (?line=, from a Recall card) opens its row, under All.
-  const asked = useSearchParams().get('line');
-  const linked = items.find((s) => s.slug === asked);
+  const linkedSlug = useSearchParams().get('line');
+  const linked = items.find((s) => s.slug === linkedSlug);
   const [chapter, setChapter] = useState<string | null>(null);
   const [moment, setMoment] = useState<number | null>(null);
   const [selected, setSelected] = useState(linked?.slug ?? items.find(isStudy)?.slug ?? items[0]?.slug);
@@ -80,9 +80,16 @@ export default function Sidelines({
     return counts;
   });
 
+  // Once per link: a save or a refresh renders the page again, and must leave the learner where they are.
+  const broughtTo = useRef<string | null>(null);
+  const linkedRow = linked?.slug ?? null;
   useEffect(() => {
-    if (linked) document.getElementById(rowId(linked.slug))?.scrollIntoView({ block: 'start' });
-  }, [linked]);
+    if (!linkedRow || broughtTo.current === linkedRow) return;
+    broughtTo.current = linkedRow;
+    const row = document.getElementById(rowId(linkedRow));
+    row?.scrollIntoView({ block: 'start' });
+    row?.querySelector<HTMLElement>('.sideline__row')?.focus({ preventScroll: true });
+  }, [linkedRow]);
 
   const group = chapter === BEFORE ? null : chapter;
   const inGroup = (s: Pick<Row, 'chapter' | 'slug'>) => !chapter || (chapter === LEARNED ? learned.includes(s.slug) : s.chapter === group);
@@ -187,7 +194,7 @@ export default function Sidelines({
         </div>
       </div>
 
-      <div className="sidelines__filters" role="group" aria-label="Which chapter">
+      <div className="sidelines__filters" role="group" aria-label="Which sidelines">
         <button type="button" className="sidelines__filter" aria-pressed={!chapter} onClick={() => filter(null, null)}>
           <b>All</b>
           <small>Most common first</small>
@@ -246,7 +253,7 @@ export default function Sidelines({
                 </button>
               ) : null}
             </div>
-          ) : (
+          ) : chapter === LEARNED ? null : (
             <p className="sidelines__source">Nothing to study here. Every common reply keeps your setup.</p>
           )}
           {keep.length ? (

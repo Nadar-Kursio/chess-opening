@@ -1,6 +1,6 @@
 import RecallSession from '@/components/session/RecallSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { chapterOnMap } from '@/lib/courseMap';
+import { chapterOnMap, lessonOnPage } from '@/lib/courseMap';
 import { getDueToday, getHeldToday, getToday } from '@/lib/daily';
 import { gameCards } from '@/lib/gameImport';
 import { withGames } from '@/lib/gamePrep';
@@ -44,16 +44,23 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
   // A course out of Recall still has its own round, opened from its page: it asks the course's due moves, as the learner chose it.
   const ofCourse = courseId ? (paused.has(courseId) ? held : all).filter((d) => d.openingId === courseId) : all;
   // A chapter's or a sideline's round asks every move of it that is due, out of Recall or not: it is short enough for one round, and opened on purpose.
-  const due = op && line ? chapterDue([...all, ...held], op, line.slug) : ofCourse;
+  const learned = learnedIn(progress);
+  const due = op && line ? chapterDue([...all, ...held], op, line.slug, (slug) => learned(op.id, slug)) : ofCourse;
   const { round, size } = today.day;
   const limit = line ? Infinity : op ? (size ?? Infinity) : roundLimit(round, size);
-  const learned = learnedIn(progress);
   const built = buildRuns(chaptersFirst(due, limit, getOpening, learned), getOpening, limit, line?.slug);
-  const learnedOn = (openingId: string, slug: string) => {
-    const at = progress.get(openingId)?.get(slug)?.learned_at;
-    return at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: tz }) : null;
+  const learnedOn = (openingId: string, slugs: string[]) => {
+    const times = slugs.flatMap((slug) => {
+      const at = progress.get(openingId)?.get(slug)?.learned_at;
+      return at ? [new Date(at).getTime()] : [];
+    });
+    return times.length ? new Date(Math.min(...times)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: tz }) : null;
   };
-  const runs = withGames(withWrongMoves(byLearned(built, getOpening, learned, learnedOn), getOpening), fromGames);
+  const named = byLearned(built, getOpening, learned, learnedOn).map((run) => ({
+    ...run,
+    asks: run.asks.map((a) => (a.where && a.isLearned ? { ...a, lessonHref: lessonOnPage(run.openingId, a.where) } : a)),
+  }));
+  const runs = withGames(withWrongMoves(named, getOpening), fromGames);
   const asked = runs.reduce((n, run) => n + run.asks.length, 0);
   const remaining = Math.max(0, due.length - asked);
   const then = op ? null : afterRound(today.input, asked, today.day)[0];
@@ -82,7 +89,7 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
       }
       caughtUp={line ? `Nothing else in this ${sideline ? 'sideline' : 'chapter'} is due.` : undefined}
       title={
-        sideline ? `Recall · ${sidelineName(sideline)}` : line ? `Recall · Chapter ${chapterNumber(op!, index)}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'
+        sideline ? `Recall · ${sidelineName(op!, sideline)}` : line ? `Recall · Chapter ${chapterNumber(op!, index)}: ${line.name}` : op ? `Recall · ${op.name}` : 'Recall'
       }
       isRound={!op}
       closeHref={chapterHref ?? '/recall'}

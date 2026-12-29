@@ -43,7 +43,7 @@ export interface ChapterView {
   crownAbout: CrownAbout;
   recallHref: string;
   /** A learned chapter's switch in daily Recall; null before its Learn. */
-  recall: { openingId: string; slug: string; isInRecall: boolean; isCourseOut: boolean } | null;
+  recall: { openingId: string; slug: string; name: string; isInRecall: boolean; isCourseOut: boolean } | null;
   progress: string[];
   traps: { id: string; label: string; group: 'set' | 'watch' }[];
   point: string | null;
@@ -556,7 +556,7 @@ function Panel({ ch, board, explore }: { ch: ChapterView; board: React.ReactNode
             openingId={ch.recall.openingId}
             isInRecall={ch.recall.isInRecall}
             due={ch.crown.due}
-            onLesson={{ slug: ch.recall.slug, name: `Chapter ${ch.number}: ${ch.name}`, isCourseOut: ch.recall.isCourseOut }}
+            onLesson={{ slug: ch.recall.slug, name: ch.recall.name, isCourseOut: ch.recall.isCourseOut }}
           />
         ) : null}
       </div>

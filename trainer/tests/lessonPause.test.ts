@@ -4,8 +4,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { lessonTitle, positionKey, sidelineHref, sidelineName, sidelineOf } from '../src/lib/course.ts';
 import { lessonOnPage, mapAt, mapLines } from '../src/lib/courseMap.ts';
-import { buildRuns, byLearned, chapterDue, courseCards, lineCards, type Due } from '../src/lib/recall.ts';
-import { chaptersFirst, heldCards, lessonsOut, roundCards, type DeckCard } from '../src/lib/round.ts';
+import { buildRuns, byLearned, chapterDue, courseCards, lineCards, pathsFor, teachersOf, type Due } from '../src/lib/recall.ts';
+import { chaptersFirst, heldCards, lessonHold, roundCards, type DeckCard } from '../src/lib/round.ts';
 import type { Opening } from '../src/lib/types.ts';
 
 const ROOT = process.env.CONTENT_DIR ?? path.join(import.meta.dirname, '..', 'content');
@@ -50,34 +50,34 @@ const pausedOf = (...slugs: string[]) => new Map([['london', new Set(slugs)]]);
 test('the Benoni sideline is what the owner met: 1...c5, its own name, a card no chapter teaches', () => {
   const s = sidelineOf(london, BENONI)!;
   assert.equal(s.num, '1...c5');
-  assert.equal(sidelineName(s), 'Benoni move order');
+  assert.equal(sidelineName(london, s), 'Benoni move order');
   assert.ok(lineCards(london, BENONI).includes(c5));
   assert.ok(!courseCards(london).has(c5));
 });
 
 test('a sideline goes by its own name, else by its lesson’s move and the moves before, never by the opening variation', () => {
   const unnamed = london.sidelines!.items.find((s) => s.line && !s.name)!;
-  assert.equal(sidelineName(unnamed), unnamed.line!.name);
-  assert.match(sidelineName(unnamed), new RegExp(`^${unnamed.num.replace(/[.+]/g, '\\$&')} after `));
+  assert.equal(sidelineName(london, unnamed), unnamed.line!.name);
+  assert.match(sidelineName(london, unnamed), new RegExp(`^${unnamed.num.replace(/[.+]/g, '\\$&')} after `));
   assert.equal(lessonTitle(london, BENONI), 'Sideline: Benoni move order');
   assert.equal(lessonTitle(london, FIRST), `Chapter 1: ${london.lines[0].name}`);
   assert.equal(lessonTitle(london, 'no-such-lesson'), null);
 });
 
 test('a card leaves the daily round only when every learned lesson that teaches it is out of Recall', () => {
-  const isOut = lessonsOut(opening, learnedOf(FIRST, BENONI), pausedOf(BENONI));
+  const isOut = lessonHold(opening, learnedOf(FIRST, BENONI), pausedOf(BENONI));
   assert.equal(isOut('london', c5), true, 'only the Benoni teaches 1...c5');
   assert.equal(isOut('london', start), false, 'the first chapter still teaches the starting position');
   assert.equal(isOut('vienna', start), false, 'another course is not touched');
 
-  const both = lessonsOut(opening, learnedOf(FIRST, BENONI), pausedOf(BENONI, FIRST));
+  const both = lessonHold(opening, learnedOf(FIRST, BENONI), pausedOf(BENONI, FIRST));
   assert.equal(both('london', start), true);
   for (const key of lineCards(london, FIRST)) assert.equal(both('london', key), true);
 
-  const notLearned = lessonsOut(opening, learnedOf(FIRST), pausedOf(BENONI));
+  const notLearned = lessonHold(opening, learnedOf(FIRST), pausedOf(BENONI));
   assert.equal(notLearned('london', c5), false, 'a switch on a lesson not learned holds nothing back');
 
-  const second = lessonsOut(opening, learnedOf(FIRST, SECOND), pausedOf(FIRST));
+  const second = lessonHold(opening, learnedOf(FIRST, SECOND), pausedOf(FIRST));
   const shared = lineCards(london, FIRST).filter((k) => lineCards(london, SECOND).includes(k));
   const own = lineCards(london, FIRST).filter((k) => !lineCards(london, SECOND).includes(k));
   assert.ok(shared.length && own.length);
@@ -89,7 +89,7 @@ test('a lesson out of Recall leaves the round and every count; its moves wait, a
   const cards = [card('london', c5), card('london', start), card('carokann', lineCards(course('carokann'), course('carokann').lines[0].slug)[1])];
   const all = roundCards(cards, at);
   assert.equal(all.length, 3);
-  const isLessonOut = lessonsOut(opening, learnedOf(FIRST, BENONI), pausedOf(BENONI));
+  const isLessonOut = lessonHold(opening, learnedOf(FIRST, BENONI), pausedOf(BENONI));
   const due = roundCards(cards, { ...at, isLessonOut });
   assert.deepEqual(
     due,
@@ -97,7 +97,7 @@ test('a lesson out of Recall leaves the round and every count; its moves wait, a
   );
   assert.deepEqual(heldCards(cards, { ...at, isLessonOut }), [{ openingId: 'london', key: c5 }], 'it can still be recalled on purpose');
   assert.deepEqual(chapterDue(heldCards(cards, { ...at, isLessonOut }), london, BENONI), [{ openingId: 'london', key: c5 }], 'from its own row');
-  assert.deepEqual(roundCards(cards, { ...at, isLessonOut: lessonsOut(opening, learnedOf(FIRST, BENONI), new Map()) }), all, 'back on, all back');
+  assert.deepEqual(roundCards(cards, { ...at, isLessonOut: lessonHold(opening, learnedOf(FIRST, BENONI), new Map()) }), all, 'back on, all back');
 
   // With its course out too, it waits once.
   const both = { ...at, isLessonOut, paused: new Set(['london']) };
@@ -109,7 +109,7 @@ test('a lesson out of Recall leaves the round and every count; its moves wait, a
 
 test('a position another course asks is still asked through that course when a lesson switch holds the London copy', () => {
   const cards = [card('london', start), card('vienna', start)];
-  const isLessonOut = lessonsOut(opening, learnedOf(FIRST), pausedOf(FIRST));
+  const isLessonOut = lessonHold(opening, learnedOf(FIRST), pausedOf(FIRST));
   assert.deepEqual(roundCards(cards, { ...at, isLessonOut }), [{ openingId: 'vienna', key: start }]);
   assert.deepEqual(heldCards(cards, { ...at, isLessonOut }), [], 'asked through the Vienna, so nothing waits');
 });
@@ -142,7 +142,7 @@ test('a capped round fills with what a learned chapter teaches first; sideline c
 
 test('a card says which learned lesson put it in the deck, when, and links to that lesson on its course page', () => {
   const runs = buildRuns([{ openingId: 'london', key: c5 }], course, Infinity);
-  const [run] = byLearned(runs, course, learnedOf(FIRST, BENONI), (_, slug) => (slug === BENONI ? '24 Nov' : null));
+  const [run] = byLearned(runs, course, learnedOf(FIRST, BENONI), (_, slugs) => (slugs.includes(BENONI) ? '24 Nov' : null));
   const [ask] = run.asks;
   assert.equal(ask.where?.slug, BENONI);
   assert.equal(ask.where?.name, 'Benoni move order', 'the name its row shows');
@@ -162,6 +162,50 @@ test('a card says which learned lesson put it in the deck, when, and links to th
   assert.equal(href.searchParams.get('open'), '1');
   const opened = mapAt(href.searchParams.get('at'), mapLines(london));
   assert.equal(mapLines(london)[opened!.line].slug, FIRST, 'the Full map opens that chapter');
+});
+
+/** A London position Recall asks that no lesson's Learn teaches, an opponent's deviation the first chapter meets and names. */
+function deviation() {
+  const key = [...pathsFor(london, 'white').where].find(
+    ([k, lessons]) => lessons[0]?.slug === FIRST && !london.lines.some((l) => lineCards(london, l.slug).includes(k)) && !london.sidelines!.items.some((s) => s.line && lineCards(london, s.slug).includes(k)),
+  )?.[0];
+  assert.ok(key, 'the first chapter names a deviation no Learn teaches');
+  return key;
+}
+
+test('a deviation card is taught by the chapter Recall names it by: that chapter’s switch holds it, and its round asks it', () => {
+  const key = deviation();
+  assert.deepEqual(teachersOf(london, key, (slug) => slug === FIRST), [FIRST]);
+  assert.deepEqual(teachersOf(london, key, () => false), [], 'no learned lesson, no teacher');
+  assert.equal(lessonHold(opening, learnedOf(FIRST), pausedOf(FIRST))('london', key), true);
+  assert.equal(lessonHold(opening, learnedOf(FIRST), pausedOf(BENONI))('london', key), false);
+  const [run] = byLearned(buildRuns([{ openingId: 'london', key }], course, Infinity), course, learnedOf(FIRST));
+  assert.equal(run.asks[0].where?.slug, FIRST, 'the header names the chapter whose switch holds it');
+  const due = [{ openingId: 'london', key }];
+  assert.deepEqual(chapterDue(due, london, FIRST, (slug) => slug === FIRST), due, 'its own round and due count take it');
+  assert.deepEqual(chapterDue(due, london, FIRST), [], 'without the learner, only what Learn put in the deck');
+  // A sideline position the first chapter also names as a deviation is the sideline's: its Learn taught it.
+  assert.deepEqual(teachersOf(london, c5, learnedOf(FIRST, BENONI).bind(null, 'london')), [BENONI]);
+});
+
+test('a card is dated by the first learned lesson that teaches it, whichever names it', () => {
+  const shared = lineCards(london, FIRST).find((k) => k !== start && lineCards(london, SECOND).includes(k))!;
+  let asked: string[] = [];
+  byLearned(buildRuns([{ openingId: 'london', key: shared }], course, Infinity), course, learnedOf(FIRST, SECOND), (_, slugs) => ((asked = slugs), 'x'));
+  assert.deepEqual(asked.slice().sort(), [FIRST, SECOND].sort());
+});
+
+test('an own name two sidelines share gets their lessons’ move order, so every sideline’s name is its own', () => {
+  const raids = london.sidelines!.items.filter((s) => s.name === '...Qb6, the b2 raid');
+  assert.equal(raids.length, 2);
+  const names = raids.map((s) => sidelineName(london, s));
+  assert.notEqual(names[0], names[1]);
+  for (const [i, s] of raids.entries()) assert.equal(names[i], `...Qb6, the b2 raid (${s.line!.name})`);
+  for (const id of ['london', 'sicilian', 'carokann', 'kid', 'scandinavian', 'slav', 'vienna']) {
+    const op = { ...openings.get(id)!, sidelines: JSON.parse(readFileSync(path.join(ROOT, 'coaching', `${id}.json`), 'utf8')).sidelines } as Opening;
+    const all = op.sidelines!.items.map((s) => sidelineName(op, s));
+    assert.equal(new Set(all).size, all.length, `${id}: every sideline has a name of its own`);
+  }
 });
 
 test('the migration only adds: one table, keyed per learner, course and lesson, gone with its learner', () => {
