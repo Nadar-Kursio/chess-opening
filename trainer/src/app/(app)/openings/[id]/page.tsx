@@ -77,9 +77,8 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
-  // A course out of Recall counts its own due moves, so each chapter's own Recall still finds them.
-  const { due: courseDue, chapters: memory } = await courseMemory(user.id, id, tz, learned, isPaused ? held : dueToday, now);
-  const due = isPaused ? 0 : courseDue;
+  // A course out of Recall counts its own due moves, so its page can still recall them: its own round and each chapter's.
+  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, isPaused ? held : dueToday, now);
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
@@ -519,7 +518,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                 </div>
               ) : null}
             </div>
-            {learned.size || isPaused ? <RecallSwitch onCover openingId={id} name={op.name} isInRecall={!isPaused} due={courseDue} /> : null}
+            {learned.size || isPaused ? <RecallSwitch onCover openingId={id} isInRecall={!isPaused} /> : null}
             {!p.next ? (
               <span className="course-band__done">
                 <Check size={18} /> Course complete

@@ -16,10 +16,17 @@ test('the Recall list names each course’s count, in Recall or out of it', () =
   assert.equal(recallNote({ isInRecall: false, due: 0, onCover: false }), 'Out of Recall');
 });
 
-test('the course band says what switching off does, and once off, how to bring its moves back', () => {
-  assert.match(recallNote({ isInRecall: true, due: 5, onCover: true }), /progress and crowns stay/);
-  assert.equal(recallNote({ isInRecall: false, due: 1, onCover: true }), 'Out of Recall, with 1 move due. Switch it back on to recall them.');
-  assert.equal(recallNote({ isInRecall: false, due: 0, onCover: true }), 'Out of Recall. Switch it back on any time.');
+test('while a flip saves, the list names no count: the one it has is the other state’s', () => {
+  assert.equal(recallNote({ isInRecall: false, due: null, onCover: false }), 'Out of Recall');
+  assert.equal(recallNote({ isInRecall: true, due: null, onCover: false }), 'In Recall');
+});
+
+test('the course band says what switching off does, and once off, that its moves can still be recalled there', () => {
+  assert.match(recallNote({ isInRecall: true, due: null, onCover: true }), /progress and crowns stay/);
+  assert.equal(
+    recallNote({ isInRecall: false, due: null, onCover: true }),
+    'Out of Recall: your daily round skips its moves. You can still recall them here, or switch it back on.',
+  );
 });
 
 test('Home names one course out of Recall, counts several, and adds what they have due', () => {
@@ -30,7 +37,7 @@ test('Home names one course out of Recall, counts several, and adds what they ha
 
 test('one vocabulary, every line passing the prose rules', () => {
   const lines = [
-    ...[true, false].flatMap((isInRecall) => [0, 1, 7].flatMap((due) => [true, false].map((onCover) => recallNote({ isInRecall, due, onCover })))),
+    ...[true, false].flatMap((isInRecall) => [null, 0, 1, 7].flatMap((due) => [true, false].map((onCover) => recallNote({ isInRecall, due, onCover })))),
     outOfRecallLine(['London System'], 3),
     outOfRecallLine(['London System', 'Vienna Game'], 0),
   ];

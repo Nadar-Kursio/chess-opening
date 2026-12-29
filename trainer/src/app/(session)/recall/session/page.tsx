@@ -38,7 +38,7 @@ export default async function RecallSessionPage({ searchParams }: PageProps<'/re
     getHeldToday(user.id),
     getPausedCourses(user.id),
   ]);
-  // A paused course's own round, opened from its page, asks what it has waiting: the learner chose it.
+  // A course out of Recall still has its own round, opened from its page: it asks the course's due moves, as the learner chose it.
   const ofCourse = courseId ? (paused.has(courseId) ? held : all).filter((d) => d.openingId === courseId) : all;
   // A chapter's round asks every move of it that is due: a chapter is short enough for one round.
   const due = op && line ? chapterDue(ofCourse, op, line.slug) : ofCourse;
