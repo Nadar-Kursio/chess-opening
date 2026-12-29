@@ -45,13 +45,13 @@ export async function deckStability(userId: string) {
  * lesson switch needs each card read: it is decided by the course's content, not in SQL.
  */
 export async function dueForecast(userId: string, tz: string, today: string, before: Date, isLessonOut: ((openingId: string, key: string) => boolean) | null, days = 7) {
-  const where = `from review_cards where user_id = $1 and due < $4
+  const fromDeck = `from review_cards where user_id = $1 and due < $4
         and opening_id not in (select opening_id from course_pauses where user_id = $1)`;
   const offset = `((due at time zone $2)::date - $3::date)::int as "offset"`;
   if (!isLessonOut) {
-    return fillForecast(await query<{ offset: number; n: number }>(`select ${offset}, count(*)::int as n ${where} group by 1`, [userId, tz, today, before]), days);
+    return fillForecast(await query<{ offset: number; n: number }>(`select ${offset}, count(*)::int as n ${fromDeck} group by 1`, [userId, tz, today, before]), days);
   }
-  const rows = await query<{ offset: number; opening_id: string; position_key: string }>(`select ${offset}, opening_id, position_key ${where}`, [userId, tz, today, before]);
+  const rows = await query<{ offset: number; opening_id: string; position_key: string }>(`select ${offset}, opening_id, position_key ${fromDeck}`, [userId, tz, today, before]);
   return fillForecast(
     rows.filter((r) => !isLessonOut(r.opening_id, r.position_key)).map((r) => ({ offset: r.offset, n: 1 })),
     days,

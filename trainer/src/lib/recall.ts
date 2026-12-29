@@ -257,12 +257,12 @@ export function teachersOf(op: Opening, key: string, isLearned: (slug: string) =
 }
 
 /**
- * The due cards a chapter's or a sideline's Learn put in the deck: a round of that lesson alone. With
- * `isLearned`, the deviations it teaches (teachersOf) too, which its Recall switch can hold back.
+ * The due cards a chapter or a sideline teaches: what its Learn put in the deck, and the deviations it
+ * teaches for the learner (teachersOf), which its Recall switch can hold back. A round of that lesson alone.
  */
-export function chapterDue(due: Due[], op: Opening, slug: string, isLearned?: (slug: string) => boolean) {
+export function chapterDue(due: Due[], op: Opening, slug: string, isLearned: (slug: string) => boolean) {
   const keys = new Set(lineCards(op, slug));
-  return due.filter((d) => d.openingId === op.id && (keys.has(d.key) || (!!isLearned && teachersOf(op, d.key, isLearned).includes(slug))));
+  return due.filter((d) => d.openingId === op.id && (keys.has(d.key) || teachersOf(op, d.key, isLearned).includes(slug)));
 }
 
 /** Every position a course could ask — what "mastered" is counted against. */
@@ -428,12 +428,13 @@ export function judgeTry(misses: number, hit: boolean, retry: boolean): { grade:
 }
 
 /**
- * Names each card by a lesson the learner has learned, one that teaches it. Finishing Learn adds
- * every move of its chapter to Recall, so Rewind must never open a chapter they haven't learned, even
- * when that chapter meets the position first. With none learned (the sideline that taught it has since
- * been regenerated to teach another move), the closest lesson still names the card, without a way in.
- * `learnedOn` dates the card by every learned lesson that teaches it (teachersOf), as the first of
- * them is the one that put it in the deck, whichever names it.
+ * Names each card by a learned lesson that teaches it (teachersOf), the one the run replays where it
+ * can: so the lesson named is one whose Recall switch holds the card. Finishing Learn adds every move
+ * of its chapter to Recall, so Rewind must never open a chapter they haven't learned, even when that
+ * chapter meets the position first. With none learned (the sideline that taught it has since been
+ * regenerated to teach another move), the closest lesson still names the card, without a way in.
+ * `learnedOn` dates the card by the lessons that teach it, as the first of them is the one that put
+ * it in the deck, whichever names it.
  */
 export function byLearned(
   runs: Run[],
@@ -442,15 +443,19 @@ export function byLearned(
   learnedOn?: (openingId: string, slugs: string[]) => string | null,
 ): Run[] {
   return runs.map((run) => {
-    const { where } = pathsFor(opening(run.openingId), run.side === 'w' ? 'white' : 'black');
-    const isLearned = (w: Where) => learned(run.openingId, w.slug);
+    const op = opening(run.openingId);
+    const { where } = pathsFor(op, run.side === 'w' ? 'white' : 'black');
+    const isLearned = (w: Where) => learned(op.id, w.slug);
     return {
       ...run,
       asks: run.asks.map((a) => {
-        const learnedWhere = a.where && isLearned(a.where) ? a.where : where.get(a.key)?.find(isLearned);
+        const teachers = teachersOf(op, a.key, (slug) => learned(op.id, slug));
+        const met = where.get(a.key) ?? [];
+        const isTeacher = (w: Where) => teachers.includes(w.slug);
+        const learnedWhere =
+          (a.where && isTeacher(a.where) ? a.where : met.find(isTeacher)) ?? (a.where && isLearned(a.where) ? a.where : met.find(isLearned));
         if (!learnedWhere) return { ...a, isLearned: false };
-        const op = opening(run.openingId);
-        const on = learnedOn?.(run.openingId, [...new Set([learnedWhere.slug, ...teachersOf(op, a.key, (slug) => learned(op.id, slug))])]);
+        const on = learnedOn?.(op.id, teachers.length ? teachers : [learnedWhere.slug]);
         return { ...a, where: learnedWhere, isLearned: true, ...(on ? { learnedOn: on } : {}) };
       }),
     };

@@ -76,6 +76,7 @@ function ExplorerView({ data }: { data: ExplorerData }) {
   const via = at > 0 ? nodes[path[at - 1]].moves.find((m) => m.next === key) ?? null : null;
   const isYours = node.toMove === data.side;
   const own = data.memory[key];
+  const lessonOut = useMemo(() => new Set(data.lessonOut), [data.lessonOut]);
 
   const moves = useMemo(
     () =>
@@ -227,7 +228,7 @@ function ExplorerView({ data }: { data: ExplorerData }) {
               </button>
             ) : null}
           </div>
-          {isYours && node.moves.length ? <OwnMemory memory={own} out={!data.isInRecall ? 'course' : data.lessonOut.includes(key) ? 'lesson' : null} /> : null}
+          {isYours && node.moves.length ? <OwnMemory memory={own} out={!data.isInRecall ? 'course' : lessonOut.has(key) ? 'lesson' : null} /> : null}
           {node.note ? (
             <div className="rep-note">
               <span className="rep-note__who">{via ? `Coach on ${via.num}` : 'Coach'}</span>

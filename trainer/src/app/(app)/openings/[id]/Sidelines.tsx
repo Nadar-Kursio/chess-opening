@@ -147,7 +147,7 @@ export default function Sidelines({
       <button type="button" className="sideline__row" onClick={() => pick(s.slug)} aria-pressed={s.slug === selected}>
         <span className="sideline__num">{s.num}</span>
         <span className="sideline__text">
-          {s.name ? <b className="sideline__name">{s.name}</b> : null}
+          {s.name ? <b className="sideline__name">{s.lessonName}</b> : null}
           <span className="sideline__tags">
             <span className={`chip chip--${s.kind}`}>{KIND_LABEL[s.kind]}</span>
             <span className="muted small">after {s.after}</span>
@@ -318,7 +318,7 @@ function Detail({
         {s.num}
         <span className={`chip chip--${s.kind}`}>{KIND_LABEL[s.kind]}</span>
       </div>
-      {s.name ? <span className="sideline-detail__name">{s.name}</span> : null}
+      {s.name ? <span className="sideline-detail__name">{s.lessonName}</span> : null}
       {s.variation ? (
         <span className="sideline-detail__variation">
           {s.variation.name} <span className="eco">{s.variation.eco}</span>

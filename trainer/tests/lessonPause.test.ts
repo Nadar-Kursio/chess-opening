@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { lessonTitle, positionKey, sidelineHref, sidelineName, sidelineOf } from '../src/lib/course.ts';
@@ -96,7 +96,7 @@ test('a lesson out of Recall leaves the round and every count; its moves wait, a
     all.filter((d) => d.key !== c5),
   );
   assert.deepEqual(heldCards(cards, { ...at, isLessonOut }), [{ openingId: 'london', key: c5 }], 'it can still be recalled on purpose');
-  assert.deepEqual(chapterDue(heldCards(cards, { ...at, isLessonOut }), london, BENONI), [{ openingId: 'london', key: c5 }], 'from its own row');
+  assert.deepEqual(chapterDue(heldCards(cards, { ...at, isLessonOut }), london, BENONI, (slug) => learnedOf(FIRST, BENONI)('london', slug)), [{ openingId: 'london', key: c5 }], 'from its own row');
   assert.deepEqual(roundCards(cards, { ...at, isLessonOut: lessonHold(opening, learnedOf(FIRST, BENONI), new Map()) }), all, 'back on, all back');
 
   // With its course out too, it waits once.
@@ -183,9 +183,65 @@ test('a deviation card is taught by the chapter Recall names it by: that chapter
   assert.equal(run.asks[0].where?.slug, FIRST, 'the header names the chapter whose switch holds it');
   const due = [{ openingId: 'london', key }];
   assert.deepEqual(chapterDue(due, london, FIRST, (slug) => slug === FIRST), due, 'its own round and due count take it');
-  assert.deepEqual(chapterDue(due, london, FIRST), [], 'without the learner, only what Learn put in the deck');
+  assert.deepEqual(chapterDue(due, london, FIRST, () => false), [], 'with the chapter not learned, only what its Learn puts in the deck');
   // A sideline position the first chapter also names as a deviation is the sideline's: its Learn taught it.
   assert.deepEqual(teachersOf(london, c5, learnedOf(FIRST, BENONI).bind(null, 'london')), [BENONI]);
+});
+
+/** Every course with its generated sidelines, as the server reads them. */
+const withCoaching = [...openings.values()].map((op) => {
+  const file = path.join(ROOT, 'coaching', `${op.id}.json`);
+  const sidelines = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).sidelines : undefined;
+  return sidelines ? ({ ...op, sidelines } as Opening) : op;
+});
+
+/**
+ * A daily run over a card only a sideline's Learn teaches and a deeper deviation card on its path, which
+ * a chapter names: the run replays the chapter, so the sideline card meets the chapter's name too.
+ */
+function sidelineUnderDeviation() {
+  for (const op of withCoaching) {
+    for (const side of ['white', 'black'] as const) {
+      const { where, parent } = pathsFor(op, side);
+      for (const [deep, lessons] of where) {
+        if (lessons[0]?.chapter === null || teachersOf(op, deep, () => true).some((slug) => lessons[0].slug !== slug)) continue;
+        for (let k = parent.get(deep)?.from; k; k = parent.get(k)?.from) {
+          const taught = teachersOf(op, k, () => true);
+          if (taught.length !== 1 || op.lines.some((l) => l.slug === taught[0]) || !where.get(k)?.some((w) => w.slug === lessons[0].slug)) continue;
+          const runs = buildRuns([{ openingId: op.id, key: k }, { openingId: op.id, key: deep }], () => op, Infinity);
+          if (runs.length === 1 && runs[0].asks.find((a) => a.key === k)?.where?.slug === lessons[0].slug) return { op, sideline: taught[0], card: k, runs };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+test('a card replayed in a chapter’s run is still named by the learned lesson that teaches it', () => {
+  const found = sidelineUnderDeviation();
+  assert.ok(found, 'some course has a sideline card on the way to a chapter’s deviation');
+  const { op, sideline, card, runs } = found;
+  const learned = (_: string, slug: string) => slug === sideline || op.lines.some((l) => l.slug === slug);
+  let dated: string[] = [];
+  const [run] = byLearned(runs, () => op, learned, (_, slugs) => ((dated = [...dated, ...slugs]), 'x'));
+  const ask = run.asks.find((a) => a.key === card)!;
+  assert.equal(ask.where?.slug, sideline, `${op.id}: named by the sideline, whose switch holds it`);
+  assert.ok(dated.includes(sideline));
+});
+
+test('every card in every course is named by a lesson that teaches it, with every lesson learned', () => {
+  for (const op of withCoaching) {
+    const isLearned = () => true;
+    for (const side of ['white', 'black'] as const) {
+      const keys = [...pathsFor(op, side).where.keys()];
+      if (!keys.length) continue;
+      const runs = byLearned(buildRuns(keys.map((key) => ({ openingId: op.id, key })), () => op, Infinity), () => op, isLearned);
+      for (const a of runs.flatMap((r) => r.asks)) {
+        const teachers = teachersOf(op, a.key, isLearned);
+        if (teachers.length) assert.ok(teachers.includes(a.where!.slug), `${op.id}: ${a.key} named by ${a.where?.slug}, taught by ${teachers}`);
+      }
+    }
+  }
 });
 
 test('a card is dated by the first learned lesson that teaches it, whichever names it', () => {
