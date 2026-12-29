@@ -23,20 +23,11 @@ export async function wearItem(form: FormData) {
   revalidatePath('/', 'layout');
 }
 
-async function markSeen() {
-  const user = await requireUser();
-  const { earned, seen, today } = await getWardrobe(user.id);
-  const fresh = Object.fromEntries(Object.keys(earned).filter((id) => !(id in seen)).map((id) => [id, today]));
-  if (Object.keys(fresh).length) await saveSeen(user.id, fresh);
-}
-
-/** Opening the wardrobe is seeing what's new in it. The page keeps its New marks until the next visit. */
+/** The learner has seen what Hop has earned: on his wardrobe page, or by hiding Home's note about it. */
 export async function seeWardrobe() {
-  await markSeen();
-}
-
-/** Home's note about new pieces, hidden without opening the wardrobe. */
-export async function hideWardrobeNews() {
-  await markSeen();
+  const user = await requireUser();
+  const { unseen } = await getWardrobe(user.id);
+  if (!unseen.length) return;
+  await saveSeen(user.id, unseen);
   revalidatePath('/');
 }

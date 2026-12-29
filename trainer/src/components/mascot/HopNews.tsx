@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { hideWardrobeNews } from '@/app/wardrobe-actions';
+import { seeWardrobe } from '@/app/wardrobe-actions';
 import { HOP, evolutionFor } from '@/lib/mascots';
 import { itemById, newItemsLine } from '@/lib/wardrobe';
 import type { Wardrobe } from '@/lib/wardrobeData';
@@ -20,9 +20,9 @@ export default function HopNews({ wardrobe, level }: { wardrobe: Wardrobe; level
           {only ? 'Try it on' : 'Open his wardrobe'}
         </Link>
       </p>
-      <form action={hideWardrobeNews}>
+      <form action={seeWardrobe}>
         <button type="submit" className="hop-news__hide">
-          Hide
+          Hide<span className="sr-only"> this note</span>
         </button>
       </form>
     </aside>

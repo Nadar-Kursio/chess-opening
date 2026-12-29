@@ -1,10 +1,10 @@
 import type { BadgeState } from './achievements.ts';
 import { HOP } from './mascots.ts';
 
-/* Hop's wardrobe: what he can wear, how each piece is earned, and what he has on. Nothing here is
-   stored but the learner's picks and what they've been shown (hop_outfits): every unlock is read
-   from what the app already keeps (badges, the level, crowns, the days they played). Pure, so
-   tests/wardrobe.test.ts can walk the calendar. The drawings are components/mascot/HopWear.tsx. */
+/* Hop's wardrobe: what he can wear, how each piece is earned, and what he has on. The rules are
+   read from what the app already keeps (badges, the level, crowns, the days they played); the first
+   time a rule is met the piece is recorded as earned (hop_outfits), so it is never lost after. Pure,
+   so tests/wardrobe.test.ts can walk the calendar. The drawings are components/mascot/HopWear.tsx. */
 
 export type Slot = 'head' | 'neck' | 'back';
 
@@ -115,10 +115,10 @@ export const ITEMS: Item[] = [
 
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
 
-/** Every piece earned, with the learner day it counts from: what decides which is newest. */
+/** Every piece earned, by the learner day it was first earned. */
 export type Earned = Partial<Record<ItemId, string>>;
 
-/** A slot's pick: an item, 'none' for nothing worn, or null for not picked (he wears the newest). */
+/** A slot's pick: an item, 'none' for nothing worn, or null for not picked (he wears the default). */
 export type Pick = ItemId | 'none' | null;
 export type Picks = Record<Slot, Pick>;
 export type Outfit = Record<Slot, ItemId | null>;
@@ -130,20 +130,22 @@ export interface WardrobeFacts {
   today: string;
   /** Learner days with any practice. */
   playedDays: string[];
-  /** The highest level the learner has reached. */
   level: number;
   /** Chapters wearing a crown of any colour. */
   crowned: number;
   /** Badges as fun.ts measures them; a tier is earned for good once stored. */
   badges: BadgeState[];
-  /** What the learner has been shown, by the day they saw it. */
-  seen: Earned;
+  /** Pieces already recorded as earned. */
+  earned: Earned;
 }
 
 const inWindow = (day: string, w: Window) => {
   const md = day.slice(5);
   return w.some(([from, to]) => md >= from && md <= to);
 };
+
+/** Whether today falls in a seasonal piece's window. */
+export const inSeason = (item: Item, today: string) => !!item.season && inWindow(today, item.season.days);
 
 /** The day a badge tier was earned, if it has been: the stored date, or today when it is only just met. */
 function badgeDay(badges: BadgeState[], id: string, tier: number, today: string) {
@@ -152,32 +154,34 @@ function badgeDay(badges: BadgeState[], id: string, tier: number, today: string)
 }
 
 /**
- * Every piece the learner has earned. A seasonal piece counts from the last day they played in its
- * window, so it is newest again each season it is earned again. A badge piece counts from the badge.
- * The rest count from the day the learner first saw them (today until then). Anything already shown
- * stays earned, so a crown that slips or a reset course never takes a piece back.
+ * Every piece earned: what is already recorded, and any piece whose rule the data meets now, dated
+ * by when it was first met as far as the data tells (a badge's day, the first day played in a
+ * season's window), else today. A recorded piece keeps its day and is never taken back.
  */
 export function unlockedItems(f: WardrobeFacts): Earned {
-  const earned: Earned = { ...f.seen };
-  const since = (id: ItemId) => f.seen[id] ?? f.today;
-  const set = (id: ItemId, day: string | null) => {
-    if (day) earned[id] = day;
+  const met: Earned = {};
+  const set = (id: ItemId, day: string | null | undefined) => {
+    if (day) met[id] = day;
   };
   set('laurel', badgeDay(f.badges, 'crowned', 0, f.today));
   set('mortarboard', badgeDay(f.badges, 'courses', 0, f.today));
   set('ember', badgeDay(f.badges, 'streak', 1, f.today));
-  set('bowtie', f.level >= 10 ? since('bowtie') : null);
-  set('cape', f.level >= 20 ? since('cape') : null);
-  set('pennant', f.crowned >= 10 ? since('pennant') : null);
+  set('bowtie', f.level >= 10 ? f.today : null);
+  set('cape', f.level >= 20 ? f.today : null);
+  set('pennant', f.crowned >= 10 ? f.today : null);
   const played = f.playedDays.filter((d) => d <= f.today).sort();
   for (const item of ITEMS) {
-    if (!item.season) continue;
-    set(item.id, played.findLast((d) => inWindow(d, item.season!.days)) ?? null);
+    if (item.season) set(item.id, played.find((d) => inWindow(d, item.season!.days)));
   }
-  return earned;
+  return { ...met, ...f.earned };
 }
 
-/** The newest earned piece for a slot; on the same day the one listed later wins, so a seasonal piece beats an earned one. */
+/** The pieces in `earned` not recorded yet: what to store. */
+export function newlyEarned(earned: Earned, recorded: Earned): Earned {
+  return Object.fromEntries(Object.entries(earned).filter(([id]) => !(id in recorded)));
+}
+
+/** The most recently earned piece for a slot; on the same day the one listed later wins. */
 export function newestIn(earned: Earned, slot: Slot): ItemId | null {
   let newest: Item | null = null;
   for (const item of ITEMS) {
@@ -187,20 +191,25 @@ export function newestIn(earned: Earned, slot: Slot): ItemId | null {
   return newest?.id ?? null;
 }
 
-/** What Hop wears: each slot's pick while it is earned, nothing where the learner took it off, else the newest piece. */
-export function outfitFor(earned: Earned, picks: Picks): Outfit {
+/**
+ * What Hop wears: each slot's pick while it is earned, nothing where the learner took it off, and
+ * otherwise an earned piece in season today (the later listed, so the party hat over the Santa hat
+ * on 31 December), else the most recently earned.
+ */
+export function outfitFor(earned: Earned, picks: Picks, today: string): Outfit {
   const wear = (slot: Slot): ItemId | null => {
     const pick = picks[slot];
     if (pick === 'none') return null;
     if (pick && earned[pick] && itemById(pick)?.slot === slot) return pick;
-    return newestIn(earned, slot);
+    const seasonal = ITEMS.filter((i) => i.slot === slot && earned[i.id] && inSeason(i, today)).at(-1);
+    return seasonal?.id ?? newestIn(earned, slot);
   };
   return { head: wear('head'), neck: wear('neck'), back: wear('back') };
 }
 
 /** Pieces earned that the learner hasn't been shown yet, in the wardrobe's order. */
-export function unseenItems(earned: Earned, seen: Earned): ItemId[] {
-  return ITEMS.filter((i) => earned[i.id] && !seen[i.id]).map((i) => i.id);
+export function unseenItems(earned: Earned, seen: string[]): ItemId[] {
+  return ITEMS.filter((i) => earned[i.id] && !seen.includes(i.id)).map((i) => i.id);
 }
 
 /** Home's line for new pieces: "Hop has a new party hat.", two by name, more by count. */
