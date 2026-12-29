@@ -1,6 +1,7 @@
 import MiniBoard from '@/components/ui/MiniBoard';
 import { Book, Retry, Swords } from '@/components/ui/icons';
 import { getCatalog, getOpening } from '@/lib/content';
+import HopMark from '@/components/mascot/HopMark';
 import '@/app/pages.css';
 
 /** A picture of what the course teaches: the first engine-marked brilliant move it has. */
@@ -27,8 +28,8 @@ export default function AuthCard({ title, lead, children }: { title: string; lea
       <div className="welcome__inner">
         <div className="welcome__head">
           <div className="welcome__brand">
-            <span className="brand__mark" aria-hidden="true">
-              <img src="/pieces/wN.svg" alt="" />
+            <span className="brand__mark">
+              <HopMark />
             </span>
             ChessLab
           </div>

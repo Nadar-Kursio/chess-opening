@@ -352,6 +352,7 @@ function CoachFace({ speaking }: { speaking: boolean }) {
       {hop ? (
         <Hop
           stage={evolutionFor(hop.level).stage}
+          outfit={hop.outfit}
           state={state}
           heat={feel.run}
           size="sm"

@@ -35,7 +35,7 @@ since the trainer, branch positions too), scores are the shipped evals.
 | Narration | `src/lib/speech.ts` turns course prose into what the coach says in Learn ("2.Bf4" → "bishop f4"); `scripts/narrate.ts` records it with Amazon Polly; `useNarration` plays it. See below. |
 | Your day | Home's Your day card, the Recall page, the nav badge and every end screen read one plan (`src/lib/daily.ts`). It is recorded at the day's first read with a real timezone (`day_plans`, `017_day_plans.sql`): the positions due as the day began, the Recall rounds made of them, the day's lesson or checkpoint and the day's three quests. Then it is only ticked off (`today.ts`, pure, `tests/today.test.ts`): Recall answers fill the rounds, the lesson ticks when it is finished, anything else is an extra. A change of round size plans the day again only while no round is begun. |
 | XP, badges, quests | `src/lib/xp.ts`, `achievements.ts`, `quests.ts` are the pure rules; `src/lib/fun.ts` reads them from the progress tables on every view. Stored (`008_fun.sql`) is only what can't be recomputed: when each badge tier and daily quest was earned, Rush scores, and the last level shown; the day's quests are kept in its plan (`day_plans`). `FunNews` asks for anything new on each page and after each save, and the server hands each item out once. |
-| Hop | One knight companion for everyone, drawn as named SVG parts in `components/mascot/Hop.tsx`; a state (watching, found, wince, fired up, crown, level-up, drowsy, ready) is a CSS pose in `mascot.css` plus an animation where motion is allowed, and only `live` Hops loop. `src/lib/mascots.ts` (pure, `tests/mascots.test.ts`) maps the level to four evolutions across the ranks, picks his state in a session and on Home, and builds the one line he says on an end screen from its data (a crown, a checkpoint, a Rush best, a streak milestone, a move found long after it was last asked, a run of ten), or none. Nothing is stored: `mascot_choices` (`014_mascots.sql`) is left from the old picker and no longer read. `/mascot` is his page; the level-up card reveals a new evolution and makes a shareable PNG (`shareCard.ts`). |
+| Hop | One knight companion for everyone, drawn as a sticker (one ink outline, a light rim) in named SVG parts in `components/mascot/Hop.tsx`; a state (watching, found, wince, fired up, crown, level-up, drowsy, ready) is a CSS pose in `mascot.css` plus an animation where motion is allowed, and only `live` Hops loop. `src/lib/mascots.ts` (pure, `tests/mascots.test.ts`) maps the level to four evolutions across the ranks, picks his state in a session and on Home, and builds the one line he says on an end screen from its data (a crown, a checkpoint, a Rush best, a streak milestone, a move found long after it was last asked, a run of ten), or none. His wardrobe (`src/lib/wardrobe.ts`, pure, `tests/wardrobe.test.ts`; drawings in `HopWear.tsx`) has a head, a neck and a back slot: six pieces earned by badges, the level and crowns, six by playing on a learner day inside a season. Which are earned is read every time from badges, the level's high-water mark, crowns and practice days; stored (`020_hop_outfits.sql`) are only the learner's pick per slot (or `none`) and the pieces they've been shown, which then stay earned. Unpicked, a slot wears its newest piece. Home notes new pieces until the learner opens the wardrobe on `/mascot` or hides the note. `mascot_choices` (`014_mascots.sql`) is left from the old picker and no longer read. The level-up card reveals a new evolution and makes a shareable PNG (`shareCard.ts`). The logo is Hop on a corner of the clubhouse board (`HopMark.tsx`; `src/app/icon.svg` swaps to a bolder drawing at 16px, `apple-icon.png` beside it). |
 | Opening Rush | `/play/rush`: `src/lib/rush.ts` picks positions from learned chapters (every chapter if none), `RushSession` plays them against the clock and saves a `rush` session per course, so the streak and stats count it. Not graded into Recall. |
 | Auth | Better Auth, email + password, open sign-up. Every page requires an account (`src/proxy.ts`, then `requirePageUser`). |
 
@@ -61,8 +61,7 @@ server reads `pieces` so boards render the chosen set. In `tokens.css`, dark val
 ## Piece images
 
 The pieces are the SVGs in `public/pieces/`: the default set at the top, each other set in its own
-folder (`PIECE_SETS` in `src/lib/pieces.ts`). The logo and the small icons outside boards always use
-the default.
+folder (`PIECE_SETS` in `src/lib/pieces.ts`). The small icons outside boards always use the default.
 
 | Set | Folder | Author | Licence |
 | --- | --- | --- | --- |
@@ -76,7 +75,7 @@ PNGs from a `<size>/` folder beside the SVGs instead, at a size 10-33% larger th
 browser's slight shrink is what smooths the edges (`src/lib/pieces.ts`, `usePieceRaster`). From 2x
 up they keep the SVG. The PNGs are committed; after changing a piece SVG, a set or `PIECE_SIZES`, run
 `npm run pieces` (sharp, 8x supersampled) and commit what it writes. The small piece icons outside
-boards (logo, coach, side pawns) stay SVG.
+boards (side pawns, course glyphs) stay SVG.
 
 ## Production
 

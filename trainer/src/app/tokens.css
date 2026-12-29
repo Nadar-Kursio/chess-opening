@@ -240,27 +240,40 @@
   --trap-title-min: 220px;
   --trap-slot-min: 220px;
   --trap-slot-board: 200px;
-  /* Hop: a rosewood knight with a boxwood muzzle, his gear cut from the club's felt and gold. The
-     coat steps up a shade on the dark ground so his silhouette holds against it. */
+  /* Hop: a sticker of a knight, every part outlined in one ink and cut out with a light rim, his
+     gear from the club's felt and gold. Widths are in the drawing's 120-unit box. */
   --hop-xs: 24px;
   --hop-sm: 36px;
   --hop-md: 64px;
   --hop-lg: 112px;
   --hop-xl: 160px;
   --hop-line: 2.6;
-  --hop-line-small: 4;
-  --hop-line-thin: 1.8;
+  --hop-line-bold: 3.4;
+  --hop-line-trim: 2.2;
+  --hop-line-thin: 1.6;
+  --hop-line-vein: 1;
+  --hop-strap: 6.4;
+  --hop-strap-core: 3.4;
+  --hop-outline: 6;
+  --hop-outline-small: 10;
+  --hop-outline-mid: 4.4;
+  --hop-outline-fine: 2.6;
+  --hop-rim-width: 11;
+  --hop-rim-small: 15;
+  --hop-rim: #fffaf0;
   --hop-coat: #c46a28;
+  --hop-coat-deep: #a2531b;
   --hop-shade: #6b3412;
   --hop-cream: #f6ddb0;
-  --hop-ink: #22140a;
+  --hop-ink: #2a1608;
   --hop-glint: #ffffff;
+  --hop-blush: #ef8a6c;
   --hop-felt: #0e3b2e;
-  --hop-felt-shade: #06231a;
+  --hop-felt-light: #1f6049;
   --hop-gold: #f2bd2c;
   --hop-gold-deep: #b8860b;
-  --hop-steel: #d2d8e0;
-  --hop-steel-shade: #7d889a;
+  --hop-steel: #d6dce4;
+  --hop-steel-shade: #8a95a6;
   --hop-plume: #dd3b3e;
   --hop-plume-shade: #a8262c;
   --hop-ember: #e2581c;
@@ -268,10 +281,24 @@
   --hop-flame-core: #ffd23f;
   --hop-z: #646a78;
   --hop-shadow: #ddd8cd;
+  /* his wardrobe */
+  --hop-red: #d8333a;
+  --hop-party: #3f7de0;
+  --hop-witch: #4b2a6b;
+  --hop-mortar: #262b38;
+  --hop-leaf: #5aa35c;
+  --hop-pennant: #2e9e5b;
+  --hop-pumpkin: #f08a24;
+  --hop-pumpkin-rib: #b85c12;
+  --hop-handle: #6b4a2b;
+  /* the board-corner logo: the clubhouse board's squares, whatever board the learner plays on */
+  --mark-light: #ede8da;
+  --mark-dark: #7f9c86;
   --hop-share: 1080px;
   --hop-bubble-max: 260px;
   --hop-day: 96px;
   --hop-state-min: 240px;
+  --wardrobe-item-min: 150px;
   --levelup-width: 360px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -332,14 +359,19 @@
   --viz-axis: #3a4660;
 }
 
-/* Hop, dark: the coat and felt step up so he holds against the dark ground */
+/* Hop, dark: the coat and felt step up and the rim dims a little, so the sticker holds against
+   the dark ground without glaring */
 :root[data-theme='dark'] {
+  --hop-rim: #efe6d6;
   --hop-coat: #d77a34;
-  --hop-shade: #8a4719;
+  --hop-coat-deep: #b25f22;
+  --hop-shade: #7a3d16;
   --hop-felt: #1f6049;
-  --hop-felt-shade: #154535;
+  --hop-felt-light: #2f7d60;
   --hop-z: #8f97a3;
   --hop-shadow: #2a2e35;
+  --mark-light: #ddd6c4;
+  --mark-dark: #6f8c76;
 }
 
 /* daily activity (profile's Today and the stats columns): one hue per kind of activity, in a fixed
