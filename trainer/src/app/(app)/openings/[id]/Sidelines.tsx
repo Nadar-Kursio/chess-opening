@@ -81,7 +81,7 @@ export default function Sidelines({
   });
 
   useEffect(() => {
-    if (linked) document.getElementById(rowId(linked.slug))?.scrollIntoView({ block: 'center' });
+    if (linked) document.getElementById(rowId(linked.slug))?.scrollIntoView({ block: 'start' });
   }, [linked]);
 
   const group = chapter === BEFORE ? null : chapter;

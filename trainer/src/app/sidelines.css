@@ -54,3 +54,7 @@
   padding-top: var(--space-3);
   border-top: var(--hairline) solid var(--line);
 }
+/* A row opened from a link (?line=) comes to the top, clear of the sticky header. */
+.sideline {
+  scroll-margin-top: calc(var(--header) + var(--space-4));
+}
