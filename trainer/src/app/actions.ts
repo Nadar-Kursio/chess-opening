@@ -2,9 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { hasOpening } from '@/lib/content';
+import { getOpening, hasOpening } from '@/lib/content';
+import { lineBySlug } from '@/lib/course';
 import { replanToday, resizeToday } from '@/lib/daily';
-import { getSettings, resetOpening, saveNarration, savePause, saveSettings } from '@/lib/progress';
+import { getSettings, resetOpening, saveLessonPause, saveNarration, savePause, saveSettings } from '@/lib/progress';
 import { ROUND_SIZES } from '@/lib/recall';
 import { requireUser } from '@/lib/session';
 import { SOUND_SETS } from '@/lib/sound';
@@ -58,6 +59,20 @@ export async function setCoursePaused(openingId: string, isPaused: boolean) {
   if (!hasOpening(id)) throw new Error('No such opening.');
   await savePause(user.id, id, z.boolean().parse(isPaused));
   // Once the pause is saved every page must show it, even if replanning the day then fails.
+  try {
+    await replanToday(user.id);
+  } finally {
+    revalidatePath('/', 'layout');
+  }
+}
+
+/** Takes one lesson (a chapter or a sideline) out of daily Recall or puts it back; the rest of the course is left as it is. */
+export async function setLessonPaused(openingId: string, slug: string, isPaused: boolean) {
+  const user = await requireUser();
+  const id = z.string().parse(openingId);
+  const line = z.string().parse(slug);
+  if (!hasOpening(id) || !lineBySlug(getOpening(id), line)) throw new Error('No such lesson.');
+  await saveLessonPause(user.id, id, line, z.boolean().parse(isPaused));
   try {
     await replanToday(user.id);
   } finally {

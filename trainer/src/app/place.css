@@ -23,10 +23,19 @@
 }
 .place__lesson {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   font-size: var(--text-xs);
   color: var(--ink-soft);
+}
+.place__link {
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.place__when {
+  color: var(--muted);
 }
 .place__tag {
   flex: none;

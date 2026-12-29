@@ -1,4 +1,4 @@
-import { lineSide, positionKey, turnOf, variationOf } from './course.ts';
+import { lineSide, positionKey, sidelineHref, turnOf, variationOf } from './course.ts';
 import type { ClubIndex } from './repertoire.ts';
 import { THIN } from './spar.ts';
 import type { Colour, Opening, Ply, Turn } from './types.ts';
@@ -200,6 +200,11 @@ export function mapAtParam(line: Pick<MapLine, 'slug'>, ply: number) {
 /** A chapter opened in the course page's Full map, at its last position. */
 export function chapterOnMap(courseId: string, line: { slug: string; plies: unknown[] }) {
   return `/openings/${courseId}?tab=map&at=${mapAtParam(line, line.plies.length - 1)}&open=1`;
+}
+
+/** A Recall card's lesson on its course page: a chapter opened in the Full map at the card, a sideline's row opened in When they leave. */
+export function lessonOnPage(courseId: string, where: { slug: string; chapter: number | null; ply: number }) {
+  return where.chapter === null ? sidelineHref(courseId, where.slug) : `/openings/${courseId}?tab=map&at=${mapAtParam(where, where.ply)}&open=1`;
 }
 
 /** The position an ?at= names, or null when it names none of these chapters' plies. */

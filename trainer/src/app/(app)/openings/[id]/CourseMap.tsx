@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
 import MiniBoard from '@/components/ui/MiniBoard';
+import RecallSwitch from '@/components/ui/RecallSwitch';
 import WinBar from '@/components/ui/WinBar';
 import { Check, ChevronLeft, ChevronRight, Trap } from '@/components/ui/icons';
 import { mapAt, mapAtParam, type MapBranch, type MapFork, type MapLine, type MapMove } from '@/lib/courseMap';
@@ -41,6 +42,8 @@ export interface ChapterView {
   crown: CrownView;
   crownAbout: CrownAbout;
   recallHref: string;
+  /** A learned chapter's switch in daily Recall; null before its Learn. */
+  recall: { openingId: string; slug: string; isInRecall: boolean; isCourseOut: boolean } | null;
   progress: string[];
   traps: { id: string; label: string; group: 'set' | 'watch' }[];
   point: string | null;
@@ -547,6 +550,15 @@ function Panel({ ch, board, explore }: { ch: ChapterView; board: React.ReactNode
           <p>{ch.crown.when}</p>
         ) : null}
         {ch.crown.progress ? <p className="muted">{ch.crown.progress}</p> : null}
+        {ch.recall ? (
+          <RecallSwitch
+            key={ch.recall.slug}
+            openingId={ch.recall.openingId}
+            isInRecall={ch.recall.isInRecall}
+            due={ch.crown.due}
+            onLesson={{ slug: ch.recall.slug, name: `Chapter ${ch.number}: ${ch.name}`, isCourseOut: ch.recall.isCourseOut }}
+          />
+        ) : null}
       </div>
       {ch.traps.length ? (
         <div className="cpanel__chips">

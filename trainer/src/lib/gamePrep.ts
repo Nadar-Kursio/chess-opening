@@ -1,4 +1,4 @@
-import { chapterNumber, lineBySlug, positionKey } from './course.ts';
+import { chapterNumber, lineBySlug, positionKey, sidelineName } from './course.ts';
 import { bareSan, depthOf, exitKey, isAlternative, moveNum, resolveSan, type Arrow, type Deviation, type ImportedGame, type Matched, type Walk } from './games.ts';
 import { treeFor, type Run } from './recall.ts';
 import type { ClubBook, EngineAnswer } from './spar.ts';
@@ -282,7 +282,7 @@ export function prepReport(op: Opening, w: Walk, game: Pick<ImportedGame, 'moves
               found: !!played,
             }
           : null,
-        sideline: sideline ? { slug: sideline.slug, name: sideline.name ?? sideline.line?.name ?? met.num, short: sideline.short } : null,
+        sideline: sideline ? { slug: sideline.slug, name: sidelineName(sideline), short: sideline.short } : null,
         engine: null,
       },
       practice: null,

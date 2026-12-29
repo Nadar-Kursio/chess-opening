@@ -6,9 +6,10 @@ import { getClub, getOpening, hasOpening } from './content';
 import { sparHref, type LineProgress } from './course';
 import { query, queryOne } from './db';
 import { dayBounds } from './dueDays';
-import { cookieTimezone, dayIn, getPausedCourses, getProgress, getSettings, lastOpening, learnerTimezone } from './progress';
+import { cookieTimezone, dayIn, getPausedCourses, getPausedLessons, getProgress, getSettings, lastOpening, learnedIn, learnerTimezone } from './progress';
 import { questsAfter, questsFor } from './quests';
 import { isCard, type RoundSize } from './recall';
+import { lessonsOut } from './round';
 import {
   afterLesson,
   dayDone,
@@ -39,15 +40,23 @@ import { finishedToday, forToday, itemKey, lessonDays, pathItem, type LessonDays
 
 type Card = ReturnType<typeof courseCard>;
 
+/** Whether the learner's lessons out of Recall hold a course's card back (lessonsOut); null while none is out. */
+export const getLessonsOut = cache(async (userId: string) => {
+  const paused = await getPausedLessons(userId);
+  if (!paused.size) return null;
+  return lessonsOut((id) => (hasOpening(id) ? getOpening(id) : null), learnedIn(await getProgress(userId)), paused);
+});
+
 const getDeckToday = cache(async (userId: string) => {
   const tz = await learnerTimezone();
-  return dueCards(userId, endOfDay(tz), dayIn(tz), await getPausedCourses(userId));
+  const [paused, isLessonOut] = await Promise.all([getPausedCourses(userId), getLessonsOut(userId)]);
+  return dueCards(userId, endOfDay(tz), dayIn(tz), paused, isLessonOut);
 });
 
 /** The due cards today's Recall can ask, most likely forgotten first: the round's count and its session read the same list. */
 export const getDueToday = async (userId: string) => (await getDeckToday(userId)).due;
 
-/** What the paused courses have waiting: their due cards that no course in daily practice asks. */
+/** What the paused courses and the lessons out of Recall have waiting: their due cards that nothing in daily practice asks. */
 export const getHeldToday = async (userId: string) => (await getDeckToday(userId)).held;
 
 const isTrap = (c: Card) => c.summary.section === 'traps';
@@ -108,9 +117,10 @@ const getCourses = cache(async (userId: string) => {
  */
 async function recordDay(userId: string, day: string, { start, end }: { start: Date; end: Date }): Promise<DayRecord> {
   const state = await getCourses(userId);
-  const [settings, due, learnedToday, answered] = await Promise.all([
+  const [settings, due, isLessonOut, learnedToday, answered] = await Promise.all([
     getSettings(userId),
     getDueToday(userId),
+    getLessonsOut(userId),
     query<{ opening_id: string; position_key: string }>(`select opening_id, position_key from review_cards where user_id = $1 and created_at >= $2`, [
       userId,
       start,
@@ -131,7 +141,13 @@ async function recordDay(userId: string, day: string, { start, end }: { start: D
   const morning = new Set([
     ...due.filter((d) => !newCards.has(`${d.openingId}|${d.key}`)).map((d) => d.key),
     ...answered
-      .filter((c) => hasOpening(c.opening_id) && !state.paused.has(c.opening_id) && isCard(getOpening(c.opening_id), c.position_key))
+      .filter(
+        (c) =>
+          hasOpening(c.opening_id) &&
+          !state.paused.has(c.opening_id) &&
+          !isLessonOut?.(c.opening_id, c.position_key) &&
+          isCard(getOpening(c.opening_id), c.position_key),
+      )
       .map((c) => c.position_key),
   ]);
   const plan = planDay({ morning: [...morning], size: settings.recall_round, next: state.next, finished: firstFinish(state) });

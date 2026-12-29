@@ -1,4 +1,4 @@
-import { alternativesAt, buildTree, chapterNumber, lineBySlug, lineSide, otherTurn, positionKey, toMove, turnOf, variationOf, yourMoveIndexes, type Tree } from './course.ts';
+import { alternativesAt, buildTree, chapterNumber, lineBySlug, lineSide, otherTurn, positionKey, sidelineName, toMove, turnOf, variationOf, yourMoveIndexes, type Tree } from './course.ts';
 import type { FromGame } from './gamePrep.ts';
 import type { Colour, Opening, Ply, Severity, Turn, Variation } from './types.ts';
 
@@ -59,6 +59,8 @@ export interface Ask {
   where: Where | null;
   /** Whether the learner has learned `where`: Rewind only ever opens a lesson they have. */
   isLearned: boolean;
+  /** The day the learner learned `where`, as the card's header names it ("24 Nov"). */
+  learnedOn?: string;
   /** The opening variation the position is in, named before the move so it never gives the answer away. */
   variation: Variation | null;
   /** Every other legal move from here, by from+to; filled in by the page (recallMoves.ts). */
@@ -174,7 +176,7 @@ export function pathsFor(op: Opening, side: Colour): Paths {
     if (!s.line || lineSide(op, s.line) !== side) continue;
     const start = s.line.start ?? 0;
     s.line.plies.forEach((p, i) => {
-      if (i > start && toMove(p) === you) place(positionKey(p), { slug: s.slug, name: s.line!.name, chapter: null, ply: Math.max(start, i - 1) });
+      if (i > start && toMove(p) === you) place(positionKey(p), { slug: s.slug, name: sidelineName(s), chapter: null, ply: Math.max(start, i - 1) });
     });
   }
   for (const { line, chapter } of chapters) {
@@ -394,13 +396,18 @@ export function judgeTry(misses: number, hit: boolean, retry: boolean): { grade:
 }
 
 /**
- * Names each card by a lesson the learner has learned, the one that put it in their deck. Finishing
- * Learn adds every move of its chapter to Recall, so Rewind must never open a chapter they haven't
- * learned, even when that chapter meets the position first. With none learned (the sideline that
- * taught it has since been regenerated to teach another move), the closest lesson still names the
- * card, without a way in.
+ * Names each card by a lesson the learner has learned, the one that put it in their deck, with the
+ * day they learned it where `learnedOn` knows it. Finishing Learn adds every move of its chapter to
+ * Recall, so Rewind must never open a chapter they haven't learned, even when that chapter meets the
+ * position first. With none learned (the sideline that taught it has since been regenerated to teach
+ * another move), the closest lesson still names the card, without a way in.
  */
-export function byLearned(runs: Run[], opening: (id: string) => Opening, learned: (openingId: string, slug: string) => boolean): Run[] {
+export function byLearned(
+  runs: Run[],
+  opening: (id: string) => Opening,
+  learned: (openingId: string, slug: string) => boolean,
+  learnedOn?: (openingId: string, slug: string) => string | null,
+): Run[] {
   return runs.map((run) => {
     const { where } = pathsFor(opening(run.openingId), run.side === 'w' ? 'white' : 'black');
     const isLearned = (w: Where) => learned(run.openingId, w.slug);
@@ -408,7 +415,9 @@ export function byLearned(runs: Run[], opening: (id: string) => Opening, learned
       ...run,
       asks: run.asks.map((a) => {
         const learnedWhere = a.where && isLearned(a.where) ? a.where : where.get(a.key)?.find(isLearned);
-        return learnedWhere ? { ...a, where: learnedWhere, isLearned: true } : { ...a, isLearned: false };
+        if (!learnedWhere) return { ...a, isLearned: false };
+        const on = learnedOn?.(run.openingId, learnedWhere.slug);
+        return { ...a, where: learnedWhere, isLearned: true, ...(on ? { learnedOn: on } : {}) };
       }),
     };
   });

@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import Board from '@/components/Board';
+import RecallSwitch from '@/components/ui/RecallSwitch';
 import { Check, Trap } from '@/components/ui/icons';
 import { turnOf } from '@/lib/course';
 import { evalText } from '@/lib/engineView';
@@ -13,9 +15,11 @@ import type { Colour, CourseTrap, Sideline, SidelineKind, Sidelines as SidelineD
 /* Where club players leave the chapters, and what to do then. Optional, so it stays out of the
    course's progress: most replies only need "keep your setup", and the few that need more say so. */
 
-/** The opening the sideline's move turns the game into, from the lesson the server keeps. */
-type Row = Omit<Sideline, 'line'> & { variation: Variation | null };
+/** The opening the sideline's move turns the game into, and what the app calls it (sidelineName), from the lesson the server keeps. */
+type Row = Omit<Sideline, 'line'> & { variation: Variation | null; lessonName: string };
 type TrapNames = Record<string, Pick<CourseTrap, 'name' | 'group'>>;
+/** A learned sideline's place in daily Recall: its switch, and its due moves, in Recall or not. */
+type InRecall = Record<string, { isInRecall: boolean; due: number }>;
 
 const KIND_LABEL: Record<SidelineKind, string> = {
   answer: 'Needs an answer',
@@ -32,6 +36,8 @@ const SHOWN = 6;
 const PAGE = 12;
 // The filter for sidelines that leave before the chapters part (chapter null in the data).
 const BEFORE = 'before-the-chapters';
+// The filter for the sidelines the learner has learned, wherever they leave.
+const LEARNED = 'learned';
 
 export default function Sidelines({
   openingId,
@@ -47,6 +53,8 @@ export default function Sidelines({
   chapters,
   learned,
   drilled,
+  recall,
+  isCourseOut,
   traps,
 }: Pick<SidelineData, 'source' | 'scanned' | 'games' | 'elo' | 'depth' | 'moments' | 'coverage'> & {
   openingId: string;
@@ -55,21 +63,35 @@ export default function Sidelines({
   chapters: { slug: string; name: string; number: number }[];
   learned: string[];
   drilled: string[];
+  recall: InRecall;
+  isCourseOut: boolean;
   traps: TrapNames;
 }) {
+  // A link to one sideline (?line=, from a Recall card) opens its row, under All.
+  const asked = useSearchParams().get('line');
+  const linked = items.find((s) => s.slug === asked);
   const [chapter, setChapter] = useState<string | null>(null);
   const [moment, setMoment] = useState<number | null>(null);
-  const [selected, setSelected] = useState(items.find(isStudy)?.slug ?? items[0]?.slug);
-  const [open, setOpen] = useState(false);
-  const [shownCount, setShownCount] = useState({ study: SHOWN, keep: SHOWN });
+  const [selected, setSelected] = useState(linked?.slug ?? items.find(isStudy)?.slug ?? items[0]?.slug);
+  const [open, setOpen] = useState(!!linked);
+  const [shownCount, setShownCount] = useState(() => {
+    const counts = { study: SHOWN, keep: SHOWN };
+    if (linked) counts[isStudy(linked) ? 'study' : 'keep'] = Math.max(SHOWN, items.filter((s) => isStudy(s) === isStudy(linked)).indexOf(linked) + 1);
+    return counts;
+  });
+
+  useEffect(() => {
+    if (linked) document.getElementById(rowId(linked.slug))?.scrollIntoView({ block: 'center' });
+  }, [linked]);
 
   const group = chapter === BEFORE ? null : chapter;
-  const inGroup = (s: Pick<Row, 'chapter'>) => !chapter || s.chapter === group;
+  const inGroup = (s: Pick<Row, 'chapter' | 'slug'>) => !chapter || (chapter === LEARNED ? learned.includes(s.slug) : s.chapter === group);
   const shown = items.filter((s) => inGroup(s) && (moment === null || s.moment === moment));
   const study = shown.filter(isStudy);
   const keep = shown.filter((s) => !isStudy(s));
   const studyShown = study.slice(0, shownCount.study);
   const keepShown = keep.slice(0, shownCount.keep);
+  const learnedCount = items.filter((s) => learned.includes(s.slug)).length;
   const before = items.filter((s) => s.chapter === null).length;
   const groupMoments = chapter
     ? moments
@@ -83,7 +105,7 @@ export default function Sidelines({
     setShownCount({ study: SHOWN, keep: SHOWN });
     // The detail panel follows the list: never a row the filter has just hidden.
     const nextGroup = next === BEFORE ? null : next;
-    const rows = items.filter((s) => (!next || s.chapter === nextGroup) && (at === null || s.moment === at));
+    const rows = items.filter((s) => (!next || (next === LEARNED ? learned.includes(s.slug) : s.chapter === nextGroup)) && (at === null || s.moment === at));
     const first = rows.find(isStudy) ?? rows[0];
     if (first) setSelected(first.slug);
     setOpen(false);
@@ -99,11 +121,26 @@ export default function Sidelines({
     setSelected(slug);
   };
 
+  const detail = (s: Row) => (
+    <Detail
+      s={s}
+      openingId={openingId}
+      orientation={orientation}
+      chapters={chapters}
+      learned={learned}
+      drilled={drilled}
+      recall={recall[s.slug]}
+      isCourseOut={isCourseOut}
+      traps={traps}
+    />
+  );
+
   const row = (s: Row) => (
-    <article key={s.slug} className={`card sideline${s.slug === selected ? ' sideline--on' : ''}`}>
+    <article key={s.slug} id={rowId(s.slug)} className={`card sideline${s.slug === selected ? ' sideline--on' : ''}`}>
       <button type="button" className="sideline__row" onClick={() => pick(s.slug)} aria-pressed={s.slug === selected}>
         <span className="sideline__num">{s.num}</span>
         <span className="sideline__text">
+          {s.name ? <b className="sideline__name">{s.name}</b> : null}
           <span className="sideline__tags">
             <span className={`chip chip--${s.kind}`}>{KIND_LABEL[s.kind]}</span>
             <span className="muted small">after {s.after}</span>
@@ -116,17 +153,13 @@ export default function Sidelines({
           <span>{s.short}</span>
         </span>
         {learned.includes(s.slug) ? (
-          <span className="sideline__done" aria-label="Studied">
-            <Check size={18} />
+          <span className="sideline__done">
+            <Check size={16} /> {recall[s.slug]?.isInRecall === false ? 'Learned, out of Recall' : 'Learned'}
           </span>
         ) : null}
         <span className="sideline__pct">{pctLabel(s)}</span>
       </button>
-      {s.slug === selected && open ? (
-        <div className="sideline__inline">
-          <Detail s={s} openingId={openingId} orientation={orientation} chapters={chapters} learned={learned} drilled={drilled} traps={traps} />
-        </div>
-      ) : null}
+      {s.slug === selected && open ? <div className="sideline__inline">{detail(s)}</div> : null}
     </article>
   );
 
@@ -159,6 +192,14 @@ export default function Sidelines({
           <b>All</b>
           <small>Most common first</small>
         </button>
+        {learnedCount ? (
+          <button type="button" className="sidelines__filter" aria-pressed={chapter === LEARNED} onClick={() => filter(LEARNED, null)}>
+            <b>Learned</b>
+            <small>
+              {learnedCount} {learnedCount === 1 ? 'sideline' : 'sidelines'}
+            </small>
+          </button>
+        ) : null}
         {before ? (
           <button type="button" className="sidelines__filter" aria-pressed={chapter === BEFORE} onClick={() => filter(BEFORE, null)}>
             <b>Before the chapters</b>
@@ -224,15 +265,13 @@ export default function Sidelines({
             Percentages are of games reaching that position. Scores are Stockfish at depth {depth}, from White’s side.
           </p>
         </div>
-        {current ? (
-          <aside className="card sidelines__aside">
-            <Detail s={current} openingId={openingId} orientation={orientation} chapters={chapters} learned={learned} drilled={drilled} traps={traps} />
-          </aside>
-        ) : null}
+        {current ? <aside className="card sidelines__aside">{detail(current)}</aside> : null}
       </div>
     </section>
   );
 }
+
+const rowId = (slug: string) => `sideline-${slug}`;
 
 function Detail({
   s,
@@ -241,6 +280,8 @@ function Detail({
   chapters,
   learned,
   drilled,
+  recall,
+  isCourseOut,
   traps,
 }: {
   s: Row;
@@ -249,6 +290,8 @@ function Detail({
   chapters: { slug: string; name: string; number: number }[];
   learned: string[];
   drilled: string[];
+  recall: InRecall[string] | undefined;
+  isCourseOut: boolean;
   traps: TrapNames;
 }) {
   const trap = s.trap ? traps[s.trap] : undefined;
@@ -268,12 +311,12 @@ function Detail({
         {s.num}
         <span className={`chip chip--${s.kind}`}>{KIND_LABEL[s.kind]}</span>
       </div>
+      {s.name ? <span className="sideline-detail__name">{s.name}</span> : null}
       {s.variation ? (
         <span className="sideline-detail__variation">
           {s.variation.name} <span className="eco">{s.variation.eco}</span>
         </span>
       ) : null}
-      {s.name ? <span className="muted small">{s.name}</span> : null}
       <p className="sideline-detail__note" dangerouslySetInnerHTML={{ __html: s.note }} />
       <span className="muted small">
         {s.games.toLocaleString('en-GB')} of {s.at.toLocaleString('en-GB')} club games at this point
@@ -306,6 +349,22 @@ function Detail({
           </>
         )}
       </div>
+      {recall ? (
+        <div className="sideline-detail__recall">
+          <RecallSwitch
+            key={s.slug}
+            openingId={openingId}
+            isInRecall={recall.isInRecall}
+            due={recall.due}
+            onLesson={{ slug: s.slug, name: s.lessonName, isCourseOut }}
+          />
+          {recall.due ? (
+            <Link href={`/recall/session?course=${openingId}&chapter=${s.slug}`} className="tap-link small">
+              Recall its {recall.due === 1 ? 'due move' : `${recall.due} due moves`} now
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       {trap ? (
         <Link className="sideline-detail__trap" href={`/openings/${s.trap}`}>
           <Trap size={16} />

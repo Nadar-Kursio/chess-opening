@@ -31,3 +31,26 @@
   font-weight: 800;
   color: var(--ink);
 }
+
+/* A sideline's own name, where the data gives one: what Recall calls the cards it taught. */
+.sideline__name {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sideline-detail__name {
+  margin-top: calc(-1 * var(--space-2));
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink);
+}
+/* A learned sideline's place in daily Recall, set apart from its lesson buttons. */
+.sideline-detail__recall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: var(--hairline) solid var(--line);
+}

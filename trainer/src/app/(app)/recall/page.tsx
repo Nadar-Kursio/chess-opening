@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { LevelRing } from '@/components/fun/LevelChip';
 import WeekStrip from '@/components/ui/WeekStrip';
 import CourseMark from '@/components/ui/CourseMark';
@@ -8,11 +9,14 @@ import PageHead from '@/components/ui/PageHead';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
 import { courses } from '@/lib/catalog';
-import { getDueToday, getHeldToday, getToday } from '@/lib/daily';
+import { getOpening } from '@/lib/content';
+import { lessonTitle } from '@/lib/course';
+import { getDueToday, getHeldToday, getLessonsOut, getToday } from '@/lib/daily';
 import { dayName, dueByDay, nextDue } from '@/lib/dueDays';
 import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
-import { getPausedCourses, getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
+import { getPausedCourses, getPausedLessons, getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
+import { chapterDue } from '@/lib/recall';
 import { dueByCourse } from '@/lib/round';
 import { requirePageUser } from '@/lib/session';
 import { anotherRound, courseList, dayProgress, dayStatus, later, nextWhere, planAction, recallMinutes, roundNow, type DayProgress } from '@/lib/today';
@@ -39,7 +43,7 @@ export default async function RecallPage() {
   const tz = await learnerTimezone();
   await syncDeck(user.id);
   const end = endOfDay(tz);
-  const [dueToday, held, dated, pulse, fun, today, paused] = await Promise.all([
+  const [dueToday, held, dated, pulse, fun, today, paused, pausedLessons, isLessonOut] = await Promise.all([
     getDueToday(user.id),
     getHeldToday(user.id),
     dueDates(user.id),
@@ -47,12 +51,17 @@ export default async function RecallPage() {
     getFun(user.id),
     getToday(user.id),
     getPausedCourses(user.id),
+    getPausedLessons(user.id),
+    getLessonsOut(user.id),
   ]);
 
   const decks = await deckByCourse(user.id, dueToday);
   const heldBy = dueByCourse(held);
   // Today's column is today's round; the days after it, the deck's own dates.
-  const schedule = [...dueToday.map((d) => ({ openingId: d.openingId, due: new Date(0) })), ...dated.filter((c) => c.due >= end && !paused.has(c.openingId))];
+  const schedule = [
+    ...dueToday.map((d) => ({ openingId: d.openingId, due: new Date(0) })),
+    ...dated.filter((c) => c.due >= end && !paused.has(c.openingId) && !isLessonOut?.(c.openingId, c.key)),
+  ];
   const names = new Map(courses().map((o) => [o.id, o.name]));
   const due = decks.reduce((n, d) => n + d.due, 0);
   const cards = decks.reduce((n, d) => n + d.counts.new + d.counts.learning + d.counts.familiar + d.counts.mastered, 0);
@@ -106,7 +115,7 @@ export default async function RecallPage() {
   const keepGoing = later(today.input);
   const picker = <RoundPicker initial={size} />;
   const coursesLink =
-    decks.length > 1 || paused.size ? (
+    decks.length > 1 || paused.size || pausedLessons.size ? (
       <Link href="#courses-in-recall" className="rh-courses-link">
         Courses in Recall: {decks.filter((d) => !paused.has(d.id)).length} of {decks.length} <ChevronRight size={16} />
       </Link>
@@ -122,7 +131,7 @@ export default async function RecallPage() {
           title={`${round.left ? '' : 'A second round: '}${plural(now, 'move')}, about ${plural(recallMinutes(now), 'minute')}`}
           lead={
             round.left
-              ? `${courseList(today.input.dueCourses)}: the moves you are likeliest to forget come first.`
+              ? `${courseList(today.input.dueCourses)}: ${waiting > 0 ? 'more is due than one round, so your chapters’ moves come first.' : 'the moves you are likeliest to forget come first.'}`
               : `${plural(round.rest, 'move')} are due. Recall comes first today, before anything new.`
           }
           aside={tiles}
@@ -234,13 +243,29 @@ export default async function RecallPage() {
                 Switch a course off and its moves stop coming back in Recall, and Home stops suggesting its lessons. Your progress and crowns stay, and
                 you can switch it back on any time.
               </p>
+              {pausedLessons.size ? (
+                <p className="muted small">A chapter or a sideline you switched off on its course page is listed under its course.</p>
+              ) : null}
             </div>
             <ul className="recall-courses__list">
               {decks.map((d) => (
-                <li key={d.id} className="recall-courses__item">
-                  <CourseMark id={d.id} />
-                  <RecallSwitch openingId={d.id} name={d.name} isInRecall={!paused.has(d.id)} due={paused.has(d.id) ? (heldBy.get(d.id) ?? 0) : d.due} />
-                </li>
+                <Fragment key={d.id}>
+                  <li className="recall-courses__item">
+                    <CourseMark id={d.id} />
+                    <RecallSwitch openingId={d.id} name={d.name} isInRecall={!paused.has(d.id)} due={paused.has(d.id) ? (heldBy.get(d.id) ?? 0) : d.due} />
+                  </li>
+                  {[...(pausedLessons.get(d.id) ?? [])].map((slug) => (
+                    <li key={slug} className="recall-courses__item recall-courses__item--lesson">
+                      <RecallSwitch
+                        openingId={d.id}
+                        lesson={slug}
+                        name={lessonTitle(getOpening(d.id), slug)!}
+                        isInRecall={false}
+                        due={chapterDue(held, getOpening(d.id), slug).length}
+                      />
+                    </li>
+                  ))}
+                </Fragment>
               ))}
             </ul>
           </section>

@@ -187,11 +187,21 @@ async function cardsOf(userId: string, openingId?: string) {
   );
 }
 
-/** The cards today's Recall round can ask (`due`, roundCards in round.ts), and those the `paused` courses hold back (`held`). */
-export async function dueCards(userId: string, before: Date, today: string, paused: ReadonlySet<string>, now = new Date()): Promise<{ due: Due[]; held: Due[] }> {
+/**
+ * The cards today's Recall round can ask (`due`, roundCards in round.ts), and those the `paused`
+ * courses and the lessons out of Recall (`isLessonOut`, null with none) hold back (`held`).
+ */
+export async function dueCards(
+  userId: string,
+  before: Date,
+  today: string,
+  paused: ReadonlySet<string>,
+  isLessonOut: ((openingId: string, key: string) => boolean) | null,
+  now = new Date(),
+): Promise<{ due: Due[]; held: Due[] }> {
   const cards = await cardsOf(userId);
-  const at = { before, today, now, paused, opening: (id: string) => (hasOpening(id) ? getOpening(id) : null) };
-  return { due: roundCards(cards, at), held: paused.size ? heldCards(cards, at) : [] };
+  const at = { before, today, now, paused, isLessonOut: isLessonOut ?? undefined, opening: (id: string) => (hasOpening(id) ? getOpening(id) : null) };
+  return { due: roundCards(cards, at), held: paused.size || isLessonOut ? heldCards(cards, at) : [] };
 }
 
 export interface CourseMemory {
@@ -257,9 +267,9 @@ export async function forecast(userId: string, tz: string, days = 7, now = new D
 }
 
 /** When each card in the deck falls due, by course: dueDays.ts groups them into learner days. */
-export async function dueDates(userId: string): Promise<DueCard[]> {
-  const rows = await query<{ opening_id: string; due: Date }>(`select opening_id, due from review_cards where user_id = $1`, [userId]);
-  return rows.filter((r) => hasOpening(r.opening_id)).map((r) => ({ openingId: r.opening_id, due: r.due }));
+export async function dueDates(userId: string): Promise<(DueCard & { key: string })[]> {
+  const rows = await query<{ opening_id: string; position_key: string; due: Date }>(`select opening_id, position_key, due from review_cards where user_id = $1`, [userId]);
+  return rows.filter((r) => hasOpening(r.opening_id)).map((r) => ({ openingId: r.opening_id, key: r.position_key, due: r.due }));
 }
 
 /**
@@ -300,16 +310,18 @@ async function moveHistories(userId: string, openingId?: string) {
 }
 
 /**
- * A course's cards due before the end of the learner's day, and each chapter's crown.
- * `learned` is the chapters done Learn for.
+ * A course's crowns, and what is due of it and of each chapter. The course counts `due` (today's
+ * round, or what a paused course holds); a chapter counts `held` too, as a chapter out of Recall
+ * can still be recalled from its own Memory block. `learned` is the chapters done Learn for.
  */
-/** A course's crowns, and what is due of it and of each chapter, counted from today's round (`due`). */
-export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, due: Due[], now = new Date()) {
+export async function courseMemory(userId: string, openingId: string, tz: string, learned: Set<string>, { due, held }: { due: Due[]; held: Due[] }, now = new Date()) {
   const op = getOpening(openingId);
   const moves = (await moveHistories(userId, openingId)).get(openingId) ?? new Map<string, MoveHistory>();
   const ofCourse = due.filter((d) => d.openingId === openingId);
+  const asked = new Set(ofCourse.map((d) => d.key));
+  const withHeld = [...ofCourse, ...held.filter((d) => d.openingId === openingId && !asked.has(d.key))];
   const chapters = new Map(
-    op.lines.map((l) => [l.slug, { ...crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now), due: chapterDue(ofCourse, op, l.slug).length }]),
+    op.lines.map((l) => [l.slug, { ...crownOf(learned.has(l.slug), lineCards(op, l.slug), moves, tz, now), due: chapterDue(withHeld, op, l.slug).length }]),
   );
   return { due: ofCourse.length, chapters };
 }

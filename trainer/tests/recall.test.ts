@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
-import { alternativesAt, chapterNumber, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
+import { alternativesAt, chapterNumber, lineBySlug, lineSide, positionKey, sidelineName, toMove, turnOf } from '../src/lib/course.ts';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, review, strengthOf, SLOW_MS } from '../src/lib/memory.ts';
 import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
 import { roundCards, type DeckCard } from '../src/lib/round.ts';
@@ -266,7 +266,7 @@ test('a sideline card the learner never learned still names its lesson', () => {
   assert.equal(atC5.where?.slug, learnedOne.slug);
   assert.equal(atC5.isLearned, true);
   assert.equal(atNf6.where?.slug, sideline.slug);
-  assert.equal(atNf6.where?.name, sideline.line!.name);
+  assert.equal(atNf6.where?.name, sidelineName(sideline), 'by the name its row gives it');
   assert.equal(atNf6.where?.chapter, null);
   assert.equal(atNf6.isLearned, false, 'no Rewind into the sideline they have not learned');
   assert.equal(retryRun(run, atNf6).asks[0].where?.slug, sideline.slug, 'the retry names the same lesson');

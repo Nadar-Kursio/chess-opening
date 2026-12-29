@@ -1,4 +1,4 @@
-import { alternativesAt, buildTree, lineSide, positionKey, toMove, turnOf, yourMoveIndexes, type Tree, type TreeEdge } from './course.ts';
+import { alternativesAt, buildTree, lineSide, positionKey, sidelineName, toMove, turnOf, yourMoveIndexes, type Tree, type TreeEdge } from './course.ts';
 import type { Colour, Opening } from './types.ts';
 
 /* The sparring partner: a club opponent that plays the learner's opening the way 1200-2000 rated
@@ -241,7 +241,7 @@ export function sparBook(op: Opening, side: Colour, club: ClubBook): SparBook {
   }
   for (const s of op.sidelines?.items ?? []) {
     // From the reply on: the position it leaves from belongs to whatever taught the way there.
-    if (s.line && lineSide(op, s.line) === side) own(s.line.plies.slice((s.line.start ?? 0) + 1), { slug: s.slug, name: s.line.name, sideline: true });
+    if (s.line && lineSide(op, s.line) === side) own(s.line.plies.slice((s.line.start ?? 0) + 1), { slug: s.slug, name: sidelineName(s), sideline: true });
   }
   for (const line of op.lines) {
     if (lineSide(op, line) !== side) continue;

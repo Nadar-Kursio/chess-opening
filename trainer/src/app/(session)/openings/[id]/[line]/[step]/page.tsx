@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import LineSession from '@/components/session/LineSession';
 import QuizSession from '@/components/session/QuizSession';
 import { getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, positionKey, quizFor, sharedStart, sidelineLine, turnOf, type StepKind } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, chapters, lineBySlug, lineSide, positionKey, quizFor, sharedStart, sidelineHref, sidelineName, sidelineOf, turnOf, type StepKind } from '@/lib/course';
 import { lineCards } from '@/lib/recall';
 import { narrationFor } from '@/lib/narration';
 import { getProgress, getSettings, learnedIn, learnerDays } from '@/lib/progress';
@@ -19,14 +19,15 @@ function resolve(id: string, slug: string, step: string) {
   if (!hasOpening(id) || !STEP_KINDS.includes(step as StepKind)) return null;
   const op = getOpening(id);
   const line = lineBySlug(op, slug);
-  if (!line || (sidelineLine(op, slug) && step !== 'learn' && step !== 'drill')) return null;
-  return { op, line, step: step as StepKind };
+  const sideline = sidelineOf(op, slug);
+  if (!line || (sideline && step !== 'learn' && step !== 'drill')) return null;
+  return { op, line, step: step as StepKind, name: sideline ? sidelineName(sideline) : line.name, isSideline: !!sideline };
 }
 
 export async function generateMetadata({ params }: Params) {
   const { id, line, step } = await params;
   const found = resolve(id, line, step);
-  return { title: found ? `${STEP_INFO[found.step].label} · ${found.line.name}` : 'Session' };
+  return { title: found ? `${STEP_INFO[found.step].label} · ${found.name}` : 'Session' };
 }
 
 export default async function StepPage({ params, searchParams }: Params) {
@@ -37,11 +38,10 @@ export default async function StepPage({ params, searchParams }: Params) {
   const at = Number(ply);
   const wantsPly = typeof ply === 'string' && Number.isInteger(at) && at > (found.line.start ?? 0) && at < found.line.plies.length - 1;
   const [settings, progress, days] = await Promise.all([getSettings(user.id), getProgress(user.id, id), learnerDays()]);
-  const { op, line } = found;
+  const { op, line, name, isSideline } = found;
   const byLine = progress.get(id) ?? new Map();
   const side = turnOf(lineSide(op, line));
-  const title = `${STEP_INFO[found.step].label} · ${line.name}`;
-  const isSideline = !!sidelineLine(op, slug);
+  const title = `${STEP_INFO[found.step].label} · ${name}`;
   const chs = chapters(op);
   // A chapter sent back from a checkpoint returns there once its Drill is done.
   const from = isSideline ? null : checkpointFrom(coursePath(op.progression.stages, chs), checkpoint);
@@ -59,7 +59,7 @@ export default async function StepPage({ params, searchParams }: Params) {
     openingId: id,
     title,
     side,
-    closeHref: isSideline ? `/openings/${id}#sidelines` : `/openings/${id}`,
+    closeHref: isSideline ? sidelineHref(id, slug) : `/openings/${id}`,
     engineView: !!op.engineView,
     next: back && found.step !== 'learn' ? back : await wayOn(found.step),
     sound: settings.sound,
@@ -79,7 +79,7 @@ export default async function StepPage({ params, searchParams }: Params) {
   // A whole Learn hands straight on to the lesson's Drill, on the same page.
   const drill =
     found.step === 'learn' && startAt === null
-      ? { title: `${STEP_INFO.drill.label} · ${line.name}`, next: back ?? (await wayOn('drill')), shared }
+      ? { title: `${STEP_INFO.drill.label} · ${name}`, next: back ?? (await wayOn('drill')), shared }
       : undefined;
   return (
     <LineSession

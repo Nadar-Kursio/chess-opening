@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardArrow, BoardFlash } from '@/components/Board';
 import type { Graded } from '@/lib/cards';
 import { colourName, otherTurn } from '@/lib/course';
+import { lessonOnPage } from '@/lib/courseMap';
 import { GRADE_LABEL, gradeOf, verdictOf, verdictWords, type Grade } from '@/lib/engineView';
 import { saveGrade, saveSession } from '@/lib/outbox';
 import { comesBack, interval } from '@/lib/moments';
@@ -582,7 +583,13 @@ export default function RecallSession({
           <Coach msgs={msgs} />
         ) : (
           <>
-            <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
+            <Place
+              course={run.course}
+              variation={ask?.variation ?? null}
+              where={ask?.where ?? null}
+              href={ask?.where && ask.isLearned ? lessonOnPage(run.openingId, ask.where) : undefined}
+              learnedOn={ask?.isLearned ? ask.learnedOn : undefined}
+            />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
                 From your game vs {ask.game.opponent}, move {ask.game.move}

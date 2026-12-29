@@ -1,4 +1,4 @@
-import type { Branch, Colour, Line, Opening, Ply, Severity, Tier, Turn, Variation } from './types';
+import type { Branch, Colour, Line, Opening, Ply, Severity, Sideline, Tier, Turn, Variation } from './types';
 import { coursePath, lessonDone, walkPath, type CoursePath, type LessonDays, type PathNext, type UnitProgress } from './units.ts';
 
 /* The course model, derived from the compiled opening alone: chapters, the steps through each,
@@ -89,8 +89,31 @@ export function lineBySlug(op: Opening, slug: string) {
 
 /** A sideline's lesson, which plays like a chapter but only has Learn and Drill. */
 export function sidelineLine(op: Opening, slug: string) {
-  return op.sidelines?.items.find((s) => s.slug === slug)?.line;
+  return sidelineOf(op, slug)?.line;
 }
+
+export function sidelineOf(op: Opening, slug: string) {
+  return op.sidelines?.items.find((s) => s.slug === slug);
+}
+
+/** A lesson as a list of lessons names it: "Chapter 3: Bf5 and c4", "Sideline: Benoni move order". */
+export function lessonTitle(op: Opening, slug: string) {
+  const index = op.lines.findIndex((l) => l.slug === slug);
+  if (index >= 0) return `Chapter ${chapterNumber(op, index)}: ${op.lines[index].name}`;
+  const sideline = sidelineOf(op, slug);
+  return sideline ? `Sideline: ${sidelineName(sideline)}` : null;
+}
+
+/** A sideline's row in its course's "When they leave" section, opened. */
+export const sidelineHref = (courseId: string, slug: string) => `/openings/${courseId}?tab=leave&line=${encodeURIComponent(slug)}`;
+
+/**
+ * What the app calls a sideline everywhere (its row, its detail, a Recall card it taught, a game
+ * that went down it): its own name where the data gives one ("Benoni move order"), else its lesson's,
+ * which is its move and the moves just before ("1...c5 after 1.d4"). The opening variation is no
+ * name for it: dozens of sidelines share one.
+ */
+export const sidelineName = (s: Pick<Sideline, 'name' | 'num' | 'line'>) => s.name ?? s.line?.name ?? s.num;
 
 /** Ply indexes (1-based into `plies`) of the moves the learner plays in a line. */
 export function yourMoveIndexes(line: Line, side: Colour) {

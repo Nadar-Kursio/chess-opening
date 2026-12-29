@@ -14,7 +14,7 @@ import { getFun } from '@/lib/fun';
 import { outOfRecallLine } from '@/lib/inRecall';
 import { getMascot } from '@/lib/mascotChoice';
 import { getPlayRecord } from '@/lib/playRecord';
-import { getPulse, learnerTimezone } from '@/lib/progress';
+import { getPausedLessons, getPulse, learnerTimezone } from '@/lib/progress';
 import { questDoors } from '@/lib/questDoors';
 import type { Door, QuestState } from '@/lib/quests';
 import { requirePageUser } from '@/lib/session';
@@ -49,9 +49,10 @@ type Card = ReturnType<typeof courseCard>;
 
 export default async function Home() {
   const user = await requirePageUser('/');
-  const [today, held, pulse, tz, fun, mascot, record, doors] = await Promise.all([
+  const [today, held, pausedLessons, pulse, tz, fun, mascot, record, doors] = await Promise.all([
     getToday(user.id),
     getHeldToday(user.id),
+    getPausedLessons(user.id),
     getPulse(user.id),
     learnerTimezone(),
     getFun(user.id),
@@ -63,12 +64,15 @@ export default async function Home() {
   const { cards, repertoire, progress, paused } = today;
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
-  const outOfRecall = paused.size
-    ? outOfRecallLine(
-        cards.filter((c) => paused.has(c.summary.id)).map((c) => c.summary.name),
-        held.length,
-      )
-    : null;
+  const lessonsOut = [...pausedLessons].reduce((n, [id, slugs]) => n + (paused.has(id) ? 0 : slugs.size), 0);
+  const outOfRecall =
+    paused.size || lessonsOut
+      ? outOfRecallLine(
+          cards.filter((c) => paused.has(c.summary.id)).map((c) => c.summary.name),
+          held.length,
+          lessonsOut,
+        )
+      : null;
 
   return (
     <main className="home">
