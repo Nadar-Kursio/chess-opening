@@ -6,6 +6,7 @@ import { EVOLUTIONS, HOP, RUN_WORTH_SAYING, evolutionFor, evolutionLevel, evolut
 import { requirePageUser } from '@/lib/session';
 import { BARE, ITEMS, SLOTS, itemById } from '@/lib/wardrobe';
 import { getWardrobe, type Wardrobe } from '@/lib/wardrobeData';
+import NewMark from './NewMark';
 import SeeWardrobe from './SeeWardrobe';
 
 export const dynamic = 'force-dynamic';
@@ -113,7 +114,7 @@ function WardrobeSection({ wardrobe, stage }: { wardrobe: Wardrobe; stage: numbe
           {HOP}&rsquo;s wardrobe
         </h2>
         <span className="muted">
-          {picks.head || picks.neck || picks.back ? 'Pick what he wears' : 'He wears the newest piece in each slot until you pick'}
+          {picks.head || picks.neck || picks.back ? 'Pick what he wears' : 'Until you pick, he wears what is in season, else his newest piece'}
         </span>
       </div>
       {SLOTS.map(({ slot, name }) => {
@@ -127,7 +128,7 @@ function WardrobeSection({ wardrobe, stage }: { wardrobe: Wardrobe; stage: numbe
                 <form action={wearItem}>
                   <input type="hidden" name="slot" value={slot} />
                   <button type="submit" name="item" value="none" className="btn btn--secondary btn--sm">
-                    Take it off
+                    Take it off<span className="sr-only"> ({itemById(worn)!.noun})</span>
                   </button>
                 </form>
               ) : null}
@@ -142,13 +143,15 @@ function WardrobeSection({ wardrobe, stage }: { wardrobe: Wardrobe; stage: numbe
                       <Hop stage={stage} outfit={{ ...BARE, [slot]: item.id }} size="md" />
                     </span>
                     <b>{item.name}</b>
-                    {item.season ? <span className="chip chip--season">{item.season.label}</span> : null}
-                    {isEarned && unseen.includes(item.id) ? <span className="chip chip--new">New</span> : null}
-                    {isEarned ? (
+                    {item.season ? <span className="wardrobe__tag wardrobe__tag--season">{item.season.label}</span> : null}
+                    {isEarned ? <NewMark isNew={unseen.includes(item.id)} /> : null}
+                    {isWorn ? (
+                      <span className="wardrobe__wearing">Wearing</span>
+                    ) : isEarned ? (
                       <form action={wearItem} className="wardrobe__pick">
                         <input type="hidden" name="slot" value={slot} />
-                        <button type="submit" name="item" value={item.id} className="btn btn--sm btn--block" aria-pressed={isWorn} disabled={isWorn}>
-                          {isWorn ? 'Wearing' : 'Wear'}
+                        <button type="submit" name="item" value={item.id} className="btn btn--sm btn--block">
+                          Wear<span className="sr-only"> the {item.noun}</span>
                         </button>
                       </form>
                     ) : (

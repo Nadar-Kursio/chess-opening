@@ -299,6 +299,7 @@
   --hop-day: 96px;
   --hop-state-min: 240px;
   --wardrobe-item-min: 150px;
+  --wardrobe-locked: 0.45;
   --levelup-width: 360px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -372,6 +373,7 @@
   --hop-shadow: #2a2e35;
   --mark-light: #ddd6c4;
   --mark-dark: #6f8c76;
+  --wardrobe-locked: 0.75;
 }
 
 /* daily activity (profile's Today and the stats columns): one hue per kind of activity, in a fixed

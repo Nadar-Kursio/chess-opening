@@ -781,8 +781,8 @@ g.hop-rim * {
 .wardrobe__item b {
   font-family: var(--font-display);
 }
-.wardrobe__item--locked .wardrobe__art {
-  opacity: 0.45;
+.wardrobe__item--locked .wardrobe__art .hop {
+  opacity: var(--wardrobe-locked);
   filter: grayscale(1);
 }
 .wardrobe__rule {
@@ -795,17 +795,31 @@ g.hop-rim * {
   margin-top: auto;
   padding-top: var(--space-1);
 }
-.wardrobe__item--worn .btn:disabled {
-  opacity: 1;
-  --btn-bg: var(--gold-soft);
-  --btn-ink: var(--gold-ink);
-  --btn-lip: var(--gold-soft);
+.wardrobe__wearing {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--tap) - var(--space-2));
+  margin-top: auto;
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
 }
-.chip--season {
-  white-space: normal;
+.wardrobe__tag {
+  padding: var(--hairline) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.wardrobe__tag--season {
   background: var(--blue-soft);
   color: var(--blue-ink);
-  font-size: var(--text-xs);
+}
+.wardrobe__tag--new {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
 }
 
 /* Home: a short note in the day card when Hop has earned something new. */
