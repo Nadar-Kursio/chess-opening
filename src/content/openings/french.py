@@ -501,6 +501,8 @@ OPENING = {
                 "ready": "You can meet anything club players try after 1...e6 with a plan.",
             },
         ],
+        "study": "Start with the two model games in this course: Paichadze against Kuzubov for the Exchange, where Black breaks the symmetry with ...c5 and ...c4, and Topalov against Caruana for the Advance, where Black castles long and breaks the chain at its head with ...f6 and ...e5.",
+        "next": "The Caro-Kann and the Scandinavian are the other ...d5 answers to 1.e4 on this site, and the Sicilian is the way to unbalance the game from move one.",
     },
     # A Black repertoire: most sets answer a WHITE move (what the opponent might play instead,
     # and what to do about it). The few sets at a Black-to-move position are the learner's own
