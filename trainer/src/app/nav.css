@@ -61,9 +61,6 @@
 .topbar .brand__mark {
   width: var(--brand-mark);
   height: var(--brand-mark);
-  border-radius: var(--radius-md);
-  background: var(--gold);
-  box-shadow: none;
 }
 
 .nav {

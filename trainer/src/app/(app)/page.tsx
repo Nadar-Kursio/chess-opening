@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Hop from '@/components/mascot/Hop';
+import HopNews from '@/components/mascot/HopNews';
 import CourseCard from '@/components/ui/CourseCard';
 import DayRing from '@/components/ui/DayRing';
 import MiniBoard from '@/components/ui/MiniBoard';
@@ -36,6 +37,7 @@ import {
 } from '@/lib/today';
 import { trapEntries } from '@/lib/trapAlbum';
 import type { Ply } from '@/lib/types';
+import { getWardrobe, type Wardrobe } from '@/lib/wardrobeData';
 import { XP } from '@/lib/xp';
 import '../home.css';
 import '../daily.css';
@@ -47,13 +49,14 @@ type Card = ReturnType<typeof courseCard>;
 
 export default async function Home() {
   const user = await requirePageUser('/');
-  const [today, pulse, tz, fun, record, doors] = await Promise.all([
+  const [today, pulse, tz, fun, record, doors, wardrobe] = await Promise.all([
     getToday(user.id),
     getPulse(user.id),
     learnerTimezone(),
     getFun(user.id),
     getPlayRecord(user.id),
     questDoors(user.id),
+    getWardrobe(user.id),
   ]);
 
   const { cards, repertoire, progress } = today;
@@ -72,6 +75,7 @@ export default async function Home() {
               tz={tz}
               pulse={pulse}
               level={fun.level.level}
+              wardrobe={wardrobe}
               bonus={<Bonus quests={fun.quests} isCleared={fun.questsDone} doors={doors} />}
             />
           )}
@@ -110,12 +114,14 @@ function YourDay({
   tz,
   pulse,
   level,
+  wardrobe,
   bonus,
 }: {
   today: Awaited<ReturnType<typeof getToday>>;
   tz: string;
   pulse: Awaited<ReturnType<typeof getPulse>>;
   level: number;
+  wardrobe: Wardrobe;
   bonus: React.ReactNode;
 }) {
   const { input, plan, spar } = today;
@@ -140,8 +146,9 @@ function YourDay({
               {headline(input)}
             </h1>
           </div>
-          <Hop stage={evolutionFor(level).stage} state={homeHopState(input.round)} className="day__hop" live />
+          <Hop stage={evolutionFor(level).stage} outfit={wardrobe.outfit} state={homeHopState(input.round)} className="day__hop" live />
         </div>
+        <HopNews wardrobe={wardrobe} level={level} />
         {backlog ? <p className="day__lead">{backlog}</p> : null}
         <DayPlan done={input.done} plan={plan} />
         {action ? (

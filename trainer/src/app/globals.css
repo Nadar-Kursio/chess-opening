@@ -104,15 +104,8 @@ img {
   width: var(--tap);
   height: var(--tap);
   border-radius: var(--radius-md);
-  background: var(--green);
-  box-shadow: 0 var(--press) 0 var(--green-deep);
-  display: grid;
-  place-items: center;
+  overflow: hidden;
   flex: none;
-}
-.brand__mark img {
-  width: 78%;
-  height: 78%;
 }
 .avatar {
   width: var(--tap);
@@ -908,8 +901,6 @@ a.card:hover {
 .welcome .brand__mark {
   width: var(--brand-mark);
   height: var(--brand-mark);
-  background: var(--gold);
-  box-shadow: none;
 }
 .welcome__title {
   font-size: var(--welcome-display);

@@ -4,16 +4,18 @@ import { useRef, useState } from 'react';
 import { HOP, evolutionFor, evolvedAt, evolvedLine, nextEvolutionLine } from '@/lib/mascots';
 import Hop from './Hop';
 import { levelCardPng, shareOrSave } from './shareCard';
+import { useHopStore } from './store';
 
 /** The level-up card's middle: Hop, revealed in new gear when the level brought an evolution, and what comes next. */
 export default function HopLevelUp({ level, from, name }: { level: number; from: number; name: string }) {
   const evolved = evolvedAt(level, from);
   const now = evolutionFor(level);
   const next = nextEvolutionLine(level);
+  const hop = useHopStore();
   return (
     <div className="level-up__body" data-eyebrow={`Level ${level}`} data-title={name} data-line={evolved ? evolvedLine(evolved) : next}>
       <span className="level-up__hop">
-        <Hop stage={now.stage} state={evolved ? 'levelup' : 'found'} size="xl" live label={`${HOP}, ${now.name.toLowerCase()}`} />
+        <Hop stage={now.stage} outfit={hop?.outfit} state={evolved ? 'levelup' : 'found'} size="xl" live label={`${HOP}, ${now.name.toLowerCase()}`} />
       </span>
       <span className="toast__eyebrow">Level up</span>
       <h2 id="level-up-title">

@@ -24,14 +24,14 @@
   width: var(--hop-xl);
   height: var(--hop-xl);
 }
-.hop--small .hop-detail {
-  display: none;
-}
 
 /* ---------- paint ---------- */
 
 .hop-coat {
   fill: var(--hop-coat);
+}
+.hop-coat-deep {
+  fill: var(--hop-coat-deep);
 }
 .hop-shade {
   fill: var(--hop-shade);
@@ -42,78 +42,37 @@
 .hop-ink {
   fill: var(--hop-ink);
 }
+.hop-ink--edged {
+  stroke: var(--hop-ink);
+  stroke-width: var(--hop-line-thin);
+  stroke-linejoin: round;
+}
 .hop-glint {
   fill: var(--hop-glint);
 }
-.hop-ink-line,
-.hop-z {
-  fill: none;
-  stroke: var(--hop-ink);
-  stroke-width: var(--hop-line);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hop--small .hop-ink-line {
-  stroke-width: var(--hop-line-small);
-}
-.hop-lash {
-  stroke-width: var(--hop-line-thin);
+.hop-blush {
+  fill: var(--hop-blush);
 }
 .hop-felt {
   fill: var(--hop-felt);
 }
-.hop-gold,
-.hop-spark {
+.hop-gold {
   fill: var(--hop-gold);
-}
-.hop-trim,
-.hop-strap {
-  fill: none;
-  stroke: var(--hop-gold);
-  stroke-width: var(--hop-line);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hop-strap {
-  stroke: var(--hop-felt);
-}
-.hop-trim--thin {
-  stroke-width: var(--hop-line-thin);
-}
-.hop-felt-fold {
-  fill: none;
-  stroke: var(--hop-felt-shade);
-  stroke-width: var(--hop-line);
-  stroke-linecap: round;
 }
 .hop-steel {
   fill: var(--hop-steel);
 }
 .hop-steel-shade {
-  fill: none;
-  stroke: var(--hop-steel-shade);
-  stroke-width: var(--hop-line-thin);
-  stroke-linecap: round;
+  fill: var(--hop-steel-shade);
 }
 .hop-plume {
   fill: var(--hop-plume);
 }
-.hop-plume--back {
+.hop-plume-shade {
   fill: var(--hop-plume-shade);
 }
-.hop-pole {
-  stroke: var(--hop-shade);
-  stroke-width: var(--hop-line);
-  stroke-linecap: round;
-}
 .hop-crown {
-  fill: var(--hop-gold);
-}
-.hop-crown-band {
-  fill: var(--hop-gold-deep);
-}
-.hop-jewel {
-  fill: var(--hop-plume);
+  fill: var(--crown-gold);
 }
 .hop-flame {
   fill: var(--hop-flame);
@@ -121,9 +80,95 @@
 .hop-flame-core {
   fill: var(--hop-flame-core);
 }
+.hop-ember {
+  fill: var(--hop-ember);
+}
+.hop-red {
+  fill: var(--hop-red);
+}
+.hop-party {
+  fill: var(--hop-party);
+}
+.hop-witch {
+  fill: var(--hop-witch);
+}
+.hop-mortar {
+  fill: var(--hop-mortar);
+}
+.hop-pennant {
+  fill: var(--hop-pennant);
+}
+.hop-pumpkin {
+  fill: var(--hop-pumpkin);
+}
+.hop-handle {
+  fill: var(--hop-handle);
+}
+.hop-soft {
+  opacity: 0.55;
+}
+
+/* Lines: ink by default, a colour where the drawing says so. */
+.hop-line,
+.hop-z {
+  fill: none;
+  stroke: var(--hop-ink);
+  stroke-width: var(--hop-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hop-line--bold {
+  stroke-width: var(--hop-line-bold);
+}
+.hop-line--trim {
+  stroke-width: var(--hop-line-trim);
+}
+.hop-line--thin {
+  stroke-width: var(--hop-line-thin);
+}
+.hop-line--vein {
+  stroke-width: var(--hop-line-vein);
+}
+.hop-line--strap {
+  stroke-width: var(--hop-strap);
+}
+.hop-line--strap-core {
+  stroke: var(--hop-felt);
+  stroke-width: var(--hop-strap-core);
+}
+.hop-line--gold {
+  stroke: var(--hop-gold);
+}
+.hop-line--gold-deep {
+  stroke: var(--hop-gold-deep);
+}
+.hop-line--steel {
+  stroke: var(--hop-steel-shade);
+}
+.hop-line--shade {
+  stroke: var(--hop-shade);
+}
+.hop-line--glint {
+  stroke: var(--hop-glint);
+}
+.hop-line--felt-light {
+  stroke: var(--hop-felt-light);
+}
+.hop-line--flame-core {
+  stroke: var(--hop-flame-core);
+}
+.hop-line--plume-shade {
+  stroke: var(--hop-plume-shade);
+}
+.hop-line--leaf {
+  stroke: var(--hop-leaf);
+}
+.hop-line--pumpkin-rib {
+  stroke: var(--hop-pumpkin-rib);
+}
 .hop-z {
   stroke: var(--hop-z);
-  stroke-width: var(--hop-line-thin);
+  stroke-width: var(--hop-line-bold);
 }
 .hop__ring {
   fill: none;
@@ -131,43 +176,42 @@
   stroke-width: var(--hop-line);
   opacity: 0;
 }
-.hop-groove {
-  fill: none;
-  stroke: var(--hop-coat);
-  stroke-width: var(--hop-line-thin);
+
+/* The sticker's outline (a layer's shapes once more, under it, in ink) and the light rim round the
+   whole figure. Both come after the paints so they win over a shape's own colour. */
+g.hop-outline * {
+  fill: var(--hop-ink);
+  stroke: var(--hop-ink);
+  stroke-width: var(--hop-outline);
+  stroke-linejoin: round;
   stroke-linecap: round;
-  opacity: 0.55;
+  opacity: 1;
 }
-.hop-steel-dot {
-  fill: var(--hop-steel-shade);
+g.hop-outline--mid * {
+  stroke-width: var(--hop-outline-mid);
 }
-.hop-cheek {
-  opacity: 0.35;
+g.hop-outline--fine * {
+  stroke-width: var(--hop-outline-fine);
 }
-.hop--ember .hop__strand {
-  fill: var(--hop-ember);
+.hop--small g.hop-outline:not(.hop-outline--mid, .hop-outline--fine) * {
+  stroke-width: var(--hop-outline-small);
 }
-.hop__tongue,
-.hop__core {
-  transform-box: fill-box;
-  transform-origin: 0% 100%;
+g.hop-rim * {
+  fill: var(--hop-rim);
+  stroke: var(--hop-rim);
+  stroke-width: var(--hop-rim-width);
+  stroke-linejoin: round;
 }
-.hop__core {
-  transform: translate(8%, 6%) scale(0.6);
+.hop--small g.hop-rim * {
+  stroke-width: var(--hop-rim-small);
 }
 
 /* The crown he lifts for a chapter, in the metal it rose to. */
 .hop__prize[data-level='1'] .hop-crown {
   fill: var(--crown-bronze);
 }
-.hop__prize[data-level='1'] .hop-crown-band {
-  fill: var(--crown-bronze-edge);
-}
 .hop__prize[data-level='2'] .hop-crown {
   fill: var(--crown-silver);
-}
-.hop__prize[data-level='2'] .hop-crown-band {
-  fill: var(--crown-silver-edge);
 }
 
 /* An evolution not reached yet: the outline of what's coming, nothing more. */
@@ -176,21 +220,21 @@
   stroke: var(--hop-shadow) !important;
 }
 .hop--shadow .hop__eye,
-.hop--shadow .hop-detail {
+.hop--shadow .hop__brow,
+.hop--shadow .hop__mouth {
   display: none;
 }
 
 /* ---------- pivots ---------- */
 
 .hop__fig,
-.hop__neck,
+.hop__breath,
 .hop__head,
+.hop__follow,
 .hop__ear,
 .hop__eye,
-.hop__lid,
 .hop__prize,
 .hop__zs,
-.hop__sparks path,
 .hop__flag,
 .hop__ring,
 .hop__blanket,
@@ -199,94 +243,101 @@
 .hop__peytral,
 .hop__plume,
 .hop__crown,
-.hop__banner {
+.hop__banner,
+.hop-wear {
   transform-box: view-box;
 }
 .hop__fig {
   transform-origin: 50% 95%;
 }
-.hop__neck {
-  transform-origin: 50% 77%;
+.hop__breath {
+  transform-origin: 50% 85%;
 }
-.hop__head {
-  transform-origin: 45% 47%;
+.hop__head,
+.hop__follow {
+  transform-origin: 50% 55%;
 }
 .hop__ear--near {
-  transform-origin: 52% 15%;
+  transform-origin: 51% 18%;
 }
 .hop__ear--far {
-  transform-origin: 60% 16%;
+  transform-origin: 58% 19%;
 }
 .hop__eye {
-  transform-origin: 41.6% 27.5%;
+  transform-origin: 45.8% 30.8%;
 }
 .hop__flag {
-  transform-origin: 85% 27%;
+  transform-origin: 86% 20%;
 }
 .hop__ring {
   transform-origin: 50% 50%;
 }
-.hop__sparks path {
+.hop__prize {
+  transform-origin: 46% -7%;
+}
+.hop__sparks path,
+.hop__tongue {
   transform-box: fill-box;
   transform-origin: center;
+}
+.hop__tongue {
+  transform-origin: 50% 100%;
 }
 
 /* ---------- poses ---------- */
 
 .hop__ear,
 .hop__head,
-.hop__lid,
+.hop__follow,
 .hop__fig {
   transition: transform var(--mid) var(--ease);
 }
-.hop--watching .hop__head {
-  transform: rotate(-13deg) translateX(-2%);
+.hop--watching :is(.hop__head, .hop__follow) {
+  transform: rotate(-10deg);
 }
 .hop--watching .hop__ear {
   transform: rotate(-16deg);
+}
+:is(.hop--sparks, .hop--ember, .hop--flame).hop--idle :is(.hop__head, .hop__follow) {
+  transform: rotate(3deg);
+}
+.hop--found :is(.hop__head, .hop__follow) {
+  transform: rotate(-6deg);
+}
+.hop--ready :is(.hop__head, .hop__follow) {
+  transform: rotate(-3deg);
 }
 .hop--found .hop__ear,
 .hop--ready .hop__ear {
   transform: rotate(-8deg);
 }
-.hop--wince .hop__head {
-  transform: rotate(7deg) translateX(2%);
+:is(.hop--crown, .hop--levelup) :is(.hop__head, .hop__follow) {
+  transform: rotate(-8deg);
+}
+:is(.hop--crown, .hop--levelup) .hop__ear {
+  transform: rotate(-10deg);
+}
+.hop--wince :is(.hop__head, .hop__follow) {
+  transform: rotate(7deg);
 }
 .hop--wince .hop__ear {
   transform: rotate(42deg);
 }
-.hop--drowsy .hop__head {
+.hop--drowsy :is(.hop__head, .hop__follow) {
   transform: rotate(-11deg);
 }
 .hop--drowsy .hop__ear {
   transform: rotate(34deg);
-}
-.hop--drowsy .hop__lid {
-  transform: translateY(5.6%);
-}
-.hop--ready .hop__head {
-  transform: rotate(5deg);
-}
-.hop--crown .hop__fig {
-  transform: rotate(8deg);
-  transform-origin: 75% 95%;
-}
-.hop--crown .hop__ear {
-  transform: rotate(-10deg);
-}
-.hop__prize {
-  transform: translate(-36%, 6%) rotate(-16deg) scale(1.45);
-  transform-origin: 49% 5%;
 }
 
 /* ---------- motion ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
   /* Loops only where Hop is the subject (the live ones), and in the gallery under the pointer. */
-  :is(.hop--live, .hop-states__item:hover .hop):is(.hop--idle, .hop--ready, .hop--watching) .hop__neck {
+  :is(.hop--live, .hop-states__item:hover .hop):is(.hop--idle, .hop--ready, .hop--watching) .hop__breath {
     animation: hop-breathe 4s ease-in-out infinite;
   }
-  :is(.hop--live, .hop-states__item:hover .hop).hop--drowsy .hop__neck {
+  :is(.hop--live, .hop-states__item:hover .hop).hop--drowsy .hop__breath {
     animation: hop-breathe 6s ease-in-out infinite;
   }
   :is(.hop--live, .hop-states__item:hover .hop):is(.hop--idle, .hop--ready, .hop--watching) .hop__eye {
@@ -322,7 +373,7 @@
   :is(.hop--live, .hop-states__item:hover .hop) .hop__tongue {
     animation: hop-flicker 0.45s ease-in-out infinite alternate;
   }
-  :is(.hop--live, .hop-states__item:hover .hop) .hop__tongue:nth-child(even) {
+  :is(.hop--live, .hop-states__item:hover .hop) g:nth-child(even) > .hop__tongue {
     animation-delay: -0.22s;
   }
   :is(.hop--live, .hop-states__item:hover .hop) .hop__flag {
@@ -334,13 +385,7 @@
   .hop--levelup .hop__ring {
     animation: hop-ring 1.6s var(--ease) both;
   }
-  .hop--levelup .hop__blanket,
-  .hop--levelup .hop__bridle,
-  .hop--levelup .hop__chanfron,
-  .hop--levelup .hop__peytral,
-  .hop--levelup .hop__plume,
-  .hop--levelup .hop__crown,
-  .hop--levelup .hop__banner {
+  .hop--levelup :is(.hop__blanket, .hop__bridle, .hop__chanfron, .hop__peytral, .hop__plume, .hop__crown, .hop__banner) {
     animation: hop-gear calc(var(--slow) * 1.6) var(--ease) 1s both;
   }
 }
@@ -405,11 +450,11 @@
 @keyframes hop-lift {
   0% {
     opacity: 0;
-    transform: translate(-36%, 20%) rotate(-16deg) scale(0.6);
+    transform: translateY(18%) scale(0.6);
   }
   60% {
     opacity: 1;
-    transform: translate(-36%, 2%) rotate(-16deg) scale(1.6);
+    transform: translateY(-3%) scale(1.12);
   }
 }
 @keyframes hop-float {
@@ -472,6 +517,19 @@
 }
 
 /* ---------- where he appears ---------- */
+
+/* ChessLab's mark: the clubhouse board's squares, whatever board the learner plays on. */
+.hop-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hop-mark__light {
+  fill: var(--mark-light);
+}
+.hop-mark__dark {
+  fill: var(--mark-dark);
+}
 
 /* A felt disc a shade deeper than the band he sits on: the header's profile button and the profile. */
 .hop-disc {
@@ -661,6 +719,146 @@
   .hop-ladder {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* The wardrobe: a row of pieces per slot, the one he wears ringed in gold, the locked ones faded
+   with how to earn them. */
+.wardrobe__slot + .wardrobe__slot {
+  margin-top: var(--space-5);
+}
+.wardrobe__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.wardrobe__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+.wardrobe__worn {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.wardrobe__head form {
+  margin-left: auto;
+}
+.wardrobe {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--wardrobe-item-min), calc(50% - var(--space-2))), 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wardrobe__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: var(--hairline) solid var(--line);
+  background: var(--surface);
+}
+.wardrobe__item--worn {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 var(--hairline) var(--gold);
+}
+.wardrobe__art {
+  display: grid;
+  place-items: end center;
+  align-self: stretch;
+  padding: var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--sq-light);
+}
+.wardrobe__item:nth-child(even) .wardrobe__art {
+  background: var(--sq-dark);
+}
+.wardrobe__item b {
+  font-family: var(--font-display);
+}
+.wardrobe__item--locked .wardrobe__art .hop {
+  opacity: var(--wardrobe-locked);
+  filter: grayscale(1);
+}
+.wardrobe__rule {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+.wardrobe__pick {
+  align-self: stretch;
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+.wardrobe__wearing {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--tap) - var(--space-2));
+  margin-top: auto;
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+.wardrobe__tag {
+  padding: var(--hairline) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.wardrobe__tag--season {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.wardrobe__tag--new {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+/* Home: a short note in the day card when Hop has earned something new. */
+.hop-news {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-wash);
+  border: var(--hairline) solid var(--brand-line);
+}
+.hop-news__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  font-size: var(--text-sm);
+}
+.hop-news__go {
+  color: var(--gold);
+  font-weight: 700;
+}
+.hop-news__hide {
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  color: var(--brand-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.hop-news__hide:hover {
+  color: var(--brand-ink);
+  text-decoration: underline;
 }
 
 /* ---------- the badges page: hero and the ladder ---------- */

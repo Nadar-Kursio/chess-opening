@@ -10,6 +10,7 @@ import { getPlayRecord } from '@/lib/playRecord';
 import Hop from '@/components/mascot/Hop';
 import { EVOLUTIONS, HOP, RANK_LINES, evolutionFor, nextEvolution, nextEvolutionLine } from '@/lib/mascots';
 import { requirePageUser } from '@/lib/session';
+import { getWardrobe } from '@/lib/wardrobeData';
 import { GAME_MOVES_CAP, RANKS, XP, levelStart } from '@/lib/xp';
 import '@/app/fun.css';
 import '@/app/trapdex.css';
@@ -24,7 +25,7 @@ const n = (x: number) => x.toLocaleString('en-GB');
 
 export default async function AchievementsPage() {
   const user = await requirePageUser('/achievements');
-  const [fun, play] = await Promise.all([syncFun(user.id), getPlayRecord(user.id)]);
+  const [fun, play, { outfit }] = await Promise.all([syncFun(user.id), getPlayRecord(user.id), getWardrobe(user.id)]);
   const traps = trapCourses().length;
   const { level, badges, parts } = fun;
   const earned = badges.reduce((k, b) => k + b.tiers.filter((t) => t.unlocked).length, 0);
@@ -44,7 +45,7 @@ export default async function AchievementsPage() {
         }
         aside={
           <span className="level-hero__hop">
-            <Hop stage={evolution.stage} size="xl" label={`${HOP}, ${evolution.name.toLowerCase()}`} />
+            <Hop stage={evolution.stage} outfit={outfit} size="xl" label={`${HOP}, ${evolution.name.toLowerCase()}`} />
             <LevelRing level={level.level} share={level.share} />
           </span>
         }

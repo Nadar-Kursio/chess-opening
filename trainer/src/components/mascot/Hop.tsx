@@ -1,164 +1,240 @@
+import { useId } from 'react';
 import type { CrownLevel } from '@/lib/crowns';
 import { EVOLUTIONS, type HopState } from '@/lib/mascots';
+import { BARE, type Outfit } from '@/lib/wardrobe';
+import { WEAR } from './HopWear';
+import { FLAME, FLAME_CORE, Layer, flameAt, spark } from './sticker';
 import '@/app/mascot.css';
 
-/* Hop, drawn as a boxwood-and-rosewood Staunton knight come alive, facing left like the piece on
-   the board, in a 120-unit box, his felt base on y = 116. Every part is a named group so a state is a
-   pose (a class on the svg) plus, where motion is allowed, an animation of that pose; the colours
-   are classes in mascot.css. No hooks, so a server page and a client card draw the same. */
+/* Hop, drawn as a sticker: chunky shapes, one ink outline and a light rim like a die-cut vinyl
+   toy, facing left like the knight on the board, in a 120-unit box with his base on y = 116. Every
+   part is a named group so a state is a pose (a class on the svg) plus, where motion is allowed, an
+   animation of that pose; the colours are classes in mascot.css. At the small sizes he drops the
+   fine detail and his outline thickens, so he still reads at 24px. */
 
 type HopSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const SMALL: HopSize[] = ['xs', 'sm'];
 
-function Eye({ state }: { state: HopState }) {
-  if (state === 'found' || state === 'crown' || state === 'levelup') {
-    return <path className="hop-ink-line" d="M44.5 34.5 Q50 27.5 55.5 33.5" />;
-  }
-  if (state === 'wince') {
-    return <path className="hop-ink-line" d="M45 30 L53 33.5 L45.5 37" />;
-  }
-  return (
-    <g className="hop__eye">
-      <ellipse className="hop-ink" cx="50" cy="33" rx="4.4" ry="5.8" transform="rotate(-12 50 33)" />
-      <circle className="hop-glint" cx="48.4" cy="30.6" r="1.6" />
-      <g className="hop__lid">
-        <path className="hop-coat" d="M43 18 L58 18 L58 26.4 Q50 22.4 43 27.4 Z" />
-        <path className="hop-ink-line hop-lash" d="M43.8 27 Q50 22.8 57 26" />
-      </g>
-    </g>
-  );
+const HEAD = 'M18 42 C24 31 36 21 50 17.5 C66 13 82 21 83.5 39 C84.5 53 75 63 60 64.5 C50 65.5 42 63.5 27 64.5 C19 65 13.5 59 13.5 52.5 C13.5 47.5 15 44.5 18 42 Z';
+const NEAR_EAR = 'M55 22 C52 11 55.5 2 63 -2.5 C70 4.5 72 14 67.5 23 Z';
+const INNER_EAR = 'M59 19 C58 12 60 6.4 63 3 C66.2 7.6 67.2 13 65.2 19.6 Z';
+const FAR_EAR = 'M67 22 C67 12 72 5 78 3 C80 10 78 18 73 24 Z';
+const FORELOCK =
+  'M42.5 23 C40.5 15.5 45 9.5 51.5 9 C50 11.5 50.3 13.6 51.5 15.2 C53.5 12 56.6 10.8 60 11.4 C57.8 13.4 57.2 16 57.8 19 C52.6 18.8 47.2 20.4 42.5 23 Z';
+const NECK = 'M38 101 C32.5 90 32.5 78 42 68 L62 58 L82 38 C92.5 54 93.5 82 85.5 101 Z';
+const CHEST = 'M38 101 C32.5 90 32.5 78 42 68 L50 66 C44.5 76 44 90 52.5 101 Z';
+const NECK_SHADE = 'M82 40 C91 56 92.5 80 85.5 101 L79 101 C85 82 85 58 78 44 Z';
+
+/** The mane as round tufts, [cx, cy, r]: a short crest on the foal, the full run from the squire on. */
+const TUFTS: [number, number, number][] = [
+  [72, 14, 8],
+  [83, 22, 9],
+  [90, 36, 9.5],
+  [94, 52, 9.5],
+  [94, 68, 9],
+  [91, 84, 8],
+];
+const FOAL_TUFTS: [number, number, number][] = [
+  [72, 15, 7],
+  [82, 23, 7.5],
+  [88, 35.5, 7.5],
+  [91, 49, 7],
+];
+/** Each tuft catches fire where it grows: base, scale and lean of its tongue. */
+const TONGUES = TUFTS.map(([x, y], i) => flameAt(x + 1, y + 3, 1.05 - i * 0.04, 22 + i * 6));
+const CORES = TUFTS.map(([x, y], i) => flameAt(x + 1, y + 3.5, 1.05 - i * 0.04, 22 + i * 6));
+
+const EYE = { x: 55, y: 37 };
+
+const fireOf = (heat: number) => (heat >= 10 ? 'flame' : heat >= 5 ? 'ember' : heat >= 3 ? 'sparks' : null);
+
+type Face = 'idle' | 'wide' | 'closed' | 'wince' | 'drowsy' | 'fired';
+
+function faceFor(state: HopState, fire: string | null): Face {
+  if (state === 'crown' || state === 'levelup') return 'closed';
+  if (state === 'wince' || state === 'drowsy') return state;
+  if (state === 'found' || state === 'ready') return 'wide';
+  return fire ? 'fired' : 'idle';
 }
 
-/* The mane as carved strands, like the ridges cut into a Staunton knight's neck: tufts on the foal,
-   the full run from the squire on. When the combo burns, the same strands catch fire. */
-const STRANDS = [
-  'M63 15 C69 5 82 6 85 17 C80 15 76 17 73 22 Z',
-  'M71 21 C81 13 95 18 94 31 C89 27 84 29 81 33 Z',
-  'M79 32 C90 27 102 35 99 48 C94 43 89 45 86 48 Z',
-  'M84 46 C95 43 104 53 100 65 C95 60 91 62 88 64 Z',
-  'M86 61 C96 61 102 71 97 81 C93 76 90 78 88 80 Z',
-  'M86 76 C95 78 98 87 92 94 L86 92 Z',
-];
-const FOAL_STRANDS = [
-  'M63 15 C67 6 78 5 82 13 C78 13 75 16 73 20 Z',
-  'M71 20 C78 13 89 15 90 25 C86 23 82 25 80 29 Z',
-  'M78 29 C86 25 95 30 94 40 C90 37 86 39 84 42 Z',
-  'M83 41 C90 39 97 45 94 54 C91 51 88 53 86 55 Z',
-];
-const FLAMES = [
-  'M62 16 C62 6 70 -1 79 -5 C76 1 78 6 83 9 C80 13 76 17 73 22 Z',
-  'M72 22 C76 12 86 8 95 5 C91 11 92 17 96 21 C91 25 86 29 82 33 Z',
-  'M80 34 C86 25 96 21 105 20 C100 26 100 32 103 37 C97 41 91 45 87 48 Z',
-  'M85 48 C91 40 100 37 108 37 C103 43 103 50 105 55 C99 58 93 61 88 64 Z',
-  'M87 63 C93 56 101 54 107 55 C103 61 102 67 103 72 C98 75 93 78 88 80 Z',
-  'M86 78 C92 73 99 72 104 74 C100 79 98 86 97 90 L86 92 Z',
-];
-const GROOVES = ['M75 12 C78 13 80 15 81 17', 'M84 22 C88 24 90 27 91 29', 'M90 37 C94 40 96 43 97 46', 'M93 52 C97 55 98 59 98 62', 'M93 67 C96 70 96 74 95 78'];
+const BROWS: Record<Face, string> = {
+  idle: 'M48 27.5 Q55 24 62 26.5',
+  wide: 'M48 24.5 Q55 19.5 62 23',
+  closed: 'M48 25 Q55 20 62 23.5',
+  wince: 'M48 23 Q55 24.5 62 28',
+  drowsy: 'M48 29.5 Q55 28 62 30',
+  fired: 'M46.5 28.5 L63 22.5',
+};
 
-function Mane({ stage, fire }: { stage: number; fire: string | null }) {
-  if (fire === 'flame') {
+function Eye({ face, small }: { face: Face; small: boolean }) {
+  const { x, y } = EYE;
+  if (face === 'closed') return <path className="hop-line hop-line--bold" d={`M${x - 6} ${y + 2} Q${x} ${y - 6.5} ${x + 6} ${y + 2}`} />;
+  if (face === 'wince') return <path className="hop-line hop-line--bold" d={`M${x - 5.5} ${y - 6} L${x + 5} ${y} L${x - 5.5} ${y + 6}`} />;
+  if (small) {
     return (
-      <g className="hop__mane hop__mane--flame">
-        {FLAMES.map((d, i) => (
-          <path key={`tongue${i}`} className="hop-flame hop__tongue" d={d} />
-        ))}
-        {FLAMES.map((d, i) => (
-          <path key={`core${i}`} className="hop-flame-core hop__core" d={d} />
-        ))}
+      <g className="hop__eye">
+        <ellipse className="hop-ink" cx={x} cy={y} rx="7" ry="8.6" />
+        <circle className="hop-glint" cx={x - 2} cy={y - 3} r="2.6" />
       </g>
     );
   }
   return (
-    <g className="hop__mane">
-      {(stage === 0 ? FOAL_STRANDS : STRANDS).map((d, i) => (
-        <path key={`strand${i}`} className="hop-shade hop__strand" d={d} />
-      ))}
-      {stage > 0 ? GROOVES.map((d, i) => <path key={`groove${i}`} className="hop-groove hop-detail" d={d} />) : null}
+    <g className="hop__eye">
+      <ellipse className="hop-ink" cx={x} cy={y} rx="6.7" ry={face === 'wide' ? 9 : 8.4} />
+      <circle className="hop-glint" cx={x - 2.2} cy={y - 3.4} r="2.8" />
+      <circle className="hop-glint" cx={x + 2.8} cy={y + 3.4} r="1.25" />
+      {face === 'fired' ? (
+        <g className="hop__lid">
+          <path className="hop-coat" d={`M${x - 8} ${y - 10} L${x + 8} ${y - 10} L${x + 8} ${y - 3} Q${x} ${y - 6.5} ${x - 8} ${y - 1.5} Z`} />
+          <path className="hop-line" d={`M${x - 7.4} ${y - 1.8} Q${x} ${y - 6.2} ${x + 7.4} ${y - 3.6}`} />
+        </g>
+      ) : null}
+      {face === 'drowsy' ? (
+        <g className="hop__lid">
+          <path className="hop-coat" d={`M${x - 8} ${y - 11} L${x + 8} ${y - 11} L${x + 8} ${y + 1.5} Q${x} ${y + 3.5} ${x - 8} ${y + 1} Z`} />
+          <path className="hop-line" d={`M${x - 7.4} ${y + 1} Q${x} ${y + 3.6} ${x + 7.4} ${y + 1.4}`} />
+        </g>
+      ) : null}
     </g>
   );
 }
 
-/** A four-pointed spark centred on (x, y). */
-const spark = (x: number, y: number, r: number) => {
-  const k = r * 0.3;
-  return `M${x} ${y - r} L${x + k} ${y - k} L${x + r} ${y} L${x + k} ${y + k} L${x} ${y + r} L${x - k} ${y + k} L${x - r} ${y} L${x - k} ${y - k} Z`;
-};
+function Mouth({ face, state }: { face: Face; state: HopState }) {
+  if (face === 'closed' || state === 'found') {
+    return (
+      <g className="hop__mouth">
+        <path className="hop-ink hop-ink--edged" d="M16 56.5 C18 64 28.5 65.5 33.5 57.5 C27.5 59.6 21.5 59.2 16 56.5 Z" />
+        <path className="hop-blush" d="M20.6 61.2 C23.6 63.4 27.6 63.2 30 61 C27 60.6 23.6 60.6 20.6 61.2 Z" />
+      </g>
+    );
+  }
+  if (face === 'fired') {
+    return (
+      <g className="hop__mouth">
+        <path className="hop-ink hop-ink--edged" d="M15.5 56 C18.5 63.5 29.5 64.5 34.5 56.5 C28 58.8 21.5 58.6 15.5 56 Z" />
+        <path className="hop-glint" d="M18.6 57.6 C23 59.4 28.4 59.3 32.2 57.9 L31.2 59.8 C27.2 61 22.6 61 19.4 59.6 Z" />
+      </g>
+    );
+  }
+  const d = {
+    wide: 'M16.5 56.5 Q23.5 63.5 31.5 57.5',
+    wince: 'M17 59.5 Q20.5 56.5 24 59 Q27.5 61.5 31 58',
+    drowsy: 'M19 58.6 Q23.5 60.4 28 58.8',
+    idle: 'M17 57.8 Q23.5 61.8 30.5 58.6',
+  }[face];
+  return <path className="hop-line hop__mouth" d={d} />;
+}
 
-function Sparks() {
+function Sparks({ at }: { at: [number, number, number][] }) {
   return (
     <g className="hop__sparks">
-      <path className="hop-spark" d={spark(102, 16, 8)} />
-      <path className="hop-spark" d={spark(110, 48, 5.5)} />
-      <path className="hop-spark" d={spark(86, -3, 4.5)} />
+      <Layer weight="fine">
+        {at.map(([x, y, r]) => (
+          <path key={`${x}-${y}`} className="hop-gold" d={spark(x, y, r)} />
+        ))}
+      </Layer>
     </g>
   );
 }
 
-/** The squire's cloth and every stage after: felt from the club's own tables, trimmed in gold,
-    draped over the base in two soft folds with a tassel at the front. */
+const FOUND_SPARKS: [number, number, number][] = [
+  [16, 26, 6.5],
+  [6, 40, 3.6],
+  [100, 14, 4],
+];
+const FIRE_SPARKS: [number, number, number][] = [
+  [108, 20, 6],
+  [114, 50, 4],
+  [92, -4, 3.6],
+];
+const CROWN_SPARKS: [number, number, number][] = [
+  [30, -10, 4],
+  [82, -14, 4.6],
+  [90, 4, 3],
+];
+
+function CrownShape({ x, y, scale, className, level }: { x: number; y: number; scale: number; className: string; level?: CrownLevel }) {
+  return (
+    <g className={className} data-level={level}>
+      <g transform={`translate(${x} ${y}) scale(${scale})`}>
+        <Layer weight="mid">
+          <path className="hop-crown" d="M-13 6 L-15.5 -8 L-7 -2 L0 -12 L7 -2 L15.5 -8 L13 6 Z" />
+          <rect className="hop-crown" x="-13.5" y="3" width="27" height="5" rx="1.5" />
+        </Layer>
+        <circle className="hop-plume" cx="0" cy="-1" r="2.4" />
+        <circle className="hop-glint hop-soft" cx="-8" cy="1" r="1.3" />
+      </g>
+    </g>
+  );
+}
+
+/** The squire's saddle cloth and every stage after: club felt trimmed in gold, chequered for the champion. */
 function Blanket({ stage }: { stage: number }) {
-  const chequer = stage >= 3;
   return (
     <g className="hop__blanket">
-      <path
-        className="hop-felt"
-        d="M33 97.5 C37 90 66 86 91 91 C93 94 94 98 94.5 102 C94 106 89 109 82 108.5 C76 108 72 105 65 105.5 C58 106 55 110 48 110 C41 110 36 106.5 31.5 102.5 Z"
-      />
-      {chequer ? (
+      <Layer>
         <path
-          className="hop-gold hop-detail"
-          d="M42 95 h5.5 v5 h-5.5 Z M53 93.5 h5.5 v5 h-5.5 Z M64 92.5 h5.5 v5 h-5.5 Z M75 92.5 h5.5 v5 h-5.5 Z M47.5 100 h5.5 v5 h-5.5 Z M58.5 98.5 h5.5 v5 h-5.5 Z M69.5 97.5 h5.5 v5 h-5.5 Z M80.5 97.5 h5.5 v5 h-5.5 Z"
+          className="hop-felt"
+          d="M30 100.5 C34 91.5 62 87.5 91 92.5 C93 96.5 94 100.5 93.5 104.5 C86 109 76 107 66 107 C56 107 48 111 38 110 C33 109.5 30 106 30 100.5 Z"
         />
-      ) : (
-        <path className="hop-felt-fold hop-detail" d="M52 93 C51.5 98 51 104 50 109.5 M71 90 C71.5 95.5 72 100.5 73 105.6" />
-      )}
-      <path className="hop-trim" d="M31.5 102.5 C36 106.5 41 110 48 110 C55 110 58 106 65 105.5 C72 105 76 108 82 108.5 C89 109 94 106 94.5 102" />
-      <path className="hop-trim" d="M33 97.5 C37 90 66 86 91 91" />
-      <path className="hop-trim hop-detail" d="M32.5 102 L30.5 109" />
-      <circle className="hop-gold hop-detail" cx="30.3" cy="110.2" r="2" />
+      </Layer>
+      {stage >= 3 ? (
+        <path
+          className="hop-gold"
+          d="M40 96 h5.4 v4.6 h-5.4 Z M52 94 h5.4 v4.6 h-5.4 Z M64 93 h5.4 v4.6 h-5.4 Z M76 93 h5.4 v4.6 h-5.4 Z M46 101 h5.4 v4.6 h-5.4 Z M58 99.5 h5.4 v4.6 h-5.4 Z M70 99 h5.4 v4.6 h-5.4 Z M82 98.5 h5.4 v4.6 h-5.4 Z"
+        />
+      ) : null}
+      <path className="hop-line hop-line--trim hop-line--gold" d="M31.5 104 C36 108 42 110 49 109.6 C56 109.2 59 106 66 106 C74 106 80 108 92.5 104" />
+    </g>
+  );
+}
+
+function Breastplate() {
+  return (
+    <g className="hop__peytral">
+      <Layer>
+        <path className="hop-steel" d="M38 101 C32.5 90 32.5 78 42 68 L50.5 66 C45 76 44.5 90 53 101 Z" />
+      </Layer>
+      <path className="hop-line hop-line--trim hop-line--gold" d="M50.5 66 C45 76 44.5 90 53 101" />
+      <g className="hop-steel-shade">
+        <circle cx="40" cy="76" r="1.5" />
+        <circle cx="39.4" cy="85" r="1.5" />
+        <circle cx="42" cy="94" r="1.5" />
+      </g>
     </g>
   );
 }
 
 function Bridle() {
+  const straps = ['M29 39 C35 44.5 38 52 39.5 63', 'M38.5 52 C49 50 60 48 70.5 37.5'];
   return (
-    <g className="hop__bridle hop-detail">
-      <path className="hop-strap" d="M27 41 C32 44 38 50 41 58" />
-      <path className="hop-strap" d="M41 50 C50 46 58 42 64 30" />
-      <circle className="hop-gold" cx="41" cy="50" r="2.2" />
+    <g className="hop__bridle">
+      {straps.map((d) => (
+        <g key={d}>
+          <path className="hop-line hop-line--strap" d={d} />
+          <path className="hop-line hop-line--strap-core" d={d} />
+        </g>
+      ))}
+      <Layer weight="fine">
+        <circle className="hop-gold" cx="38.4" cy="52" r="2.8" />
+      </Layer>
     </g>
   );
 }
 
-/** The armoured knight's chanfron: a shaped plate from the brow down the nose, cut round the eye,
-    with a ridge, a gold edge and a boss on the forehead. */
+/** The armoured knight's chanfron: a plate from the brow down the nose, edged in gold, with a boss on the forehead. */
 function Chanfron() {
   return (
     <g className="hop__chanfron">
-      <path
-        className="hop-steel"
-        d="M53 12 C45 12 38 15.5 33 21 C28.5 26 24.5 32 22.5 38 C25.5 41.5 30 43 34.5 42.5 L40.5 41.5 C41.5 37 42 32.5 43.5 28.5 C45 24 48.5 19.5 53.5 16.5 Z"
-      />
-      <path className="hop-steel-shade hop-detail" d="M48 14.5 C40.5 19 34 27.5 29.5 40" />
-      <path className="hop-trim hop-trim--thin" d="M34.5 42.5 L40.5 41.5 C41.5 37 42 32.5 43.5 28.5 C45 24 48.5 19.5 53.5 16.5" />
-      <circle className="hop-gold" cx="40" cy="22.5" r="2.4" />
-      <circle className="hop-steel-dot hop-detail" cx="31" cy="36.5" r="1.1" />
-    </g>
-  );
-}
-
-/** The breastplate takes the boxwood chest's place, riveted and edged in gold. */
-function Breastplate() {
-  return (
-    <g className="hop__peytral">
-      <path className="hop-steel" d="M46 92.5 C38 86.5 34 79 35 71.5 C36 67.5 40 65.6 45.5 65.2 C43.5 73 44.5 83 54 92.5 Z" />
-      <path className="hop-trim hop-detail" d="M45.5 65.2 C43.5 73 44.5 83 54 92.5" />
-      <g className="hop-steel-dot hop-detail">
-        <circle cx="40" cy="70" r="1.3" />
-        <circle cx="40.5" cy="78" r="1.3" />
-        <circle cx="43.5" cy="85.5" r="1.3" />
-      </g>
+      <Layer>
+        <path className="hop-steel" d="M51 17.5 C40 20 30 28 21.5 38.5 C20.5 41.5 23.5 43.6 27.5 43.4 L41 40.6 C43 33.5 46 27.5 52.5 23 Z" />
+      </Layer>
+      <path className="hop-line hop-line--trim hop-line--gold" d="M27.5 43.4 L41 40.6 C43 33.5 46 27.5 52.5 23" />
+      <path className="hop-line hop-line--thin hop-line--steel" d="M46 20 C38 25 31 32 26 39.5" />
+      <Layer weight="fine">
+        <circle className="hop-gold" cx="44" cy="26" r="2.4" />
+      </Layer>
     </g>
   );
 }
@@ -166,21 +242,11 @@ function Breastplate() {
 function Plume() {
   return (
     <g className="hop__plume">
-      <path className="hop-plume" d="M58 12 C56 2 62 -6 72 -8 C68 -3 69 1 72 3 C66 4 63 8 64 13 Z" />
-      <path className="hop-plume hop-plume--back" d="M62 12 C64 3 72 -2 80 -1 C75 2 75 6 77 8 C71 8 67 10 66 14 Z" />
-      <rect className="hop-gold" x="58.5" y="11" width="7" height="4" rx="1.5" />
-    </g>
-  );
-}
-
-function CrownOn({ className, level }: { className: string; level?: CrownLevel }) {
-  return (
-    <g className={className} data-level={level}>
-      <g transform="translate(59 13) scale(1.2) translate(-59 -13)">
-        <path className="hop-crown" d="M50 13 L48 1 L54.5 7 L59 -2 L63.5 7 L70 1 L68 13 Z" />
-        <path className="hop-crown-band" d="M50 10.5 L68 10.5 L68 13 L50 13 Z" />
-        <circle className="hop-jewel hop-detail" cx="59" cy="6.5" r="1.8" />
-      </g>
+      <Layer>
+        <path className="hop-plume-shade" d="M64 14 C64 4 71 -3 80 -5 C77 0 78 4 81 6 C75 7 71 10 70 15 Z" />
+        <path className="hop-plume" d="M58 15 C55 5 60 -4 69 -8 C66 -2 67 2 70 4 C64 6 62 10 63 15 Z" />
+        <rect className="hop-gold" x="57.5" y="12.5" width="13" height="5" rx="2" />
+      </Layer>
     </g>
   );
 }
@@ -188,13 +254,12 @@ function CrownOn({ className, level }: { className: string; level?: CrownLevel }
 function Banner() {
   return (
     <g className="hop__banner">
-      <path className="hop-pole" d="M104 112 L104 16" />
-      <circle className="hop-gold" cx="104" cy="14" r="3" />
-      <g className="hop__flag">
-        <path className="hop-felt" d="M105.5 19 L121 21 L114.5 30 L121 39 L105.5 38 Z" />
-        <path className="hop-trim hop-detail" d="M105.5 19 L121 21 L114.5 30 L121 39 L105.5 38" />
-        <path className="hop-gold hop-detail" d="M107.5 22.5 h3.5 v3.5 h-3.5 Z M111 26 h3.5 v3.5 h-3.5 Z M107.5 29.5 h3.5 v3.5 h-3.5 Z M111 33 h3.5 v3.5 h-3.5 Z" />
-      </g>
+      <Layer>
+        <rect className="hop-shade" x="102" y="14" width="4" height="98" rx="2" />
+        <path className="hop-felt hop__flag" d="M106 18 L124 20.5 L116.5 30 L124 39.5 L106 38 Z" />
+        <circle className="hop-gold" cx="104" cy="12" r="3.6" />
+      </Layer>
+      <path className="hop-gold hop__flag" d="M108 22 h4 v4 h-4 Z M112 26 h4 v4 h-4 Z M108 30 h4 v4 h-4 Z M112 34 h4 v3.4 h-4 Z" />
     </g>
   );
 }
@@ -202,8 +267,146 @@ function Banner() {
 function Zs() {
   return (
     <g className="hop__zs">
-      <path className="hop-z" d="M24 15 h6 l-6 7 h6" />
-      <path className="hop-z hop-z--small" d="M15 4 h4.5 l-4.5 5 h4.5" />
+      <path className="hop-z" d="M22 12 h7 l-7 8 h7" />
+      <path className="hop-z hop-z--small" d="M12 0 h5 l-5 5.5 h5" />
+    </g>
+  );
+}
+
+/** The figure itself, for Hop's own svg and for the logo, which stands him on board squares. */
+export function HopFigure({
+  stage = 0,
+  state = 'idle',
+  heat = 0,
+  crown,
+  outfit = BARE,
+  small = false,
+  rim = true,
+}: {
+  stage?: number;
+  state?: HopState;
+  heat?: number;
+  crown?: CrownLevel;
+  outfit?: Outfit;
+  small?: boolean;
+  rim?: boolean;
+}) {
+  const clip = useId();
+  const s = EVOLUTIONS[Math.max(0, Math.min(EVOLUTIONS.length - 1, stage))].stage;
+  const fire = fireOf(heat);
+  const face = faceFor(state, fire);
+  const head = outfit.head ? WEAR[outfit.head] : null;
+  const neck = outfit.neck ? WEAR[outfit.neck] : null;
+  const back = outfit.back ? WEAR[outfit.back] : null;
+
+  const mane =
+    fire === 'flame'
+      ? TONGUES.map((t) => (
+          <g key={t} transform={t}>
+            <path className="hop-flame hop__tongue" d={FLAME} />
+          </g>
+        ))
+      : (s === 0 ? FOAL_TUFTS : TUFTS).map(([cx, cy, r]) => (
+          <circle key={`${cx}-${cy}`} className={fire === 'ember' ? 'hop-ember hop__tuft' : 'hop-shade hop__tuft'} cx={cx} cy={cy} r={r} />
+        ));
+  const farEar = (
+    <g className="hop__follow">
+      <path className="hop-shade hop__ear hop__ear--far" d={FAR_EAR} />
+    </g>
+  );
+  const base = (
+    <>
+      <rect className="hop-coat" x="22" y="102" width="76" height="11" rx="5.5" />
+      <rect className="hop-felt" x="25" y="108.5" width="70" height="7" rx="3" />
+      <ellipse className="hop-coat-deep" cx="60" cy="100.5" rx="26" ry="5.2" />
+    </>
+  );
+  const neckShape = <path className="hop-coat" d={NECK} />;
+  const headShapes = (
+    <>
+      <path className="hop-coat" d={HEAD} />
+      <path className="hop-coat hop__ear hop__ear--near" d={NEAR_EAR} />
+    </>
+  );
+
+  return (
+    <g className="hop__fig">
+      <g className="hop__breath">
+        {rim ? (
+          <g className="hop-rim">
+            {mane}
+            {farEar}
+            {base}
+            {neckShape}
+            <g className="hop__head">{headShapes}</g>
+          </g>
+        ) : null}
+        {back?.behind ? back.draw() : null}
+        {s >= 3 && !back ? <Banner /> : null}
+        <g className="hop__mane">
+          <Layer>
+            {mane}
+            {farEar}
+          </Layer>
+          {fire === 'flame' && !small
+            ? CORES.map((t) => (
+                <g key={t} transform={t}>
+                  <path className="hop-flame-core hop__tongue" d={FLAME_CORE} />
+                </g>
+              ))
+            : null}
+        </g>
+        <Layer>{base}</Layer>
+        {small ? null : <path className="hop-line hop-line--thin hop-line--shade hop-soft" d="M36 100 Q60 106 84 100" />}
+        <Layer>{neckShape}</Layer>
+        {small ? null : (
+          <>
+            <path className="hop-coat-deep" d={NECK_SHADE} />
+            {s < 2 ? <path className="hop-cream" d={CHEST} /> : null}
+            {s >= 1 ? <Blanket stage={s} /> : null}
+            {s >= 2 ? <Breastplate /> : null}
+          </>
+        )}
+        {neck ? neck.draw() : null}
+        {back?.front ? back.front() : null}
+        <g className="hop__head">
+          <Layer>{headShapes}</Layer>
+          <clipPath id={clip}>
+            <path d={HEAD} />
+          </clipPath>
+          <ellipse className="hop-cream" cx="29" cy="52.5" rx="15.5" ry="13" clipPath={`url(#${clip})`} />
+          {small ? null : (
+            <>
+              <path className="hop-cream hop__ear hop__ear--near" d={INNER_EAR} />
+              <ellipse className="hop-blush hop-soft" cx="49" cy="53.5" rx="4.6" ry="2.8" />
+              <ellipse className="hop-ink" cx="20.5" cy="48" rx="1.9" ry="2.7" transform="rotate(20 20.5 48)" />
+              <Mouth face={face} state={state} />
+              {s === 1 ? <Bridle /> : null}
+              {s >= 2 ? <Chanfron /> : null}
+              {head ? null : (
+                <Layer weight="mid">
+                  <path className="hop-shade" d={FORELOCK} />
+                </Layer>
+              )}
+            </>
+          )}
+          <Eye face={face} small={small} />
+          {small ? null : <path className="hop-line hop-line--bold hop__brow" d={BROWS[face]} />}
+          {head ? head.draw() : null}
+          {!head && !small && s === 2 ? <Plume /> : null}
+          {!head && !small && s >= 3 ? <CrownShape className="hop__crown" x={60} y={6} scale={0.72} /> : null}
+          {back?.held ? back.draw() : null}
+        </g>
+      </g>
+      {state === 'found' ? <Sparks at={FOUND_SPARKS} /> : null}
+      {fire ? <Sparks at={FIRE_SPARKS} /> : null}
+      {state === 'crown' ? (
+        <>
+          <CrownShape className="hop__prize" x={55} y={-9} scale={1} level={crown} />
+          <Sparks at={CROWN_SPARKS} />
+        </>
+      ) : null}
+      {state === 'drowsy' ? <Zs /> : null}
     </g>
   );
 }
@@ -214,6 +417,7 @@ export default function Hop({
   size = 'md',
   heat = 0,
   crown,
+  outfit,
   shadow = false,
   live = false,
   label,
@@ -227,6 +431,8 @@ export default function Hop({
   heat?: number;
   /** The crown just earned, for the crown state. */
   crown?: CrownLevel;
+  /** What he wears from his wardrobe; bare without one. */
+  outfit?: Outfit;
   /** A dark silhouette: an evolution the learner hasn't reached yet. */
   shadow?: boolean;
   /** He breathes, blinks and flickers: only where he is the subject, since every looping frame repaints. */
@@ -235,14 +441,15 @@ export default function Hop({
   label?: string;
   className?: string;
 }) {
+  const small = SMALL.includes(size);
   const evolution = EVOLUTIONS[Math.max(0, Math.min(EVOLUTIONS.length - 1, stage))];
-  const fire = heat >= 10 ? 'flame' : heat >= 5 ? 'ember' : heat >= 3 ? 'sparks' : null;
+  const fire = fireOf(heat);
   const classes = [
     'hop',
     `hop--${size}`,
     `hop--${state}`,
     `hop--${evolution.id}`,
-    SMALL.includes(size) ? 'hop--small' : '',
+    small ? 'hop--small' : '',
     fire ? `hop--${fire}` : '',
     shadow ? 'hop--shadow' : '',
     live ? 'hop--live' : '',
@@ -250,51 +457,10 @@ export default function Hop({
   ]
     .filter(Boolean)
     .join(' ');
-  const s = evolution.stage;
   return (
     <svg viewBox="0 0 120 120" className={classes} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {state === 'levelup' ? <circle className="hop__ring" cx="60" cy="60" r="44" /> : null}
-      <g className="hop__fig">
-        {s >= 3 ? <Banner /> : null}
-        <g className="hop__body">
-          <path className="hop-felt" d="M23 112 L97 112 L97 115 C97 116 96 116.5 95 116.5 L25 116.5 C24 116.5 23 116 23 115 Z" />
-          <path className="hop-coat" d="M22 113 C22 106 27 103 34 102 L86 102 C93 103 98 106 98 113 Z" />
-          <path className="hop-shade" d="M30 103.5 C30 100 33 98 37 98 L83 98 C87 98 90 100 90 103.5 Z" />
-          <path className="hop-coat" d="M36 98.5 C36 94 40 91 45 91 L79 91 C84 91 88 94 88 98.5 Z" />
-        </g>
-        <g className="hop__neck">
-          <Mane stage={s} fire={fire} />
-          <path className="hop-coat" d="M45 92 C38 86 34.5 79 35.5 72 C36.5 67 42 65.5 48 65 C53 64.5 56 62.5 58 58 L62 24 C76 22 87 36 89 52 C91 68 89 82 86 92 Z" />
-          {s < 2 ? <path className="hop-cream hop__chest" d="M45 92 C38 86 34.5 79 35.5 72 C36.5 68 40 66 44.5 65.4 C42.5 73 43.5 84 52 92 Z" /> : null}
-          {s >= 2 ? <Breastplate /> : null}
-          <g className="hop__head">
-            <path className="hop-shade hop__ear hop__ear--far" d="M67 17 C67 9 71 3.5 76.5 1.5 C78.5 7 77.5 14 73.5 20 Z" />
-            <path className="hop-coat" d="M64 11 C53 10 44 15 38 22 C33 28 29 32 26 36 L44 60 C49 61 53 61 57 60.5 C69 59 79 51 80 38 C81 24 74 12 64 11 Z" />
-            <path className="hop-shade hop-cheek hop-detail" d="M50 58.5 C60 57.5 68 52 70.5 44 C68 50 61 55 50 58.5 Z" />
-            <path className="hop-cream" d="M31 34 C22 38 17 46 18.5 53 C20 60 27 64 35 63 C42 62 47 58 46 51 C45 43 39 36 31 34 Z" />
-            <ellipse className="hop-ink hop__nostril" cx="24.5" cy="49" rx="1.9" ry="2.8" transform="rotate(20 24.5 49)" />
-            {state === 'found' || state === 'crown' || state === 'levelup' || state === 'ready' ? (
-              <path className="hop-ink-line hop-detail" d="M27 57.2 Q32 61.8 38 56.2" />
-            ) : (
-              <path className="hop-ink-line hop-detail" d="M27.5 58.4 Q32.5 60.2 37 57.6" />
-            )}
-            {s === 1 ? <Bridle /> : null}
-            {s >= 2 ? <Chanfron /> : null}
-            <Eye state={state} />
-            <g className="hop__ear hop__ear--near">
-              <path className="hop-coat" d="M57 18 C55 9.5 58.5 3.5 64 0.5 C68.5 5.5 70 12 67.5 19 Z" />
-              <path className="hop-cream hop-detail" d="M60 15.5 C59.2 10 61 6 63.8 4 C66.4 7.4 67 11.4 65.6 16 Z" />
-            </g>
-            <path className="hop-shade hop__forelock" d="M62 13 C55 10 47 13 45 20 C49.5 18 53 19.5 55 23 C55.5 18.5 58 15 62 13 Z" />
-            {s === 2 ? <Plume /> : null}
-            {s >= 3 ? <CrownOn className="hop__crown" /> : null}
-          </g>
-        </g>
-        {s >= 1 ? <Blanket stage={s} /> : null}
-      </g>
-      {fire ? <Sparks /> : null}
-      {state === 'crown' ? <CrownOn className="hop__prize" level={crown} /> : null}
-      {state === 'drowsy' ? <Zs /> : null}
+      <HopFigure stage={evolution.stage} state={state} heat={heat} crown={crown} outfit={outfit} small={small} />
     </svg>
   );
 }

@@ -70,6 +70,7 @@ async function readTotals(userId: string, tz: string) {
   }).length;
   return {
     r,
+    playedDays: days.map((d) => d.day),
     totals: {
       moves: r.moves,
       learned: r.learned,
@@ -120,7 +121,7 @@ async function readToday(userId: string, day: string): Promise<{ today: Today; q
 export const getFun = cache(async (userId: string) => {
   const tz = await learnerTimezone();
   const day = dayIn(tz);
-  const [{ r, totals, crowns }, { today, quests }, unlockRows, clears] = await Promise.all([
+  const [{ r, playedDays, totals, crowns }, { today, quests }, unlockRows, clears] = await Promise.all([
     readTotals(userId, tz),
     readToday(userId, day),
     query<{ badge: string; tier: number; at: string }>(
@@ -130,12 +131,14 @@ export const getFun = cache(async (userId: string) => {
     ),
     query<Clear>(`select day, quest from quest_clears where user_id = $1`, [userId]),
   ]);
-  return build({ day, r, totals, crowns, today, quests, unlocks: unlockRows, clears });
+  return build({ day, r, playedDays, totals, crowns, today, quests, unlocks: unlockRows, clears });
 });
 
 function build(s: {
   day: string;
   r: Awaited<ReturnType<typeof readTotals>>['r'];
+  /** Learner days with any practice. */
+  playedDays: string[];
   totals: Totals;
   /** Each crowned chapter's level, by `course/chapter`. */
   crowns: Record<string, CrownLevel>;

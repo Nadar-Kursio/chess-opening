@@ -17,6 +17,7 @@ import { requirePageUser } from '@/lib/session';
 import { dayActivity, emptyActivity } from '@/lib/stats';
 import { practiceByMode } from '@/lib/statsData';
 import { dayProgress, dayStatus } from '@/lib/today';
+import { getWardrobe } from '@/lib/wardrobeData';
 import SettingsForm from './SettingsForm';
 import '../../activity.css';
 
@@ -26,7 +27,7 @@ export const metadata = { title: 'Profile' };
 export default async function ProfilePage() {
   const user = await requirePageUser('/profile');
   const today = dayIn(await learnerTimezone());
-  const [totals, pulse, settings, progress, fun, todayRows, { input }] = await Promise.all([
+  const [totals, pulse, settings, progress, fun, todayRows, { input }, { outfit }] = await Promise.all([
     getTotals(user.id),
     getPulse(user.id),
     getSettings(user.id),
@@ -34,6 +35,7 @@ export default async function ProfilePage() {
     getFun(user.id),
     practiceByMode(user.id, today, 1),
     getToday(user.id),
+    getWardrobe(user.id),
   ]);
   const planProgress = dayProgress(input);
   const activity = dayActivity(todayRows)[0] ?? emptyActivity(today);
@@ -51,7 +53,7 @@ export default async function ProfilePage() {
         narrow
         aside={
           <Link href="/mascot" className="profile-hop hop-disc" aria-label={`${HOP}, your knight`}>
-            <Hop stage={evolution.stage} size="lg" />
+            <Hop stage={evolution.stage} outfit={outfit} size="lg" />
           </Link>
         }
         actions={

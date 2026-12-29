@@ -21,6 +21,8 @@ function standalone(svg: SVGSVGElement, px: number) {
     for (const p of PAINT) out.setAttribute(p, cs.getPropertyValue(p));
   });
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  // On the page Hop's ears, hats and cape spill out of his 120-unit box; an image clips there.
+  copy.setAttribute('viewBox', '-14 -28 148 148');
   copy.setAttribute('width', String(px));
   copy.setAttribute('height', String(px));
   return new XMLSerializer().serializeToString(copy);
