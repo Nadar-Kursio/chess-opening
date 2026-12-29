@@ -57,7 +57,7 @@ PORTED = ["ruylopez", "scholarsmate", "friedliver", "london", "sicilian", "scand
           "blackburneshilling", "siberiantrap", "magnussmith", "englundtrap", "elephanttrap",
           "noahsark", "fishingpole", "queensgambit", "jobava", "jobavafork", "jobavaqa5",
           "carokann", "carokannf7", "carokannh4", "vienna", "viennaqg4", "viennafork", "slavqb3", "slav", "kid",
-          "italian"]
+          "italian", "french"]
 
 OPENING_NOTE = ("The starting position. White moves first, and that single tempo "
                 "is the whole reason opening theory exists.")
