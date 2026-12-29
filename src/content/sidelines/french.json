@@ -397,23 +397,6 @@
  },
  "sidelines": [
   {
-   "moves": "e4 e6 d4 d5 e5 c5 Nf3 cxd4 Qxd4 Nc6",
-   "reply": "Bb5",
-   "pct": 47,
-   "games": 3214,
-   "at": 6895,
-   "chapter": "advance-nf3",
-   "moment": 2,
-   "kind": "answer",
-   "auto": "f6",
-   "autoEv": 50,
-   "best": "a6",
-   "bestEv": -38,
-   "line": "a6 Bxc6+ bxc6 O-O c5",
-   "authored": false,
-   "slug": "leaves-6-bb5-4"
-  },
-  {
    "moves": "e4 e6 d3 d5",
    "reply": "exd5",
    "pct": 34,
@@ -1678,7 +1661,7 @@
    "autoEv": -20,
    "best": "Nc6",
    "bestEv": -11,
-   "line": "Nc6 Qf4 f6 Bb5 Bd7",
+   "line": "Nc6 Bb5 a6 Bxc6+ bxc6",
    "authored": true,
    "slug": "leaves-5-qxd4"
   },
@@ -1829,11 +1812,11 @@
    "chapter": "advance-nf3",
    "moment": 2,
    "kind": "keep",
-   "auto": "f6",
-   "autoEv": -44,
+   "auto": "a6",
+   "autoEv": -41,
    "best": "Bd7",
    "bestEv": -67,
-   "line": "f6 Bb5 Bd7 Qg4 Nge7",
+   "line": "a6 Bb5 Bd7 Bxc6 bxc6",
    "authored": false,
    "slug": "leaves-6-qa4-2"
   },
@@ -1964,7 +1947,7 @@
    "autoEv": 0,
    "best": "Qa5",
    "bestEv": -32,
-   "line": "Qa5 Bxc6+ bxc6 dxc5 Qxc5",
+   "line": "Qa5 Bxc6+ bxc6 Nf3 cxd4",
    "authored": true,
    "slug": "leaves-5-bb5-2"
   },
@@ -2651,7 +2634,7 @@
    "autoEv": -40,
    "best": "Bb4+",
    "bestEv": -41,
-   "line": "Bb4+ Nc3 O-O cxd5 Re8+",
+   "line": "Bb4+ Nc3 O-O cxd5 Re8+ Be2 Bxc3+ bxc3 Qxd5",
    "authored": true,
    "slug": "leaves-5-bg5-2"
   },
@@ -3013,5 +2996,11 @@
    "slug": "leaves-2-c4"
   }
  ],
- "retired": []
+ "retired": [
+  {
+   "slug": "leaves-6-bb5-4",
+   "moves": "e4 e6 d4 d5 e5 c5 Nf3 cxd4 Qxd4 Nc6",
+   "reply": "Bb5"
+  }
+ ]
 }
