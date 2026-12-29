@@ -598,7 +598,7 @@ OPENING = {
              "why": "White protects c4 and prepares Bb2, but the long diagonal is still shut. 6...cxd4, and after 7.cxd4 Bb4+ the bishop on c1 has to block.",
              "line": "cxd4 cxd4 Bb4+ Bd2 Bxd2+"},
             {"san": "Be3", "severity": "inaccuracy", "tier": "Plans",
-             "why": "The bishop defends d4 and leaves b2 bare. Take it: 6...Qxb2. White's best is 7.dxc5, and 7...Qxa1 8.Qb3 Nge7 leaves you a rook up while White tries to trap your queen.",
+             "why": "The bishop defends d4 and leaves b2 bare. Take it: 6...Qxb2. White's best is 7.dxc5, and after 7...Qxa1 8.Qb3 Nge7 you have taken the rook on a1. White will hunt your queen for it, and the engine still rates the position about a pawn in your favour.",
              "line": "Qxb2 dxc5 Qxa1 Qb3 Nge7"},
             {"san": "Qb3", "severity": "playable", "tier": "Plans",
              "why": "White offers the queens. Take them, 6...Qxb3 7.axb3: White's doubled b-pawns are a target, and after 7...cxd4 8.cxd4 Nb4 your knight eyes c2 and d3.",
@@ -894,8 +894,8 @@ OPENING = {
         # ── White's seventh move after 6.c3 Nc6 ────────────────────────────
         "e4 e6 d4 d5 Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6": [
             {"san": "Ngf3", "severity": "playable", "tier": "Structure",
-             "why": "The knight goes to f3 instead of e2, nearly one club player in five. 7...Qb6 hits d4 and b2, and 8.O-O cxd4 9.cxd4 Nxd4 wins a pawn.",
-             "line": "Qb6 O-O cxd4 cxd4 Nxd4"},
+             "why": "The knight goes to f3 instead of e2, nearly one club player in five. 7...Qb6 hits d4 and b2. After 8.O-O cxd4 9.cxd4 Nxd4 10.Nxd4 Qxd4 11.Nf3 Qb6 you keep the pawn, but White's lead in development pays for it, so expect to defend for a while.",
+             "line": "Qb6 O-O cxd4 cxd4 Nxd4 Nxd4 Qxd4 Nf3 Qb6"},
             {"san": "Ndf3", "severity": "playable", "tier": "Plans",
              "why": "The other knight goes to f3. 7...cxd4 8.cxd4 f6: the same strike at the head, and after 9.exf6 Bb4+ the bishop comes out with check.",
              "line": "cxd4 cxd4 f6 exf6 Bb4+"},
