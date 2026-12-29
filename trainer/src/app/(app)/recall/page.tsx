@@ -227,7 +227,24 @@ export default async function RecallPage() {
         )}
 
         <div className="rh-layout">
-          <section className="section" aria-label="Memory by course">
+          <section id="courses-in-recall" className="section recall-courses">
+            <div>
+              <h2 className="section__title">Courses in Recall</h2>
+              <p className="muted small">
+                Switch a course off and its moves stop coming back in Recall, and Home stops suggesting its lessons. Your progress and crowns stay, and
+                you can switch it back on any time.
+              </p>
+            </div>
+            <ul className="recall-courses__list">
+              {decks.map((d) => (
+                <li key={d.id} className="recall-courses__item">
+                  <CourseMark id={d.id} />
+                  <RecallSwitch openingId={d.id} name={d.name} isInRecall={!paused.has(d.id)} due={paused.has(d.id) ? (heldBy.get(d.id) ?? 0) : d.due} />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="section rh-memory" aria-label="Memory by course">
             <div>
               <h2 className="section__title">Memory by course</h2>
               <p className="muted small">Each bar is every move the course can ask you, the ones you’ll keep longest on the left.</p>
@@ -240,23 +257,6 @@ export default async function RecallPage() {
           </section>
 
           <aside className="rh-side">
-            <section id="courses-in-recall" className="section recall-courses">
-              <div>
-                <h2 className="section__title">Courses in Recall</h2>
-                <p className="muted small">
-                  Switch a course off and its moves stop coming back in Recall, and Home stops suggesting its lessons. Your progress and crowns stay, and
-                  you can switch it back on any time.
-                </p>
-              </div>
-              <ul className="recall-courses__list">
-                {decks.map((d) => (
-                  <li key={d.id} className="recall-courses__item">
-                    <CourseMark id={d.id} />
-                    <RecallSwitch openingId={d.id} name={d.name} isInRecall={!paused.has(d.id)} due={paused.has(d.id) ? (heldBy.get(d.id) ?? 0) : d.due} />
-                  </li>
-                ))}
-              </ul>
-            </section>
             <section className="section">
               <div>
                 <h2 className="section__title">Coming up</h2>
