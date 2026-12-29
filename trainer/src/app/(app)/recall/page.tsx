@@ -105,11 +105,12 @@ export default async function RecallPage() {
   const then = today.plan[0];
   const keepGoing = later(today.input);
   const picker = <RoundPicker initial={size} />;
-  const coursesLink = (
-    <Link href="#courses-in-recall" className="rh-courses-link">
-      Courses in Recall: {decks.filter((d) => !paused.has(d.id)).length} of {decks.length} <ChevronRight size={16} />
-    </Link>
-  );
+  const coursesLink =
+    decks.length > 1 || paused.size ? (
+      <Link href="#courses-in-recall" className="rh-courses-link">
+        Courses in Recall: {decks.filter((d) => !paused.has(d.id)).length} of {decks.length} <ChevronRight size={16} />
+      </Link>
+    ) : null;
   const tiles = <PulseTiles pulse={pulse} progress={dayProgress(today.input)} level={fun.level} />;
   const now = roundNow(round);
   const waiting = round.left ? round.rest : round.rest - round.second;

@@ -352,6 +352,13 @@
   .rh-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* In one column the courses in Recall come first: what Recall asks, then how each course is holding. */
+  .rh-side {
+    display: contents;
+  }
+  .rh-layout .recall-courses {
+    order: -1;
+  }
 }
 @media (max-width: 760px) {
   .rh-pulse {
