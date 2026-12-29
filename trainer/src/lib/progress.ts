@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { gradeCards, introduce } from './cards';
-import { getOpening } from './content';
+import { getOpening, hasOpening } from './content';
 import { query, queryOne, transaction } from './db';
 import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
 import { lineCards, ROUND_SIZE, type RoundSize } from './recall';
@@ -77,10 +77,13 @@ export async function lastOpening(userId: string) {
   return row?.opening_id ?? null;
 }
 
-/** The courses the learner has paused out of daily practice (course_pauses), read once per request. */
+/**
+ * The courses the learner has taken out of daily Recall (course_pauses), read once per request. A row
+ * naming a course the site no longer has is left out, so no count includes a course nobody can see.
+ */
 export const getPausedCourses = cache(async (userId: string): Promise<ReadonlySet<string>> => {
   const rows = await query<{ opening_id: string }>(`select opening_id from course_pauses where user_id = $1`, [userId]);
-  return new Set(rows.map((r) => r.opening_id));
+  return new Set(rows.map((r) => r.opening_id).filter(hasOpening));
 });
 
 export interface Settings {
