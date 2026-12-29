@@ -21,12 +21,15 @@ test('while a flip saves, the list names no count: the one it has is the other s
   assert.equal(recallNote({ isInRecall: true, due: null, onCover: false }), 'In Recall');
 });
 
-test('the course band says what switching off does, and once off, that its moves can still be recalled there', () => {
-  assert.match(recallNote({ isInRecall: true, due: null, onCover: true }), /progress and crowns stay/);
+test('the course band says what switching off does, and once off, that its moves can still be recalled there only while some are due', () => {
+  assert.match(recallNote({ isInRecall: true, due: 4, onCover: true }), /progress and crowns stay/);
   assert.equal(
-    recallNote({ isInRecall: false, due: null, onCover: true }),
+    recallNote({ isInRecall: false, due: 4, onCover: true }),
     'Out of Recall: your daily round skips its moves. You can still recall them here, or switch it back on.',
   );
+  const nothingDue = 'Out of Recall: your daily round skips its moves. Switch it back on any time.';
+  assert.equal(recallNote({ isInRecall: false, due: 0, onCover: true }), nothingDue);
+  assert.equal(recallNote({ isInRecall: false, due: null, onCover: true }), nothingDue, 'while a flip saves there is no link yet to point at');
 });
 
 test('Home names one course out of Recall, counts several, and adds what they have due', () => {

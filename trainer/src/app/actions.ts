@@ -57,6 +57,10 @@ export async function setCoursePaused(openingId: string, isPaused: boolean) {
   const id = z.string().parse(openingId);
   if (!hasOpening(id)) throw new Error('No such opening.');
   await savePause(user.id, id, z.boolean().parse(isPaused));
-  await replanToday(user.id);
-  revalidatePath('/', 'layout');
+  // Once the pause is saved every page must show it, even if replanning the day then fails.
+  try {
+    await replanToday(user.id);
+  } finally {
+    revalidatePath('/', 'layout');
+  }
 }

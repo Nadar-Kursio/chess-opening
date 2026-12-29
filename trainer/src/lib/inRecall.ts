@@ -6,13 +6,15 @@ const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 /**
  * The line under a course's Recall switch. In the Recall page's list it names the course's count, or
  * none (`due` null) while a flip is saving and the count is the other state's. On the course band,
- * where the count and its Recall link already show, it says what switching does.
+ * where the count and its Recall link already show, it says what switching does, and points at that
+ * link only while there is one.
  */
 export function recallNote({ isInRecall, due, onCover }: { isInRecall: boolean; due: number | null; onCover: boolean }) {
   if (onCover) {
-    return isInRecall
-      ? 'Switch it off to keep its moves out of Recall. Your progress and crowns stay.'
-      : 'Out of Recall: your daily round skips its moves. You can still recall them here, or switch it back on.';
+    if (isInRecall) return 'Switch it off to keep its moves out of Recall. Your progress and crowns stay.';
+    return due
+      ? 'Out of Recall: your daily round skips its moves. You can still recall them here, or switch it back on.'
+      : 'Out of Recall: your daily round skips its moves. Switch it back on any time.';
   }
   if (due === null) return isInRecall ? 'In Recall' : 'Out of Recall';
   if (isInRecall) return due ? `${due} due today` : 'Nothing due today';

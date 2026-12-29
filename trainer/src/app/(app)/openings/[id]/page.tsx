@@ -518,7 +518,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                 </div>
               ) : null}
             </div>
-            {learned.size || isPaused ? <RecallSwitch onCover openingId={id} isInRecall={!isPaused} /> : null}
+            {learned.size || isPaused ? <RecallSwitch onCover openingId={id} isInRecall={!isPaused} due={due} /> : null}
             {!p.next ? (
               <span className="course-band__done">
                 <Check size={18} /> Course complete
