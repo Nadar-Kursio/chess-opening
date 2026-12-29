@@ -6,9 +6,9 @@ import { movedPiece } from '@/lib/today';
 /**
  * A course as a cover: its colour, name and side, the piece its opening move sends out, then how
  * far the learner is and what comes next: the ring counts the course's steps, the line under it the
- * chapters learned. A course paused out of daily practice says so.
+ * chapters learned. A course out of daily Recall says so.
  */
-export default function CourseCard({ card, isPaused }: { card: ReturnType<typeof courseCard>; isPaused: boolean }) {
+export default function CourseCard({ card, isInRecall }: { card: ReturnType<typeof courseCard>; isInRecall: boolean }) {
   const { summary: o, progress, chapters: chs, hero } = card;
   const next = progress.next;
   const chapter = next ? chs.find((ch) => ch.slug === next.slug)!.number : 0;
@@ -32,7 +32,7 @@ export default function CourseCard({ card, isPaused }: { card: ReturnType<typeof
                 : `${chs.length} ${chs.length === 1 ? 'chapter' : 'chapters'} to learn`}
           </span>
           <span className="cover__meta">
-            {isPaused ? 'Paused · ' : ''}
+            {isInRecall ? '' : 'Out of Recall · '}
             {progress.done ? `${progress.learned} of ${chs.length} chapters learned` : o.level}
           </span>
         </span>

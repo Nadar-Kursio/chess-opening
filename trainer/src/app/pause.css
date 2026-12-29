@@ -1,83 +1,88 @@
-/* Pausing a course: the course band's control and paused notice, and the switches of the courses in
-   the daily round (Profile). */
+/* A course in or out of daily Recall: its switch (RecallSwitch), in the Recall page's list of
+   courses and on the course band, and the out-of-Recall notes on Home and the Recall page. */
 
-.course-pause {
+.recall-switch {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--course-track);
-  font-size: var(--text-sm);
+  gap: var(--space-3);
+  min-height: var(--tap);
+  cursor: pointer;
 }
-.course-pause p {
-  flex: 1 1 var(--pause-note-min);
+.recall-switch__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
-.course-band .course-pause__ask {
-  color: var(--cover-ink-soft);
+.recall-switch__text b {
+  overflow-wrap: anywhere;
 }
-.course-band .course-pause__confirm {
-  color: var(--cover-ink);
+.recall-switch__note {
+  font-size: var(--text-xs);
+  color: var(--muted);
 }
-.course-band .course-pause__act {
-  --btn-bg: var(--btn-cover-bg);
-  --btn-ink: var(--cover);
-  --btn-lip: var(--btn-cover-lip);
-  --btn-line: transparent;
-}
-.course-band .course-pause__cancel {
-  --btn-bg: transparent;
-  --btn-ink: var(--btn-cover-bg);
-  --btn-lip: transparent;
-  --btn-line: var(--btn-cover-ghost-line);
+.recall-switch--out .recall-switch__text b {
+  color: var(--muted);
 }
 
-/* Home and Recall link straight to the list, so it clears the sticky header. */
-.daily-round {
+/* On the cover a dashed outline, not a fill, marks a course out of Recall, so the state reads without
+   telling the switch's two whites apart. */
+.recall-switch--cover {
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--course-track);
+  color: var(--cover-ink);
+  font-size: var(--text-sm);
+}
+.recall-switch--cover .recall-switch__note {
+  font-size: var(--text-sm);
+  color: var(--cover-ink-soft);
+}
+.recall-switch--cover.recall-switch--out {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--cover-ink-soft);
+}
+.recall-switch--cover.recall-switch--out .recall-switch__text b {
+  color: var(--cover-ink);
+}
+.recall-switch--cover .switch {
+  --switch-track: var(--course-track);
+  --switch-track-on: var(--cover-ink);
+  --switch-knob-fill: var(--cover-ink);
+}
+.recall-switch--cover .switch:checked {
+  --switch-knob-fill: var(--cover);
+}
+.recall-switch--cover .switch:focus-visible {
+  outline-color: var(--cover-ink);
+}
+
+/* Home and the Recall page's head link straight to the list, so it clears the sticky header. */
+.recall-courses {
   scroll-margin-top: calc(var(--header) + var(--space-4));
 }
-.daily-courses {
+.recall-courses__list {
   list-style: none;
   padding: 0;
   display: flex;
   flex-direction: column;
 }
-.daily-course {
+.recall-courses__item {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--tap);
   padding: var(--space-2) 0;
   border-top: var(--hairline) solid var(--line);
 }
-.daily-course:first-child {
+.recall-courses__item:first-child {
   border-top: 0;
 }
-.daily-course__label {
+.recall-courses__item .recall-switch {
   flex: 1 1 auto;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  cursor: pointer;
-}
-.daily-course__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.daily-course__text b {
-  overflow-wrap: anywhere;
-}
-.daily-course__count {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-.daily-course--paused .daily-course__text b {
-  color: var(--muted);
 }
 
 .switch {
@@ -110,10 +115,6 @@
 .switch:checked::before {
   transform: translateX(calc(var(--switch-w) - var(--switch-h)));
 }
-.switch:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
 .switch:focus-visible {
   outline: var(--ring) solid var(--blue);
   outline-offset: var(--nudge);
@@ -125,15 +126,25 @@
   }
 }
 
-.chip--paused {
+.chip--out {
   text-decoration: none;
 }
 
-.day__paused {
+.rh-courses-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--brand-ink);
+}
+
+.day__out {
   align-self: flex-start;
   font-size: var(--text-sm);
   color: var(--brand-muted);
 }
-.day__paused:hover {
+.day__out:hover {
   color: var(--brand-ink);
 }

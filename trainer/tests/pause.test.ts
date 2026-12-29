@@ -287,7 +287,7 @@ test('with nothing to do, Home says so without claiming every chapter is done', 
   const round = todayRound({ rounds: [], loadLeft: 0, clearedAt: null, due: 0, answeredAt: [], size: 20 });
   const day = { round, dueCourses: [], lesson: null, isHeldBack: false, next: null, tomorrow: null, done: [] };
   assert.equal(headline({ ...day, pausedCount: 0 }), 'Every chapter is done and nothing is due.');
-  assert.equal(headline({ ...day, pausedCount: 2 }), 'Nothing is due in the courses you practise daily.');
+  assert.equal(headline({ ...day, pausedCount: 2 }), 'Nothing is due in your courses in Recall.');
 });
 
 test('quests send the learner into no paused course', () => {

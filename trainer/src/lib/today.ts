@@ -460,7 +460,7 @@ export function headline(input: TodayInput) {
   if (round.second) return 'One more Recall round before anything new.';
   if (planned) return `Up next: ${stepPhrase(planned)}.`;
   if (round.isDone || next || input.done.length) return 'Done for today.';
-  return input.pausedCount ? 'Nothing is due in the courses you practise daily.' : 'Every chapter is done and nothing is due.';
+  return input.pausedCount ? 'Nothing is due in your courses in Recall.' : 'Every chapter is done and nothing is due.';
 }
 
 /** Course names inside a sentence: two, then how many more. */

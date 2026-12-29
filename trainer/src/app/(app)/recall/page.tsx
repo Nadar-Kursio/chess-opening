@@ -2,16 +2,18 @@ import Link from 'next/link';
 import { LevelRing } from '@/components/fun/LevelChip';
 import WeekStrip from '@/components/ui/WeekStrip';
 import CourseMark from '@/components/ui/CourseMark';
+import RecallSwitch from '@/components/ui/RecallSwitch';
 import DayRing from '@/components/ui/DayRing';
 import PageHead from '@/components/ui/PageHead';
 import { Bolt, Book, Check, ChevronRight, Flame, Play, Swords, Target } from '@/components/ui/icons';
 import { deckByCourse, dueDates, endOfDay, syncDeck, type CourseMemory } from '@/lib/cards';
 import { courses } from '@/lib/catalog';
-import { getDueToday, getToday } from '@/lib/daily';
+import { getDueToday, getHeldToday, getToday } from '@/lib/daily';
 import { dayName, dueByDay, nextDue } from '@/lib/dueDays';
 import { getFun } from '@/lib/fun';
 import { LEVEL_LABEL, LEVEL_NOTE, tallyWords, type Level } from '@/lib/mastery';
 import { getPausedCourses, getPulse, learnerTimezone, type Pulse } from '@/lib/progress';
+import { dueByCourse } from '@/lib/round';
 import { requirePageUser } from '@/lib/session';
 import { anotherRound, courseList, dayProgress, dayStatus, later, nextWhere, planAction, recallMinutes, roundNow, type DayProgress } from '@/lib/today';
 import type { Level as XpLevel } from '@/lib/xp';
@@ -37,8 +39,9 @@ export default async function RecallPage() {
   const tz = await learnerTimezone();
   await syncDeck(user.id);
   const end = endOfDay(tz);
-  const [dueToday, dated, pulse, fun, today, paused] = await Promise.all([
+  const [dueToday, held, dated, pulse, fun, today, paused] = await Promise.all([
     getDueToday(user.id),
+    getHeldToday(user.id),
     dueDates(user.id),
     getPulse(user.id),
     getFun(user.id),
@@ -47,6 +50,7 @@ export default async function RecallPage() {
   ]);
 
   const decks = await deckByCourse(user.id, dueToday);
+  const heldBy = dueByCourse(held);
   // Today's column is today's round; the days after it, the deck's own dates.
   const schedule = [...dueToday.map((d) => ({ openingId: d.openingId, due: new Date(0) })), ...dated.filter((c) => c.due >= end && !paused.has(c.openingId))];
   const names = new Map(courses().map((o) => [o.id, o.name]));
@@ -101,6 +105,11 @@ export default async function RecallPage() {
   const then = today.plan[0];
   const keepGoing = later(today.input);
   const picker = <RoundPicker initial={size} />;
+  const coursesLink = (
+    <Link href="#courses-in-recall" className="rh-courses-link">
+      Courses in Recall: {decks.filter((d) => !paused.has(d.id)).length} of {decks.length} <ChevronRight size={16} />
+    </Link>
+  );
   const tiles = <PulseTiles pulse={pulse} progress={dayProgress(today.input)} level={fun.level} />;
   const now = roundNow(round);
   const waiting = round.left ? round.rest : round.rest - round.second;
@@ -127,6 +136,7 @@ export default async function RecallPage() {
                   : 'That is everything due today.'}
               </span>
               {picker}
+              {coursesLink}
             </>
           }
         />
@@ -160,6 +170,7 @@ export default async function RecallPage() {
                 </Link>
               ) : null}
               {picker}
+              {coursesLink}
             </>
           }
         />
@@ -186,7 +197,12 @@ export default async function RecallPage() {
             </>
           }
           aside={tiles}
-          actions={picker}
+          actions={
+            <>
+              {picker}
+              {coursesLink}
+            </>
+          }
         >
           <p className="band__meta">
             <b>{mastered}</b> of your <b>{cards}</b> learned moves are in long-term memory.
@@ -214,20 +230,32 @@ export default async function RecallPage() {
             <div>
               <h2 className="section__title">Memory by course</h2>
               <p className="muted small">Each bar is every move the course can ask you, the ones you’ll keep longest on the left.</p>
-              <p className="small">
-                <Link href="/profile#daily-courses" className="tap-link">
-                  {paused.size ? `${plural(paused.size, 'course')} paused. Choose the courses in your daily round` : 'Choose the courses in your daily round'}
-                </Link>
-              </p>
             </div>
             <ul className="rows">
               {decks.map((d, i) => (
-                <CourseRow key={d.id} deck={d} isPaused={paused.has(d.id)} i={i} />
+                <CourseRow key={d.id} deck={d} isInRecall={!paused.has(d.id)} i={i} />
               ))}
             </ul>
           </section>
 
           <aside className="rh-side">
+            <section id="courses-in-recall" className="section recall-courses">
+              <div>
+                <h2 className="section__title">Courses in Recall</h2>
+                <p className="muted small">
+                  Switch a course off and its moves stop coming back in Recall, and Home stops suggesting its lessons. Your progress and crowns stay, and
+                  you can switch it back on any time.
+                </p>
+              </div>
+              <ul className="recall-courses__list">
+                {decks.map((d) => (
+                  <li key={d.id} className="recall-courses__item">
+                    <CourseMark id={d.id} />
+                    <RecallSwitch openingId={d.id} name={d.name} isInRecall={!paused.has(d.id)} due={paused.has(d.id) ? (heldBy.get(d.id) ?? 0) : d.due} />
+                  </li>
+                ))}
+              </ul>
+            </section>
             <section className="section">
               <div>
                 <h2 className="section__title">Coming up</h2>
@@ -297,7 +325,7 @@ function StepLink({ href, icon, title, sub, primary, i }: { href: string; icon: 
   );
 }
 
-function CourseRow({ deck: d, isPaused, i }: { deck: CourseMemory; isPaused: boolean; i: number }) {
+function CourseRow({ deck: d, isInRecall, i }: { deck: CourseMemory; isInRecall: boolean; i: number }) {
   const learned = d.counts.new + d.counts.learning + d.counts.familiar + d.counts.mastered;
   const tally: Record<Level, number> = { none: Math.max(0, d.total - learned), ...d.counts };
   const parts = [...STRONGEST_FIRST, 'none' as const].filter((l) => tally[l]);
@@ -315,9 +343,9 @@ function CourseRow({ deck: d, isPaused, i }: { deck: CourseMemory; isPaused: boo
             {d.counts.mastered} of {d.total} moves in long-term memory
           </span>
         </div>
-        {isPaused ? (
-          <Link href="/profile#daily-courses" className="chip chip--paused">
-            Paused
+        {!isInRecall ? (
+          <Link href="#courses-in-recall" className="chip chip--out">
+            Out of Recall
           </Link>
         ) : d.due ? (
           <Link href={`/recall/session?course=${d.id}`} className="btn btn--primary btn--sm">

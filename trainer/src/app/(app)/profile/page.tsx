@@ -7,19 +7,17 @@ import ActivityList from '@/components/stats/ActivityList';
 import WeekStrip from '@/components/ui/WeekStrip';
 import { Board, Book, Flame, Target } from '@/components/ui/icons';
 import { courseCard, courses } from '@/lib/catalog';
-import { deckByCourse } from '@/lib/cards';
-import { getDueToday, getHeldToday, getToday } from '@/lib/daily';
+import { getToday } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
 import { getMascot } from '@/lib/mascotChoice';
 import { mascotById, stageFor } from '@/lib/mascots';
 import { sampleClips } from '@/lib/narration';
 import { brianOnly } from '@/lib/speech';
-import { dayIn, getPausedCourses, getProgress, getPulse, getSettings, getTotals, learnerTimezone } from '@/lib/progress';
+import { dayIn, getProgress, getPulse, getSettings, getTotals, learnerTimezone } from '@/lib/progress';
 import { requirePageUser } from '@/lib/session';
 import { dayActivity, emptyActivity } from '@/lib/stats';
 import { practiceByMode } from '@/lib/statsData';
 import { dayProgress, dayStatus } from '@/lib/today';
-import DailyCourses from './DailyCourses';
 import SettingsForm from './SettingsForm';
 import '../../activity.css';
 
@@ -29,7 +27,7 @@ export const metadata = { title: 'Profile' };
 export default async function ProfilePage() {
   const user = await requirePageUser('/profile');
   const today = dayIn(await learnerTimezone());
-  const [totals, pulse, settings, progress, mascotId, fun, todayRows, { input }, paused, due, held] = await Promise.all([
+  const [totals, pulse, settings, progress, mascotId, fun, todayRows, { input }] = await Promise.all([
     getTotals(user.id),
     getPulse(user.id),
     getSettings(user.id),
@@ -38,12 +36,7 @@ export default async function ProfilePage() {
     getFun(user.id),
     practiceByMode(user.id, today, 1),
     getToday(user.id),
-    getPausedCourses(user.id),
-    getDueToday(user.id),
-    getHeldToday(user.id),
   ]);
-  // `held` holds only paused courses' moves and `due` none of theirs, so together they count each course's own.
-  const decks = await deckByCourse(user.id, [...due, ...held]);
   const planProgress = dayProgress(input);
   const activity = dayActivity(todayRows)[0] ?? emptyActivity(today);
   const mascot = mascotById(mascotId);
@@ -216,11 +209,6 @@ export default async function ProfilePage() {
             initial={settings}
             samples={sampleClips()}
             brianOnly={brianOnly().flatMap((id) => courses().find((o) => o.id === id)?.name ?? [])}
-            dailyCourses={
-              decks.length ? (
-                <DailyCourses courses={decks.map((d) => ({ id: d.id, name: d.name, isPaused: paused.has(d.id), due: d.due }))} />
-              ) : null
-            }
           />
         </section>
       </div>

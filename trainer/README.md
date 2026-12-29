@@ -116,8 +116,9 @@ found. The browser can't play a move it has no position for, so the page has the
 a missed one links to that chapter's Learn, opened just before the move (`/openings/<id>/<chapter>/learn?ply=<ply>`). A
 card counts as long-term memory once its stability reaches 21 days.
 
-A learner can pause a course (`course_pauses`, `019_course_pauses.sql`): from its page, or with the
-switches of "Courses in your daily round" in Profile's settings, beside the round size. Its cards stay
+A learner can take a course out of daily Recall (a pause: `course_pauses`, `019_course_pauses.sql`) with
+its switch (`RecallSwitch`), on the course band or in the Recall page's "Courses in Recall" list; the
+app's words for it are in `inRecall.ts`, "in Recall" and "out of Recall" everywhere. Its cards stay
 in the deck untouched, with its progress and crowns, but `roundCards` leaves it out, so the daily round,
 every count of what is due and every suggestion of what to do next (the day's lesson, tomorrow's,
 quests) skip it; a position it shares with a course still in daily practice is asked through that

@@ -16,6 +16,7 @@ import { trapChip, trapView } from '@/lib/traps';
 import Overview from '@/components/lesson/Overview';
 import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
+import RecallSwitch from '@/components/ui/RecallSwitch';
 import { crownSummary, crownView, memoryLine, type CrownLevel } from '@/lib/crowns';
 import { dayName } from '@/lib/dueDays';
 import {
@@ -37,7 +38,6 @@ import {
 } from '@/lib/units';
 import '@/app/crowns.css';
 import CourseMap, { type ChapterView } from './CourseMap';
-import CoursePause from './CoursePause';
 import Path, { type KeepGoing, type PathPart, type PathUnit, type UpNext } from './Path';
 import ResetCourse from './ResetCourse';
 import { SectionNav, SectionPanels, type SectionTab } from './Sections';
@@ -77,10 +77,9 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
-  // A paused course's chapters count what it has waiting, so each chapter's own Recall still finds them.
+  // A course out of Recall counts its own due moves, so each chapter's own Recall still finds them.
   const { due: courseDue, chapters: memory } = await courseMemory(user.id, id, tz, learned, isPaused ? held : dueToday, now);
   const due = isPaused ? 0 : courseDue;
-  const heldMoves = isPaused ? courseDue : 0;
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
@@ -142,7 +141,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
     ),
     lines: [
       isPaused
-        ? 'Paused: out of your daily Recall.'
+        ? 'Out of daily Recall.'
         : due
           ? `${due} move${due === 1 ? '' : 's'} due.`
           : Number.isFinite(nextCheck)
@@ -520,23 +519,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                 </div>
               ) : null}
             </div>
-            {isPaused ? (
-              <div className="course-pause">
-                <p>
-                  <b>Daily practice paused.</b>{' '}
-                  {heldMoves ? (
-                    <Link href={recallHref} className="tap-link">
-                      {heldMoves} of its moves {heldMoves === 1 ? 'is' : 'are'} waiting.
-                    </Link>
-                  ) : (
-                    'None of its moves is due yet.'
-                  )}
-                </p>
-                <CoursePause openingId={id} isPaused />
-              </div>
-            ) : learned.size ? (
-              <CoursePause openingId={id} isPaused={false} />
-            ) : null}
+            {learned.size || isPaused ? <RecallSwitch onCover openingId={id} name={op.name} isInRecall={!isPaused} due={courseDue} /> : null}
             {!p.next ? (
               <span className="course-band__done">
                 <Check size={18} /> Course complete

@@ -61,7 +61,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/repertoire/[
         ? { source: op.sidelines.source, games: op.sidelines.games, elo: op.sidelines.elo, partial: true }
         : null,
     learned: [...lines.values()].filter((l) => l.learned_at).map((l) => l.line_slug),
-    isPaused: paused.has(id),
+    isInRecall: !paused.has(id),
   };
 
   return Response.json(pack(data), { headers: { 'cache-control': 'private, no-store' } });

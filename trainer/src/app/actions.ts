@@ -51,7 +51,7 @@ export async function resetCourse(openingId: string) {
   revalidatePath('/', 'layout');
 }
 
-/** Takes a course out of daily practice or puts it back. Its cards, progress and crowns are left as they are. */
+/** Takes a course out of daily Recall or puts it back. Its cards, progress and crowns are left as they are. */
 export async function setCoursePaused(openingId: string, isPaused: boolean) {
   const user = await requireUser();
   const id = z.string().parse(openingId);
