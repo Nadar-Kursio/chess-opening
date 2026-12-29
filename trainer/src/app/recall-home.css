@@ -160,10 +160,23 @@
 .rh-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--side));
+  grid-template-rows: auto 1fr;
   gap: var(--space-10);
   align-items: start;
 }
+/* "Courses in Recall" comes first in the page, so on phones it reads first in one column too; beside
+   the memory it heads the side column. */
+.rh-layout > .recall-courses {
+  grid-column: 2;
+  grid-row: 1;
+}
+.rh-memory {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
 .rh-side {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
@@ -351,6 +364,13 @@
 @media (max-width: 960px) {
   .rh-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .rh-layout > .recall-courses,
+  .rh-memory,
+  .rh-side {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 @media (max-width: 760px) {

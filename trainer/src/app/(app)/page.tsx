@@ -9,8 +9,9 @@ import { courseCard, isFeatured, sideLabel, trapCourses } from '@/lib/catalog';
 import { getOpening } from '@/lib/content';
 import { coverIndex } from '@/lib/cover';
 import { colourName, lineBySlug, toMove } from '@/lib/course';
-import { getToday } from '@/lib/daily';
+import { getHeldToday, getToday } from '@/lib/daily';
 import { getFun } from '@/lib/fun';
+import { outOfRecallLine } from '@/lib/inRecall';
 import { getMascot } from '@/lib/mascotChoice';
 import { getPlayRecord } from '@/lib/playRecord';
 import { getPulse, learnerTimezone } from '@/lib/progress';
@@ -39,6 +40,7 @@ import type { Ply } from '@/lib/types';
 import { XP } from '@/lib/xp';
 import '../home.css';
 import '../daily.css';
+import '../pause.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Learn' };
@@ -47,8 +49,9 @@ type Card = ReturnType<typeof courseCard>;
 
 export default async function Home() {
   const user = await requirePageUser('/');
-  const [today, pulse, tz, fun, mascot, record, doors] = await Promise.all([
+  const [today, held, pulse, tz, fun, mascot, record, doors] = await Promise.all([
     getToday(user.id),
+    getHeldToday(user.id),
     getPulse(user.id),
     learnerTimezone(),
     getFun(user.id),
@@ -57,9 +60,15 @@ export default async function Home() {
     questDoors(user.id),
   ]);
 
-  const { cards, repertoire, progress } = today;
+  const { cards, repertoire, progress, paused } = today;
   const firstRun = progress.size === 0;
   const firstName = (user.name || '').split(' ')[0];
+  const outOfRecall = paused.size
+    ? outOfRecallLine(
+        cards.filter((c) => paused.has(c.summary.id)).map((c) => c.summary.name),
+        held.length,
+      )
+    : null;
 
   return (
     <main className="home">
@@ -68,7 +77,7 @@ export default async function Home() {
           {firstRun ? (
             <FirstRun name={firstName} featured={repertoire.filter((c) => isFeatured(c.summary.id))} />
           ) : (
-            <YourDay today={today} tz={tz} pulse={pulse} bonus={<Bonus quests={fun.quests} isCleared={fun.questsDone} doors={doors} />} />
+            <YourDay today={today} tz={tz} pulse={pulse} outOfRecall={outOfRecall} bonus={<Bonus quests={fun.quests} isCleared={fun.questsDone} doors={doors} />} />
           )}
         </div>
       </section>
@@ -87,7 +96,7 @@ export default async function Home() {
                 <h3 className="home__sub">{side === 'white' ? 'As White' : 'As Black'}</h3>
                 <div className="covers">
                   {group.map((c) => (
-                    <CourseCard key={c.summary.id} card={c} />
+                    <CourseCard key={c.summary.id} card={c} isInRecall={!paused.has(c.summary.id)} />
                   ))}
                 </div>
               </div>
@@ -106,11 +115,14 @@ function YourDay({
   today,
   tz,
   pulse,
+  outOfRecall,
   bonus,
 }: {
   today: Awaited<ReturnType<typeof getToday>>;
   tz: string;
   pulse: Awaited<ReturnType<typeof getPulse>>;
+  /** What is out of daily Recall, when anything is. */
+  outOfRecall: string | null;
   bonus: React.ReactNode;
 }) {
   const { input, plan, spar } = today;
@@ -152,6 +164,11 @@ function YourDay({
           <b>{pulse.streak ? `${pulse.streak}-day streak` : 'No streak yet'}</b>
           <WeekStrip week={pulse.week} size={12} className="day__week week--felt" />
         </div>
+        {outOfRecall ? (
+          <Link href="/recall#courses-in-recall" className="day__out tap-link">
+            {outOfRecall}
+          </Link>
+        ) : null}
       </article>
       {board ? <DayBoard {...board} /> : null}
     </div>

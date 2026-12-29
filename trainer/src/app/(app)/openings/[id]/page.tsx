@@ -7,8 +7,8 @@ import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variatio
 import { chapterOnMap, chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
-import { getDueToday, getRecallDay } from '@/lib/daily';
-import { getProgress, learnerTimezone } from '@/lib/progress';
+import { getDueToday, getHeldToday, getRecallDay } from '@/lib/daily';
+import { getPausedCourses, getProgress, learnerTimezone } from '@/lib/progress';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
 import { movedPiece, partMinutes } from '@/lib/today';
@@ -16,6 +16,7 @@ import { trapChip, trapView } from '@/lib/traps';
 import Overview from '@/components/lesson/Overview';
 import Crown from '@/components/ui/Crown';
 import CrownHelp, { type CrownAbout } from '@/components/ui/CrownHelp';
+import RecallSwitch from '@/components/ui/RecallSwitch';
 import { crownSummary, crownView, memoryLine, type CrownLevel } from '@/lib/crowns';
 import { dayName } from '@/lib/dueDays';
 import {
@@ -45,6 +46,7 @@ import Traps from './Traps';
 import '@/app/traps.css';
 import '@/app/sidelines.css';
 import '@/app/course.css';
+import '@/app/pause.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,12 +65,20 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const summary = getCatalog().openings.find((o) => o.id === id)!;
   const tz = await learnerTimezone();
   await syncDeck(user.id);
-  const [progress, { round }, dueToday] = await Promise.all([getProgress(user.id), getRecallDay(user.id), getDueToday(user.id)]);
+  const [progress, { round }, dueToday, held, paused] = await Promise.all([
+    getProgress(user.id),
+    getRecallDay(user.id),
+    getDueToday(user.id),
+    getHeldToday(user.id),
+    getPausedCourses(user.id),
+  ]);
+  const isPaused = paused.has(id);
   const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
-  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, dueToday, now);
+  // A course out of Recall counts its own due moves, so its page can still recall them: its own round and each chapter's.
+  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, isPaused ? held : dueToday, now);
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
@@ -129,7 +139,13 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       ),
     ),
     lines: [
-      due ? `${due} move${due === 1 ? '' : 's'} due.` : Number.isFinite(nextCheck) ? `Next check ${dayName(nextCheck, tz, now).phrase}.` : null,
+      isPaused
+        ? 'Out of daily Recall.'
+        : due
+          ? `${due} move${due === 1 ? '' : 's'} due.`
+          : Number.isFinite(nextCheck)
+            ? `Next check ${dayName(nextCheck, tz, now).phrase}.`
+            : null,
     ].filter((s): s is string => !!s),
   };
   const bestCrown = Math.max(...crowns.map((c) => c.level)) as CrownLevel;
@@ -502,6 +518,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
                 </div>
               ) : null}
             </div>
+            {learned.size || isPaused ? <RecallSwitch onCover openingId={id} isInRecall={!isPaused} due={due} /> : null}
             {!p.next ? (
               <span className="course-band__done">
                 <Check size={18} /> Course complete

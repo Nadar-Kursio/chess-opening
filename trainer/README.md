@@ -116,6 +116,23 @@ found. The browser can't play a move it has no position for, so the page has the
 a missed one links to that chapter's Learn, opened just before the move (`/openings/<id>/<chapter>/learn?ply=<ply>`). A
 card counts as long-term memory once its stability reaches 21 days.
 
+A learner can take a course out of daily Recall (a pause: `course_pauses`, `019_course_pauses.sql`) with
+its switch (`RecallSwitch`), on the course band or in the Recall page's "Courses in Recall" list; the
+app's words for it are in `inRecall.ts`, "in Recall" and "out of Recall" everywhere. Its cards stay
+in the deck untouched, with its progress and crowns, but `roundCards` leaves it out, so the daily round,
+every count of what is due and every suggestion of what to do next (the day's lesson, tomorrow's,
+quests) skip it; a position it shares with a course still in daily practice is asked through that
+course. What it has waiting is `heldCards`: its page counts them, and its own round and its chapters'
+Recall still ask them, as anything the learner opens on purpose plays and grades as normal. Pausing
+or resuming before the day is begun (`isDayBegun`) records the day again; after that the rounds stay,
+and a lesson of the paused course lends its slot to the next thing of a course still in daily practice
+(unless the backlog would hold that back) and gets it back on resume. With no stand-in it stays
+recorded but hidden, and the first lesson finished today counts as the day's (`replanForPause`,
+`dayLesson` in `today.ts`). Starting a course over drops its lessons from today's record. The quests
+stay while the day keeps its shape (a round or not, a lesson or not); a new shape, from a pause, a
+reset or a new round size, gets quests that fit it, keeping every quest cleared today and as many of
+the others as still apply, so undoing the change brings the same quests back (`questsAfter`).
+
 Lines learned before Recall existed get their cards on the learner's next visit (`syncDeck`),
 seeded from `position_misses`. Every answer that moves a card (a card's first graded attempt of the learner's day) is kept in `review_log`,
 so FSRS's parameters can be fitted to these learners later, and crowns read it.

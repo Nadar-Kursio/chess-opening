@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import { updateSettings } from '@/app/actions';
 import { useAppearance } from '@/components/Appearance';
@@ -92,6 +93,9 @@ export default function SettingsForm({
         <legend>How big is your day</legend>
         <p className="muted small">Your Recall round each day. With one lesson, that is your day. When a lot is due, a second round comes first.</p>
         <RoundPicker initial={s.recall_round} onPick={(n) => save({ ...s, recall_round: n })} />
+        <Link href="/recall#courses-in-recall" className="tap-link small">
+          Choose the courses in Recall
+        </Link>
       </fieldset>
       <fieldset>
         <legend>Move sounds</legend>

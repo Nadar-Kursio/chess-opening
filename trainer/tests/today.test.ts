@@ -42,10 +42,14 @@ import {
   todayNextHref,
   todayPlan,
   todayRound,
+  type DayRecord,
+  type NextStep,
+  type PlanKey,
   type RecallDay,
   type Tick,
   type TodayInput,
 } from '../src/lib/today.ts';
+import { questsAfter, questsFor, type DayShape } from '../src/lib/quests.ts';
 import type { RoundSize } from '../src/lib/recall.ts';
 import type { Opening } from '../src/lib/types.ts';
 import { coursePath, lessonDays, noProgress, walkPath } from '../src/lib/units.ts';
@@ -108,6 +112,7 @@ const input = (d: Day, next: TodayInput['next'] = lesson, done: Tick[] = [], mor
     next,
     tomorrow: null,
     done,
+    pausedCount: 0,
   };
 };
 
@@ -581,27 +586,35 @@ test('ticked against the record: answers fill the rounds in order, and a round w
 
 test('a change of round size plans the day again only while no round is begun, so a clear day never reopens', () => {
   const morning = positions(50);
-  const record = { ...planDay({ morning, size: 20, next: lesson, finished: null }), quests: ['recall', 'lesson', 'rush-runs'] };
+  const quests = (shape: DayShape) => questsFor('learner-1', '2026-12-11', shape).map((q) => q.id);
+  const record = { ...planDay({ morning, size: 20, next: lesson, finished: null }), quests: quests({ hasRound: true, hasLesson: true }) };
+  const replan = (day: DayRecord, opts: { size: RoundSize; next: NextStep | null; finished: PlanKey | null; isBegun: boolean }, cleared: string[] = []) =>
+    replanDay(day, { ...opts, quests: (shape) => questsAfter('learner-1', '2026-12-11', shape, day.quests, new Set(cleared)) });
   assert.deepEqual(record.rounds, [20]);
   // Begun (or done, the day clear): smaller or bigger, nothing changes.
   for (const size of [10, 40, null] as RoundSize[]) {
-    assert.equal(replanDay(record, { size, next: lesson, finished: null, isBegun: true }), record, String(size));
+    assert.equal(replan(record, { size, next: lesson, finished: null, isBegun: true }), record, String(size));
   }
-  // Not begun: planned again at the new size, quests kept.
-  const quick = replanDay(record, { size: 10, next: lesson, finished: null, isBegun: false });
-  assert.deepEqual([quick.rounds, quick.lesson, quick.isHeldBack, quick.quests], [[10, 10], null, true, record.quests], 'down a size: a backlog now, the lesson held back');
+  // Not begun: planned again at the new size. With the lesson held back, "Finish today's lesson" gives way to the plan.
+  const quick = replan(record, { size: 10, next: lesson, finished: null, isBegun: false });
+  assert.deepEqual([quick.rounds, quick.lesson, quick.isHeldBack], [[10, 10], null, true], 'down a size: a backlog now, the lesson held back');
+  assert.ok(!quick.quests.includes('lesson') && quick.quests.includes('plan'), `${quick.quests}`);
+  assert.deepEqual(quick.quests.filter((q) => record.quests.includes(q)).length, 2, 'the other two stay');
+  assert.ok(replan(record, { size: 10, next: lesson, finished: null, isBegun: false }, ['lesson']).quests.includes('lesson'), 'cleared, it stays');
+  assert.deepEqual(replan(quick, { size: 20, next: lesson, finished: null, isBegun: false }), record, 'back to the old size: the day as it was');
+  assert.deepEqual(replan(record, { size: 40, next: lesson, finished: null, isBegun: false }).quests, record.quests, 'the same shape keeps its quests');
 
   // A backlog day: up a size before any round, and the lesson is no longer held back.
-  const backlog = { ...planDay({ morning: positions(97), size: 20, next: lesson, finished: null }), quests: ['recall', 'plan', 'rush-runs'] };
+  const backlog = { ...planDay({ morning: positions(97), size: 20, next: lesson, finished: null }), quests: quests({ hasRound: true, hasLesson: false }) };
   assert.deepEqual([backlog.rounds, backlog.isHeldBack], [[20, 20], true]);
-  const long = replanDay(backlog, { size: 40, next: lesson, finished: null, isBegun: false });
-  assert.deepEqual([long.rounds, long.lesson, long.isHeldBack, long.quests], [[40], planned('london', 'jobava'), false, backlog.quests]);
+  const long = replan(backlog, { size: 40, next: lesson, finished: null, isBegun: false });
+  assert.deepEqual([long.rounds, long.lesson, long.isHeldBack, long.quests], [[40], planned('london', 'jobava'), false, quests({ hasRound: true, hasLesson: true })]);
   // The same once a round is begun: left as it is, the lesson still held back.
-  assert.equal(replanDay(backlog, { size: 40, next: lesson, finished: null, isBegun: true }), backlog);
+  assert.equal(replan(backlog, { size: 40, next: lesson, finished: null, isBegun: true }), backlog);
 
   // Another course's step came first (a quest's Drill): the day keeps its own lesson, only the rounds change.
   const caro = { ...lesson, courseId: 'carokann', key: 'advance', slug: 'advance', courseName: 'Caro-Kann Defence' };
-  const kept = replanDay(record, { size: 10, next: caro, finished: planned('carokann', 'panov'), isBegun: false });
+  const kept = replan(record, { size: 10, next: caro, finished: planned('carokann', 'panov'), isBegun: false });
   assert.deepEqual([kept.rounds, kept.lesson, kept.isHeldBack, kept.quests], [[10, 10], record.lesson, record.isHeldBack, record.quests]);
 });
 

@@ -30,6 +30,8 @@ export interface ExplorerData {
   initial: string[];
   club: { source: string; games: number | null; elo: [number, number] | null; partial?: boolean } | null;
   learned: string[];
+  /** The course is out of daily Recall: its due moves stay due rather than come up in Recall. */
+  isInRecall: boolean;
 }
 
 /** A move as the screen gets it: its first lesson, and how many others teach it. */
@@ -223,7 +225,7 @@ function ExplorerView({ data }: { data: ExplorerData }) {
               </button>
             ) : null}
           </div>
-          {isYours && node.moves.length ? <OwnMemory memory={own} /> : null}
+          {isYours && node.moves.length ? <OwnMemory memory={own} isInRecall={data.isInRecall} /> : null}
           {node.note ? (
             <div className="rep-note">
               <span className="rep-note__who">{via ? `Coach on ${via.num}` : 'Coach'}</span>
@@ -299,11 +301,11 @@ function TapeJump({ current, onClick, children }: { current: boolean; onClick: (
   );
 }
 
-function OwnMemory({ memory }: { memory: PositionMemory | undefined }) {
+function OwnMemory({ memory, isInRecall }: { memory: PositionMemory | undefined; isInRecall: boolean }) {
   const level = memory?.level ?? 'none';
   const parts: string[] = [];
   if (memory?.odds != null) parts.push(`${memory.odds}% likely to recall`);
-  if (memory?.dueIn === 0 && level !== 'none') parts.push(level === 'new' ? 'first recall due' : 'due today');
+  if (memory?.dueIn === 0 && level !== 'none') parts.push(!isInRecall ? 'due, with the course out of Recall' : level === 'new' ? 'first recall due' : 'due today');
   else if (memory?.dueIn) parts.push(`back in ${memory.dueIn} day${memory.dueIn === 1 ? '' : 's'}`);
   if (memory && memory.misses + memory.hits) parts.push(`found ${memory.hits} of ${memory.misses + memory.hits}`);
   return (

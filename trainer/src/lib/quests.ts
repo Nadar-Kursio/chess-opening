@@ -95,6 +95,32 @@ export function questsFor(userId: string, day: string, shape: DayShape): QuestDe
   return picked;
 }
 
+/**
+ * The day's quests once a change of plan gives the day another shape (a pause, a resume, a reset, a
+ * new round size), moved as little as possible. The shape's own picks that the day already has go
+ * back in their own slots, so a change and its undoing bring the day back where it was. Each other
+ * slot keeps a recorded quest that fits it (one cleared today first, then the one already in that
+ * slot), else takes the shape's own pick. A recorded quest already cleared today that fits nowhere
+ * comes back in place of a new pick, so nothing cleared is lost; everything else fits the new shape,
+ * so nothing is left the day can't clear.
+ */
+export function questsAfter(userId: string, day: string, shape: DayShape, recorded: string[], cleared: ReadonlySet<string>): string[] {
+  const picks = questsFor(userId, day, shape).map((q) => q.id);
+  const out = picks.map((id) => (recorded.includes(id) ? id : undefined));
+  for (const [s, pool] of slotsFor(shape).entries()) {
+    if (out[s]) continue;
+    const fits = (id: string | undefined): id is string => !!id && pool.some((q) => q.id === id) && !out.includes(id);
+    const kept = recorded.find((id) => fits(id) && cleared.has(id)) ?? (fits(recorded[s]) ? recorded[s] : recorded.find(fits));
+    out[s] = kept ?? [picks[s], ...picks].find(fits) ?? pool.find((q) => fits(q.id))!.id;
+  }
+  const quests = out as string[];
+  for (const id of recorded.filter((q) => cleared.has(q) && !quests.includes(q))) {
+    const at = quests.findLastIndex((q) => !recorded.includes(q));
+    quests[at >= 0 ? at : quests.findLastIndex((q) => !cleared.has(q))] = id;
+  }
+  return quests;
+}
+
 export interface QuestState extends QuestDef {
   value: number;
   done: boolean;
@@ -156,6 +182,39 @@ export interface QuestContext {
   recall: Round;
   /** The next step of each course the learner hasn't practised today, the ones they've started first. */
   untouched: Door[];
+}
+
+/** A course as the quests can send the learner into it. */
+export interface QuestCourse {
+  courseId: string;
+  isStarted: boolean;
+  isRepertoire: boolean;
+  isPractisedToday: boolean;
+  /** Its first chapter not yet learned, in path order. */
+  lesson: Door | null;
+  /** Its next thing on the path, if it is something for today. */
+  step: Door | null;
+}
+
+/**
+ * The context's ways into the courses, from every course in catalog order: the next lesson of the
+ * course picked up (`resume`) or else of the first repertoire course with one, each course's next
+ * thing not practised today (the started ones first), and the learned chapters. A course paused out
+ * of daily practice is offered nowhere.
+ */
+export function courseDoors(
+  courses: QuestCourse[],
+  learned: LearnedChapter[],
+  { resume, paused }: { resume: string | null; paused: ReadonlySet<string> },
+): Pick<QuestContext, 'lesson' | 'learned' | 'untouched'> {
+  const daily = courses.filter((c) => !paused.has(c.courseId));
+  const repertoire = daily.filter((c) => c.isRepertoire);
+  const picked = daily.find((c) => c.courseId === resume);
+  return {
+    lesson: [...(picked ? [picked] : []), ...repertoire].find((c) => c.lesson)?.lesson ?? null,
+    learned: learned.filter((c) => !paused.has(c.courseId)),
+    untouched: [...daily.filter((c) => c.isStarted), ...repertoire.filter((c) => !c.isStarted)].filter((c) => !c.isPractisedToday).flatMap((c) => c.step ?? []),
+  };
 }
 
 /** Rush quests skip the lobby: a run over every course started. */

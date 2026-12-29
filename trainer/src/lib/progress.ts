@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { gradeCards, introduce } from './cards';
-import { getOpening } from './content';
+import { getOpening, hasOpening } from './content';
 import { query, queryOne, transaction } from './db';
 import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
 import { lineCards, ROUND_SIZE, type RoundSize } from './recall';
@@ -76,6 +76,15 @@ export async function lastOpening(userId: string) {
   );
   return row?.opening_id ?? null;
 }
+
+/**
+ * The courses the learner has taken out of daily Recall (course_pauses), read once per request. A row
+ * naming a course the site no longer has is left out, so no count includes a course nobody can see.
+ */
+export const getPausedCourses = cache(async (userId: string): Promise<ReadonlySet<string>> => {
+  const rows = await query<{ opening_id: string }>(`select opening_id from course_pauses where user_id = $1`, [userId]);
+  return new Set(rows.map((r) => r.opening_id).filter(hasOpening));
+});
 
 export interface Settings {
   sound: SoundSet;
@@ -257,6 +266,15 @@ export async function saveNarration(userId: string, on: boolean) {
   await saveSettings(userId, s);
 }
 
+export async function savePause(userId: string, openingId: string, isPaused: boolean) {
+  await query(
+    isPaused
+      ? `insert into course_pauses (user_id, opening_id) values ($1, $2) on conflict do nothing`
+      : `delete from course_pauses where user_id = $1 and opening_id = $2`,
+    [userId, openingId],
+  );
+}
+
 export async function resetOpening(userId: string, openingId: string) {
   await transaction(async (client) => {
     await client.query('delete from line_progress where user_id = $1 and opening_id = $2', [
@@ -271,5 +289,7 @@ export async function resetOpening(userId: string, openingId: string) {
       userId,
       openingId,
     ]);
+    // A course started over starts in daily practice, so its first lessons aren't kept from Home.
+    await client.query('delete from course_pauses where user_id = $1 and opening_id = $2', [userId, openingId]);
   });
 }
