@@ -31,7 +31,7 @@ const KIND_LABEL: Record<SidelineKind, string> = {
 
 const isStudy = (s: Row) => s.kind === 'answer' || s.kind === 'dodge' || s.kind === 'set';
 const pctLabel = (s: Row) => (s.pct ? `${s.pct}%` : 'Rare');
-const gamesLabel = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+const gamesLabel = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumSignificantDigits: 3 });
 // Enough to see what the group is about on a phone; the rest comes a page at a time.
 const SHOWN = 6;
 const PAGE = 12;
