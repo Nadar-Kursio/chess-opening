@@ -3,12 +3,13 @@ import { notFound } from 'next/navigation';
 import { Book, Check, Shuffle, Swords, Target, Trap } from '@/components/ui/icons';
 import { courseCard, sideLabel } from '@/lib/catalog';
 import { getCatalog, getClub, getOpening, hasOpening } from '@/lib/content';
-import { STEP_INFO, STEP_KINDS, punishQuestions, sidesTaught, stepDone, variationOf } from '@/lib/course';
+import { STEP_INFO, STEP_KINDS, lessonTitle, punishQuestions, sidelineName, sidesTaught, stepDone, variationOf } from '@/lib/course';
 import { chapterOnMap, chapterStarts, courseMap, mapLines } from '@/lib/courseMap';
 import { courseMemory, syncDeck } from '@/lib/cards';
 import { coverIndex } from '@/lib/cover';
 import { getDueToday, getHeldToday, getRecallDay } from '@/lib/daily';
-import { getPausedCourses, getProgress, learnerTimezone } from '@/lib/progress';
+import { getPausedCourses, getPausedLessons, getProgress, learnerTimezone } from '@/lib/progress';
+import { chapterDue } from '@/lib/recall';
 import { clubIndex } from '@/lib/repertoire';
 import { requirePageUser } from '@/lib/session';
 import { movedPiece, partMinutes } from '@/lib/today';
@@ -65,20 +66,22 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
   const summary = getCatalog().openings.find((o) => o.id === id)!;
   const tz = await learnerTimezone();
   await syncDeck(user.id);
-  const [progress, { round }, dueToday, held, paused] = await Promise.all([
+  const [progress, { round }, dueToday, held, paused, pausedLessons] = await Promise.all([
     getProgress(user.id),
     getRecallDay(user.id),
     getDueToday(user.id),
     getHeldToday(user.id),
     getPausedCourses(user.id),
+    getPausedLessons(user.id),
   ]);
   const isPaused = paused.has(id);
+  const pausedSlugs = pausedLessons.get(id) ?? new Set<string>();
   const days = lessonDays(tz);
   const byLine = progress.get(id) ?? new Map();
   const learned = new Set([...byLine.values()].filter((l) => l.learned_at).map((l) => l.line_slug));
   const now = new Date();
   // A course out of Recall counts its own due moves, so its page can still recall them: its own round and each chapter's.
-  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, isPaused ? held : dueToday, now);
+  const { due, chapters: memory } = await courseMemory(user.id, id, tz, learned, { due: isPaused ? held : dueToday, held }, now);
   const { progress: p, chapters: chs, hero } = courseCard(summary, byLine, days);
   const sides = sidesTaught(op);
   const club = getClub(id);
@@ -128,6 +131,7 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
       traps: traps.filter((t) => t.trap.chapter === ch.slug).map((t) => ({ id: t.trap.id, label: trapChip(t.trap), group: t.trap.group })),
       point: line.plan?.point ?? null,
       record: line.record ?? null,
+      recall: learned.has(ch.slug) ? { openingId: id, slug: ch.slug, name: lessonTitle(op, ch.slug)!, isInRecall: !pausedSlugs.has(ch.slug), isCourseOut: isPaused } : null,
     };
   });
   const nextCheck = Math.min(...crowns.flatMap((c) => (c.next === null ? [] : [c.next])));
@@ -433,11 +437,24 @@ export default async function CoursePage({ params }: PageProps<'/openings/[id]'>
         depth={sidelines.depth}
         moments={sidelines.moments}
         coverage={sidelines.coverage}
-        // The lessons stay on the server: the page only needs what the rows show.
-        items={sidelines.items.map(({ line, ...row }) => ({ ...row, variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null }))}
+        // The lessons stay on the server: the page only needs what the rows show. Most common first is
+        // by the club games that reach the move, how often the learner will meet it, not its share
+        // at that point: a rare reply to a rare move is no common sideline.
+        items={[...sidelines.items]
+          .sort((a, b) => b.games - a.games)
+          .map((s) => {
+            const { line, ...row } = s;
+            return { ...row, lessonName: sidelineName(op, s), variation: line ? variationOf(op, line.plies[(line.start ?? 0) + 1]?.nm) : null };
+          })}
         chapters={[...chs].sort((a, b) => a.number - b.number).map((ch) => ({ slug: ch.slug, name: ch.name, number: ch.number }))}
         learned={[...learned]}
         drilled={[...byLine.values()].filter((l) => l.drilled_at).map((l) => l.line_slug)}
+        recall={Object.fromEntries(
+          sidelines.items
+            .filter((s) => learned.has(s.slug))
+            .map((s) => [s.slug, { isInRecall: !pausedSlugs.has(s.slug), due: chapterDue([...dueToday, ...held], op, s.slug, (slug) => learned.has(slug)).length }]),
+        )}
+        isCourseOut={isPaused}
         traps={Object.fromEntries((op.traps ?? []).map((t) => [t.id, { name: t.name, group: t.group }]))}
       />
     ) : null,

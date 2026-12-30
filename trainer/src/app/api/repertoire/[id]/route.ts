@@ -1,6 +1,7 @@
 import { getOpening, hasOpening } from '@/lib/content';
 import { endOfDay, syncDeck } from '@/lib/cards';
 import { sidesTaught } from '@/lib/course';
+import { getLessonHold } from '@/lib/daily';
 import { pack } from '@/lib/pack';
 import { getPausedCourses, getProgress, learnerTimezone } from '@/lib/progress';
 import { branchMap, clubShares, courseShape, subtreeTallies, walkSans } from '@/lib/repertoire';
@@ -26,7 +27,12 @@ export async function GET(request: Request, ctx: RouteContext<'/api/repertoire/[
 
   const tz = await learnerTimezone();
   await syncDeck(user.id);
-  const [facts, progress, paused] = await Promise.all([deckFacts(user.id, endOfDay(tz), id), getProgress(user.id, id), getPausedCourses(user.id)]);
+  const [facts, progress, paused, isLessonOut] = await Promise.all([
+    deckFacts(user.id, endOfDay(tz), id),
+    getProgress(user.id, id),
+    getPausedCourses(user.id),
+    getLessonHold(user.id),
+  ]);
 
   const shape = courseShape(op, side);
   const memory = Object.fromEntries(Object.entries(memoryByKey(facts)).filter(([key]) => shape.nodes[key]?.ask));
@@ -62,6 +68,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/repertoire/[
         : null,
     learned: [...lines.values()].filter((l) => l.learned_at).map((l) => l.line_slug),
     isInRecall: !paused.has(id),
+    lessonOut: isLessonOut ? Object.keys(memory).filter((key) => isLessonOut(id, key)) : [],
   };
 
   return Response.json(pack(data), { headers: { 'cache-control': 'private, no-store' } });

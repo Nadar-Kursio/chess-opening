@@ -98,6 +98,17 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+/* A lesson out of Recall sits under its course, in line with the course's name. */
+.recall-courses__item--lesson {
+  padding-inline-start: calc(var(--mark-sm) + var(--space-3));
+  border-top-style: dashed;
+}
+
+/* In a chapter's Memory block, the switch closes the block under a rule of its own. */
+.cmemory .recall-switch {
+  padding-top: var(--space-2);
+  border-top: var(--hairline) solid var(--line);
+}
 
 .switch {
   appearance: none;

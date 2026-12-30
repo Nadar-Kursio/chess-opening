@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { gradeCards, introduce } from './cards';
 import { getOpening, hasOpening } from './content';
 import { query, queryOne, transaction } from './db';
-import { stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
+import { lineBySlug, stepColumn, stepPassed, type LineProgress, type StepKind } from './course';
 import { lineCards, ROUND_SIZE, type RoundSize } from './recall';
 import type { SoundSet } from './sound';
 import { dayIn } from './dueDays';
@@ -84,6 +84,28 @@ export async function lastOpening(userId: string) {
 export const getPausedCourses = cache(async (userId: string): Promise<ReadonlySet<string>> => {
   const rows = await query<{ opening_id: string }>(`select opening_id from course_pauses where user_id = $1`, [userId]);
   return new Set(rows.map((r) => r.opening_id).filter(hasOpening));
+});
+
+/**
+ * The lessons the learner has taken out of daily Recall (lesson_pauses), by course, read once per
+ * request. Only learned lessons the site still has: a switch counts nowhere once its lesson is
+ * started over or gone, as with getPausedCourses.
+ */
+export const getPausedLessons = cache(async (userId: string): Promise<ReadonlyMap<string, ReadonlySet<string>>> => {
+  const rows = await query<{ opening_id: string; line_slug: string }>(
+    `select s.opening_id, s.line_slug from lesson_pauses s
+       join line_progress p on p.user_id = s.user_id and p.opening_id = s.opening_id and p.line_slug = s.line_slug
+      where s.user_id = $1 and p.learned_at is not null`,
+    [userId],
+  );
+  const byCourse = new Map<string, Set<string>>();
+  for (const { opening_id: id, line_slug: slug } of rows) {
+    if (!hasOpening(id) || !lineBySlug(getOpening(id), slug)) continue;
+    let slugs = byCourse.get(id);
+    if (!slugs) byCourse.set(id, (slugs = new Set()));
+    slugs.add(slug);
+  }
+  return byCourse;
 });
 
 export interface Settings {
@@ -275,6 +297,15 @@ export async function savePause(userId: string, openingId: string, isPaused: boo
   );
 }
 
+export async function saveLessonPause(userId: string, openingId: string, slug: string, isPaused: boolean) {
+  await query(
+    isPaused
+      ? `insert into lesson_pauses (user_id, opening_id, line_slug) values ($1, $2, $3) on conflict do nothing`
+      : `delete from lesson_pauses where user_id = $1 and opening_id = $2 and line_slug = $3`,
+    [userId, openingId, slug],
+  );
+}
+
 export async function resetOpening(userId: string, openingId: string) {
   await transaction(async (client) => {
     await client.query('delete from line_progress where user_id = $1 and opening_id = $2', [
@@ -291,5 +322,6 @@ export async function resetOpening(userId: string, openingId: string) {
     ]);
     // A course started over starts in daily practice, so its first lessons aren't kept from Home.
     await client.query('delete from course_pauses where user_id = $1 and opening_id = $2', [userId, openingId]);
+    await client.query('delete from lesson_pauses where user_id = $1 and opening_id = $2', [userId, openingId]);
   });
 }

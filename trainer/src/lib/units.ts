@@ -1,4 +1,4 @@
-import { STEP_INFO, courseProgress, sidelineLine, stepColumn, type Chapter, type LineProgress, type StepKind } from './course.ts';
+import { STEP_INFO, courseProgress, sidelineHref, sidelineLine, stepColumn, type Chapter, type LineProgress, type StepKind } from './course.ts';
 import { dayIn } from './dueDays.ts';
 import type { Opening, Stage, Tier } from './types.ts';
 
@@ -573,7 +573,7 @@ export function nextAfter(
   if (sidelineLine(op, slug)) {
     return step === 'learn'
       ? { href: chapterHref(op.id, slug, 'drill'), label: `Next: ${STEP_INFO.drill.label}` }
-      : { href: `/openings/${op.id}#sidelines`, label: 'Back to sidelines' };
+      : { href: sidelineHref(op.id, slug), label: 'Back to sidelines' };
   }
   if (step === 'learn') return { href: chapterHref(op.id, slug, 'drill'), label: 'Play it back from memory' };
   if (step === 'recall') return { href: chapterHref(op.id, slug, 'quiz'), label: `Next: ${STEP_INFO.quiz.label}` };

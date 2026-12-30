@@ -1,5 +1,5 @@
 import { recallOdds, type CardState } from './memory.ts';
-import { isCard, type Due } from './recall.ts';
+import { isCard, lineCards, teachersOf, type Due } from './recall.ts';
 import type { Opening } from './types.ts';
 
 /* Which due cards today's Recall round can ask. Every count of what is due (the badge, Home, the
@@ -20,6 +20,27 @@ interface RoundAt {
   now: Date;
   opening: (id: string) => Opening | null;
   paused?: ReadonlySet<string>;
+  /** A course's card that its lessons out of Recall hold back (lessonHold). */
+  isLessonOut?: (openingId: string, key: string) => boolean;
+}
+
+/** Whether a learner has learned a lesson (a chapter or a sideline) of a course. */
+type Learned = (openingId: string, slug: string) => boolean;
+
+/**
+ * Whether the learner's lesson switches take a card out of daily Recall (`isLessonOut`): a card is
+ * out when every learned lesson of its course that teaches it (teachersOf) is in `paused`. A card no
+ * learned lesson teaches is never out this way, and a position another course asks is still asked
+ * through that course.
+ */
+export function lessonHold(opening: (id: string) => Opening | null, learned: Learned, paused: ReadonlyMap<string, ReadonlySet<string>>) {
+  return (openingId: string, key: string) => {
+    const pausedSlugs = paused.get(openingId);
+    const op = pausedSlugs?.size ? opening(openingId) : null;
+    if (!op) return false;
+    const teachers = teachersOf(op, key, (slug) => learned(openingId, slug));
+    return teachers.length > 0 && teachers.every((slug) => pausedSlugs!.has(slug));
+  };
 }
 
 /**
@@ -30,11 +51,13 @@ interface RoundAt {
  * the learner's `today` in any course, which a game's missed move or the other course's copy can
  * make due again but no answer moves until tomorrow. A course in `paused` is out of daily practice:
  * its cards wait, and a position it shares is asked through another course's copy if that is due.
+ * So do the cards its lessons out of Recall hold back (`isLessonOut`).
  */
-export function roundCards(cards: DeckCard[], { before, today, now, opening, paused = new Set() }: RoundAt): Due[] {
+export function roundCards(cards: DeckCard[], { before, today, now, opening, paused = new Set(), isLessonOut = () => false }: RoundAt): Due[] {
   const gradedToday = new Set(cards.filter((c) => c.last_day === today).map((c) => c.position_key));
   const rows = cards.filter((c) => {
-    const op = c.due < before && !gradedToday.has(c.position_key) && !paused.has(c.opening_id) ? opening(c.opening_id) : null;
+    const isDaily = !paused.has(c.opening_id) && !isLessonOut(c.opening_id, c.position_key);
+    const op = c.due < before && !gradedToday.has(c.position_key) && isDaily ? opening(c.opening_id) : null;
     return !!op && isCard(op, c.position_key);
   });
   const odds = new Map(rows.map((c) => [c, recallOdds(c, now)]));
@@ -49,13 +72,39 @@ export function roundCards(cards: DeckCard[], { before, today, now, opening, pau
 }
 
 /**
- * What the paused courses would add to today's round: their due positions that no course still in
- * daily practice asks, most urgent first. It is what a paused course's page counts as waiting, and
- * what a round of that course alone asks.
+ * What the paused courses and the lessons out of Recall would add to today's round: their due
+ * positions that nothing still in daily practice asks, most urgent first. It is what a paused
+ * course's page counts as waiting, and what a round of that course, chapter or sideline alone asks.
  */
-export function heldCards(cards: DeckCard[], { paused = new Set(), ...at }: RoundAt): Due[] {
-  const asked = new Set(roundCards(cards, { ...at, paused }).map((d) => d.key));
-  return roundCards(cards, { ...at, opening: (id) => (paused.has(id) ? at.opening(id) : null) }).filter((d) => !asked.has(d.key));
+export function heldCards(cards: DeckCard[], { paused, isLessonOut, ...at }: RoundAt): Due[] {
+  const asked = new Set(roundCards(cards, { ...at, paused, isLessonOut }).map((d) => d.key));
+  return roundCards(cards, at).filter((d) => !asked.has(d.key));
+}
+
+/**
+ * The cards a round of `limit` asks when more are due: those a learned chapter teaches first, then
+ * the places left go to cards only a sideline or a deviation teaches, each group in `due`'s order
+ * (most urgent first). What it picks stays in `due`'s order, so the round still opens on the
+ * likeliest to be forgotten. The rest stays due for the next round.
+ */
+export function chaptersFirst(due: Due[], limit: number, opening: (id: string) => Opening, learned: Learned): Due[] {
+  if (due.length <= limit) return due;
+  const isChapterCard = chapterCard(opening, learned);
+  const picked = new Set([...due.filter(isChapterCard), ...due.filter((d) => !isChapterCard(d))].slice(0, limit));
+  return due.filter((d) => picked.has(d));
+}
+
+/** Whether a learned chapter's Learn put a card in the deck: what chaptersFirst asks first. */
+export function chapterCard(opening: (id: string) => Opening, learned: Learned) {
+  const taught = new Map<string, Set<string>>();
+  return (d: Due) => {
+    let keys = taught.get(d.openingId);
+    if (!keys) {
+      const op = opening(d.openingId);
+      taught.set(d.openingId, (keys = new Set(op.lines.filter((l) => learned(op.id, l.slug)).flatMap((l) => lineCards(op, l.slug)))));
+    }
+    return keys.has(d.key);
+  };
 }
 
 /** How many of `due` each course holds. */

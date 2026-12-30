@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Rating } from 'ts-fsrs';
-import { alternativesAt, chapterNumber, lineBySlug, lineSide, positionKey, toMove, turnOf } from '../src/lib/course.ts';
+import { alternativesAt, chapterNumber, lineBySlug, lineSide, positionKey, sidelineName, toMove, turnOf } from '../src/lib/course.ts';
 import { MASTERED_DAYS, daysUntil, newCard, ratingFor, review, strengthOf, SLOW_MS } from '../src/lib/memory.ts';
 import { buildRuns, byLearned, chapterDue, courseCards, isCard, judgeTry, learnHref, lineCards, retryRun, ROUND_SIZE, treeFor, TRIES, yourAlternatives, type Due } from '../src/lib/recall.ts';
 import { roundCards, type DeckCard } from '../src/lib/round.ts';
@@ -87,13 +87,13 @@ test('a chapter round takes only the due cards that chapter put in the deck', ()
   // Due from the whole course, plus the same positions in another course: only this course's count.
   const due = [...courseCards(op)].map((key) => ({ openingId: op.id, key }));
   const elsewhere = mine.map((key) => ({ openingId: 'elsewhere', key }));
-  assert.deepEqual(new Set(chapterDue([...elsewhere, ...due], op, second.slug).map((d) => d.key)), new Set(mine));
-  assert.ok(chapterDue(due, op, second.slug).every((d) => d.openingId === op.id));
+  assert.deepEqual(new Set(chapterDue([...elsewhere, ...due], op, second.slug, () => false).map((d) => d.key)), new Set(mine));
+  assert.ok(chapterDue(due, op, second.slug, () => false).every((d) => d.openingId === op.id));
   // Only some of the chapter due: those, and nothing from the chapter before it.
   const some = lineCards(op, first.slug).filter((key) => !mine.includes(key)).map((key) => ({ openingId: op.id, key }));
   const one = { openingId: op.id, key: mine.at(-1)! };
-  assert.deepEqual(chapterDue([...some, one], op, second.slug), [one]);
-  assert.deepEqual(chapterDue(due, op, 'no-such-chapter'), []);
+  assert.deepEqual(chapterDue([...some, one], op, second.slug, () => false), [one]);
+  assert.deepEqual(chapterDue(due, op, 'no-such-chapter', () => false), []);
 });
 
 test('a chapter round asks every due move of the chapter, named by it, in its own line', () => {
@@ -104,7 +104,7 @@ test('a chapter round asks every due move of the chapter, named by it, in its ow
       // Every move due, and only the moves it shares with other chapters, which name it least often.
       const shared = mine.filter((key) => op.lines.some((l) => l !== line && lineCards(op, l.slug).includes(key)));
       for (const keys of [mine, shared]) {
-        const runs = buildRuns(chapterDue(due.filter((d) => keys.includes(d.key)), op, line.slug), opening, Infinity, line.slug);
+        const runs = buildRuns(chapterDue(due.filter((d) => keys.includes(d.key)), op, line.slug, () => false), opening, Infinity, line.slug);
         const asks = runs.flatMap((r) => r.asks);
         assert.deepEqual(new Set(asks.map((a) => a.key)), new Set(keys), `${op.id}/${line.slug}: not every due move asked`);
         for (const a of asks) assert.equal(a.where?.chapter, chapterNumber(op, index), `${op.id}/${line.slug}: a move named by another chapter`);
@@ -266,7 +266,7 @@ test('a sideline card the learner never learned still names its lesson', () => {
   assert.equal(atC5.where?.slug, learnedOne.slug);
   assert.equal(atC5.isLearned, true);
   assert.equal(atNf6.where?.slug, sideline.slug);
-  assert.equal(atNf6.where?.name, sideline.line!.name);
+  assert.equal(atNf6.where?.name, sidelineName(op, sideline), 'by the name its row gives it');
   assert.equal(atNf6.where?.chapter, null);
   assert.equal(atNf6.isLearned, false, 'no Rewind into the sideline they have not learned');
   assert.equal(retryRun(run, atNf6).asks[0].where?.slug, sideline.slug, 'the retry names the same lesson');

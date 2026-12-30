@@ -107,7 +107,7 @@ function opening(run: Queued): Omit<Msg, 'id'> {
   }
   const { variation, where } = run.asks[0];
   const place = variation
-    ? `${variation.name} (${variation.eco})${where ? `, ${where.chapter ? `chapter ${where.chapter}` : 'a sideline'}` : ''}. `
+    ? `${variation.name} (${variation.eco})${where ? `, ${where.chapter ? `chapter ${where.chapter}` : `the sideline “${where.name}”`}` : ''}. `
     : '';
   return {
     kind: 'intro',
@@ -582,7 +582,14 @@ export default function RecallSession({
           <Coach msgs={msgs} />
         ) : (
           <>
-            <Place course={run.course} variation={ask?.variation ?? null} where={ask?.where ?? null} />
+            <Place
+              course={run.course}
+              variation={ask?.variation ?? null}
+              where={ask?.where ?? null}
+              // The lesson's page shows the move: it links only once the question is answered or shown.
+              href={phase === 'answered' || phase === 'reveal' ? ask?.lessonHref : undefined}
+              learnedOn={ask?.isLearned ? ask.learnedOn : undefined}
+            />
             {ask?.game ? (
               <Link href={ask.game.href} className="from-game">
                 From your game vs {ask.game.opponent}, move {ask.game.move}
