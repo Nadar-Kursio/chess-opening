@@ -31,6 +31,7 @@ const KIND_LABEL: Record<SidelineKind, string> = {
 
 const isStudy = (s: Row) => s.kind === 'answer' || s.kind === 'dodge' || s.kind === 'set';
 const pctLabel = (s: Row) => (s.pct ? `${s.pct}%` : 'Rare');
+const gamesLabel = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
 // Enough to see what the group is about on a phone; the rest comes a page at a time.
 const SHOWN = 6;
 const PAGE = 12;
@@ -164,7 +165,15 @@ export default function Sidelines({
             <Check size={16} /> {recall[s.slug]?.isInRecall === false ? 'Learned, out of Recall' : 'Learned'}
           </span>
         ) : null}
-        <span className="sideline__pct">{pctLabel(s)}</span>
+        <span className="sideline__pct">
+          <b>{pctLabel(s)}</b>
+          <small>{gamesLabel.format(s.games)} games</small>
+          {/* The button already reads the share and the count; the tip is the long form, for a mouse. */}
+          <span className="sideline__tip" aria-hidden="true">
+            <b>{s.games.toLocaleString('en-GB')} games</b>
+            {s.pct ? `${s.pct}%` : 'Under 1%'} of the {s.at.toLocaleString('en-GB')} club games after {s.after} went {s.num}. The more games, the more often you’ll meet it.
+          </span>
+        </span>
       </button>
       {s.slug === selected && open ? <div className="sideline__inline">{detail(s)}</div> : null}
     </article>
@@ -269,7 +278,7 @@ export default function Sidelines({
           ) : null}
           <p className="sidelines__source">
             {games.toLocaleString('en-GB')} games between {elo[0]} and {elo[1]} rated players, no bullet, from {scanned.toLocaleString('en-GB')} in {source}.
-            Percentages are of games reaching that position. Scores are Stockfish at depth {depth}, from White’s side.
+            Percentages are of games reaching that position, and the game counts say how often you’ll meet each move. Scores are Stockfish at depth {depth}, from White’s side.
           </p>
         </div>
         {current ? <aside className="card sidelines__aside">{detail(current)}</aside> : null}
